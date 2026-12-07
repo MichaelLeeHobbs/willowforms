@@ -15,5 +15,7 @@
 *.woff binary
 *.woff2 binary
 
-# Append-only: two branches that each added a run keep both lines.
+# Append-only: two branches that each added a run or a stored model answer keep both lines.
 .claude/clean-code/ledger.jsonl merge=union
+.claude/clean-code/find-reinvention/**/judgments.jsonl merge=union
+.claude/clean-code/find-reinvention/**/files.jsonl merge=union
