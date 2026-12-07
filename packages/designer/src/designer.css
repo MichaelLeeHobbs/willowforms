@@ -540,8 +540,10 @@
   min-height: 0;
 }
 
+/* Wraps rather than widening its pane: the inspector's four tabs do not fit a 240px pane. */
 .fs-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   border-block-end: 1px solid var(--fs-border);
 }
