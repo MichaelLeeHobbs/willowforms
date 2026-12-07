@@ -7,10 +7,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import type { ComponentNode, FormDocument, Kit, Language } from '@willowforms/core'
-import { languageTag } from '@willowforms/core'
+import { isLanguage, languageTag } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
-
-import { isLanguage } from '../language.js'
 import { Designer } from '../Designer.js'
 import { modesFor, translationKey } from './Binding.js'
 

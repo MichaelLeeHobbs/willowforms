@@ -1,9 +1,7 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FieldSchema, ValidationKey, ValidationRule } from '@willowforms/core'
-import { DEFAULT_MESSAGES, keyScopesFor, patternProblem } from '@willowforms/core'
-
-import { languagesOf } from '../language.js'
+import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@willowforms/core'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'

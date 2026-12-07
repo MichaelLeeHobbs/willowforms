@@ -1,7 +1,6 @@
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import { findLanguage, languageTag } from '@willowforms/core'
-import { languagesOf } from './language.js'
+import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
 import type { Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
 

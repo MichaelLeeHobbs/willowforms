@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { isLanguage } from '@willowforms/core'
 import type { Language } from '@willowforms/core'
 
-import { isLanguage, nameOf } from './language.js'
+import { nameOf } from './language.js'
 
 const english: Language = { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }
 

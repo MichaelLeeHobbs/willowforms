@@ -48,7 +48,7 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 - LOC-LANG-15: source: docs/spec/07-bindings.md "The active language"; docs/spec/12-api.md "Rendering a form" (`language`); packages/renderer/src/renderer.test.tsx "follows the language the host asked for".
 - LOC-LANG-16: source: docs/spec/07-bindings.md "The active language"; packages/renderer/src/renderer.test.tsx "resolves the label through the default language bundle".
 - LOC-LANG-17: source: docs/spec/01-document-model.md "Language identity is a tag, never a code"; packages/renderer/src/renderer.test.tsx "reads the bundle by tag, not by bare code".
-- LOC-LANG-18: source: docs/accessibility.md (target WCAG 2.2 AA, which requires the language of the page and of its parts to be declared); docs/srs/README.md "Scope". Not built: the renderer marks no element with the active language. Not met yet (issue 257).
+- LOC-LANG-18: source: docs/accessibility.md (target WCAG 2.2 AA, which requires the language of the page and of its parts to be declared); docs/srs/README.md "Scope"; docs/spec/07-bindings.md "The active language"; packages/renderer/src/renderer.test.tsx "declares the language the host asked for by its tag, with its direction"; e2e/writing-direction.spec.ts.
 - LOC-LANG-19: source: docs/spec/04-shell.md "Toolbar" (Language); docs/spec/07-bindings.md "The active language"; packages/designer/src/Designer.test.tsx "is absent when the document has only one language".
 - LOC-LANG-20: source: docs/spec/07-bindings.md "The active language"; packages/designer/src/Designer.test.tsx "renders the canvas in the chosen language"; e2e/authoring.spec.ts "a translated label reaches the canvas".
 - LOC-LANG-21: source: packages/designer/src/panels/Canvas.tsx (validation in Preview reads the canvas language's bundle). The code is the only source.
@@ -107,8 +107,8 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 
 - LOC-DIR-01: source: docs/spec/07-bindings.md "Authoring" ("set writing direction"); README.md "Localization"; packages/designer/src/panels/Binding.test.tsx "turns a language right to left, and the boxes follow" and "turns it back again".
 - LOC-DIR-02: source: docs/spec/07-bindings.md "Authoring" ("The field carries the language's `dir`"); packages/designer/src/panels/Binding.test.tsx "marks a right-to-left language on its input".
-- LOC-DIR-03: source: docs/srs/README.md "Scope" ("left to right and right to left"); packages/core/src/types.ts (`bidi: 'ltr' | 'rtl'`, checked by `validateDocument`). Not built: the renderer applies no direction, so a host must set it. Not met yet (issue 257).
-- LOC-DIR-04: source: docs/spec/07-bindings.md "The active language" ("a form can be seen in any of its languages while it is being built"). Not built, for the same reason as LOC-DIR-03.
+- LOC-DIR-03: source: docs/srs/README.md "Scope" ("left to right and right to left"); packages/core/src/types.ts (`bidi: 'ltr' | 'rtl'`, checked by `validateDocument`); docs/spec/07-bindings.md "The active language"; e2e/writing-direction.spec.ts "draws a right-to-left form right to left, in its language, on the canvas and in Preview" (both kits).
+- LOC-DIR-04: source: docs/spec/07-bindings.md "The active language" ("a form can be seen in any of its languages while it is being built"); e2e/writing-direction.spec.ts "turns the canvas left to right when it shows a left-to-right language" (both kits).
 - LOC-DIR-05: source: packages/kit-html/src/kit-html.css (start and end sides rather than left and right). The code is the only source; nothing checks it in a browser, and the Material UI kit is unchecked.
 - LOC-DIR-06: source: packages/kit-html/src/definitions.ts (Text `align` offers Start, Center and End). The code is the only source.
 - LOC-DIR-07: source: packages/designer/src/designer.css (start and end sides rather than left and right). The code is the only source.

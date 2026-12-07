@@ -123,6 +123,13 @@ languages while it is being built. See [04-shell.md](04-shell.md).
 Removing the language the canvas is showing drops the selection back to the document's default rather
 than leaving the canvas pointed at a language that is gone.
 
+The renderer declares the language it shows. The root component's `nodeProps` carry `lang`, the
+language's tag, and `dir`, its `bidi`, so a right-to-left form lays out right to left and a screen
+reader reads it in its own language whatever the page around it declares. Only the root is marked:
+everything inside inherits both. The canvas renders through `FormRenderer`, so it follows the language
+it is showing in the same way. A `language` the document does not list declares nothing, because the
+text then shown is not known to be in that language.
+
 ## Why a tagged union
 
 The alternative, one bag of fields where the presence of `expression` means "this is computed", is what

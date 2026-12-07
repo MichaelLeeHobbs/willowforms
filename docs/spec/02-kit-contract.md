@@ -50,6 +50,10 @@ document because the same document rendered twice has the same problem. A key is
 and nowhere else, so two forms on one page both have a `root` and usually an `email`. Per-component CSS
 is selected by key, so a kit that drops it lets the first form's styling reach into the second.
 
+The root's `nodeProps` also carry `lang` and `dir` for the language the form is shown in (see
+[07-bindings.md](07-bindings.md#the-active-language)), so the same spread is what lays a right-to-left form
+out right to left. No kit sets either itself.
+
 The attributes ship at runtime too, not only in the designer, which gives anyone writing an end-to-end
 test against a live form a stable selector for free.
 

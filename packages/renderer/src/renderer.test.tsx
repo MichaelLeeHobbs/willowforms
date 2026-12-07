@@ -723,6 +723,97 @@ describe('an i18n binding', () => {
   })
 })
 
+describe('the language a form is shown in', () => {
+  const bilingual = (): FormDocument => ({
+    ...documentOf([
+      {
+        key: 'name',
+        type: 'Field',
+        props: {},
+        schema: { type: 'string', validations: [] },
+      },
+    ]),
+    languages: [
+      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+      { code: 'ar', dialect: 'EG', name: 'Arabic', bidi: 'rtl' },
+    ],
+    defaultLanguage: 'en-US',
+  })
+
+  const root = (container: HTMLElement): Element | null =>
+    container.querySelector('[data-fs-key="root"]')
+
+  it('declares the default language and its direction on the root', () => {
+    const { container } = render(
+      <FormRenderer document={bilingual()} kit={kit} data={{}} onChange={() => undefined} />,
+    )
+
+    expect(root(container)?.getAttribute('lang')).toBe('en-US')
+    expect(root(container)?.getAttribute('dir')).toBe('ltr')
+  })
+
+  it('declares the language the host asked for by its tag, with its direction', () => {
+    const { container } = render(
+      <FormRenderer
+        document={bilingual()}
+        kit={kit}
+        data={{}}
+        language="ar-EG"
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(root(container)?.getAttribute('lang')).toBe('ar-EG')
+    expect(root(container)?.getAttribute('dir')).toBe('rtl')
+  })
+
+  it('marks only the root, so a component inherits rather than resetting it', () => {
+    const { container } = render(
+      <FormRenderer
+        document={bilingual()}
+        kit={kit}
+        data={{}}
+        language="ar-EG"
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(container.querySelectorAll('[dir]')).toHaveLength(1)
+    expect(container.querySelectorAll('[lang]')).toHaveLength(1)
+  })
+
+  it('declares nothing for a language the document does not list', () => {
+    const { container } = render(
+      <FormRenderer
+        document={bilingual()}
+        kit={kit}
+        data={{}}
+        language="ar"
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(root(container)?.hasAttribute('lang')).toBe(false)
+    expect(root(container)?.hasAttribute('dir')).toBe(false)
+  })
+
+  it('skips a language entry that is not a language rather than throwing', () => {
+    const document_ = bilingual()
+    ;(document_ as { languages: unknown }).languages = [null, ...document_.languages]
+    const { container } = render(
+      <FormRenderer
+        document={document_}
+        kit={kit}
+        data={{}}
+        language="ar-EG"
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(root(container)?.getAttribute('dir')).toBe('rtl')
+  })
+})
+
 describe('a document whose translations are not a bundle', () => {
   const brokenDocument = (translations: unknown): FormDocument =>
     ({

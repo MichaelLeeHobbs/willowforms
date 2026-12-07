@@ -10,12 +10,18 @@ import type {
   PropSchema,
   PropValue,
 } from '@willowforms/core'
-import { dataKeyOf, indexKit, jsonToString, keyScopesFor, optionValue } from '@willowforms/core'
+import {
+  dataKeyOf,
+  indexKit,
+  jsonToString,
+  keyScopesFor,
+  languagesOf,
+  optionValue,
+} from '@willowforms/core'
 
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
-import { languagesOf } from '../language.js'
 import { BindingMode, ComputedEditor, TranslationEditor } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
 import type { DesignerApi, RenameResult } from '../store.js'
