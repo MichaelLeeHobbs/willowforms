@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-07: Accepted HOST-DSGN-15, HOST-DSGN-16, HOST-DSGN-17, KIT-CUST-13, relayed by the manager session. "Yes, both"
 - 2026-12-07: Proposed HOST-DSGN-15, HOST-DSGN-16, HOST-DSGN-17 and KIT-CUST-13. Corrected docs/accessibility.md, docs/spec/04-shell.md, docs/spec/02-kit-contract.md and docs/BETA_REVIEW.md to match A11Y-VIS-09, A11Y-SR-10, A11Y-KBD-06, A11Y-KBD-13, KIT-OBL-14, KIT-OBL-15 and HOST-PLAT-01. "Yes, as you picked"
 - 2026-12-07: Accepted the Scope and Out of scope sections as written. "Yes, as you picked"
 - 2026-12-07: Deferred HOST-DSGN-14 and HOST-REND-07. "Yes, as you picked"
