@@ -77,21 +77,21 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 
 ## Narrow layouts (NARR)
 
-| ID           | Requirement                                                                                                                              | Pri | Verify | Status   |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| WORK-NARR-01 | The system shall show the left pane and the Inspector as drawers whenever the designer itself is narrower than 960 pixels.               | P1  | Test   | Accepted |
-| WORK-NARR-02 | The system shall offer, in a narrow layout, a Components and structure control and a Component properties control that open each drawer. | P1  | Test   | Accepted |
-| WORK-NARR-03 | The system shall give the canvas the designer's full width in a narrow layout while no drawer is open.                                   | P1  | Test   | Accepted |
-| WORK-NARR-04 | The system shall show in each drawer the same pane, with the same tabs, that a wide layout shows.                                        | P1  | Test   | Accepted |
-| WORK-NARR-05 | The system shall close an open drawer from a close button inside it.                                                                     | P1  | Test   | Accepted |
-| WORK-NARR-06 | The system shall close an open drawer when the author presses Escape.                                                                    | P1  | Test   | Accepted |
-| WORK-NARR-07 | The system shall close the drawer once a component is added from its palette.                                                            | P2  | Test   | Accepted |
-| WORK-NARR-08 | The system shall close the drawer once a starting layout is inserted from it.                                                            | P2  | Test   | Accepted |
-| WORK-NARR-09 | The system may leave dragging from the palette out of a narrow layout, where palette entries add by click or keyboard activation.        | P3  | Test   | Accepted |
-| WORK-NARR-10 | The system shall offer no pane resize divider and no collapse control in a narrow layout.                                                | P2  | Test   | Accepted |
-| WORK-NARR-11 | The system shall restore the wide layout's pane widths and collapsed or open states when the designer grows back to 960 pixels or wider. | P2  | Test   | Accepted |
-| WORK-NARR-12 | The system shall restore the wide layout's pane widths when the designer grows back to 960 pixels or wider.                              | P2  | Test   | Proposed |
-| WORK-NARR-13 | The system shall restore the wide layout's collapsed or open pane states when the designer grows back to 960 pixels or wider.            | P2  | Test   | Proposed |
+| ID           | Requirement                                                                                                                              | Pri | Verify | Status                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------------------------- |
+| WORK-NARR-01 | The system shall show the left pane and the Inspector as drawers whenever the designer itself is narrower than 960 pixels.               | P1  | Test   | Accepted                   |
+| WORK-NARR-02 | The system shall offer, in a narrow layout, a Components and structure control and a Component properties control that open each drawer. | P1  | Test   | Accepted                   |
+| WORK-NARR-03 | The system shall give the canvas the designer's full width in a narrow layout while no drawer is open.                                   | P1  | Test   | Accepted                   |
+| WORK-NARR-04 | The system shall show in each drawer the same pane, with the same tabs, that a wide layout shows.                                        | P1  | Test   | Accepted                   |
+| WORK-NARR-05 | The system shall close an open drawer from a close button inside it.                                                                     | P1  | Test   | Accepted                   |
+| WORK-NARR-06 | The system shall close an open drawer when the author presses Escape.                                                                    | P1  | Test   | Accepted                   |
+| WORK-NARR-07 | The system shall close the drawer once a component is added from its palette.                                                            | P2  | Test   | Accepted                   |
+| WORK-NARR-08 | The system shall close the drawer once a starting layout is inserted from it.                                                            | P2  | Test   | Accepted                   |
+| WORK-NARR-09 | The system may leave dragging from the palette out of a narrow layout, where palette entries add by click or keyboard activation.        | P3  | Test   | Accepted                   |
+| WORK-NARR-10 | The system shall offer no pane resize divider and no collapse control in a narrow layout.                                                | P2  | Test   | Accepted                   |
+| WORK-NARR-11 | The system shall restore the wide layout's pane widths and collapsed or open states when the designer grows back to 960 pixels or wider. | P2  | Test   | Superseded by WORK-NARR-12 |
+| WORK-NARR-12 | The system shall restore the wide layout's pane widths when the designer grows back to 960 pixels or wider.                              | P2  | Test   | Accepted                   |
+| WORK-NARR-13 | The system shall restore the wide layout's collapsed or open pane states when the designer grows back to 960 pixels or wider.            | P2  | Test   | Accepted                   |
 
 - WORK-NARR-01: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("Below 960px of shell width"); e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form" (at 800 pixels wide); e2e/focused-preview.spec.ts "phone authoring panels are keyboard-accessible drawers and leave Preview usable". The breakpoint is the designer's own width, not the window's (packages/designer/src/ResponsivePanel.tsx); no test sizes the designer apart from the window. Drafted to "require drawers only", the recommendation still awaiting the developer.
 - WORK-NARR-02: source: docs/spec/04-shell.md "Narrow layouts and Preview"; e2e/focused-preview.spec.ts "phone authoring panels are keyboard-accessible drawers and leave Preview usable". That Preview hides these controls belongs to `PREV`.

@@ -38,22 +38,22 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 
 ## Import and export (JSON)
 
-| ID          | Requirement                                                                                                                                                  | Pri | Verify        | Status   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --- | ------------- | -------- |
-| DOC-JSON-01 | The system shall let an author save the whole form as one file.                                                                                              | P1  | Demonstration | Accepted |
-| DOC-JSON-02 | The system shall include the form's languages, translations, actions and document version in that file.                                                      | P1  | Test          | Accepted |
-| DOC-JSON-03 | The system shall reproduce an equal document when an exported file is imported.                                                                              | P1  | Test          | Accepted |
-| DOC-JSON-04 | The system shall place an imported file in an editable draft without changing the form.                                                                      | P1  | Test          | Accepted |
-| DOC-JSON-05 | The system shall replace the form only with a draft that loads.                                                                                              | P1  | Test          | Accepted |
-| DOC-JSON-06 | The system shall show why a draft was refused beside the still-editable draft.                                                                               | P1  | Test          | Accepted |
-| DOC-JSON-07 | The system shall report malformed JSON separately from a document that does not load.                                                                        | P2  | Test          | Accepted |
-| DOC-JSON-08 | The system shall refuse an import file larger than 10 MiB.                                                                                                   | P2  | Test          | Accepted |
-| DOC-JSON-09 | The system shall state the import size limit before a file is chosen.                                                                                        | P2  | Test          | Accepted |
-| DOC-JSON-10 | The system shall discard a file read that finishes after a newer file selection, edit, revert, apply or close.                                               | P2  | Test          | Accepted |
-| DOC-JSON-11 | The system shall let an author undo the replacement of a form by an applied draft.                                                                           | P1  | Test          | Accepted |
-| DOC-JSON-12 | The system shall let an author return the draft to the current form.                                                                                         | P2  | Test          | Accepted |
-| DOC-JSON-13 | The system should let an author copy the document text.                                                                                                      | P3  | Demonstration | Accepted |
-| DOC-JSON-14 | The system shall place an imported file in a draft without changing the form, and let the author edit that draft unless the host has turned raw editing off. | P1  | Test          | Proposed |
+| ID          | Requirement                                                                                                                                                  | Pri | Verify        | Status                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --- | ------------- | ------------------------- |
+| DOC-JSON-01 | The system shall let an author save the whole form as one file.                                                                                              | P1  | Demonstration | Accepted                  |
+| DOC-JSON-02 | The system shall include the form's languages, translations, actions and document version in that file.                                                      | P1  | Test          | Accepted                  |
+| DOC-JSON-03 | The system shall reproduce an equal document when an exported file is imported.                                                                              | P1  | Test          | Accepted                  |
+| DOC-JSON-04 | The system shall place an imported file in an editable draft without changing the form.                                                                      | P1  | Test          | Superseded by DOC-JSON-14 |
+| DOC-JSON-05 | The system shall replace the form only with a draft that loads.                                                                                              | P1  | Test          | Accepted                  |
+| DOC-JSON-06 | The system shall show why a draft was refused beside the still-editable draft.                                                                               | P1  | Test          | Accepted                  |
+| DOC-JSON-07 | The system shall report malformed JSON separately from a document that does not load.                                                                        | P2  | Test          | Accepted                  |
+| DOC-JSON-08 | The system shall refuse an import file larger than 10 MiB.                                                                                                   | P2  | Test          | Accepted                  |
+| DOC-JSON-09 | The system shall state the import size limit before a file is chosen.                                                                                        | P2  | Test          | Accepted                  |
+| DOC-JSON-10 | The system shall discard a file read that finishes after a newer file selection, edit, revert, apply or close.                                               | P2  | Test          | Accepted                  |
+| DOC-JSON-11 | The system shall let an author undo the replacement of a form by an applied draft.                                                                           | P1  | Test          | Accepted                  |
+| DOC-JSON-12 | The system shall let an author return the draft to the current form.                                                                                         | P2  | Test          | Accepted                  |
+| DOC-JSON-13 | The system should let an author copy the document text.                                                                                                      | P3  | Demonstration | Accepted                  |
+| DOC-JSON-14 | The system shall place an imported file in a draft without changing the form, and let the author edit that draft unless the host has turned raw editing off. | P1  | Test          | Accepted                  |
 
 - DOC-JSON-01, DOC-JSON-02, DOC-JSON-03: source: docs/spec/10-interchange.md "Simple import and export". Equality after a round trip is implied there, not stated.
 - DOC-JSON-04, DOC-JSON-08, DOC-JSON-09, DOC-JSON-10, DOC-JSON-12, DOC-JSON-13: source: docs/spec/10-interchange.md "The JSON dialog".
