@@ -41,6 +41,7 @@ import {
   walk,
   isRowScope,
   isEmpty,
+  jsonToString,
   optionEntry,
   optionValue,
 } from '@willowforms/core'
@@ -200,19 +201,28 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
 
 const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
 
-/** The one JSON type every non-empty choice reports, read as the renderer reads it. */
-function choiceType(options: JsonValue): 'string' | 'number' | 'boolean' | undefined {
+/**
+ * The one JSON type every non-empty choice reports, read as the kits read it: the
+ * options, then any child carrying a `value` (a Radio group's Radio items), which
+ * the kits submit through `optionValue` as well. With no choice at all, `string`,
+ * the type a kit submits for a choice that declares no value.
+ */
+function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'] | undefined {
   if (!Array.isArray(options)) return undefined
+  const items = (node.children ?? []).flatMap((child) => {
+    const value = child.props['value']
+    return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
+  })
   const types = new Set(
     options
       .map((option, index) => optionValue(options, optionEntry(option, index, options).value))
+      .concat(items)
       .filter((value) => !isEmpty(value))
-      .map((value) => typeof value),
+      .map((value) => typeof value as FieldSchema['type']),
   )
+  if (types.size === 0) return 'string'
   const [only] = types
-  return types.size === 1 && (only === 'string' || only === 'number' || only === 'boolean')
-    ? only
-    : undefined
+  return types.size === 1 && only && SCALAR_TYPES.has(only) ? only : undefined
 }
 
 /**
@@ -435,7 +445,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setChoices = useCallback(
     (key: string, name: string, value: PropValue | undefined) =>
       writeProp(key, name, value, (node) => {
-        const type = value?.kind === 'static' ? choiceType(value.value) : undefined
+        const type = value?.kind === 'static' ? choiceType(node, value.value) : undefined
         return node.schema && type && SCALAR_TYPES.has(node.schema.type)
           ? { ...node.schema, type }
           : node.schema
