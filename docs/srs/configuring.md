@@ -67,11 +67,13 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 | CONF-OPT-06 | The system shall let an author give a choice's value as text, a number, yes or no, or empty, and save it with that JSON type.      | P1  | Test   | Accepted |
 | CONF-OPT-07 | The system shall keep a choice's other fields when the author edits its label or value.                                            | P2  | Test   | Accepted |
 | CONF-OPT-08 | The system shall keep the expression editor for choices that are bound to an expression.                                           | P2  | Test   | Accepted |
+| CONF-OPT-09 | The system shall set a field's data type to the one JSON type that all its non-empty choices share when the author edits them.     | P1  | Test   | Proposed |
 
 - CONF-OPT-01, CONF-OPT-03, CONF-OPT-04, CONF-OPT-05, CONF-OPT-06: source: docs/spec/06-inspector.md "Choice options"; e2e/options-editor.spec.ts "authors choice labels, typed values, and order without JSON". That edits after a sort return the order picker to manual is in the same section; no row is written for it.
 - CONF-OPT-02: source: packages/designer/src/panels/OptionsEditor.tsx (Add option makes `optionN`, extended until no choice holds it). The code is the only source.
 - CONF-OPT-07: source: docs/spec/06-inspector.md "Choice options" ("unrelated option fields are preserved"); packages/designer/src/panels/OptionsEditor.test.tsx "preserves distinct JSON types and extra fields when their displayed values collide".
 - CONF-OPT-08: source: docs/spec/06-inspector.md "Choice options" ("Computed bindings retain their expression editor").
+- CONF-OPT-09: source: issue 256, where numeric choices on a `string` field failed VAL-RULE-06 while CONF-OPT-06 and FILL-ANS-07 required the number; docs/spec/03-components.md "Selection"; test/choice-data-type.test.tsx. It unblocks the deferred CAT-CHO-02 and CAT-CHO-04.
 
 ## Conditions (COND)
 

@@ -171,6 +171,12 @@ The host decides where and how bytes are stored, how access is authorized, which
 stays a number, and choosing that option submits the number. An earlier version replaced any non-string
 value with its array index, so selecting the first option submitted `"0"` whatever it said.
 
+The `string` data type above is where a new `Select` or `RadioGroup` starts. The data type follows the
+option values: when an author edits the options and every non-empty value is of one type, text, number or
+yes/no, the field's data type becomes that type in the same undo step. Otherwise a chosen number would
+fail the [type check](08-validation.md#field-schemas-enforce-value-types) and the exported JSON Schema
+would refuse it. Options of mixed types leave the data type as it is.
+
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
 its own layout. Both kits render the simple case from `options`.
 

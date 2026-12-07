@@ -111,7 +111,7 @@ A property bound to an expression, a translation or a condition takes the whole 
 
 ### Choice options
 
-Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
+Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and the field's data type follows them ([03-components.md](03-components.md#selection)). Unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
 
 ### The JSON editor is controlled
 

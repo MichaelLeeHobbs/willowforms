@@ -367,7 +367,13 @@ export function PropRows({
           languages={languagesOf(api.document)}
           defaultLanguage={api.document.defaultLanguage}
           translations={api.document.translations}
-          onChange={(next) => api.setProp(node.key, schema.name, next)}
+          onChange={(next) =>
+            (schema.editor === 'options' ? api.setChoices : api.setProp)(
+              node.key,
+              schema.name,
+              next,
+            )
+          }
           onTranslate={api.setTranslation}
         />
       ))}
