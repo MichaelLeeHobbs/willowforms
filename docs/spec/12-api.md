@@ -32,6 +32,10 @@ have one. Two things follow from that and are worth saying rather than discoveri
 that `Designer` makes on its behalf, and the hook's shape is not covered by the stability this table
 implies for `Designer`.
 
+`validateDocument` alone is for a document the host already holds at the current version. A stored or
+imported value goes through `loadDocument` first, which migrates it, fills its defaults and then calls
+`validateDocument` (see [01-document-model.md](01-document-model.md#versioning-and-migration)).
+
 The hook's `addPreset(id, kit, parentKey?)` inserts one of the built-in authoring compositions (`'section'`, `'statistics'`, or `'entry'`, exported as `PresetId`). It returns whether insertion succeeded and creates one history entry. The kit must support the composition; an unavailable preset or refused insertion leaves the document, selection, and history unchanged.
 
 ## Embedding the designer
@@ -315,10 +319,7 @@ string of JavaScript reads is the evaluator's business, and core does not parse 
 
 The check itself is `rowScopeProblems`, which is internal on purpose: a host has one boot-time gate to
 call and `validateDocument` runs this inside it. An earlier version of this page named that function as
-though a host called it directly, and it is not exported. `validateDocument` alone is for a document the
-host already holds at the current version; a stored or imported value goes through `loadDocument`, which
-migrates it, fills its defaults and then calls `validateDocument` (see
-[01-document-model.md](01-document-model.md#versioning-and-migration)).
+though a host called it directly, and it is not exported.
 
 Reading "the row above" or an index as a value is still not addressable, and is deliberately left alone.
 See [03-components.md](03-components.md#repeated-scope).

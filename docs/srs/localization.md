@@ -107,7 +107,7 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 
 - LOC-DIR-01: source: docs/spec/07-bindings.md "Authoring" ("set writing direction"); README.md "Localization"; packages/designer/src/panels/Binding.test.tsx "turns a language right to left, and the boxes follow" and "turns it back again".
 - LOC-DIR-02: source: docs/spec/07-bindings.md "Authoring" ("The field carries the language's `dir`"); packages/designer/src/panels/Binding.test.tsx "marks a right-to-left language on its input".
-- LOC-DIR-03: source: docs/srs/README.md "Scope" ("left to right and right to left"); apps/demo-server/src/index.ts (says a language's direction "becomes the `dir` attribute"). Not built: the renderer applies no direction, so a host must set it. Not met yet (issue 257).
+- LOC-DIR-03: source: docs/srs/README.md "Scope" ("left to right and right to left"); packages/core/src/types.ts (`bidi: 'ltr' | 'rtl'`, checked by `validateDocument`). Not built: the renderer applies no direction, so a host must set it. Not met yet (issue 257).
 - LOC-DIR-04: source: docs/spec/07-bindings.md "The active language" ("a form can be seen in any of its languages while it is being built"). Not built, for the same reason as LOC-DIR-03.
 - LOC-DIR-05: source: packages/kit-html/src/kit-html.css (start and end sides rather than left and right). The code is the only source; nothing checks it in a browser, and the Material UI kit is unchecked.
 - LOC-DIR-06: source: packages/kit-html/src/definitions.ts (Text `align` offers Start, Center and End). The code is the only source.

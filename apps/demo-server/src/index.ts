@@ -260,10 +260,11 @@ app.put('/api/forms/:id', async (c) => {
 
   // The loaded document, not the body: it is what every read would make of the body anyway.
   const doc = loaded.document
-  const faults = storageFaults(doc)
-  if (faults.length > 0) return c.json({ error: 'Invalid document', errors: faults }, 422)
 
-  // The listing reports `doc.id` while the store is keyed by the URL id, so they must match.
+  /*
+   * The listing reports `doc.id` while the store is keyed by the URL id, so they must match. This
+   * also keeps out the empty id `storageFaults` refuses on read, because `:id` is never empty.
+   */
   if (doc.id !== c.req.param('id')) {
     return c.json({ error: 'The document id must match the one in the URL' }, 422)
   }
