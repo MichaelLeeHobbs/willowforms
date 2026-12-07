@@ -191,6 +191,13 @@ const CASES: Case[] = [
     says: 'nameOf from designer',
   },
   {
+    what: 'the designer redeclaring the guard reader the two pickers share',
+    path: fixture('designer', 'designer_guard_mode_copy', 'ts'),
+    code: "export const guardMode = (v: unknown): string => (v ? 'other' : 'always')\n",
+    rule: 'no-restricted-syntax',
+    says: 'guardMode from designer',
+  },
+  {
     what: 'the renderer redeclaring a shared helper',
     path: fixture('renderer', 'renderer_params_copy', 'ts'),
     code: 'export const paramsText = (v: unknown): string => JSON.stringify(v)\n',

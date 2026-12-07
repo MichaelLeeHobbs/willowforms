@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { jsonToString } from '@willowforms/core'
-import type { Condition, JsonValue, Operand } from '@willowforms/core'
+import type { Condition, JsonValue, Operand, PropValue } from '@willowforms/core'
 
 import { RemoveButton } from './RemoveButton.js'
 
@@ -114,6 +114,21 @@ export function emptyCondition(dataKey: string, scope?: 'form' | 'row'): Conditi
   const ref: Operand =
     scope === 'row' ? { kind: 'ref', dataKey, scope: 'row' } : { kind: 'ref', dataKey }
   return { op: 'truthy', value: ref }
+}
+
+export type GuardMode = 'always' | 'never' | 'condition' | 'computed' | 'other'
+
+/**
+ * How Show when and Apply when read a guard, matching core's `isVisible` and rule
+ * guard: any falsy static value never passes, and `other` (a truthy static, a
+ * translation key, an unknown kind) always does.
+ */
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
+export function guardMode(value: PropValue | undefined): GuardMode {
+  if (!value) return 'always'
+  if (value.kind === 'static' && !value.value) return 'never'
+  if (value.kind === 'condition' || value.kind === 'computed') return value.kind
+  return 'other'
 }
 
 interface OperandFieldProps {

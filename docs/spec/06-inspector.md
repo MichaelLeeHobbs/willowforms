@@ -233,7 +233,10 @@ Two things the panel says out loud, because both are otherwise invisible:
 A component that holds no form data says so instead of showing an empty rule list.
 
 Each rule has an **Apply when** editor for always, never, structured conditions, or a host-evaluated
-expression. Structured conditions use the same closed editor as component visibility.
+expression. Structured conditions use the same closed editor as component visibility. It reads a guard
+as Show when reads `renderWhen`: a static falsy reads as Never, and a static truthy or a translation
+key, which the rule always applies under, is named "Always (unrecognised guard)" so choosing Always
+clears it.
 
 ## Additional properties
 

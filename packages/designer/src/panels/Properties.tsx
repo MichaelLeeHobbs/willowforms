@@ -17,7 +17,7 @@ import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
 import { languagesOf } from '../language.js'
 import { BindingMode, ComputedEditor, TranslationEditor } from './Binding.js'
-import { ConditionEditor, emptyCondition } from './ConditionEditor.js'
+import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
 export interface PropertiesProps {
@@ -265,21 +265,7 @@ function VisibilityRow({
    * its own option: shown as Always, choosing Always would fire no change and
    * the stray value could not be cleared.
    */
-  const stray =
-    value !== undefined &&
-    value.kind !== 'computed' &&
-    value.kind !== 'condition' &&
-    !(value.kind === 'static' && !value.value)
-
-  const mode = stray
-    ? 'other'
-    : value?.kind === 'computed'
-      ? 'computed'
-      : value?.kind === 'condition'
-        ? 'condition'
-        : value?.kind === 'static' && !value.value
-          ? 'never'
-          : 'always'
+  const mode = guardMode(value)
 
   return (
     <div
@@ -311,7 +297,7 @@ function VisibilityRow({
         >
           <option value="always">Always</option>
           <option value="never">Never</option>
-          {stray && <option value="other">Always (unrecognised rule)</option>}
+          {mode === 'other' && <option value="other">Always (unrecognised rule)</option>}
           {/* A condition naming no field is false and would hide the component for good. */}
           <option value="condition" disabled={testable === 0}>
             A condition
