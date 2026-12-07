@@ -733,9 +733,10 @@ describe('the language a form is shown in', () => {
         schema: { type: 'string', validations: [] },
       },
     ]),
+    // The default is not first, so reading the first language instead fails.
     languages: [
-      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
       { code: 'ar', dialect: 'EG', name: 'Arabic', bidi: 'rtl' },
+      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
     ],
     defaultLanguage: 'en-US',
   })
@@ -749,6 +750,23 @@ describe('the language a form is shown in', () => {
     )
 
     expect(root(container)?.getAttribute('lang')).toBe('en-US')
+    expect(root(container)?.getAttribute('dir')).toBe('ltr')
+  })
+
+  it("marks the renderer's own English notice as English inside a form in another language", () => {
+    const document_ = bilingual()
+    document_.root = { ...document_.root, type: 'Unknown' }
+    const { container } = render(
+      <FormRenderer
+        document={document_}
+        kit={kit}
+        data={{}}
+        language="ar-EG"
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(root(container)?.getAttribute('lang')).toBe('en')
     expect(root(container)?.getAttribute('dir')).toBe('ltr')
   })
 

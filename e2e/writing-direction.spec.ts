@@ -3,12 +3,15 @@ import type { Locator, Page } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode, FormDocument } from '../packages/core/src/index.js'
 
-// The dialect keeps a language's tag apart from its code: `lang` must carry the tag.
+/*
+ * The dialect keeps a language's tag apart from its code, and the default is listed second, so a
+ * renderer reading the first language instead of the default fails here.
+ */
 function bilingual(): FormDocument {
   const document = createDocument('Writing direction', 'writing-direction')
   document.languages = [
-    { code: 'ar', dialect: 'EG', name: 'العربية', bidi: 'rtl' },
     { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+    { code: 'ar', dialect: 'EG', name: 'العربية', bidi: 'rtl' },
   ]
   document.defaultLanguage = 'ar-EG'
   const field = (key: string): ComponentNode => ({
@@ -66,7 +69,8 @@ for (const kit of ['html', 'mui']) {
 
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Back to editing' })).toBeVisible()
-    await expectDirection(page, 'rtl', 'ar-EG')  })
+    await expectDirection(page, 'rtl', 'ar-EG')
+  })
 
   test(`${kit} turns the canvas left to right when it shows a left-to-right language`, async ({
     page,

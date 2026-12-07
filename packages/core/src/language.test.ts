@@ -1,6 +1,43 @@
 import { describe, expect, it } from 'vitest'
 
-import { findLanguage, languageTag } from './language.js'
+import { createDocument } from './factory.js'
+import { findLanguage, isLanguage, languageTag, languagesOf } from './language.js'
+
+describe('isLanguage', () => {
+  const english = { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }
+
+  it('accepts a whitespace-only name, which is still a valid language', () => {
+    expect(isLanguage({ ...english, name: '   ' })).toBe(true)
+  })
+
+  it.each([
+    ['null', null],
+    ['an array', [english]],
+    ['an empty code', { ...english, code: '' }],
+    ['a missing name', { ...english, name: undefined }],
+    ['a direction that is neither', { ...english, bidi: 'auto' }],
+    ['a dialect that is not text', { ...english, dialect: 1 }],
+  ])('refuses %s', (_name, value) => {
+    expect(isLanguage(value)).toBe(false)
+  })
+})
+
+describe('languagesOf', () => {
+  it('drops the entries that are not languages and keeps the rest in order', () => {
+    const document = createDocument('Languages', 'languages')
+    const arabic = { code: 'ar', name: 'Arabic', bidi: 'rtl' as const }
+    ;(document as { languages: unknown }).languages = [null, ...document.languages, 7, arabic]
+
+    expect(languagesOf(document).map(languageTag)).toEqual(['en-US', 'ar'])
+  })
+
+  it('answers no languages when the list is not an array', () => {
+    const document = createDocument('Languages', 'languages')
+    ;(document as { languages: unknown }).languages = { en: true }
+
+    expect(languagesOf(document)).toEqual([])
+  })
+})
 
 describe('languageTag and an empty dialect', () => {
   it('reads an empty dialect as no dialect', () => {

@@ -161,6 +161,8 @@ const NO_ERRORS: FormErrors = Object.freeze({})
 const NO_TRANSLATIONS: Record<string, string> = Object.freeze({})
 const NO_NAVIGATION: ReadonlyMap<string, NodeNavigation> = new Map()
 const NO_DATA: FormData = Object.freeze({})
+/** The renderer's own notices are English whatever language the form is shown in. */
+const NOTICE_LANGUAGE = { lang: 'en', dir: 'ltr' } as const
 
 /**
  * Unknown kinds count as reading `data`: the other guess resolves a prop against an empty
@@ -248,6 +250,7 @@ function MissingType({ node, nodeProps, error }: NodeRendererProps): ReactNode {
   return (
     <div
       {...nodeProps}
+      {...NOTICE_LANGUAGE}
       role="alert"
       style={{ padding: 8, border: '1px dashed currentColor', opacity: 0.7 }}
     >
@@ -388,6 +391,7 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
          * prove a kit rendered; an assertion that one did must check this too.
          */
         data-fs-failed=""
+        {...NOTICE_LANGUAGE}
         style={{ padding: 8, border: '1px dashed currentColor', opacity: 0.7 }}
       >
         <code>{this.props.node.type}</code> (key <code>{this.props.node.key}</code>) could not be
@@ -856,7 +860,7 @@ export function FormRenderer({
 
   if (!rooted) {
     return (
-      <div role="alert" data-fs-scope={scope} data-fs-failed="">
+      <div role="alert" data-fs-scope={scope} data-fs-failed="" {...NOTICE_LANGUAGE}>
         This form has no root component.
       </div>
     )

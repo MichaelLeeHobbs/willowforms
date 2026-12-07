@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { isLanguage } from '@willowforms/core'
 import type { Language } from '@willowforms/core'
 
 import { nameOf } from './language.js'
@@ -15,11 +14,8 @@ describe('nameOf', () => {
     expect(nameOf({ ...english, name: '  English (US)\t' })).toBe('English (US)')
   })
 
-  it('answers the empty string for a whitespace-only name, which is still a valid language', () => {
-    const blank = { ...english, name: '   ' }
-
-    expect(isLanguage(blank)).toBe(true)
-    expect(nameOf(blank)).toBe('')
+  it('answers the empty string for a whitespace-only name', () => {
+    expect(nameOf({ ...english, name: '   ' })).toBe('')
   })
 
   it.each([
