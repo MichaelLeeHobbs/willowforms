@@ -1847,7 +1847,7 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
   )
 
   it.each(focusable.map((def) => [def.type, def] as const))(
-    'ACT-EVT-03, ACT-EVT-04: %s raises each focus event it declares',
+    'ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares',
     (_type, def) => {
       const declared = (['onFocus', 'onBlur'] as const).filter((event) =>
         def.events.includes(event),
@@ -1877,12 +1877,13 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
       )
       if (!field) throw new Error(def.type + ' rendered no form control')
 
-      act(() => field.focus())
-      act(() => field.blur())
+      const raised = (): string[] =>
+        onEffects.mock.calls.map(([, context]) => (context as { event: string }).event)
 
-      expect(
-        onEffects.mock.calls.map(([, context]) => (context as { event: string }).event),
-      ).toEqual(declared)
+      act(() => field.focus())
+      expect(raised()).toEqual(declared.filter((event) => event === 'onFocus'))
+      act(() => field.blur())
+      expect(raised()).toEqual(declared)
     },
   )
 
