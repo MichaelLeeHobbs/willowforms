@@ -1,6 +1,6 @@
 {
   "name": "@willowforms/core",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "Document model, kit registry contract, and tree operations for WillowForms. No UI dependencies.",
   "license": "MIT",
   "type": "module",

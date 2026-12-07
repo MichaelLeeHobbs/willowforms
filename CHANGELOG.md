@@ -1,0 +1,54 @@
+# Changelog
+
+Every published version of the `@willowforms/*` packages is listed here. The five packages are versioned together. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) with the pre-1.0 rules in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## [0.1.0-beta.0]
+
+The first published version. It is a beta: public contracts may still change before `1.0.0`, and each change is listed here. Install it with the `beta` dist-tag, for example `npm install @willowforms/designer@beta`.
+
+### Packages
+
+- `@willowforms/core`: document model, kit contract, immutable tree operations, validation and JSON Schema export. No UI dependency; runs in Node 24 and later.
+- `@willowforms/renderer`: runtime renderer for a form document, without the designer.
+- `@willowforms/designer`: the visual builder. It depends on no component library; its chrome is plain CSS driven by custom properties.
+- `@willowforms/kit-mui`: Material UI kit, the reference implementation of the kit contract.
+- `@willowforms/kit-html`: dependency-free HTML kit with its own stylesheet.
+
+### Added
+
+- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas or in the structure tree, and undo or redo the last 100 changes. Renaming a component's key updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
+- Property panels built from kit metadata. A property can be a literal value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
+- Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
+- Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
+- Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
+- Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
+- JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
+- Theming: light and dark designer palettes, documented tokens for the designer and the HTML kit, and type and spacing scales. Host token overrides survive a theme change.
+- Custom and community components through the kit interface. Attachments belong to such host-supplied components; the standard kits contain no file input.
+
+### Changed before this first publication
+
+These affect anyone who built from the repository before this release.
+
+- The packages moved from their working scope to `@willowforms/*`. Browser storage keys, demo environment variables and test identifiers use `willowforms`. Development drafts and preferences are not migrated.
+- The built-in `FileUpload` component was removed. Saved `FileUpload` nodes still load and show the missing-component fallback until the host registers a renderer under that type. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#pre-beta-corrections) describes the replacement.
+- Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
+- JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
+- `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
+- The packages require Node 24 or later.
+
+### Supported platforms
+
+- React 18 and 19. CI runs the unit and integration suites on both.
+- Material UI 7 and 9 for `@willowforms/kit-mui`.
+- Node 24 and later.
+- Chromium is the automated browser gate. Firefox and Safari are compatibility targets without a CI gate.
+
+### Known limits
+
+- No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
+- Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
+- `initialDocument` is read once at mount; there is no controlled document prop.
+- [docs/BETA_REVIEW.md](docs/BETA_REVIEW.md#explicit-beta-limits) lists the rest of the beta's scope.
+
+[0.1.0-beta.0]: https://github.com/MichaelLeeHobbs/willowforms/releases/tag/v0.1.0-beta.0

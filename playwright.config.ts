@@ -1,4 +1,4 @@
-// Positional behaviour jsdom cannot check. These tests read the screen, not the stored document.
+// Positional behaviour jsdom cannot check.
 
 import { defineConfig, devices } from '@playwright/test'
 

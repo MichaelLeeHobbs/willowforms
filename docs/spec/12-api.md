@@ -410,8 +410,8 @@ characters, not length, so a megabyte-long `dataKey` in an imported document pas
 appeared in `data-fs-key`, in a CSS selector, in `FormData` and as a property name in exported JSON
 Schema.
 
-This is a breaking change for a document holding a key outside the grammar, and it is deliberate while
-nothing is published.
+This is a breaking change for a document holding a key outside the grammar. It was deliberate, and it
+landed before the first published version.
 
 ## Undo
 

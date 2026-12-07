@@ -7,7 +7,7 @@ No React, no component library. That is deliberate: the same validation runs in 
 preview and in Node on a server, so a form's rules are written once and cannot drift between the two.
 
 ```bash
-npm install @willowforms/core
+npm install @willowforms/core@beta
 ```
 
 ```ts

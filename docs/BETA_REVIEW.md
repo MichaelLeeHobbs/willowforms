@@ -41,7 +41,7 @@ Comment cleanup is limited to code changed for these outcomes. No document versi
 
 The follow-up review added discoverable Preview answer JSON, event-wired completion buttons across the gallery, all-page validation for simulated submissions, and a typechecked host submission example. Both kits now preserve button emphasis when given the other kit's variant names. The JSON file importer ignores superseded reads and explains its existing 10 MiB limit, including the impact of embedded images. Relevant comment cleanup removed stale assumptions about document size.
 
-These are refinements within the existing product contract. The remaining release evidence should come from integration in a real host, Firefox/Safari checks, and assistive-technology testing. Chromium automation and local package checks do not establish those results. GitHub Actions is currently unable to start because of account billing restrictions; successful local verification must not be represented as a green CI run.
+These are refinements within the existing product contract. The remaining release evidence should come from integration in a real host, Firefox/Safari checks, and assistive-technology testing. Chromium automation and local package checks do not establish those results. GitHub Actions was then unable to start because of account billing restrictions; it has run since. Successful local verification must not be represented as a green CI run.
 
 ## Explicit beta limits
 
@@ -59,4 +59,4 @@ These are refinements within the existing product contract. The remaining releas
 
 Local verification passed: frozen-lockfile installation, dependency audit (no known vulnerabilities), formatting, linting, typechecking, unit/integration suites, the full Chromium authoring suite, production-package browser smoke, and distribution checks for all five packages. Browser inspection covered both kits, light/dark themes, validation feedback, and mobile preview. The production playground still emits Vite's large-chunk advisory because the demo bundles both kits; it does not change the package export checks.
 
-Run the complete [release procedure](RELEASING.md) on the reviewed commit. Local evidence and CI results must both be checked before publishing; the local environment uses Node 24.13.0, while CI uses Node 22. Publishing, tagging, and merging are separate release actions and are not performed by this review.
+Run the complete [release procedure](RELEASING.md) on the reviewed commit. Local evidence and CI results must both be checked before publishing; the local environment uses Node 24.13.0, while CI then used Node 22; it has run Node 24 since #194. Publishing, tagging, and merging are separate release actions and are not performed by this review.

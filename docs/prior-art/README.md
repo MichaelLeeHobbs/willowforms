@@ -25,25 +25,24 @@ The capability bar, which is now roughly where WillowForms sits:
 
 ## The gaps worth beating
 
-The interesting output of studying a mature competitor is not its feature list, which is easy to copy,
-but the places where it falls short. These were the targets, and each one is now something this
+The interesting output of studying a mature product is not its feature list, which is easy to match,
+but the gaps that form builders commonly leave. These were the targets, and each one is now something this
 repository enforces rather than aspires to.
 
-| What was observed                                  | What WillowForms does                                                                         |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Submits blocked with no error                      | Every refusal names its reason. The JSON dialog reports every problem at once, not the first. |
-| Buttons with no accessible name                    | Zero, enforced by a test that walks the shell.                                                |
-| Tab strips with no `role="tablist"`                | Real tablists with roving tabindex, arrow keys, and panels linked both ways.                  |
-| No landmarks                                       | `header`, `main`, and named `aside` regions, checked by test.                                 |
-| A primary button at 3.03:1                         | Contrast computed from the stylesheets in CI, by `test/contrast.test.ts`.                     |
-| A `url`-only field reporting "Required" when blank | Only `required` fails on an empty value. There is a test named after this bug.                |
-| No confirmation on destructive actions             | Undo and redo cover every operation, which beats a dialog nobody reads.                       |
+| The gap                                  | What WillowForms does                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Refusals that give no reason             | Every refusal names its reason. The JSON dialog reports every problem at once, not the first. |
+| Icon buttons with no accessible name     | Zero, enforced by a test that walks the shell.                                                |
+| Tab strips that are not real tablists    | Real tablists with roving tabindex, arrow keys, and panels linked both ways.                  |
+| Missing page landmarks                   | `header`, `main`, and named `aside` regions, checked by test.                                 |
+| Low-contrast primary actions             | Contrast computed from the stylesheets in CI, by `test/contrast.test.ts`.                     |
+| Format rules that fail on an empty value | Only `required` fails on an empty value. A core validation test pins it.                      |
+| Destructive actions with no way back     | Undo and redo cover every operation, which beats a dialog nobody reads.                       |
 
-The last two are worth dwelling on. The validation bug is the clearest sign that requiredness had been
+The validation gap and the accessibility gaps are worth dwelling on. A format rule that fails on an empty value means requiredness has been
 folded into every rule rather than being one rule's job, which is a modelling mistake, not a slip; core
-was built the other way round from the start. And the accessibility findings were not marginal. They are
-the kind of thing that gets a product rejected by a public-sector buyer, which is a strange place for a
-mature commercial tool to be.
+was built the other way round from the start. And the accessibility gaps are not marginal. They are the
+kind of thing that gets a product rejected by a public-sector buyer.
 
 ## Ground rules
 

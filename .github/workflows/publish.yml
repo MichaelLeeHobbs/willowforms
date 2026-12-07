@@ -1,0 +1,77 @@
+name: Publish
+
+# Only a pushed version tag publishes; merging to `main` never does. See docs/RELEASING.md.
+on:
+  push:
+    tags: ['v*']
+
+# A second tag waits for the first publish to finish rather than racing it.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The same gates as every pull request, run again on the tagged commit.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # npm's trusted publisher names this file and this environment, not a ref, so the environment's
+    # deployment rule (tags `v*` only) is what stops a pushed branch from publishing with an edited
+    # copy of this file. docs/RELEASING.md says how to set it up.
+    environment: npm
+    permissions:
+      contents: read
+      # npm exchanges the workflow's OIDC token for publish rights and signs the provenance.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Refuse a tag that is not on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD ||
+            { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No dependency cache in the job that can publish: a cache another workflow wrote is not
+      # trusted here.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the tag, versions, changelog and npm version
+        id: release
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME" "$(npm --version)"
+
+      - name: Build
+        run: pnpm build
+
+      - name: Check build output
+        run: node scripts/check-dist.mjs
+
+      # pnpm packs each package, replacing `workspace:*` with the released version, and hands the
+      # tarball to `npm publish`, which adds provenance. Versions already on npm are skipped, so a
+      # failed run can be re-run.
+      - name: Publish
+        run: |
+          test -n "$DIST_TAG" || { echo "::error::no dist-tag from the release check"; exit 1; }
+          pnpm publish --recursive --access public --tag "$DIST_TAG" --no-git-checks
+        env:
+          DIST_TAG: ${{ steps.release.outputs.dist-tag }}
+          NPM_CONFIG_PROVENANCE: 'true'
+          # An environment secret, set only for a first publish before trusted publishing can be
+          # configured. npm tries the OIDC exchange first either way.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

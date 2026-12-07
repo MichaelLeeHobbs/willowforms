@@ -1,6 +1,6 @@
 {
   "name": "@willowforms/designer",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "The visual form designer. MIT licensed, which is the entire point.",
   "license": "MIT",
   "type": "module",

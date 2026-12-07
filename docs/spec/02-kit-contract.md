@@ -146,7 +146,7 @@ The same reference-kit suite drives these fixtures outside the per-kit block. Co
 | An `Alert` that really is an error still announces itself                    | A kit that announced nothing would satisfy the rule above                        |
 | An `Image` src carries no arbitrary scheme                                   | `javascript:` in a document is a document that runs code                         |
 | An image with an ordinary address still renders                              | Refusing every address would satisfy the rule above                              |
-| A text prop cleared to empty falls back to the default                       | An empty string is a value; a cleared prop is an absence                         |
+| A Button or Link cleared to empty text still draws a built-in name           | A control with no text has no name                                               |
 | A component whose options a document got wrong still renders                 | An option list is a document's list, and a document is data                      |
 | Every icon the kit declares draws a glyph                                    | A palette entry with a blank square reads as a broken build                      |
 | A heading whose document names no rank renders at the same rank in both kits | The rank is the outline a screen reader navigates by, not a size                 |
