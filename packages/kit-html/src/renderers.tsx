@@ -588,6 +588,7 @@ function TextAreaNode({
         {...requiredProps(required)}
         aria-describedby={id + '-message'}
         onBlur={() => events?.onBlur?.()}
+        onFocus={() => events?.onFocus?.()}
         onChange={(e) => changed(onChange, events, e.target.value)}
       />
     </Field>

@@ -563,6 +563,7 @@ function TextAreaNode({
       helperText={message(error, str(props['helperText']))}
       slotProps={{ formHelperText: alertWhenError(error), htmlInput: requiredProps(required) }}
       onBlur={() => events?.onBlur?.()}
+      onFocus={() => events?.onFocus?.()}
       onChange={(e) => changed(onChange, events, e.target.value)}
     />
   )
