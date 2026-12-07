@@ -9,7 +9,7 @@
 import createCache from '@emotion/cache'
 import type { EmotionCache } from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
-import { fireEvent, render } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -153,22 +153,6 @@ describe('an unanswered radio group', () => {
       'the group drew no radios, so this proves nothing',
     ).toBe(2)
     expect(checkedIn(container)).toEqual([])
-  })
-
-  it('lets an item outside a group be checked, because nothing forbids one', () => {
-    const container = draw({
-      key: 'lonely',
-      type: 'RadioItem',
-      props: { value: prop('yes'), label: prop('Yes') },
-    })
-
-    const radio = container.querySelector<HTMLInputElement>('input[type="radio"]')
-    expect(radio, 'no radio was drawn, so this proves nothing').toBeTruthy()
-    expect(radio?.checked, 'it started checked').toBe(false)
-
-    fireEvent.click(radio as HTMLInputElement)
-
-    expect(radio?.checked, 'a radio outside a group could not be checked').toBe(true)
   })
 
   it('has nothing checked when the items do carry values', () => {

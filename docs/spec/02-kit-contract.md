@@ -162,6 +162,8 @@ The same reference-kit suite drives these fixtures outside the per-kit block. Co
 | `Breadcrumbs` declares the landmark name its renderer reads                  | A property no kit declares has no editor and no translation                      |
 | A breadcrumb landmark is named from the document                             | The English word on a component whose every other string is translatable         |
 | A breadcrumb landmark still falls back when the document says nothing        | Reading the property must not cost the default                                   |
+| A `RadioItem` outside a `RadioGroup` is disabled                             | Alone it has no question to answer, and a checked one submits nothing            |
+| A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two

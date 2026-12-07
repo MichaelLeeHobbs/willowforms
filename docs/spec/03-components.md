@@ -119,6 +119,8 @@ no index is ever authored. See [Repeated scope](#repeated-scope).
 | `Divider` | Built  | no         | `orientation`                          |
 | `Image`   | Built  | no         | `src`, `alt`, `fit`, `width`, `height` |
 
+`Text.align` is `start`, `center` or `end` of the line in the form's writing direction, so a right-to-left form aligns `start` to the right.
+
 Image width and height are pixels. Zero width means full width; zero height keeps intrinsic proportions. An explicit height makes Cover, Contain, and Fill useful. Sources allow http/https, relative paths, and bounded embedded raster images; linked SVGs render in an image context.
 
 **`Link` refuses an address it does not recognise.** `href` comes from a document, and a form author is
@@ -191,7 +193,8 @@ A child's edit re-reads only a property named `options`, because the designer's 
 which property holds the choices.
 
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
-its own layout. Both kits render the simple case from `options`.
+its own layout. Both kits render the simple case from `options`. A `RadioItem` outside a `RadioGroup` is
+disabled and never checked: alone it has no question to answer.
 
 A required `Checkbox` or `Switch` must be checked. See
 [08-validation.md](08-validation.md#the-rule-catalogue).

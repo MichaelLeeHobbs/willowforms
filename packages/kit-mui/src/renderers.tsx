@@ -497,9 +497,10 @@ function TextNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const variant = raw === 'small' ? 'body2' : raw === 'caption' ? 'caption' : 'body1'
 
   const rawAlign = props['align']
-  const align = rawAlign === 'center' ? 'center' : rawAlign === 'end' ? 'right' : 'left'
+  // Logical values, not Typography's `align`: it offers only physical sides.
+  const align = rawAlign === 'center' || rawAlign === 'end' ? rawAlign : 'start'
   return (
-    <Typography {...nodeProps} variant={variant} align={align}>
+    <Typography {...nodeProps} variant={variant} sx={{ textAlign: align }}>
       {str(props['text'])}
     </Typography>
   )
@@ -687,10 +688,15 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
     <Box {...nodeProps}>
       <FormControlLabel
         value={value}
-        {...(group ? { checked: value !== '' && group.value === value } : {})}
-        // Omitted unless the document sets it: an explicit `disabled={false}`
-        // stops MUI inheriting a disabled RadioGroup.
-        {...(props['disabled'] === undefined ? {} : { disabled: bool(props['disabled']) })}
+        checked={group ? value !== '' && group.value === value : false}
+        // Disabled outside a group: alone it has no question to answer. Inside
+        // one, omitted unless the document sets it: an explicit
+        // `disabled={false}` stops MUI inheriting a disabled RadioGroup.
+        {...(!group
+          ? { disabled: true }
+          : props['disabled'] === undefined
+            ? {}
+            : { disabled: bool(props['disabled']) })}
         control={<Radio />}
         label={str(props['label'])}
       />

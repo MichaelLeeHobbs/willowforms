@@ -1969,3 +1969,49 @@ describe('a breadcrumb landmark in the form language', () => {
     expect(landmarkIn(renderers, crumbs(undefined), root)).toBe('Breadcrumb')
   })
 })
+
+describe('a Radio item', () => {
+  const item = (key: string): ComponentNode => ({
+    key,
+    type: 'RadioItem',
+    props: { value: prop('yes'), label: prop('Yes') },
+  })
+
+  const radioIn = (renderers: RendererKit, root: ComponentNode): HTMLInputElement => {
+    const { container } = render(
+      <FormUnderTest
+        document={documentOf(root)}
+        kit={renderers}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    const radio = container.querySelector<HTMLInputElement>(
+      '[data-fs-key="lonely"] input[type="radio"]',
+    )
+    if (!radio) throw new Error('no radio was drawn for the item')
+    return radio
+  }
+
+  it.each(KITS)('CAT-CHO-10: $name disables one outside a group', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioItem')) return
+    const radio = radioIn(renderers, item('lonely'))
+
+    expect(radio.disabled).toBe(true)
+    fireEvent.click(radio)
+    expect(radio.checked).toBe(false)
+  })
+
+  it.each(KITS)('CAT-CHO-10: $name leaves one inside a group enabled', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioGroup')) return
+    const radio = radioIn(renderers, {
+      key: 'answer',
+      type: 'RadioGroup',
+      props: { label: prop('Agree?') },
+      schema: { type: 'string', validations: [] },
+      children: [item('lonely')],
+    })
+
+    expect(radio.disabled).toBe(false)
+  })
+})
