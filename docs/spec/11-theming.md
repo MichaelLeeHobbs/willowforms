@@ -133,7 +133,7 @@ The designer and the HTML kit each have their own type scale, because a host tha
 | Heading level 2                          |                            | `--fsh-font-size-2xl` (24px) |
 | Heading level 1                          |                            | `--fsh-font-size-3xl` (32px) |
 
-In the HTML kit, heading levels 5 and 6 take the base size, so no heading is smaller than body text or a field's label. Every level has weight 600. A heading's size is its level's alone: density, and the element it is inside, leave it as it is.
+In the HTML kit, heading levels 5 and 6 take the base size, and levels 1 to 4 take their step or the base, whichever is larger. So no heading is smaller than body text or a field's label, and raising the base alone never puts a lower level above a higher one: at a 22px base, levels 3 to 6 are all 22px. A host that wants the levels to stay apart at a larger base raises the four heading steps with it. Every level has weight 600. A heading's size comes from its level and the scale alone: density, and the element it is inside, leave it as it is.
 
 The steps are independent lengths. Overriding `--fs-font-size` moves the base and leaves the others where they are, dense controls included. An element the browser sizes itself, such as `<small>`, stays off the scale unless a rule gives it a step.
 

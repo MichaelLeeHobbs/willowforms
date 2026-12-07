@@ -67,6 +67,10 @@ for (const density of ['comfortable', 'compact']) {
     await expect(authored).toHaveCSS('font-size', '29px')
     await expect(authored).toHaveCSS('font-weight', '400')
 
+    // A host that raises the base and leaves the heading steps alone.
+    await page.addStyleTag({ content: '.fsh-screen { --fsh-font-size: 22px }' })
+    expect(await Promise.all(LEVELS.map(size))).toEqual([32, 24, 22, 22, 22, 22])
+
     // What a host may write to size every level alike.
     await page.addStyleTag({ content: '.fsh-heading { font-size: 21px }' })
     expect(await Promise.all(LEVELS.map(size))).toEqual(LEVELS.map(() => 21))
