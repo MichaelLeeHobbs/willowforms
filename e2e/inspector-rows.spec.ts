@@ -244,6 +244,40 @@ test('setting a property leaves its field where it was and as wide, with Reset u
   await sets(['combobox', 'Density'], (field) => field.selectOption('compact'))
 })
 
+test('at the narrowest pane a row outside a box keeps its control wider than its label column', async ({
+  page,
+}) => {
+  await open(page)
+  await page.getByRole('separator', { name: 'Resize Component properties' }).press('Home')
+  await expect(page.locator('aside.fs-panel--right')).toHaveCSS('width', '240px')
+  const panel = panelOf(page)
+
+  for (const tab of ['Properties', 'Style'] as const) {
+    await page.getByRole('tab', { name: tab, exact: true }).click()
+    const shares = await panel.locator('.fs-prop-row:not(.fs-prop-row--wide)').evaluateAll((rows) =>
+      rows.flatMap((row) => {
+        const label = row.querySelector(':scope > label')
+        const field =
+          row.querySelector(':scope > .fs-prop-row__control') ??
+          row.querySelector(':scope > input, :scope > select, :scope > textarea')
+        return label && field
+          ? [
+              {
+                name: label.textContent,
+                label: label.getBoundingClientRect().width,
+                field: field.getBoundingClientRect().width,
+              },
+            ]
+          : []
+      }),
+    )
+    expect(shares.length, tab).toBeGreaterThan(3)
+    for (const { name, label, field } of shares) {
+      expect(field, `${tab}: ${name ?? ''}`).toBeGreaterThan(label)
+    }
+  }
+})
+
 test('a refused value leaves its field as wide as it was, with the reason under it', async ({
   page,
 }) => {

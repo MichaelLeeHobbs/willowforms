@@ -179,11 +179,8 @@ none injected, those rules degrade to permissive rather than throwing.
 is computed from the stylesheets in CI, and axe-core runs over the designer in twelve states -- two of
 them with the MUI kit drawing the form.
 
-The measurements that made this a stated goal are in [docs/prior-art](docs/prior-art/README.md), which is where
-they belong: the table above names the products this project is an alternative to, and publishing a
-figure for a named competitor's accessibility beside that table is a claim about them rather than about
-this repository. What is measured here is measured in CI, and [docs/accessibility.md](docs/accessibility.md)
-says what is not.
+The gaps that made this a stated goal are listed in [docs/prior-art](docs/prior-art/README.md). What is
+measured here is measured in CI, and [docs/accessibility.md](docs/accessibility.md) says what is not.
 
 ## Contributing
 
