@@ -127,7 +127,7 @@ here: `e2e/viewport.spec.ts` selects and drags at 390px wide.
 
 ## Narrow layouts and Preview
 
-Below 960px of shell width, authoring panels use modal drawers opened by the **Components and structure** and **Component properties** buttons. They leave the canvas width available when closed. Each drawer has a close button, traps keyboard focus, closes with Escape, and restores focus to its opener. Adding a palette component closes the drawer so the result is visible; on narrow layouts palette insertion uses its click/keyboard action, while the Tree retains keyboard rearrangement. Desktop collapsed-panel preferences are independent of drawer state. Crossing the breakpoint remounts panel-local tab state.
+Below 960px of shell width, authoring panels use modal drawers opened by the **Components and structure** and **Component properties** buttons. They leave the canvas width available when closed. Each drawer has a close button, which takes focus when the drawer opens, traps keyboard focus, closes with Escape, and restores focus to its opener. Adding a palette component closes the drawer so the result is visible; on narrow layouts palette insertion uses its click/keyboard action, while the Tree retains keyboard rearrangement. Desktop collapsed-panel preferences are independent of drawer state. Crossing the breakpoint remounts panel-local tab state.
 
 Preview hides the authoring panels and their openers at every width without changing desktop collapse preferences. Returning to editing restores those preferences and leaves focus on the Preview toggle. Preview disables shell document-editing shortcuts. Diagnostics are optional rather than taking space from the form by default.
 
@@ -137,16 +137,16 @@ Preview hides the authoring panels and their openers at every width without chan
 rather than about anything outstanding. It read Partial over a table of eight Built rows, which is the
 kind of status a reader cannot act on.
 
-| Control     | Status | Does                                                             |
-| ----------- | ------ | ---------------------------------------------------------------- |
-| Form name   | Built  | Shown; edited on the Settings tab                                |
-| Undo / Redo | Built  | Disabled when there is nothing to undo                           |
-| JSON        | Built  | Opens the document dialog                                        |
-| Preview     | Built  | On the canvas bar, not the toolbar                               |
-| Save        | Built  | Calls the `onSave` prop; hidden when the host does not pass one  |
-| Viewport    | Built  | Desktop / tablet / mobile                                        |
-| Language    | Built  | Which language the canvas renders in; hidden below two languages |
-| Theme       | Built  | System / light / dark for the designer chrome                    |
+| Control     | Status | Does                                                                      |
+| ----------- | ------ | ------------------------------------------------------------------------- |
+| Form name   | Built  | Shown; edited on the Settings tab                                         |
+| Undo / Redo | Built  | Each is disabled when there is nothing to undo or redo                    |
+| JSON        | Built  | Opens the document dialog                                                 |
+| Preview     | Built  | On the canvas bar, not the toolbar                                        |
+| Save        | Built  | Calls the `onSave` prop; hidden when the host does not pass one           |
+| Viewport    | Built  | Desktop / tablet / mobile / [fixed size](05-canvas.md#fixed-canvas-sizes) |
+| Language    | Built  | Which language the canvas renders in; hidden below two languages          |
+| Theme       | Built  | System / light / dark for the designer chrome                             |
 
 **Save needs care.** WillowForms does not persist, so a Save button that appears unconditionally promises
 something the designer cannot deliver. It renders only when the host passes `onSave`, and its absence is
