@@ -52,6 +52,7 @@ import '@willowforms/designer/styles.css'
 | `onSave`          | `(document: FormDocument) => void` | no       | Shows a Save button when passed         |
 | `theme`           | `'system' \| 'light' \| 'dark'`    | no       | Controlled designer colour mode         |
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection |
+| `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`    |
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API.
 
@@ -61,6 +62,8 @@ order. See [11-theming.md](11-theming.md).
 `theme` is controlled when supplied; without it the toolbar keeps its own view preference.
 `onThemeChange` lets a host mirror that preference into the renderer kit's independently owned theme.
 The playground uses the pair to keep MUI fields aligned with the designer in editing and preview modes.
+
+`nonce` goes to the canvas's `FormRenderer`, in editing and in Preview, for the reason given under [Rendering a form](#rendering-a-form): without it a host whose `style-src` names a nonce sees every authored `css` missing from the canvas, with no error. The designer's own stylesheet is the separate import above, which `'self'` already allows.
 
 `onSave` is what makes the toolbar show a Save button, and its absence is why there is no button by
 default: WillowForms does not persist, and one it cannot honour is worse than none. See
