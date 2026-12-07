@@ -144,35 +144,35 @@ async function expectOpens(
   expect(await collisions(box), choice).toEqual([])
 }
 
-/** Chromium's drop-down arrow, which a select draws inside its padding box. */
-const ARROW = 20
-
-/** The chosen option of each select that is too narrow to show all of it. */
+/**
+ * Each select narrower than its own widest option, measured by a copy that sizes itself to that
+ * option, padding and arrow included.
+ */
 const clipped = (fields: Locator): Promise<string[]> =>
-  fields.evaluateAll((all, arrow) => {
-    const ruler = document.createElement('canvas').getContext('2d')!
-    return all.flatMap((field) => {
-      if (!(field instanceof HTMLSelectElement)) throw new Error('not a select')
-      const style = getComputedStyle(field)
-      ruler.font = style.font
-      const text = field.selectedOptions[0]?.text ?? ''
-      const room =
-        field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - arrow
-      return ruler.measureText(text).width > room ? [text] : []
-    })
-  }, ARROW)
+  fields.evaluateAll((all) =>
+    all.flatMap((field) => {
+      const copy = field.cloneNode(true) as HTMLElement
+      copy.style.cssText = 'position: absolute; visibility: hidden; width: max-content'
+      field.after(copy)
+      const [needs, has] = [copy.offsetWidth, (field as HTMLElement).offsetWidth]
+      copy.remove()
+      if (needs === 0) throw new Error(field.id + ' measured nothing')
+      return needs > has ? [`${field.id} needs ${String(needs)}px, has ${String(has)}px`] : []
+    }),
+  )
 
 /**
- * Two levels of conditions, each of which indents, still leave each comparison readable. A field's
- * name is the author's and can be longer than any width, so only the comparisons are measured.
+ * Two levels of conditions, each of which indents, still leave every label a comparison or a
+ * source can show readable. A field's name is the author's and can be longer than any width.
  */
 async function expectReadable(box: Locator): Promise<void> {
   const comparisons = box.getByLabel('Comparison', { exact: true })
   await expect(comparisons).toHaveCount(3)
-  // As long as any label a comparison shows.
-  await comparisons.last().selectOption('notEmpty')
+  const sources = box.getByLabel(/ source$/)
+  expect(await sources.count()).toBeGreaterThan(0)
   expect(await collisions(box)).toEqual([])
   expect(await clipped(comparisons)).toEqual([])
+  expect(await clipped(sources)).toEqual([])
 }
 
 async function nest(box: Locator): Promise<void> {
