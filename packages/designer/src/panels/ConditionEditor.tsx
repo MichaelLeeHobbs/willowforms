@@ -401,6 +401,8 @@ export interface ConditionEditorProps {
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
   onChange: (next: Condition) => void
+  /** Drawn beside the head's last line, and reached after it and before any nested condition. */
+  remove?: ReactNode
 }
 
 export function ConditionEditor({
@@ -409,6 +411,7 @@ export function ConditionEditor({
   dataKeys,
   rowDataKeys,
   onChange,
+  remove,
 }: ConditionEditorProps): ReactNode {
   const value = asCondition(raw)
   const hasLeft = 'left' in value
@@ -464,6 +467,7 @@ export function ConditionEditor({
             onChange={(right) => onChange({ ...value, right })}
           />
         )}
+        {remove}
       </div>
 
       {'options' in value && (
@@ -484,32 +488,32 @@ export function ConditionEditor({
            * keystroke. Removal is covered in Properties.test.tsx.
            */}
           {asList(value.conditions).map((inner, index) => (
-            <div key={index} className="fs-condition__row">
-              <ConditionEditor
-                id={id + '-' + String(index)}
-                value={inner}
-                dataKeys={dataKeys}
-                rowDataKeys={rowDataKeys}
-                onChange={(next) =>
-                  onChange({
-                    ...value,
-                    conditions: asList(value.conditions).map((c, i) => (i === index ? next : c)),
-                  })
-                }
-              />
-              <RemoveButton
-                className="fs-condition__remove"
-                name={'condition ' + String(index + 1)}
-                onClick={() =>
-                  onChange({
-                    ...value,
-                    conditions: asList(value.conditions).filter((_, i) => i !== index),
-                  })
-                }
-              />
-            </div>
+            <ConditionEditor
+              key={index}
+              id={id + '-' + String(index)}
+              value={inner}
+              dataKeys={dataKeys}
+              rowDataKeys={rowDataKeys}
+              onChange={(next) =>
+                onChange({
+                  ...value,
+                  conditions: asList(value.conditions).map((c, i) => (i === index ? next : c)),
+                })
+              }
+              remove={
+                <RemoveButton
+                  className="fs-condition__remove"
+                  name={'condition ' + String(index + 1)}
+                  onClick={() =>
+                    onChange({
+                      ...value,
+                      conditions: asList(value.conditions).filter((_, i) => i !== index),
+                    })
+                  }
+                />
+              }
+            />
           ))}
-          {}
           <button
             type="button"
             disabled={rowDataKeys?.[0] === undefined && dataKeys[0] === undefined}

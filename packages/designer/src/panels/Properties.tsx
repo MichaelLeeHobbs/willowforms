@@ -47,7 +47,6 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
     <section className="fs-properties">
       <h2 className="fs-panel__heading">{def?.label ?? node.type}</h2>
 
-      {}
       <KeyField value={node.key} onRename={(next) => api.renameKey(node.key, next)} />
 
       {/* A layout component submits nothing, so a data key there has no effect. */}
@@ -447,16 +446,18 @@ function PropRow({
       onChange={onChange}
     />
   )
+  const reset = <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
 
+  // A wide row draws Reset on the label's line, above its control, so Reset comes first.
   if (value?.kind === 'computed') {
     return (
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
         <label htmlFor={id}>{schema.label}</label>
+        {reset}
         <div className="fs-prop-row__control">
           {mode}
           <ComputedEditor id={id} label={schema.label} value={value} onChange={onChange} />
         </div>
-        <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
       </div>
     )
   }
@@ -465,6 +466,7 @@ function PropRow({
     return (
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
         <label htmlFor={id}>{schema.label}</label>
+        {reset}
         <div className="fs-prop-row__control">
           {mode}
           <TranslationEditor
@@ -477,7 +479,6 @@ function PropRow({
             onTranslate={onTranslate}
           />
         </div>
-        <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
       </div>
     )
   }
@@ -487,6 +488,7 @@ function PropRow({
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
         {/* Not a label: the condition editor's controls carry their own. */}
         <span className="fs-prop-row__caption">{schema.label}</span>
+        {reset}
         <div className="fs-prop-row__control">
           {mode}
           <ConditionEditor
@@ -497,21 +499,15 @@ function PropRow({
             onChange={(condition) => onChange({ kind: 'condition', condition })}
           />
         </div>
-        <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
       </div>
     )
   }
 
   const raw = value?.kind === 'static' ? value.value : defaultValue
+  const wide = schema.editor === 'options' || schema.editor === 'image'
 
   return (
-    <div
-      className={
-        'fs-prop-row' +
-        (isSet ? ' is-set' : '') +
-        (schema.editor === 'options' || schema.editor === 'image' ? ' fs-prop-row--wide' : '')
-      }
-    >
+    <div className={'fs-prop-row' + (isSet ? ' is-set' : '') + (wide ? ' fs-prop-row--wide' : '')}>
       <label htmlFor={id}>
         {schema.label}
         {isSet && (
@@ -522,6 +518,7 @@ function PropRow({
           </>
         )}
       </label>
+      {isSet && wide && reset}
 
       <div className="fs-prop-row__control">
         {mode}
@@ -594,7 +591,7 @@ function PropRow({
         )}
       </div>
 
-      {isSet && <ClearButton label={schema.label} onClear={() => onChange(undefined)} />}
+      {isSet && !wide && reset}
       {schema.hint && <p className="fs-prop-row__hint">{schema.hint}</p>}
     </div>
   )

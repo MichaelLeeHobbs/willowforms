@@ -1457,10 +1457,27 @@
   min-width: 0;
 }
 
+/*
+ * Remove sits beside the head rather than beside the whole condition, so a nested group does not
+ * narrow every level below it by Remove's width.
+ */
 .fs-condition__head {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+
+.fs-condition__head:has(> .fs-condition__remove) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.fs-condition__head > * {
+  grid-column: 1;
+}
+
+.fs-condition__head > .fs-condition__remove {
+  grid-column: 2;
+  align-self: end;
 }
 
 .fs-condition__operand {
@@ -1488,18 +1505,7 @@
   border-inline-start: 2px solid var(--fs-border);
 }
 
-.fs-condition__row {
-  display: flex;
-  align-items: start;
-  gap: 4px;
-}
-
-.fs-condition__row > .fs-condition {
-  flex: 1 1 auto;
-}
-
 .fs-condition__remove {
-  flex: 0 0 auto;
   padding: 0;
 }
 
