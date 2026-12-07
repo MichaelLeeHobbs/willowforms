@@ -100,7 +100,7 @@ Dragging into a Repeater or a Step on the canvas belongs to `BUILD`. Step naviga
 | FLOW-STEP-24 | The system shall offer a step switcher on the canvas only when the form names two or more steps.                                  | P2  | Test   | Accepted |
 | FLOW-STEP-25 | The system shall list in the step switcher every step name the form's conditions compare the current step against, in form order. | P2  | Test   | Accepted |
 
-- FLOW-STEP-01: source: docs/spec/03-components.md "A wizard already runs" and "Where the current step lives"; docs/spec/08-validation.md "The wizard case, which is not the same call" ("Every `Step` carries a `renderWhen` comparing `context.step` to its own key").
+- FLOW-STEP-01: source: docs/spec/03-components.md "A wizard already runs" and "Where the current step lives"; docs/spec/08-validation.md "The wizard case, which is not the same call" ("Every `Step` carries a `renderWhen` comparing `context.step` to its name, which is its own key by" default).
 - FLOW-STEP-02: source: docs/spec/03-components.md "Where the current step lives"; docs/spec/12-api.md "Context".
 - FLOW-STEP-03: source: docs/spec/03-components.md "Where the current step lives" ("separate from submitted answers"); docs/spec/12-api.md "The line: a condition must be answerable in Node" (context is not in the payload). SEC-DATA-01 covers the opposite direction.
 - FLOW-STEP-04: source: docs/spec/03-components.md "Controlled navigation" ("the host still owns the current value in `context`"); docs/spec/12-api.md "The host owns the data".

@@ -129,6 +129,10 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-AUTH-24 | The system shall refuse a new code action name that breaks the key rules or that another code action already has.                                                  | P2  | Test   | Accepted |
 | ACT-AUTH-25 | The system shall state, where code actions are defined and where actions are attached, that code actions need a sandboxed evaluator from the host.                 | P1  | Test   | Accepted |
 | ACT-AUTH-26 | The system shall remove every reference to a code action when the author deletes that code action.                                                                 | P1  | Test   | Accepted |
+| ACT-AUTH-27 | The system shall let an author enter a list or object value as JSON unless the host has turned raw editing off.                                                    | P2  | Test   | Proposed |
+| ACT-AUTH-28 | The system shall let an author edit any action's parameters as a JSON object unless the host has turned raw editing off.                                           | P2  | Test   | Proposed |
+| ACT-AUTH-29 | The system shall let an author edit a code action's source unless the host has turned raw editing off.                                                             | P1  | Test   | Proposed |
+| ACT-AUTH-30 | The system shall let an author edit a code action's default parameters unless the host has turned raw editing off.                                                 | P1  | Test   | Proposed |
 
 - ACT-AUTH-01: source: docs/spec/09-actions.md "Inspector" ("lists only events declared by the selected kit component"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event". The tab also says when a component raises no events (packages/designer/src/panels/Actions.tsx); no separate row is written.
 - ACT-AUTH-02: source: docs/spec/09-actions.md "Inspector" ("an ordered list with add, remove, and move controls"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event".
@@ -153,3 +157,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-AUTH-24: source: packages/designer/src/panels/FormSettings.tsx (the key rules, and "already exists"); packages/designer/src/panels/FormSettings.test.tsx "an error in Settings". The code is the only source for the rule; the key rules themselves are DOC-LOAD-09, DOC-LOAD-10 and DOC-LOAD-11.
 - ACT-AUTH-25: source: docs/spec/06-inspector.md "Actions" ("Both surfaces state that code actions require a host-injected sandbox evaluator"); docs/spec/09-actions.md "Inspector" ("saving a source string does not make it executable"); packages/designer/src/panels/Actions.test.tsx "authors reusable code actions at document scope".
 - ACT-AUTH-26: source: packages/designer/src/panels/Actions.test.tsx "removes references when a shared code action is deleted". A test is the only source; it keeps the document clear of DOC-LOAD-13.
+- ACT-AUTH-27: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-10, which contradicts HOST-DSGN-15.
+- ACT-AUTH-28: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-18, which contradicts HOST-DSGN-15.
+- ACT-AUTH-29: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-23 with ACT-AUTH-30, splitting source from default parameters; ACT-AUTH-23 contradicts HOST-DSGN-16.
+- ACT-AUTH-30: source: independent review of PR 273 on 2026-12-07. The other half of ACT-AUTH-23; see ACT-AUTH-29. The default parameters are JSON, so HOST-DSGN-15 covers them.

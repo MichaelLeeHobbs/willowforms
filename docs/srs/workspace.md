@@ -90,6 +90,8 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 | WORK-NARR-09 | The system may leave dragging from the palette out of a narrow layout, where palette entries add by click or keyboard activation.        | P3  | Test   | Accepted |
 | WORK-NARR-10 | The system shall offer no pane resize divider and no collapse control in a narrow layout.                                                | P2  | Test   | Accepted |
 | WORK-NARR-11 | The system shall restore the wide layout's pane widths and collapsed or open states when the designer grows back to 960 pixels or wider. | P2  | Test   | Accepted |
+| WORK-NARR-12 | The system shall restore the wide layout's pane widths when the designer grows back to 960 pixels or wider.                              | P2  | Test   | Proposed |
+| WORK-NARR-13 | The system shall restore the wide layout's collapsed or open pane states when the designer grows back to 960 pixels or wider.            | P2  | Test   | Proposed |
 
 - WORK-NARR-01: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("Below 960px of shell width"); e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form" (at 800 pixels wide); e2e/focused-preview.spec.ts "phone authoring panels are keyboard-accessible drawers and leave Preview usable". The breakpoint is the designer's own width, not the window's (packages/designer/src/ResponsivePanel.tsx); no test sizes the designer apart from the window. Drafted to "require drawers only", the recommendation still awaiting the developer.
 - WORK-NARR-02: source: docs/spec/04-shell.md "Narrow layouts and Preview"; e2e/focused-preview.spec.ts "phone authoring panels are keyboard-accessible drawers and leave Preview usable". That Preview hides these controls belongs to `PREV`.
@@ -101,6 +103,8 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 - WORK-NARR-09: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("on narrow layouts palette insertion uses its click/keyboard action"); packages/designer/src/Designer.tsx (a palette drag starts only outside a narrow layout). No test checks it. Adding by click or keyboard is `BUILD-PAL-04`.
 - WORK-NARR-10: source: docs/spec/04-shell.md "Narrow layouts and Preview"; e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form" (no separator at 800 pixels). The absence of collapse controls: the code is the only source (packages/designer/src/Designer.tsx).
 - WORK-NARR-11: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("Desktop collapsed-panel preferences are independent of drawer state"); e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form" (widths return at 1600). No test checks that a collapsed pane stays collapsed across the breakpoint.
+- WORK-NARR-12: source: independent review of PR 273 on 2026-12-07. Replaces WORK-NARR-11, splitting its two behaviours; see WORK-NARR-13.
+- WORK-NARR-13: source: independent review of PR 273 on 2026-12-07. The other half of WORK-NARR-11; see WORK-NARR-12.
 
 ## Designer-wide behaviour (SHELL)
 
