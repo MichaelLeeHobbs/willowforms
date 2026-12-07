@@ -67,6 +67,7 @@ export interface CanvasProps {
   fixedSize?: { width: number; height: number }
   /** Language tag the canvas renders in. Omitted means the document's default. */
   language?: string
+  nonce?: string
 }
 
 /**
@@ -110,6 +111,7 @@ export function Canvas({
   viewport,
   fixedSize,
   language,
+  nonce,
   preview,
   onPreview,
 }: CanvasProps): ReactNode {
@@ -445,9 +447,11 @@ export function Canvas({
         {...(preview ? { onEffects, onActionError } : {})}
         {...(language ? { language } : {})}
         device={viewport}
+        {...(nonce === undefined ? {} : { nonce })}
       />
     ),
     [
+      nonce,
       api.document,
       rendererKit,
       data,
