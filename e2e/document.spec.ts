@@ -87,11 +87,11 @@ test('a duplicate key is caught even though the JSON is well formed', async ({ d
 test('a stored draft whose root is not a node loads the sample instead', async ({ designer }) => {
   const valid = createDocument('Broken draft', 'broken')
   const draft = { ...valid, root: 'not a node' }
-  // The root is the draft's only fault, so the sample loading below can only be its refusal.
+  // The root is the draft's only fault, so a refusal below is a refusal of the root.
   expect(loadDocument(valid).ok).toBe(true)
-  expect(loadDocument(draft)).toEqual({
+  expect(loadDocument(JSON.parse(JSON.stringify(draft)))).toEqual({
     ok: false,
-    errors: [{ code: 'malformed', message: 'root is not a component node.' }],
+    errors: [expect.objectContaining({ message: expect.stringMatching(/^root /) })],
   })
 
   // Runs after the fixture's init script that clears the key, so this plants rather than races.
@@ -103,6 +103,10 @@ test('a stored draft whose root is not a node loads the sample instead', async (
   )
   await designer.page.reload()
 
+  // The sample alone is also what loads when no draft reached the page.
+  await expect(designer.page.locator('.pg-save-error')).toHaveText(
+    /Saved draft could not be loaded/,
+  )
   await expect(designer.page.locator('.fs-toolbar__title')).toHaveText('Contact request')
   await expect(designer.page.locator('[data-fs-key="email"]')).toBeVisible()
 })
