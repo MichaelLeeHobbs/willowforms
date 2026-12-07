@@ -320,10 +320,21 @@
   color: var(--fs-text-muted);
 }
 
+.fs-palette {
+  container-type: inline-size;
+}
+
 .fs-palette__items {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+}
+
+/* Two columns this narrow cannot hold a one-word name such as Breadcrumbs in a wide font. */
+@container (width < 240px) {
+  .fs-palette__items {
+    grid-template-columns: 1fr;
+  }
 }
 
 .fs-palette__presets {
