@@ -248,7 +248,7 @@ export function Canvas({
       notes.push(`Check ${count} ${count === 1 ? 'field' : 'fields'} before submitting.`)
     if (unchecked)
       notes.push(
-        'This form names too many steps for Preview to check, so it cannot say every answer is valid.',
+        `Preview checks at most ${MAX_CONTEXT_VALUES} steps and this form names at least that many, so it cannot say every answer is valid.`,
       )
     setValidated(true)
     return {

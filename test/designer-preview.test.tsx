@@ -281,7 +281,7 @@ describe('beta authoring regressions', () => {
 
     const note = canvas.getByRole('status').textContent
     expect(note).not.toContain('Form is valid.')
-    expect(note).toContain('names too many steps for Preview to check')
+    expect(note).toContain(`Preview checks at most ${MAX_CONTEXT_VALUES} steps`)
   })
 
   it('shows guidance for an empty document only while editing', () => {

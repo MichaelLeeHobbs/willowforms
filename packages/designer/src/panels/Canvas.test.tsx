@@ -585,23 +585,35 @@ describe('a document with steps', () => {
     },
   )
 
-  it('PREV-RUN-34: will not call a form valid when it names more steps than Preview checks', async () => {
-    const user = userEvent.setup()
-    const doc = makeDocument()
-    const count = MAX_CONTEXT_VALUES + 1
-    // Only the last step, past the ones Preview lists, has a required question.
-    doc.root.children = Array.from({ length: count }, (_unused, index) =>
-      step('page' + String(index), field('ask' + String(index), 'Ask', index === count - 1)),
-    )
-    render(<Designer initialDocument={doc} kit={kit} rendererKit={rendererKit} />)
+  // The last step is past the ones Preview lists, so its required question is never checked.
+  it.each([
+    { requiredOn: 'the last step', first: false },
+    { requiredOn: 'the first and the last step', first: true },
+  ])(
+    'PREV-RUN-34: will not call a form valid when it names more steps than Preview checks, with a question required on $requiredOn',
+    async ({ first }) => {
+      const user = userEvent.setup()
+      const doc = makeDocument()
+      const count = MAX_CONTEXT_VALUES + 1
+      doc.root.children = Array.from({ length: count }, (_unused, index) =>
+        step(
+          'page' + String(index),
+          field('ask' + String(index), 'Ask', index === count - 1 || (first && index === 0)),
+        ),
+      )
+      render(<Designer initialDocument={doc} kit={kit} rendererKit={rendererKit} />)
 
-    await user.click(screen.getByRole('button', { name: 'Preview' }))
-    await user.click(screen.getByRole('button', { name: 'Validate' }))
+      await user.click(screen.getByRole('button', { name: 'Preview' }))
+      await user.click(screen.getByRole('button', { name: 'Validate' }))
 
-    const note = within(screen.getByRole('main')).getByRole('status').textContent
-    expect(note).not.toContain('All answers are valid.')
-    expect(note).toContain('names too many steps for Preview to check')
-  })
+      const note = within(screen.getByRole('main')).getByRole('status').textContent
+      expect(note).not.toContain('All answers are valid.')
+      expect(note).toContain(`Preview checks at most ${MAX_CONTEXT_VALUES} steps`)
+      expect(note?.includes('Check 1 field before submitting.'), 'the checked steps count').toBe(
+        first,
+      )
+    },
+  )
 
   it('shows every step while editing, so all of them can be arranged', () => {
     const view = open()
