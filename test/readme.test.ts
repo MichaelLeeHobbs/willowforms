@@ -50,7 +50,8 @@ function installed(text: string): Set<string> {
   const names = new Set<string>()
   for (const match of text.matchAll(/^(?:npm install|pnpm add|yarn add) (.+)$/gm)) {
     for (const word of (match[1] ?? '').split(/\s+/)) {
-      if (word && !word.startsWith('-')) names.add(word)
+      // `@mui/material@9` and `@willowforms/core@beta` install `@mui/material` and `@willowforms/core`.
+      if (word && !word.startsWith('-')) names.add(word.replace(/(?<=.)@[^/]*$/, ''))
     }
   }
   return names

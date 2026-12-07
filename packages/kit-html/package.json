@@ -1,6 +1,6 @@
 {
   "name": "@willowforms/kit-html",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "Dependency-free HTML kit for WillowForms. Semantic elements and a stylesheet you can override.",
   "license": "MIT",
   "type": "module",

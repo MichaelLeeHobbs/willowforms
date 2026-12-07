@@ -8,7 +8,7 @@ WillowForms enables applications to let users create and update forms on demand,
 
 The host application owns storage, permissions, distribution, and business workflows. WillowForms provides the form authoring and completion experience. The [product principles](docs/spec/README.md#product-principles) guide what belongs in the library.
 
-> Status: initial beta candidate. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. Nothing is published to npm and no release has been cut. See the [beta review](docs/BETA_REVIEW.md) for verified workflows, deferred features, and release gates.
+> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease is `0.1.0-beta.0`, published under the npm `beta` dist-tag; [CHANGELOG.md](CHANGELOG.md) lists what each version changed. See the [beta review](docs/BETA_REVIEW.md) for verified workflows, deferred features, and release gates.
 
 Compatibility and release gates are documented in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -19,7 +19,7 @@ Every good form builder splits the same way: the runtime is open source, the vis
 
 | Product          | Runtime                          | Designer                                                                            |
 | ---------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
-| FormEngine       | `@react-form-builder/core` — MIT | `@react-form-builder/designer` — proprietary EULA, ~$1,300/yr, source not published |
+| FormEngine       | `@react-form-builder/core` — MIT | `@react-form-builder/designer` — proprietary EULA, from $899/yr or $1,299 perpetual |
 | SurveyJS         | `survey-core` — MIT              | `survey-creator-core` — commercial                                                  |
 | Vueform          | `@vueform/vueform` — MIT         | Vueform Builder — commercial                                                        |
 | OpnForm, HeyForm | AGPL-3.0                         | AGPL-3.0                                                                            |
@@ -29,8 +29,8 @@ Every good form builder splits the same way: the runtime is open source, the vis
 carrying `moment`, `dragula`, and jQuery-shaped patterns. WillowForms is the modern take.
 
 The AGPL projects are genuinely open, and if AGPL suits you they are further along than this one is.
-WillowForms exists for everyone who cannot take a copyleft dependency and refuses to pay four figures a
-year for a drag-and-drop panel.
+WillowForms exists for everyone who cannot take a copyleft dependency and refuses to buy a commercial
+licence for a drag-and-drop panel.
 
 ## What works
 
@@ -47,8 +47,10 @@ year for a drag-and-drop panel.
   beside the property they belong to.
 - **JSON in and out.** Edit the document as JSON with parse and structural errors reported rather than
   swallowed, import a file, copy or download, and export a JSON Schema of the submitted data.
-- **Keyboard and screen readers.** The tree is fully operable without a pointer, including moving
-  components. See [docs/accessibility.md](docs/accessibility.md), which is honest about the gaps.
+- **Keyboard.** The tree is fully operable without a pointer, including moving components. The tree,
+  tabs, dialogs and live announcements use the roles and states screen readers rely on, checked from
+  the DOM; no screen reader has been tried yet. See [docs/accessibility.md](docs/accessibility.md),
+  which is honest about the gaps.
 - **Two kits**, switchable at runtime on the same document.
 
 The full specification is in [docs/spec](docs/spec/README.md), one file per contract, with a status on
@@ -73,6 +75,16 @@ Undo and redo cover all of it.
 Two apps, neither published: `apps/playground` (Vite demo) and `apps/demo-server` (a deliberately tiny Hono server that stores documents and proves server-side validation shares one rule set; the playground does not call it).
 
 Custom and community components use the [kit interface](docs/spec/02-kit-contract.md#community-component-packages): a package supplies authoring metadata and a React renderer, and the host adds them to its kit. Service-dependent features such as attachments belong to these host-configured extensions. WillowForms does not install plugins from form documents or provide file storage. The standard kits contain no file input; [compatibility notes](docs/COMPATIBILITY.md#pre-beta-corrections) explain how hosts can replace legacy file fields.
+
+## Install
+
+During the beta, install from the `beta` dist-tag. The designer with the Material UI kit:
+
+```bash
+npm install @willowforms/designer@beta @willowforms/core@beta @willowforms/renderer@beta @willowforms/kit-mui@beta @mui/material@9 @emotion/react @emotion/styled
+```
+
+Each package's README has its own install line.
 
 ## Quick start
 

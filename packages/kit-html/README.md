@@ -4,7 +4,7 @@ A dependency-free HTML kit for [WillowForms](https://github.com/MichaelLeeHobbs/
 elements and a stylesheet, no component library.
 
 ```bash
-npm install @willowforms/kit-html
+npm install @willowforms/kit-html@beta
 ```
 
 ```tsx

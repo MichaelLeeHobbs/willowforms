@@ -14,9 +14,24 @@ clean commit whose specification status matches the implementation.
    maps and opens the production bundle in Chromium.
 6. Inspect every `npm pack --dry-run --json` result produced by the distribution check when package
    contents changed.
-7. Verify package versions, peer ranges, changelog entries, and document migrations as one change.
-8. Tag the reviewed commit, publish with provenance from CI, then install the published packages into a
-   fresh consumer before promoting the release.
+7. Verify package versions, peer ranges, changelog entries, and document migrations as one change. The
+   five packages share one version, and `CHANGELOG.md` has a `## [<version>]` section for it.
+8. Tag the reviewed commit on `main` as `v<version>` and push the tag. The tag starts
+   `.github/workflows/publish.yml`, which runs every CI job again on that commit, refuses a tag that is
+   not on `main` or that disagrees with the package versions or the changelog
+   (`node scripts/check-release.mjs v<version>` runs the same check locally), then publishes all five
+   packages with npm provenance. A prerelease goes to the dist-tag named by its label, so
+   `0.1.0-beta.0` publishes under `beta`; a stable version goes to `latest`. Merging to `main` never
+   publishes.
+9. Install the published packages into a fresh consumer before promoting the release.
+
+## Publishing access
+
+The workflow publishes through npm trusted publishing: each package's settings on npmjs.com name this
+repository, the workflow file `publish.yml`, and the environment `npm`. Until a package exists on npm
+and can be configured that way, a granular npm access token with publish rights to the `@willowforms`
+scope, stored as the repository secret `NPM_TOKEN`, publishes instead. Delete the secret once trusted
+publishing is configured for every package. Provenance requires the repository to be public.
 
 ## Local browser ports
 
