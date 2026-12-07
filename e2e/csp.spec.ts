@@ -16,13 +16,16 @@ async function openUnderPolicy(page: Page): Promise<void> {
       const html = await response.text()
       if (!html.includes('<head>'))
         throw new Error('The playground page has no <head> to write into.')
+      // Without the origin's length and encoding: they describe the body before the meta went in.
+      const {
+        'content-length': _length,
+        'content-encoding': _encoding,
+        ...headers
+      } = response.headers()
       await route.fulfill({
-        response,
+        status: response.status(),
         body: html.replace('<head>', `<head><meta property="csp-nonce" nonce="${NONCE}" />`),
-        headers: {
-          ...response.headers(),
-          'content-security-policy': `style-src 'self' 'nonce-${NONCE}'`,
-        },
+        headers: { ...headers, 'content-security-policy': `style-src 'self' 'nonce-${NONCE}'` },
       })
     },
   )
