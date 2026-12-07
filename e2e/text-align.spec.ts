@@ -4,16 +4,19 @@ import { STORAGE_KEY, expect, test } from './harness.js'
 
 const ALIGNS = ['start', 'center', 'end'] as const
 
-/** Gaps between the text's own box and its element's, at the left and the right. */
 interface Gaps {
   left: number
   right: number
   spare: number
 }
 
-for (const kit of ['html', 'mui']) {
+const DRAWN_BY = { html: /\bfsh-text\b/, mui: /\bMuiTypography-root\b/ }
+
+for (const kit of ['html', 'mui'] as const) {
   for (const direction of ['ltr', 'rtl'] as const) {
-    test(`CAT-DISP-06: the ${kit} kit aligns Text in a ${direction} form`, async ({ page }) => {
+    test(`CAT-DISP-06, LOC-DIR-06: the ${kit} kit aligns Text in a ${direction} form`, async ({
+      page,
+    }) => {
       const text = (align: string): ComponentNode => ({
         key: align,
         type: 'Text',
@@ -32,6 +35,7 @@ for (const kit of ['html', 'mui']) {
       await page.getByRole('button', { name: 'Preview', exact: true }).click()
       const root = page.locator('[data-fs-key="root"]')
       await expect(root).toBeVisible()
+      await expect(page.locator('[data-fs-key="start"]')).toHaveClass(DRAWN_BY[kit])
       // As a host page in a right-to-left language sets it.
       await root.evaluate((element, dir) => element.setAttribute('dir', dir), direction)
 

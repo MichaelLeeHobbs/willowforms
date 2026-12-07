@@ -1993,25 +1993,36 @@ describe('a Radio item', () => {
     return radio
   }
 
+  const group = (disabled: boolean): ComponentNode => ({
+    key: 'answer',
+    type: 'RadioGroup',
+    props: { label: prop('Agree?'), ...(disabled ? { disabled: prop(true) } : {}) },
+    schema: { type: 'string', validations: [] },
+    children: [item('lonely')],
+  })
+
   it.each(KITS)('CAT-CHO-10: $name disables one outside a group', ({ kit, renderers }) => {
     if (!requires(kit, 'RadioItem')) return
-    const radio = radioIn(renderers, item('lonely'))
+    const radio = radioIn(renderers, {
+      key: 'layout',
+      type: 'Stack',
+      props: {},
+      children: [item('lonely')],
+    })
 
-    expect(radio.disabled).toBe(true)
+    expect(radio.matches(':disabled')).toBe(true)
     fireEvent.click(radio)
     expect(radio.checked).toBe(false)
   })
 
   it.each(KITS)('CAT-CHO-10: $name leaves one inside a group enabled', ({ kit, renderers }) => {
     if (!requires(kit, 'RadioGroup')) return
-    const radio = radioIn(renderers, {
-      key: 'answer',
-      type: 'RadioGroup',
-      props: { label: prop('Agree?') },
-      schema: { type: 'string', validations: [] },
-      children: [item('lonely')],
-    })
+    expect(radioIn(renderers, group(false)).matches(':disabled')).toBe(false)
+  })
 
-    expect(radio.disabled).toBe(false)
+  it.each(KITS)('$name disables one inside a disabled group', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioGroup')) return
+    // `:disabled`, not `.disabled`: a disabled `<fieldset>` disables what it holds.
+    expect(radioIn(renderers, group(true)).matches(':disabled')).toBe(true)
   })
 })

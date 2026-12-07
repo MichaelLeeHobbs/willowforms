@@ -164,6 +164,7 @@ The same reference-kit suite drives these fixtures outside the per-kit block. Co
 | A breadcrumb landmark still falls back when the document says nothing        | Reading the property must not cost the default                                   |
 | A `RadioItem` outside a `RadioGroup` is disabled                             | Alone it has no question to answer, and a checked one submits nothing            |
 | A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                |
+| A `RadioItem` inside a disabled `RadioGroup` is disabled                     | An item that sets its own state can drop the one its group passes down           |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two
