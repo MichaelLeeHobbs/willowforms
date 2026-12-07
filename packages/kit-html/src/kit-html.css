@@ -27,6 +27,10 @@
   --fsh-font-size-xs: 13px;
   --fsh-font-size-sm: 14px;
   --fsh-font-size: 16px;
+  --fsh-font-size-lg: 18px;
+  --fsh-font-size-xl: 20px;
+  --fsh-font-size-2xl: 24px;
+  --fsh-font-size-3xl: 32px;
 
   display: flex;
   flex-direction: column;
@@ -129,7 +133,30 @@
 
 .fsh-heading {
   margin: 0;
+  font-size: var(--fsh-font-size);
+  font-weight: 600;
   line-height: 1.25;
+}
+
+/*
+ * `:where()` keeps a level at one class, so a host's `.fsh-heading` rule still wins.
+ * `max()` with the base stops levels 5 and 6, which take the base, from passing a higher level
+ * when a host raises `--fsh-font-size` alone.
+ */
+.fsh-heading:where(h1) {
+  font-size: max(var(--fsh-font-size-3xl), var(--fsh-font-size));
+}
+
+.fsh-heading:where(h2) {
+  font-size: max(var(--fsh-font-size-2xl), var(--fsh-font-size));
+}
+
+.fsh-heading:where(h3) {
+  font-size: max(var(--fsh-font-size-xl), var(--fsh-font-size));
+}
+
+.fsh-heading:where(h4) {
+  font-size: max(var(--fsh-font-size-lg), var(--fsh-font-size));
 }
 
 .fsh-field {

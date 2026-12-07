@@ -59,20 +59,20 @@ Each row is the lowest pair the suite asserts in that palette. The designer rows
 
 The Tree and panels are the supported keyboard authoring interface: palette buttons add components, the Tree selects and rearranges them, and the panels edit their properties. Canvas and Tree selection stay synchronized. Direct keyboard selection of rendered canvas nodes is outside scope. The form's own controls remain keyboard-operable in Preview, and equivalent authoring operations, clear focus, and understandable announcements remain requirements.
 
-| Key                                                 | Does                                                      |
-| --------------------------------------------------- | --------------------------------------------------------- |
-| Arrow up / down                                     | Move through the structure tree, stepping into containers |
-| Arrow right / left                                  | Into the first child, out to the parent                   |
-| Home / End                                          | First and last row                                        |
-| Alt + arrow up / down                               | Reorder among siblings                                    |
-| Alt + arrow right                                   | Move into the container above                             |
-| Alt + arrow left                                    | Move out one level, landing after the parent              |
-| Enter / Space                                       | Select the focused row                                    |
-| Delete / Backspace                                  | Remove the focused component                              |
-| Ctrl or Cmd + D                                     | Duplicate the focused component, beside itself            |
-| Ctrl or Cmd + Z, Shift + Z, Y                       | Undo and redo                                             |
-| Escape                                              | Clear the selection, or abandon a drag                    |
-| Arrow left / right, Home, End on the inspector tabs | Move between tabs                                         |
+| Key                                            | Does                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| Arrow up / down                                | Move through the structure tree, stepping into containers    |
+| Arrow right / left                             | Into the first child, out to the parent                      |
+| Home / End                                     | First and last row                                           |
+| Alt + arrow up / down                          | Reorder among siblings                                       |
+| Alt + arrow right                              | Move into the container above                                |
+| Alt + arrow left                               | Move out one level, landing after the parent                 |
+| Enter / Space                                  | Select the focused row; moving focus to a row selects it too |
+| Delete / Backspace                             | Remove the focused component                                 |
+| Ctrl or Cmd + D                                | Duplicate the focused component, beside itself               |
+| Ctrl or Cmd + Z, Shift + Z, Y                  | Undo and redo                                                |
+| Escape                                         | Clear the selection, or abandon a drag                       |
+| Arrow left / right, Home, End on any tab strip | Move between tabs, wrapping at either end                    |
 
 Drag and drop is a pointer gesture with no standard keyboard equivalent, and WAI-ARIA does not define
 one. The Alt-plus-arrow moves are the outliner convention from editors and file trees, chosen because
@@ -125,11 +125,12 @@ Verification gaps remain even with a defined keyboard authoring path.
   the stylesheets. The runtime catalogue now has a separate browser audit; the designer states still need equivalent browser coverage.
 - **No screen reader has actually been used.** Everything above is verified from the DOM and from the
   spec, which catches wiring mistakes but not awkward phrasing or a confusing reading order.
-- **The palette is a plain list of buttons.** Reachable by Tab, but with no grouping semantics, so its
-  category headings are visual only.
-- **Reduced motion is handled where something moves, and nowhere else.** The HTML kit's stylesheet has a
-  `prefers-reduced-motion` block for its own transitions. The designer chrome has none, because nothing
-  in it animates; the moment something does, that is the first thing to write.
+- **The palette's groups have no role or name.** Its category headings are real headings, so heading
+  navigation reaches them, but the group of buttons under each is not a named group.
+- **Reduced motion is only partly handled.** The HTML kit's `prefers-reduced-motion` block stops the
+  indeterminate Progress sweep, but the Switch's transitions still run, and the MUI kit's motion is not
+  checked. The designer chrome has none, because nothing in it animates; the moment something does, that
+  is the first thing to write.
 - **No skip link** past the palette to the canvas.
 - **Colour is load-bearing in one place**: the drop indicator during a drag is a coloured bar with no
   other signal. It is transient and pointer-only, so it affects nobody using the keyboard path, but it
