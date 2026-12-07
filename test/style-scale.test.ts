@@ -112,12 +112,19 @@ describe.each(SHEETS)('the scale of %s', (_name, sheet) => {
       // The form starts from the browser's own size, not the chrome's.
       'initial',
     ])
+    const tokenSteps = new Set(tokens.map(([token]) => 'var(' + token + ')'))
+    const onScale = (value: string): boolean => {
+      const larger = /^max\((.+)\)$/.exec(value)?.[1]
+      return larger === undefined
+        ? steps.has(value)
+        : larger.split(/,\s*/).every((each) => tokenSteps.has(each))
+    }
     const sizes = declarations.filter(({ property }) => property === 'font-size')
 
     expect(sizes.length).toBeGreaterThan(8)
     expect(
       sizes
-        .filter(({ value }) => !steps.has(value))
+        .filter(({ value }) => !onScale(value))
         .map(({ selector, value }) => selector + ' ' + value)
         .sort(),
     ).toEqual([...sheet.fontSizes].sort())
@@ -155,4 +162,23 @@ describe.each(SHEETS)('the scale of %s', (_name, sheet) => {
         .sort(),
     ).toEqual([...sheet.spacing].sort())
   })
+})
+
+it('gives each heading level of the HTML kit the step the spec names, or the base if larger', () => {
+  const named = [...SPEC.matchAll(/^\| Heading level (\d) .*`(--fsh-font-size-\w+)`/gm)]
+    .map((match) => [
+      '.fsh-heading:where(h' + match[1] + ')',
+      'max(var(' + match[2] + '), var(--fsh-font-size))',
+    ])
+    .sort()
+  const sized = styleRules(read('../packages/kit-html/src/kit-html.css'))
+    .filter(({ selector }) => selector.includes('.fsh-heading'))
+    .flatMap(({ selector, declarations }) =>
+      declarations
+        .filter(([property]) => property === 'font-size')
+        .map(([, value]) => [selector, value]),
+    )
+
+  expect(named).toHaveLength(4)
+  expect(sized.sort()).toEqual([['.fsh-heading', 'var(--fsh-font-size)'], ...named])
 })
