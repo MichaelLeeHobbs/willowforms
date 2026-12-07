@@ -105,6 +105,8 @@ answers and the kits display position without a potentially false total.
 
 The host may hold the current step in local state or its existing router. WillowForms provides neither routing nor a branching workflow engine. The built-in display remains position-only; a host may show a known total for a fixed linear form.
 
+A component that threw is drawn again only once something it draws from changes: the document, the answers, `errors`, the language, `context`, its navigation step, the density it inherits, or `revealHidden`. These are compared by content, so a host may write them inline and set its own state in `onError`. Callbacks the renderer calls only on an event are not compared. What runs while drawing counts by identity: the kit's `renderers` object and its `fallback`, and `evaluate` for a component with a computed binding. Keep each of those the same across renders. If one is rebuilt every render and `onError` sets state, a component that always throws is retried without end.
+
 ### The host owns the data
 
 `FormRenderer` is controlled and holds nothing. It reports one field at a time and never composes the

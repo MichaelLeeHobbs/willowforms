@@ -114,6 +114,10 @@ export interface NodeAttributes {
 
 export type NodeRenderer = ComponentType<NodeRendererProps>
 
+/**
+ * Keep `renderers` one object across renders: a new one retries every failed component, and
+ * if `onError` sets state that retry repeats without end.
+ */
 export interface RendererKit {
   id: string
   renderers: Record<string, NodeRenderer>
@@ -138,9 +142,7 @@ interface RenderContext {
 const Ctx = createContext<RenderContext | null>(null)
 const DensityCtx = createContext<FormDensity | undefined>(undefined)
 
-// All but `NO_DATA` reach the context, so their identity must hold across renders:
-// `NodeBoundary` retries a failed node when the context changes, and a fresh literal can
-// loop if the host sets state in `onError`.
+// Constants, not literals, so the memos that read them hold across renders.
 const NO_ERRORS: FormErrors = Object.freeze({})
 const NO_TRANSLATIONS: Record<string, string> = Object.freeze({})
 const NO_NAVIGATION: ReadonlyMap<string, NodeNavigation> = new Map()
@@ -250,20 +252,84 @@ interface NodeBoundaryProps {
 
   row: string | undefined
   hidden: boolean
+  density: FormDensity | undefined
   onError: ((error: Error, key: string) => void) | undefined
   children: ReactNode
 }
 
+/**
+ * What drawing a node reads, compared by content: a host that writes a prop inline passes a
+ * new object every render, and one that sets state in `onError` would then retry a node that
+ * always throws forever. Callbacks the renderer only calls on an event are left out; the
+ * kit's renderers and `evaluate` run while drawing, so they count by identity.
+ */
+interface DrawInputs {
+  signature: string
+  renderers: RendererKit['renderers']
+  fallback: NodeRenderer | undefined
+  data: FormData
+  errors: FormErrors
+  translations: Record<string, string>
+  context: FormContext | undefined
+  evaluate: Evaluator | undefined
+  navigation: NodeNavigation | undefined
+  revealHidden: boolean
+  density: FormDensity | undefined
+}
+
+function drawInputsOf(props: NodeBoundaryProps): DrawInputs {
+  const { node, runtime } = props
+  return {
+    signature: signatureOf(node),
+    renderers: runtime.kit.renderers,
+    fallback: runtime.kit.fallback,
+    data: runtime.data,
+    errors: runtime.errors,
+    translations: runtime.translations,
+    context: runtime.options.context,
+    evaluate: runtime.options.evaluate,
+    navigation: runtime.navigation.get(node.key),
+    revealHidden: runtime.revealHidden,
+    density: props.density,
+  }
+}
+
+// Only a computed binding calls `evaluate`. A substring match can only overcount, which
+// costs a retry, never a missed one.
+function callsEvaluate(signature: string): boolean {
+  return signature === '' || signature.includes('"computed"')
+}
+
+function sameNavigation(a: NodeNavigation | undefined, b: NodeNavigation | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.position === b.position && !a.back === !b.back && !a.next === !b.next
+}
+
+function sameDrawInputs(a: DrawInputs, b: DrawInputs): boolean {
+  return (
+    a.signature === b.signature &&
+    a.renderers === b.renderers &&
+    a.fallback === b.fallback &&
+    (a.evaluate === b.evaluate || !callsEvaluate(a.signature)) &&
+    a.revealHidden === b.revealHidden &&
+    a.density === b.density &&
+    sameNavigation(a.navigation, b.navigation) &&
+    same(a.data, b.data) &&
+    same(a.errors, b.errors) &&
+    same(a.translations, b.translations) &&
+    same(a.context, b.context)
+  )
+}
+
 type BoundaryState = {
   failed: boolean
-  signature: string | null
-  runtime: RenderContext | null
+  inputs: DrawInputs | null
 }
 
 class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
-  // `signature` stays `null` until the render after a throw records it:
+  // `inputs` stays `null` until the render after a throw records it:
   // `getDerivedStateFromError` has no props to compute it from.
-  override state: BoundaryState = { failed: false, signature: null, runtime: null }
+  override state: BoundaryState = { failed: false, inputs: null }
 
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true }
@@ -275,12 +341,16 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
   ): BoundaryState | null {
     if (!state.failed) return null
 
-    const signature = signatureOf(props.node)
-    if (state.signature === null) {
-      return { failed: true, signature, runtime: props.runtime }
+    let inputs: DrawInputs
+    try {
+      inputs = drawInputsOf(props)
+    } catch {
+      // A kit's own getters can throw, and this runs outside the boundary.
+      return null
     }
-    if (signature === state.signature && props.runtime === state.runtime) return null
-    return { failed: false, signature: null, runtime: null }
+    if (state.inputs === null) return { failed: true, inputs }
+    if (sameDrawInputs(inputs, state.inputs)) return null
+    return { failed: false, inputs: null }
   }
 
   override componentDidCatch(error: Error, _info: ErrorInfo): void {
@@ -484,6 +554,7 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
   const runtime = useRenderContext()
   const { scope, onError, data, options, revealHidden } = runtime
   const row = useContext(RowCtx)
+  const density = useContext(DensityCtx)
 
   return (
     <NodeBoundary
@@ -492,6 +563,7 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
       scope={scope}
       row={row ? encodeRow(row.path) : undefined}
       hidden={revealHidden && !isVisible(node, data, { ...options, ...(row ? { row } : {}) })}
+      density={density}
       onError={onError}
     >
       <RenderNodeBody node={node} />
@@ -593,7 +665,11 @@ export interface FormRendererProps {
   language?: string
 
   revealHidden?: boolean
-  /** Sandbox for computed bindings. Omit to render computed props as null. */
+  /**
+   * Sandbox for computed bindings. Omit to render computed props as null. Pass the same
+   * function every render: a new one retries a failed component with a computed binding,
+   * and if `onError` sets state that retry repeats without end.
+   */
   evaluate?: Evaluator
   /**
    * For a canvas that simulates a device by sizing a frame. Omit on a real page, or the
