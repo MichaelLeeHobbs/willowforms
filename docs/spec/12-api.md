@@ -315,7 +315,10 @@ string of JavaScript reads is the evaluator's business, and core does not parse 
 
 The check itself is `rowScopeProblems`, which is internal on purpose: a host has one boot-time gate to
 call and `validateDocument` runs this inside it. An earlier version of this page named that function as
-though a host called it directly, and it is not exported.
+though a host called it directly, and it is not exported. `validateDocument` alone is for a document the
+host already holds at the current version; a stored or imported value goes through `loadDocument`, which
+migrates it, fills its defaults and then calls `validateDocument` (see
+[01-document-model.md](01-document-model.md#versioning-and-migration)).
 
 Reading "the row above" or an index as a value is still not addressable, and is deliberately left alone.
 See [03-components.md](03-components.md#repeated-scope).

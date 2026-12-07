@@ -246,7 +246,7 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', SHARED_HELPERS, KIT_PROP_HELPERS] },
   },
 
-  // Build scripts report to stdout; that is their only output channel.
+  // Build scripts report on stdout and stderr; the console is their only output channel.
   {
     files: ['scripts/**/*.mjs', 'scripts/**/*.js'],
     rules: { 'no-console': 'off' },
