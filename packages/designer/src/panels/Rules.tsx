@@ -114,9 +114,17 @@ export function Rules({ api }: RulesProps): ReactNode {
     )
   }
 
-  // Guarded: a host's document reaches this panel even when `validateDocument`
-  // rejects it (see `store.ts`).
-  const rules = (Array.isArray(schema.validations) ? schema.validations : []).filter(usable)
+  /*
+   * A host's document reaches this panel even when `validateDocument` rejects it
+   * (see `store.ts`). A rule the panel cannot draw is written back in place, since
+   * core fails every answer under it (`UNREADABLE_RULE`). An entry that is not an
+   * object is dropped: other designer readers take `.key` from every entry.
+   */
+  const stored = (Array.isArray(schema.validations) ? schema.validations : []).filter(
+    (rule: unknown) => typeof rule === 'object' && rule !== null,
+  )
+  const drawn = stored.flatMap((rule, at) => (usable(rule) ? [{ rule, at }] : []))
+  const rules = drawn.map((d) => d.rule)
   const write = (next: Partial<FieldSchema>): void =>
     api.setFieldSchema(node.key, { ...schema, ...next })
 
@@ -172,15 +180,15 @@ export function Rules({ api }: RulesProps): ReactNode {
         <p className="fs-empty">No rules yet. This field accepts any value.</p>
       ) : (
         <ul className="fs-rules__list">
-          {rules.map((rule, index) => (
+          {drawn.map(({ rule, at }, index) => (
             <RuleRow
               key={rule.key + ':' + String(index)}
               rule={rule}
               index={index}
               onChange={(next) =>
-                write({ validations: rules.map((r, i) => (i === index ? next : r)) })
+                write({ validations: stored.map((r, i) => (i === at ? next : r)) })
               }
-              onRemove={() => write({ validations: rules.filter((_, i) => i !== index) })}
+              onRemove={() => write({ validations: stored.filter((_, i) => i !== at) })}
               dataKeys={scopes.form}
               rowDataKeys={scopes.row}
               nodeKey={node.key}
@@ -215,13 +223,13 @@ export function Rules({ api }: RulesProps): ReactNode {
               const formField = scopes.form[0] ?? ''
               write({
                 validations: [
-                  ...rules,
+                  ...stored,
                   rowField ? { key, field: rowField, scope: 'row' } : { key, field: formField },
                 ],
               })
               return
             }
-            write({ validations: [...rules, makeRule(key)] })
+            write({ validations: [...stored, makeRule(key)] })
           }}
         >
           <option value="">Add a rule…</option>

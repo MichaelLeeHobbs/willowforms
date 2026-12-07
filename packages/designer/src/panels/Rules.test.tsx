@@ -646,6 +646,82 @@ describe('a schema a paste can produce', () => {
     ])
   })
 
+  describe('a write beside rules the panel cannot draw', () => {
+    // Core fails every answer under the middle two (`UNREADABLE_RULE`), so
+    // dropping them would quietly make the field accept anything.
+    const mixed = [
+      { key: 'required' },
+      { key: 'futureRule' },
+      { key: 'pattern', value: null },
+      { key: 'email' },
+    ]
+
+    const emailRow = (container: HTMLElement): HTMLElement => {
+      const rows = container.querySelectorAll<HTMLElement>('.fs-rule')
+      const row = Array.from(rows).find(
+        (r) => r.querySelector('.fs-rule__name')?.textContent === 'Email',
+      )
+      if (!row) throw new Error('no Email rule row')
+      return row
+    }
+
+    it('keeps them in place when another rule is edited', async () => {
+      const { user, view, selectRow, openRules, latest } = setup([], malformed(mixed))
+      await selectRow('email')
+      await openRules()
+
+      await user.selectOptions(within(emailRow(view.container)).getByLabelText('Message'), 'custom')
+
+      expect(rulesOf(latest(), 'email')).toEqual([
+        { key: 'required' },
+        { key: 'futureRule' },
+        { key: 'pattern', value: null },
+        { key: 'email', message: { kind: 'static', value: expect.any(String) } },
+      ])
+    })
+
+    it('keeps them in place when another rule is removed', async () => {
+      const { user, view, selectRow, openRules, latest } = setup([], malformed(mixed))
+      await selectRow('email')
+      await openRules()
+
+      await user.click(within(emailRow(view.container)).getByRole('button', { name: /^Remove/ }))
+
+      expect(rulesOf(latest(), 'email')).toEqual([
+        { key: 'required' },
+        { key: 'futureRule' },
+        { key: 'pattern', value: null },
+      ])
+    })
+
+    it('keeps them in place when a rule is added', async () => {
+      const { user, selectRow, openRules, latest } = setup([], malformed(mixed))
+      await selectRow('email')
+      await openRules()
+
+      await user.selectOptions(screen.getByLabelText('Add a rule'), 'url')
+
+      expect(rulesOf(latest(), 'email')).toEqual([...mixed, { key: 'url' }])
+    })
+
+    it('drops an entry that is not an object, as it repairs a list that is not one', async () => {
+      const { user, selectRow, openRules, latest } = setup(
+        [],
+        malformed([{ key: 'futureRule' }, null, 'required', { key: 'required' }]),
+      )
+      await selectRow('email')
+      await openRules()
+
+      await user.selectOptions(screen.getByLabelText('Add a rule'), 'url')
+
+      expect(rulesOf(latest(), 'email')).toEqual([
+        { key: 'futureRule' },
+        { key: 'required' },
+        { key: 'url' },
+      ])
+    })
+  })
+
   it('adds a rule to a schema whose validations were not a list', async () => {
     const { user, selectRow, openRules, latest } = setup([], malformed('required'))
     await selectRow('email')
