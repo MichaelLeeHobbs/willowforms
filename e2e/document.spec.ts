@@ -1,5 +1,6 @@
 // The JSON editor is where untrusted input meets the builder.
 
+import { createDocument, loadDocument } from '../packages/core/src/index.js'
 import { STORAGE_KEY, expect, test } from './harness.js'
 
 test('the dialog opens showing the current document', async ({ designer }) => {
@@ -83,22 +84,23 @@ test('a duplicate key is caught even though the JSON is well formed', async ({ d
   await expect(designer.page.getByRole('alert')).toContainText('Duplicate key: same')
 })
 
-test('a stored draft that is not a document loads the sample instead', async ({ designer }) => {
+test('a stored draft whose root is not a node loads the sample instead', async ({ designer }) => {
+  const valid = createDocument('Broken draft', 'broken')
+  const draft = { ...valid, root: 'not a node' }
+  // The root is the draft's only fault, so the sample loading below can only be its refusal.
+  expect(loadDocument(valid).ok).toBe(true)
+  expect(loadDocument(draft)).toEqual({
+    ok: false,
+    errors: [{ code: 'malformed', message: 'root is not a component node.' }],
+  })
+
   // Runs after the fixture's init script that clears the key, so this plants rather than races.
-  await designer.page.addInitScript((key: string) => {
-    window.localStorage.setItem(
-      key,
-      JSON.stringify({
-        version: '1',
-        id: 'broken',
-        name: 'Broken draft',
-        languages: [{ code: 'en', region: 'US', name: 'English' }],
-        defaultLanguage: 'en-US',
-        translations: {},
-        root: 'not a node',
-      }),
-    )
-  }, STORAGE_KEY)
+  await designer.page.addInitScript(
+    ({ key, value }: { key: string; value: string }) => {
+      window.localStorage.setItem(key, value)
+    },
+    { key: STORAGE_KEY, value: JSON.stringify(draft) },
+  )
   await designer.page.reload()
 
   await expect(designer.page.locator('.fs-toolbar__title')).toHaveText('Contact request')
