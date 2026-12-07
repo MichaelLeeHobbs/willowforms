@@ -2,18 +2,30 @@
  * Run by `.github/workflows/publish.yml` before it publishes: the pushed tag, every package
  * version and the changelog must name the same release. Prints the npm dist-tag to publish under.
  *
- *   node scripts/check-release.mjs v0.1.0-beta.0
+ *   node scripts/check-release.mjs v0.1.0-beta.0 [npm version]
  */
 
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-/** `beta` for `0.1.0-beta.0`, `next` for `0.1.0-0`, `latest` for `1.0.0`. */
+/**
+ * `beta` for `0.1.0-beta.0`, `next` for `0.1.0-0`, `latest` for `1.0.0`. npm refuses a dist-tag
+ * that is also a semver range, such as `x` or `v1`, so such a label falls back to `next`.
+ */
 export function distTagOf(version) {
   const prerelease = /^\d+\.\d+\.\d+-([0-9A-Za-z.-]+)$/.exec(version)?.[1]
   if (prerelease === undefined) return 'latest'
   const label = prerelease.split('.')[0] ?? ''
-  return /^\d+$/.test(label) ? 'next' : label
+  return /^[A-Za-z][0-9A-Za-z-]*$/.test(label) && !/^(?:[xX]|[vV]\d.*)$/.test(label)
+    ? label
+    : 'next'
+}
+
+/** npm exchanges a GitHub OIDC token for publish rights from 11.5.1. */
+export function npmCanUseOidc(version) {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map((part) => parseInt(part, 10))
+  if (major !== 11) return major > 11
+  return minor > 5 || (minor === 5 && patch >= 1)
 }
 
 /** @param {{ name: string; version: string }[]} packages */
@@ -67,6 +79,10 @@ function main() {
     packages,
     readFileSync(new URL('CHANGELOG.md', root), 'utf8'),
   )
+  const npmVersion = process.argv[3]
+  if (npmVersion !== undefined && !npmCanUseOidc(npmVersion)) {
+    problems.push('npm ' + npmVersion + ' cannot publish through OIDC; 11.5.1 or later is needed')
+  }
   if (problems.length > 0) {
     console.error('not releasable:')
     for (const problem of problems) console.error('  ' + problem)

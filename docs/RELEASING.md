@@ -28,10 +28,28 @@ clean commit whose specification status matches the implementation.
 ## Publishing access
 
 The workflow publishes through npm trusted publishing: each package's settings on npmjs.com name this
-repository, the workflow file `publish.yml`, and the environment `npm`. Until a package exists on npm
-and can be configured that way, a granular npm access token with publish rights to the `@willowforms`
-scope, stored as the repository secret `NPM_TOKEN`, publishes instead. Delete the secret once trusted
-publishing is configured for every package. Provenance requires the repository to be public.
+repository, the workflow file `publish.yml`, and the environment `npm`. That binding names a file, not a
+ref, so anyone who can push could otherwise publish with an edited copy of the file. Before the first
+tag:
+
+1. Create the `npm` environment with a deployment rule that allows only tags matching `v*`, and
+   optionally a required reviewer.
+2. Add a tag ruleset that lets only maintainers create, update, or delete `v*` tags, so the environment
+   rule cannot be met by someone else's tag.
+
+Trusted publishing can be configured only for a package that already exists, so the first publish needs
+a granular npm access token with publish rights to the `@willowforms` scope that can publish without a
+one-time password. Store it as the `NPM_TOKEN` secret of the `npm` environment, never as a repository
+secret, which every workflow on every branch can read. npm limits how long such tokens live and has
+announced their retirement for direct publishing, so check npm's current token rules before the first
+publish. Configure trusted publishing for every package, then delete the token and the secret.
+
+Provenance requires the repository to be public.
+
+A prerelease never moves `latest`, but the registry can point `latest` at a package's first version
+even when that version was published under another dist-tag, and a plain `npm install` would then keep
+installing it. After each prerelease, `npm view @willowforms/core dist-tags` shows where `latest`
+points; while no stable version exists, move it to the newest prerelease with `npm dist-tag add @willowforms/<package>@<version> latest` for each package.
 
 ## Local browser ports
 

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { distTagOf, releaseProblems } from '../scripts/check-release.mjs'
+import { distTagOf, npmCanUseOidc, releaseProblems } from '../scripts/check-release.mjs'
 
 const root = new URL('../', import.meta.url)
 
@@ -18,8 +18,23 @@ describe('distTagOf', () => {
     ['1.0.0-rc.2', 'rc'],
     ['0.1.0-0', 'next'],
     ['1.0.0', 'latest'],
+    ['1.0.0-x.1', 'next'],
+    ['1.0.0-v2.0', 'next'],
   ])('publishes %s under %s', (version, tag) => {
     expect(distTagOf(version)).toBe(tag)
+  })
+})
+
+describe('npmCanUseOidc', () => {
+  it.each([
+    ['11.5.1', true],
+    ['11.20.0', true],
+    ['12.0.0', true],
+    ['11.5.0', false],
+    ['11.4.9', false],
+    ['10.9.2', false],
+  ])('npm %s: %s', (version, expected) => {
+    expect(npmCanUseOidc(version)).toBe(expected)
   })
 })
 
