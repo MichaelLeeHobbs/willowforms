@@ -112,11 +112,12 @@ describe.each(SHEETS)('the scale of %s', (_name, sheet) => {
       // The form starts from the browser's own size, not the chrome's.
       'initial',
     ])
+    const tokenSteps = new Set(tokens.map(([token]) => 'var(' + token + ')'))
     const onScale = (value: string): boolean => {
       const larger = /^max\((.+)\)$/.exec(value)?.[1]
       return larger === undefined
         ? steps.has(value)
-        : larger.split(/,\s*/).every((each) => steps.has(each))
+        : larger.split(/,\s*/).every((each) => tokenSteps.has(each))
     }
     const sizes = declarations.filter(({ property }) => property === 'font-size')
 
