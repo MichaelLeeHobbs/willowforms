@@ -95,8 +95,9 @@ for (const kit of ['html', 'mui']) {
     await panel.getByLabel(/^Readability overlay(?: \(modified\))?$/).selectOption('dark')
     await expect(box).toHaveCSS(
       'background-image',
-      /^linear-gradient\(.*\), url\(.*visual-test\.svg"\)$/,
+      /^linear-gradient\(rgba\(0, 0, 0, 0\.6\), rgba\(0, 0, 0, 0\.6\)\), url\(.*visual-test\.svg"\)$/,
     )
+    await expect(box).toHaveCSS('background-size', 'auto')
     // Chromium reports the one specified value, not a copy per layer; it applies to both.
     await expect(box).toHaveCSS('background-repeat', 'repeat')
     await expect(box).toHaveCSS('background-position', '100% 100%')
