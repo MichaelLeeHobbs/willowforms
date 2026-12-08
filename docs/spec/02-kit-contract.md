@@ -173,11 +173,11 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                        |
 | A `RadioItem` inside a disabled `RadioGroup` is disabled                     | An item that sets its own state can drop the one its group passes down                   |
 | A `Repeater` adds and removes rows without crossing its authored bounds      | A row past `maxItems` is an answer validation refuses after the person typed it          |
-| Steps count shared content once and move only through reachable pages        | A position that counts a skipped branch tells the person they are somewhere they are not |
+| Step navigation draws the position, Back and Next the renderer passes        | A kit that worked out its own position would count the branches the renderer skipped     |
 | A `Button` click dispatches its actions once, as one batch                   | The host acts on the batch; a second dispatch runs every effect twice                    |
 | A field event fires once, beside the ordinary data change                    | An event in place of the change loses the answer; one fired twice runs its effects twice |
 | A control that declares `onFocus` or `onBlur` raises it                      | A declared event that never fires is an author's action that silently does nothing       |
-| A code action runs only through the evaluator the host supplies              | The host owns author code; a kit that ran it itself would bypass the sandbox             |
+| A `Button` click reaches the host's action evaluator                         | A click that stops short leaves a code action the author wrote doing nothing             |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two

@@ -317,6 +317,12 @@ const CONTRACT_RULES_PER_KIT = 32
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']
 
+/** Where the next top-level block starts, whether `describe(` or `describe.each(`. */
+function nextDescribe(text: string, from: number): number {
+  const found = text.slice(from).search(/\ndescribe[(.]/)
+  return found === -1 ? -1 : from + found
+}
+
 describe('the kit contract table', () => {
   it('has one row for every rule the contract suite runs', () => {
     const spec = read('docs/spec/02-kit-contract.md')
@@ -331,7 +337,7 @@ describe('the kit contract table', () => {
     // To the next top-level `describe`, not the end of the file: the describes
     // after the per-kit block are not obligations on a kit.
     const fromKits = suite.slice(suite.indexOf('describe.each(KITS)'))
-    const nextBlock = fromKits.indexOf('\ndescribe(')
+    const nextBlock = nextDescribe(fromKits, 0)
     const rules = nextBlock === -1 ? fromKits : fromKits.slice(0, nextBlock)
     const cases = [...rules.matchAll(/^\s+it(?:\.each)?\(/gm)].length
 
@@ -343,12 +349,12 @@ describe('the kit contract table', () => {
     const suite = read('test/kit-contract.test.tsx')
 
     const blockAt = suite.indexOf('describe.each(KITS)')
-    const blockEnds = suite.indexOf('\ndescribe(', blockAt)
+    const blockEnds = nextDescribe(suite, blockAt)
     let outside = suite.slice(0, blockAt) + (blockEnds === -1 ? '' : suite.slice(blockEnds))
     for (const name of NOT_OBLIGATIONS) {
       const at = outside.indexOf("describe('" + name)
       if (at === -1) continue
-      const next = outside.indexOf('\ndescribe(', at)
+      const next = nextDescribe(outside, at)
       outside = outside.slice(0, at) + (next === -1 ? '' : outside.slice(next))
     }
 
@@ -356,8 +362,8 @@ describe('the kit contract table', () => {
     // kit, so each is a rule of its own.
     let inKitBlocks = 0
     for (let at = outside.indexOf('\ndescribe.each(KITS)'); at !== -1;) {
-      const next = outside.slice(at + 1).search(/\ndescribe[(.]/)
-      const end = next === -1 ? outside.length : at + 1 + next
+      const next = nextDescribe(outside, at + 1)
+      const end = next === -1 ? outside.length : next
       inKitBlocks += [...outside.slice(at, end).matchAll(/^\s+it(?:\.each)?\(/gm)].length
       outside = outside.slice(0, at) + outside.slice(end)
       at = outside.indexOf('\ndescribe.each(KITS)')
