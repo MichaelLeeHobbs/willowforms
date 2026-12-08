@@ -359,7 +359,9 @@ describe('a form under a right-to-left host set up as MUI documents', () => {
     const written = drawnUnder('hostrtlform', 'ar-EG')
 
     expect(written.get('hostrtlform')?.length, 'the host drew nothing').toBeGreaterThan(0)
-    expect([...written.keys()]).toEqual(['hostrtlform'])
+    // Older MUI also writes the host's global styles under `<key>-global`.
+    const others = [...written.keys()].filter((owner) => !/^hostrtlform(-global)?$/.test(owner))
+    expect(others, 'styles came from a cache other than the host').toEqual([])
   })
 
   it('keeps the form mounted when its language changes direction', () => {
