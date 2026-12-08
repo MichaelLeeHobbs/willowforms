@@ -890,8 +890,8 @@ describe('a rename that moves the answer name with it', () => {
   })
 
   it('leaves refs alone when the explicit dataKey happens to equal the key', () => {
-    // An explicit `dataKey` equal to the key still pins the answer name. A
-    // host's JSON and the key editor both produce this shape.
+    // An explicit `dataKey` equal to the key still pins the answer name. Only a
+    // host's JSON produces this shape: `setDataKey` drops a value equal to the key.
     const pinned: FormDocument = {
       ...reading('email'),
       root: {

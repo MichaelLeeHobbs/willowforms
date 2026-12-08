@@ -195,6 +195,31 @@ describe('the Style tab', () => {
     expect(harness.latest()?.css?.any ?? '').not.toContain('}')
   })
 
+  it('names every kind of refused text, not only the one that ends the block', async () => {
+    const harness = setup(field())
+    await harness.openStyle()
+
+    await harness.user.type(screen.getByLabelText('CSS'), 'background: url(https://example.com/x)')
+    await harness.user.tab()
+
+    const message = screen.getByRole('alert').textContent ?? ''
+    for (const kind of [
+      'Braces',
+      '<',
+      '@',
+      'backslashes',
+      '/* comments */',
+      'unclosed quotes',
+      'url()',
+      'image-set()',
+      'element()',
+      'cross-fade()',
+    ]) {
+      expect(message).toContain(kind)
+    }
+    expect(harness.latest()?.css?.any ?? '').not.toContain('url(')
+  })
+
   it('drops the refusal when the value moves underneath it', async () => {
     // Commit first: a refusal writes nothing, so without an earlier commit Undo
     // has nothing to step back over and `value` never moves.

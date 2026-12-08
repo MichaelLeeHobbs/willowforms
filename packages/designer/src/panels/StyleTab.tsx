@@ -271,7 +271,7 @@ function RawCss({
         {...(refused ? { role: 'alert' as const } : {})}
       >
         {refused
-          ? 'Declarations only. A brace, an at-rule or a < would let this styling leave the component, so it will not be applied.'
+          ? 'Declarations only, so this will not be applied. Braces, <, @, backslashes, /* comments */, unclosed quotes and url(), image-set(), element() or cross-fade() are refused.'
           : 'Declarations only, applied to this component. Selectors cannot reach inside it.'}
       </p>
     </div>

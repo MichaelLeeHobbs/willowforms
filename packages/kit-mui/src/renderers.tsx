@@ -243,8 +243,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   const LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
   // `h2` when the document names no rank, as in kit-html: rank is the outline a
-  // screen reader navigates, so both kits must agree. The palette's `h5` for a
-  // new heading is a separate choice about size.
+  // screen reader navigates, so both kits must agree.
   const asked = str(props['level'], 'h2')
   const level: Variant = (LEVELS as readonly string[]).includes(asked) ? (asked as Variant) : 'h2'
   return (
