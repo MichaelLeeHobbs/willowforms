@@ -140,6 +140,8 @@ removal unrecoverable except through undo, and an orphaned bundle costs nothing.
 **Status: built.** Rule messages can use translation bindings and are authored with the same per-language
 editor. See [08-validation.md](08-validation.md#messages).
 
+A rule's message key is seeded as `componentKey_ruleKey_message`, such as `email_custom_message`. Two rules of one kind would share that seed and so one translated message, so the Rules tab numbers the seed by the rule's number in its name, `email_custom_message_2` for Custom expression 2, and past any key another rule of the field already holds. The author can still change it to share one string on purpose.
+
 ## The active language
 
 **Status: built.** `FormRenderer` takes a `language` prop and falls back to

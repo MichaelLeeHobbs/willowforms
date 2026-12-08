@@ -140,6 +140,30 @@ function numbered(name: string, ordinal: number | undefined): string {
   return ordinal === undefined ? name : name + ' ' + String(ordinal)
 }
 
+function messageKeyOf(rule: unknown): string | undefined {
+  if (!rule || typeof rule !== 'object') return undefined
+  const message = (rule as { message?: unknown }).message
+  if (!message || typeof message !== 'object') return undefined
+  const { kind, key } = message as { kind?: unknown; key?: unknown }
+  return kind === 'i18n' && typeof key === 'string' ? key : undefined
+}
+
+/** A key no other rule of the field holds, so translating one rule's message leaves the others'. */
+function messageSeed(
+  nodeKey: string,
+  rules: unknown[],
+  at: number,
+  ruleKey: string,
+  ordinal: number | undefined,
+): string {
+  const held = new Set(rules.filter((_, i) => i !== at).map(messageKeyOf))
+  const base = translationKey(nodeKey, ruleKey + '_message')
+  const seed = (n: number): string => (n === 1 ? base : base + '_' + String(n))
+  let n = ordinal ?? 1
+  while (held.has(seed(n))) n++
+  return seed(n)
+}
+
 // The options editor's Value type choices, lower-cased and in its order.
 const KINDS = ['text', 'number', 'yes / no', 'JSON']
 const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes / no' }
@@ -285,7 +309,7 @@ export function Rules({ api }: RulesProps): ReactNode {
                 onRemove={() => remove(at)}
                 dataKeys={scopes.form}
                 rowDataKeys={scopes.row}
-                nodeKey={node.key}
+                messageKey={messageSeed(node.key, stored, at, rule.key, ordinal[at])}
                 languages={languagesOf(api.document)}
                 defaultLanguage={api.document.defaultLanguage}
                 translations={api.document.translations}
@@ -414,7 +438,7 @@ interface RuleRowProps {
   onRemove: () => void
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
-  nodeKey: string
+  messageKey: string
   languages: ReturnType<typeof languagesOf>
   defaultLanguage: string
   translations: Record<string, Record<string, string>>
@@ -482,7 +506,7 @@ function RuleRow({
   onRemove,
   dataKeys,
   rowDataKeys,
-  nodeKey,
+  messageKey,
   languages,
   defaultLanguage,
   translations,
@@ -589,7 +613,7 @@ function RuleRow({
       <RuleMessage
         id={id + '-message'}
         rule={rule}
-        nodeKey={nodeKey}
+        messageKey={messageKey}
         languages={languages}
         defaultLanguage={defaultLanguage}
         translations={translations}
@@ -613,7 +637,7 @@ function RuleRow({
 function RuleMessage({
   id,
   rule,
-  nodeKey,
+  messageKey,
   languages,
   defaultLanguage,
   translations,
@@ -622,7 +646,7 @@ function RuleMessage({
   onChange,
 }: Pick<
   RuleRowProps,
-  | 'nodeKey'
+  | 'messageKey'
   | 'languages'
   | 'defaultLanguage'
   | 'translations'
@@ -674,7 +698,7 @@ function RuleMessage({
               setMessage({ kind: 'static', value: DEFAULT_MESSAGES[rule.key] })
             }
             if (event.target.value === 'i18n') {
-              setMessage({ kind: 'i18n', key: translationKey(nodeKey, rule.key + '_message') })
+              setMessage({ kind: 'i18n', key: messageKey })
             }
           }}
         >

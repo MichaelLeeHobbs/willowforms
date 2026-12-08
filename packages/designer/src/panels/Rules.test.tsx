@@ -122,6 +122,13 @@ function rulesPanel(container: HTMLElement): HTMLElement {
   return panel
 }
 
+function ruleRows(container: HTMLElement): [HTMLElement, HTMLElement, ...HTMLElement[]] {
+  const rows = [...rulesPanel(container).querySelectorAll<HTMLElement>('.fs-rule')]
+  const [first, second, ...rest] = rows
+  if (!first || !second) throw new Error(`expected two rule rows, found ${rows.length}`)
+  return [first, second, ...rest]
+}
+
 function removeNames(container: HTMLElement): (string | null)[] {
   return within(rulesPanel(container))
     .getAllByRole('button', { name: /^Remove / })
@@ -484,6 +491,43 @@ describe('rules editor', () => {
     ])
     expect(latest().translations['en-US']).toEqual({
       email_required_message: 'Email is required',
+    })
+  })
+
+  it('LOC-TRN-18: gives each of two rules of one kind its own message key', async () => {
+    const { user, view, selectRow, openRules, latest } = setup([
+      { key: 'custom', expression: 'a' },
+      { key: 'custom', expression: 'b' },
+    ])
+
+    await selectRow('email')
+    await openRules()
+    const [first, second] = ruleRows(view.container)
+    await user.selectOptions(within(first).getByLabelText('Message'), 'i18n')
+    await user.selectOptions(within(second).getByLabelText('Message'), 'i18n')
+    await user.type(within(first).getByLabelText('English'), 'Too short')
+
+    expect(rulesOf(latest(), 'email')).toEqual([
+      { key: 'custom', expression: 'a', message: { kind: 'i18n', key: 'email_custom_message' } },
+      { key: 'custom', expression: 'b', message: { kind: 'i18n', key: 'email_custom_message_2' } },
+    ])
+    expect(latest().translations['en-US']).toEqual({ email_custom_message: 'Too short' })
+    expect(within(second).getByLabelText<HTMLInputElement>('English').value).toBe('')
+  })
+
+  it('LOC-TRN-18: seeds a message key past one another rule of the field holds', async () => {
+    const { user, view, selectRow, openRules, latest } = setup([
+      { key: 'custom', expression: 'a', message: { kind: 'i18n', key: 'email_custom_message_2' } },
+      { key: 'custom', expression: 'b' },
+    ])
+
+    await selectRow('email')
+    await openRules()
+    await user.selectOptions(within(ruleRows(view.container)[1]).getByLabelText('Message'), 'i18n')
+
+    expect(rulesOf(latest(), 'email')[1]?.message).toEqual({
+      kind: 'i18n',
+      key: 'email_custom_message_3',
     })
   })
 
