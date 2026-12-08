@@ -4,7 +4,7 @@ Every published version of the `@willowforms/*` packages is listed here. The fiv
 
 ## [0.1.0-beta.0]
 
-The first published version. It is a beta: public contracts may still change before `1.0.0`, and each change is listed here. Install it with the `beta` dist-tag, for example `npm install @willowforms/designer@beta`.
+The first version, not yet published. It is a beta: public contracts may still change before `1.0.0`, and each change is listed here. Install it with the `beta` dist-tag, for example `npm install @willowforms/designer@beta`.
 
 ### Packages
 
