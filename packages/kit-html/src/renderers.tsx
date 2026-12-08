@@ -8,6 +8,7 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
+  selectedOption,
   safeHref,
   safeImageSource,
   backgroundImageStyle,
@@ -384,7 +385,7 @@ function SelectNode({
         id={id}
         className="fsh-input"
         disabled={bool(props['disabled'])}
-        value={jsonToString(value)}
+        value={selectedOption(options, value)}
         aria-invalid={error ? true : undefined}
         {...requiredProps(required)}
         aria-describedby={id + '-message'}
@@ -662,6 +663,7 @@ function RadioGroupNode({
   const messageId = id + '-message'
   const raw = props['options']
   const options = Array.isArray(raw) ? raw : []
+  const selected = selectedOption(options, value)
 
   return (
     <fieldset
@@ -677,7 +679,7 @@ function RadioGroupNode({
       <RadioGroupContext.Provider
         value={{
           name: id,
-          selected: jsonToString(value),
+          selected,
           options,
           onSelect: (next) => changed(onChange, events, next),
         }}
@@ -698,7 +700,7 @@ function RadioGroupNode({
                   value={v}
                   // Never checked for `''`: an unanswered group's value is
                   // `''` too.
-                  checked={v !== '' && jsonToString(value) === v}
+                  checked={v !== '' && selected === v}
                   onChange={() => changed(onChange, events, optionValue(options, v))}
                 />
                 <span>{label}</span>

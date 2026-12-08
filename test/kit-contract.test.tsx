@@ -452,11 +452,11 @@ describe('a Box that gains and loses a background image', () => {
     return element.style.cssText
   }
 
-  const CASES = KITS.flatMap(({ name, renderers }) =>
+  const CHOICE_CASES = KITS.flatMap(({ name, renderers }) =>
     BACKGROUNDS.map((background) => ({ name, renderers, background })),
   )
 
-  it.each(CASES)(
+  it.each(CHOICE_CASES)(
     '$name ends up as a fresh render does, with background "$background"',
     ({ renderers, background }) => {
       const fresh = (image: string): string => {
@@ -748,6 +748,111 @@ describe('a data-bound control hands back what the person entered', () => {
 
     expect(reported(deaf, def, entry)).toEqual([])
     expect(reported(htmlRendererKit, def, entry)).toEqual([entry.is])
+  })
+})
+
+describe('FILL-ANS-07: a choice whose value is an object or array', () => {
+  // Two values of one non-scalar kind, so a kit that renders them alike submits the first for both.
+  const OPTIONS: JsonValue = [
+    { label: 'Alpha', value: { a: 1 } },
+    { label: 'Beta', value: { b: 2 } },
+    { label: 'List', value: [3] },
+  ]
+
+  function Answering({
+    renderers,
+    type,
+    seen,
+  }: {
+    renderers: RendererKit
+    type: 'Select' | 'RadioGroup'
+    seen: JsonValue[]
+  }): ReactElement {
+    const [data, setData] = useState<FormData>({})
+    const node: ComponentNode = {
+      key: 'target',
+      type,
+      props: { label: prop('Pick'), options: prop(OPTIONS) },
+      schema: { type: 'object', validations: [] },
+    }
+    return (
+      <FormUnderTest
+        document={documentOf(node)}
+        kit={renderers}
+        data={data}
+        onChange={(address, value) => {
+          if (address === 'target') seen.push(value)
+          setData((current) => applyChange(current, address, value))
+        }}
+      />
+    )
+  }
+
+  function choose(element: HTMLElement, label: string): void {
+    const native = element.querySelector<HTMLSelectElement>('select')
+    if (native) {
+      const option = [...native.options].find((o) => o.textContent === label)
+      if (!option) throw new Error('the select never offered ' + label)
+      fireEvent.change(native, { target: { value: option.value } })
+      return
+    }
+    const combobox = element.querySelector<HTMLElement>('[role="combobox"]')
+    if (combobox) {
+      fireEvent.mouseDown(combobox)
+      const listed = screen.getAllByRole('option').find((o) => o.textContent === label)
+      if (!listed) throw new Error('the listbox never offered ' + label)
+      fireEvent.click(listed)
+      return
+    }
+    const radio = [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
+      (input) => input.closest('label')?.textContent === label,
+    )
+    if (!radio) throw new Error('no radio labelled ' + label)
+    fireEvent.click(radio)
+  }
+
+  function shown(element: HTMLElement): string {
+    const native = element.querySelector<HTMLSelectElement>('select')
+    if (native) return native.selectedOptions[0]?.textContent ?? ''
+    const combobox = element.querySelector<HTMLElement>('[role="combobox"]')
+    if (combobox) return combobox.textContent ?? ''
+    const checked = [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
+      (input) => input.checked,
+    )
+    return checked.map((input) => input.closest('label')?.textContent ?? '').join(',')
+  }
+
+  const CASES = KITS.flatMap(({ name, renderers }) =>
+    (['Select', 'RadioGroup'] as const).map((type) => ({ name, type, renderers })),
+  )
+
+  it.each(CASES)(
+    '$name $type submits and shows the object or array chosen',
+    ({ type, renderers }) => {
+      const seen: JsonValue[] = []
+      const { container } = render(<Answering renderers={renderers} type={type} seen={seen} />)
+      const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+      if (!element) throw new Error(type + ' did not render')
+
+      choose(element, 'Beta')
+      expect(shown(element)).toBe('Beta')
+      choose(element, 'List')
+      expect(shown(element)).toBe('List')
+      choose(element, 'Alpha')
+      expect(shown(element)).toBe('Alpha')
+      expect(seen).toEqual([{ b: 2 }, [3], { a: 1 }])
+    },
+  )
+
+  it.each(KITS)('$name Select submits nothing for its placeholder', ({ renderers }) => {
+    const seen: JsonValue[] = []
+    const { container } = render(<Answering renderers={renderers} type="Select" seen={seen} />)
+    const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+    if (!element) throw new Error('Select did not render')
+
+    choose(element, 'Beta')
+    choose(element, 'Choose…')
+    expect(seen).toEqual([{ b: 2 }, ''])
   })
 })
 

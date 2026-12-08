@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
-import { dataKeyOf, flatten, indexKit, isRowScope } from '@willowforms/core'
+import { choiceItemsOf, dataKeyOf, flatten, indexKit, isRowScope } from '@willowforms/core'
 import type {
   ActionRef,
   ComponentNode,
@@ -216,10 +216,10 @@ function choicesFor(node: ComponentNode, kit: Kit): PropOption[] {
     : []
   if (options.length || node.type !== 'RadioGroup' || (prop && prop.kind !== 'static'))
     return options
-  return (node.children ?? []).flatMap((child) => {
+  return choiceItemsOf(node).flatMap((child) => {
     const value = child.props['value']
     const label = child.props['label']
-    return child.type === 'RadioItem' && value?.kind === 'static'
+    return value?.kind === 'static'
       ? [
           {
             value: value.value,

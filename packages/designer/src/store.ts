@@ -38,6 +38,7 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
+  choiceItemsOf,
 } from '@willowforms/core'
 
 export const MAX_HISTORY = 100
@@ -174,14 +175,13 @@ function ownProp(node: ComponentNode, name: string): PropValue | undefined {
 }
 
 /**
- * Every non-empty choice as the kits submit it: the options, then any child carrying
- * a `value` (a Radio group's Radio items), which the kits submit through `optionValue`
- * as well.
+ * Every non-empty choice as the kits submit it: the options, then the Radio items, which the
+ * kits submit through `optionValue` as well.
  */
 function choiceValues(node: ComponentNode, options: JsonValue): JsonValue[] | undefined {
   if (!Array.isArray(options)) return undefined
-  const items = (node.children ?? []).flatMap((child) => {
-    const value = ownProp(child, 'value')
+  const items = choiceItemsOf(node).flatMap((item) => {
+    const value = ownProp(item, 'value')
     return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
   })
   return options
@@ -223,8 +223,17 @@ function choiceSchema(
     : node.schema
 }
 
+/** A Radio item, or a subtree holding one that no Radio group inside it answers for. */
 const carriesChoice = (node: ComponentNode | undefined): boolean =>
-  node !== undefined && ownProp(node, 'value') !== undefined
+  node !== undefined &&
+  (node.type === 'RadioItem' || (node.type !== 'RadioGroup' && choiceItemsOf(node).length > 0))
+
+function groupAbove(root: ComponentNode, key: string): string | undefined {
+  for (let parent = findParent(root, key); parent; parent = findParent(root, parent.key)) {
+    if (parent.type === 'RadioGroup') return parent.key
+  }
+  return undefined
+}
 
 function withChoiceType(doc: FormDocument, key: string | undefined): FormDocument {
   if (key === undefined) return doc
@@ -430,7 +439,10 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       if (root === doc.root) return false
 
       const next = { ...doc, root }
-      commitDecided(doc, carriesChoice(node) ? withChoiceType(next, container) : next)
+      commitDecided(
+        doc,
+        carriesChoice(node) ? withChoiceType(next, groupAbove(root, node.key)) : next,
+      )
       setSelectedKey(node.key)
       return true
     },
@@ -467,8 +479,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
             const schema = schemaFor(node)
             return { ...node, props, ...(schema ? { schema } : {}) }
           })
-          return name === 'value' && written !== doc
-            ? withChoiceType(written, findParent(written.root, key)?.key)
+          return name === 'value' && written !== doc && carriesChoice(findNode(written.root, key))
+            ? withChoiceType(written, groupAbove(written.root, key))
             : written
         },
 
@@ -645,7 +657,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       commitDecided(
         doc,
         carriesChoice(findNode(doc.root, key))
-          ? withChoiceType(withChoiceType(next, findParent(doc.root, key)?.key), parentKey)
+          ? withChoiceType(withChoiceType(next, groupAbove(doc.root, key)), groupAbove(root, key))
           : next,
       )
       return true
@@ -660,7 +672,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
         if (root === doc.root) return doc
         const next = { ...doc, root }
         return carriesChoice(findNode(doc.root, key))
-          ? withChoiceType(next, findParent(doc.root, key)?.key)
+          ? withChoiceType(next, groupAbove(doc.root, key))
           : next
       })
       setSelectedKey((current) => (current === key ? undefined : current))
@@ -686,7 +698,10 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       if (root === doc.root) return undefined
 
       const next = { ...doc, root }
-      commitDecided(doc, carriesChoice(copy) ? withChoiceType(next, parent.key) : next)
+      commitDecided(
+        doc,
+        carriesChoice(copy) ? withChoiceType(next, groupAbove(root, copy.key)) : next,
+      )
       setSelectedKey(copy.key)
       return copy.key
     },

@@ -36,6 +36,7 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
+  selectedOption,
   safeHref,
   safeImageSource,
   backgroundImageStyle,
@@ -372,7 +373,7 @@ function SelectNode({
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
 
-      value={jsonToString(value)}
+      value={selectedOption(options, value)}
       error={Boolean(error)}
       {...layout}
       slotProps={{
@@ -644,7 +645,7 @@ function RadioGroupNode({
       <RadioGroup
         aria-labelledby={messageId + '-label'}
         row={row}
-        value={jsonToString(value)}
+        value={selectedOption(options, value)}
         aria-describedby={messageId}
         {...(error ? { 'aria-invalid': true } : {})}
         {...requiredProps(required)}

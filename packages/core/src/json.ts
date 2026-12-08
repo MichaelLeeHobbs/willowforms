@@ -13,7 +13,7 @@ export function jsonToString(value: JsonValue | undefined): string {
  * Own properties only, so a polluted `Object.prototype.value` cannot supply a
  * value. A declared `null` is declared, distinct from absent.
  */
-const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
+export const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
   if (typeof option === 'string' || typeof option === 'number' || typeof option === 'boolean') {
     return { declared: option }
   }
@@ -24,8 +24,15 @@ const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
   return declared === undefined ? undefined : { declared }
 }
 
+/**
+ * An object or array has no spelling a control can carry, so it renders by position like an
+ * undeclared value, and `optionValue` still returns it.
+ */
 export function optionValues(options: readonly unknown[]): string[] {
-  const declared = Array.from(options, declaredOf)
+  const declared = Array.from(options, (option) => {
+    const entry = declaredOf(option)
+    return entry && isScalar(entry.declared) ? entry : undefined
+  })
 
   const spoken = new Set<string>()
   for (const entry of declared) if (entry) spoken.add(jsonToString(entry.declared))
@@ -50,6 +57,8 @@ export function optionValues(options: readonly unknown[]): string[] {
 
   return out
 }
+
+export const isScalar = (value: JsonValue): boolean => value === null || typeof value !== 'object'
 
 /**
  * `submitted` is a value `optionEntry` rendered from the same list. One that matches
@@ -92,7 +101,9 @@ export function optionEntry(
         // `declaredOf`, not `record['value']`, which reads through the prototype.
         const found = record ? declaredOf(record) : undefined
         const declared = record ? found?.declared : option
-        return declared === undefined || declared === null ? String(index) : jsonToString(declared)
+        return declared === undefined || declared === null || typeof declared === 'object'
+          ? String(index)
+          : jsonToString(declared)
       })()
 
   const written = record?.['label']

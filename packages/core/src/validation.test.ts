@@ -87,6 +87,10 @@ describe('required', () => {
         },
       })),
     }
+    const nested: ComponentNode = {
+      ...items,
+      children: [{ key: 'layout', type: 'Box', props: {}, children: items.children! }],
+    }
     const computed: ComponentNode = {
       key: 'agree',
       type: 'Select',
@@ -103,6 +107,7 @@ describe('required', () => {
     it.each([
       ['options', options],
       ['Radio items', items],
+      ['Radio items inside a Box', nested],
       ['computed options', computed],
     ])('VAL-RULE-21: accepts No from a field whose %s offer it', (_, field) => {
       expect(validateForm(form(field), { agree: false })).toEqual({})
@@ -117,6 +122,19 @@ describe('required', () => {
 
     it('VAL-RULE-04: rejects an unchecked box, which offers no choices', () => {
       expect(validateForm(form(box), { agree: false })).toEqual({
+        agree: DEFAULT_MESSAGES.required,
+      })
+    })
+
+    it('VAL-RULE-04: rejects false from a field whose only child with a value is not a Radio item', () => {
+      const holding: ComponentNode = {
+        ...box,
+        type: 'Toggle',
+        children: [
+          { key: 'meter', type: 'Progress', props: { value: { kind: 'static', value: 50 } } },
+        ],
+      }
+      expect(validateForm(form(holding), { agree: false })).toEqual({
         agree: DEFAULT_MESSAGES.required,
       })
     })

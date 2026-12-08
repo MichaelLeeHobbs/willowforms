@@ -92,7 +92,7 @@ the platform's own `<input type="checkbox" required>` means. Every other rule ke
 supplied value, because requiredness is one rule's job.
 
 The box is the component, not the value. A field that offers choices -- an `options` property of any
-kind, or children carrying a `value`, as a `RadioGroup`'s `RadioItem`s do -- asks a question that `false`
+kind, or `RadioItem`s below it that no nested `RadioGroup` holds -- asks a question that `false`
 can answer: a required Select or Radio group whose choices are Yes (`true`) and No (`false`) accepts No.
 Only a field that offers no choices, a `Checkbox` or `Switch` or a custom kit's equivalent, reads `false`
 as unchecked. The choices must be on the node itself: core reads the document, not the kit, so options a

@@ -40,17 +40,21 @@ interface Setup {
   options: JsonValue
   schemaType?: FieldSchema['type']
   items?: string[]
+  /** Built from the kit's definitions; replaces `items`. */
+  children?: (definitions: ReturnType<typeof indexKit>, root: ComponentNode) => ComponentNode[]
 }
 
 function open(kit: Kit, rendererKit: RendererKit, setup: Setup): Form {
   const definitions = indexKit(kit)
   const document = createDocument('Choices', 'choices')
   const node = instantiate(definitions.get(setup.type)!, document.root)!
-  const items = (setup.items ?? []).map((value): ComponentNode => ({
-    key: 'item_' + value,
-    type: 'RadioItem',
-    props: { label: prop(value), value: prop(value) },
-  }))
+  const items =
+    setup.children?.(definitions, document.root) ??
+    (setup.items ?? []).map((value): ComponentNode => ({
+      key: 'item_' + value,
+      type: 'RadioItem',
+      props: { label: prop(value), value: prop(value) },
+    }))
   document.root.children = [
     {
       ...node,
@@ -170,6 +174,49 @@ for (const [kit, rendererKit] of kits) {
       form.setValue(1, 'number', '1')
       expect(form.node().schema?.type).toBe('string')
       expect(validateForm(form.root(), { [form.key]: 'a' })).toEqual({})
+    })
+
+    it('CONF-OPT-09, CONF-OPT-10: a component carrying a value inside a Radio group is not a choice', () => {
+      const form = open(kit, rendererKit, {
+        type: 'RadioGroup',
+        options: words,
+        children: (definitions, root) => {
+          const progress = instantiate(definitions.get('Progress')!, root)!
+          return [{ ...progress, props: { ...progress.props, value: prop(50) } }]
+        },
+      })
+      form.setValue(1, 'number', '1')
+      form.setValue(2, 'number', '2')
+      expect(form.node().schema?.type).toBe('number')
+      expect(validateForm(form.root(), { [form.key]: 1 })).toEqual({})
+      expect(form.typeNote()).toBe('')
+    })
+
+    it('CONF-OPT-09, CONF-OPT-10: counts a Radio item inside a Box in the group as a choice', () => {
+      const form = open(kit, rendererKit, {
+        type: 'RadioGroup',
+        options: words,
+        children: (definitions, root) => {
+          const box = instantiate(definitions.get('Box')!, root)!
+          return [
+            {
+              ...box,
+              children: [
+                {
+                  key: 'nested_a',
+                  type: 'RadioItem',
+                  props: { label: prop('a'), value: prop('a') },
+                },
+              ],
+            },
+          ]
+        },
+      })
+      form.setValue(1, 'number', '1')
+      form.setValue(2, 'number', '2')
+      expect(form.node().schema?.type).toBe('string')
+      expect(validateForm(form.root(), { [form.key]: 'a' })).toEqual({})
+      expect(form.typeNote()).toMatch(/mix text and number/)
     })
 
     it('CONF-OPT-09: returns to text when the last option is removed', () => {
@@ -365,6 +412,73 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     expect(form.items(from)).toEqual([from + '_a'])
     expect(form.typeOf(from)).toBe('string')
     expect(form.typeOf(to)).toBe('number')
+  })
+
+  function boxIn(document: FormDocument, groupKey: string, items: string[]): string {
+    const group = document.root.children!.find((child) => child.key === groupKey)!
+    const box = instantiate(definitions.get('Box')!, document.root)!
+    group.children = [
+      ...(group.children ?? []),
+      {
+        ...box,
+        children: items.map((value) => ({
+          key: box.key + '_' + value,
+          type: 'RadioItem',
+          props: { label: prop(value), value: prop(value) },
+        })),
+      },
+    ]
+    return box.key
+  }
+
+  it('adding one inside a Box in the group re-derives the group', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, [], 'number', [])
+    const box = boxIn(document, radios, [])
+    const form = open(document)
+
+    act(() => {
+      form.api().addComponent(definitions.get('RadioItem')!, box)
+    })
+    expect(form.items(box)).toHaveLength(1)
+    expect(form.typeOf(radios)).toBe('string')
+  })
+
+  it('moving a Box holding one out of the group re-derives the group it left', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, numbers, 'string', [])
+    const box = boxIn(document, radios, ['a'])
+    const form = open(document)
+
+    act(() => {
+      form.api().moveComponent(box, document.root.key)
+    })
+    expect(form.items(radios)).toEqual([])
+    expect(form.typeOf(radios)).toBe('number')
+  })
+
+  it('changing the value of one inside a Box re-derives the group', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, numbers, 'string', [])
+    const box = boxIn(document, radios, ['a'])
+    const form = open(document)
+
+    act(() => form.api().setProp(box + '_a', 'value', prop('1')))
+    expect(form.typeOf(radios)).toBe('number')
+  })
+
+  it('a Radio item in a nested Radio group is not a choice of the outer one', () => {
+    const document = createDocument('Choices', 'choices')
+    const outer = group(document, numbers, 'string', [])
+    const inner = group(document, [], 'string', ['x'])
+    const innerNode = document.root.children!.find((child) => child.key === inner)!
+    document.root.children = document.root.children!.filter((child) => child.key !== inner)
+    document.root.children.find((child) => child.key === outer)!.children = [innerNode]
+    const form = open(document)
+
+    act(() => form.api().setChoices(outer, 'options', prop(numbers)))
+    expect(form.typeOf(outer)).toBe('number')
+    expect(form.typeOf(inner)).toBe('string')
   })
 
   it('resetting the options is an options edit, so the type follows the items', () => {

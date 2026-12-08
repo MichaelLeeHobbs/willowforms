@@ -9,6 +9,7 @@ import { RE2JS } from 're2js'
 
 import { evaluateCondition, same } from './condition.js'
 import { isEmpty, jsonToString, safeHref, valueOf } from './json.js'
+import { choiceItemsOf } from './choices.js'
 import { NO_ROWS, addressOf, expressionData, pushRow, rowContext, rowsOf } from './rows.js'
 import type { RowContext } from './rows.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './nodes.js'
@@ -162,15 +163,10 @@ function matchesPattern(pattern: string, value: string): boolean {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/**
- * Choices come from an `options` property or from children carrying a `value`, as a
- * Radio group's items do. A field with neither is a box.
- */
+/** Choices come from an `options` property or from Radio items. A field with neither is a box. */
 export function offersChoices(node: ComponentNode): boolean {
-  const owns = (props: unknown, name: string): boolean =>
-    isRecord(props) && Object.hasOwn(props, name)
   return (
-    owns(node.props, 'options') || childNodesOf(node).some((child) => owns(child.props, 'value'))
+    (isRecord(node.props) && Object.hasOwn(node.props, 'options')) || choiceItemsOf(node).length > 0
   )
 }
 

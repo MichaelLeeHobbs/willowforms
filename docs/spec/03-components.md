@@ -174,13 +174,18 @@ The host decides where and how bytes are stored, how access is authorized, which
 `options` uses the `options` editor and takes `{ label, value }[]`. Option values keep their type: a
 numeric value stays a number, and choosing that option submits the number. An earlier version replaced
 any non-string value with its array index, so selecting the first option submitted `"0"` whatever it said.
+An object or array value has no text a control can carry, so a kit renders it by its position, as it does an
+option with no value, and choosing it submits the object or array as declared. The control shows the option
+whose value equals the answer.
 
 The `string` data type above is where a new `Select` or `RadioGroup` starts. The data type follows the
 choices whenever an author edits the options in the Inspector, or adds, removes, moves or changes the
 value of one of a group's `RadioItem`s, in the same undo step, so a chosen number passes the
 [type check](08-validation.md#field-schemas-enforce-value-types) and the exported JSON Schema.
-The choices are the options and, for a `RadioGroup`, its `RadioItem` children, each read as the value it
-submits; empty values do not count. Resetting the options removes them, which the kits render as no
+The choices are the options and, for a `RadioGroup`, its `RadioItem`s, each read as the value it
+submits; empty values do not count. A group's `RadioItem`s are those at any depth below it, a `Box` between
+them included, except those inside a nested `RadioGroup`, which belong to that group: both kits hand an item
+its group the same way. Another component carrying a `value`, such as a `Progress`, is not a choice. Resetting the options removes them, which the kits render as no
 options, so it counts as an options edit and leaves the items as the only choices.
 
 - Every choice of one type, text, number or yes/no: the data type becomes that type.
@@ -198,7 +203,7 @@ A choice the data type refuses fails the [type check](08-validation.md#field-sch
 when somebody picks it, so the Rules tab names such choices under the data type (beyond five, the first four
 and a count of the rest), and says when the choices mix types. The values are not converted to fit: a value
 keeps the type its author gave it. The Rules tab reads the same choices as a child's edit: the `options`
-property and the direct children carrying a `value`. It says nothing on a repeater, whose rows are not
+property and the group's `RadioItem`s. It says nothing on a repeater, whose rows are not
 choices.
 
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs

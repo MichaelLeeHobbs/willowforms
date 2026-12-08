@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { languageTag } from './language.js'
+import { selectedOption } from './choices.js'
 
 import {
   isEmpty,
@@ -398,6 +399,30 @@ describe('the two option functions as actual inverses', () => {
 
   it('still hands back a value nobody rendered, unchanged', () => {
     expect(optionValue([{ label: 'A' }], 'not-an-option')).toBe('not-an-option')
+  })
+})
+
+describe('options whose values are objects or arrays', () => {
+  const options: JsonValue[] = [
+    { label: 'A', value: { a: 1 } },
+    { label: 'B', value: { b: 2 } },
+    { label: 'C', value: [3] },
+  ]
+
+  it('resolves each rendered value to its own declared value', () => {
+    const rendered = options.map((option, index) => optionEntry(option, index, options).value)
+    expect(rendered.map((value) => optionValue(options, value))).toEqual([{ a: 1 }, { b: 2 }, [3]])
+  })
+
+  it('resolves the empty placeholder to nothing', () => {
+    expect(optionValue(options, '')).toBe('')
+  })
+
+  it('selects the option an answer came from, matched by content', () => {
+    const rendered = options.map((option, index) => optionEntry(option, index, options).value)
+    expect(selectedOption(options, { b: 2 })).toBe(rendered[1])
+    expect(selectedOption(options, [3])).toBe(rendered[2])
+    expect(selectedOption(options, { c: 9 })).toBe('')
   })
 })
 
