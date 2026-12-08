@@ -1107,6 +1107,7 @@ describe('how deep the export reaches, against the loss report', () => {
     }
 
     expect(toJsonSchema(at(MAX_TREE_DEPTH + 1, hidden)).required).toBeUndefined()
+    expect(Object.keys(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).properties)).toEqual(['deep'])
     expect(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).required).toBeUndefined()
     expect(unexportableRules(at(MAX_TREE_DEPTH, hidden))).toEqual([
       { key: 'deep', rule: 'required' },
@@ -1123,6 +1124,25 @@ describe('how deep the export reaches, against the loss report', () => {
       { key: 'personal', rule: 'a schema for email' },
     ])
     expect(unexportableRules(at(MAX_TREE_DEPTH + 1, ...pair()))).toEqual([])
+  })
+
+  it("reports a shared data key in a repeater's row only where the export writes the row", () => {
+    const list = (): ComponentNode => ({
+      key: 'contactList',
+      dataKey: 'contacts',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [
+        { ...field('personal', 'string'), dataKey: 'email' },
+        { ...field('work', 'string'), dataKey: 'email' },
+      ],
+    })
+
+    expect(unexportableRules(at(MAX_TREE_DEPTH - 1, list()))).toEqual([
+      { key: 'personal', rule: 'a schema for email' },
+    ])
+    expect(unexportableRules(at(MAX_TREE_DEPTH, list()))).toEqual([])
   })
 
   it("exports and reports a repeater's row at the deepest level, and not one past it", () => {
