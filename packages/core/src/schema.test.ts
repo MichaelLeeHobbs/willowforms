@@ -505,13 +505,29 @@ describe('a pattern only RE2 can read', () => {
     },
   )
 
-  it('still exports a pattern both dialects read', () => {
-    const pattern = '^[\\p{L} ]{1,20}$'
-    const document = doc([field('a', 'string', [{ key: 'pattern', value: pattern }])])
+  it.each(['(?i:abc)', 'x(?s:a.b)', '(?-m:^a$)'])(
+    'reports %s, a scoped modifier engines before ES2025 cannot compile, whatever this one says',
+    (pattern) => {
+      expect(patternProblem(pattern)).toBeUndefined()
 
-    expect(toJsonSchema(document).properties['a']?.pattern).toBe(pattern)
-    expect(unexportableRules(document)).toEqual([])
-  })
+      const document = doc([field('a', 'string', [{ key: 'pattern', value: pattern }])])
+
+      expect(toJsonSchema(document).properties['a']).toStrictEqual({ type: 'string' })
+      expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'pattern' }])
+    },
+  )
+
+  it.each(['^[\\p{L} ]{1,20}$', '(?:ab)+', '(?<word>\\w+)', '\\(?i:x', '\\\\'])(
+    'still exports %s, which both dialects read',
+    (pattern) => {
+      expect(patternProblem(pattern)).toBeUndefined()
+
+      const document = doc([field('a', 'string', [{ key: 'pattern', value: pattern }])])
+
+      expect(toJsonSchema(document).properties['a']?.pattern).toBe(pattern)
+      expect(unexportableRules(document)).toEqual([])
+    },
+  )
 })
 
 describe('unexportableRules and a shared data key', () => {

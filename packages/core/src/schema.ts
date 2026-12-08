@@ -57,12 +57,15 @@ function readableRulesOf(node: ComponentNode): ValidationRule[] {
 const UNREADABLE = 'an unreadable rule'
 
 /**
- * JSON Schema patterns are ECMA-262 regular expressions, and validators such as ajv compile
- * them with the `u` flag. RE2 accepts syntax that refuses to compile there (`(?i)`,
- * `(?P<name>…)`, POSIX classes, `\z`, `\Q…\E`, `\pL`). Only compiled, never run, so
- * the matcher's bounds are not needed here.
+ * Asks the running engine, as ajv's default `u` flag does, so it is only as strict as that engine.
+ * Scoped modifiers such as `(?i:…)` are ES2025: they compile on Node 24 and fail on Node 22 and
+ * older browsers, so they are refused whatever this engine says. Compiled, never run, so the
+ * matcher's bounds are not needed here.
  */
+const SCOPED_MODIFIER = /(?:^|[^\\])(?:\\\\)*\(\?[a-zA-Z-]+:/
+
 function compilesAsEcma(pattern: string): boolean {
+  if (SCOPED_MODIFIER.test(pattern)) return false
   try {
     new RegExp(pattern, 'u')
     return true
