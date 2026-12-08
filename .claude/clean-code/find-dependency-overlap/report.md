@@ -8,7 +8,7 @@ Sites: 1130 imports, 0 unknown, 3 unused, 1 undeclared
 Families: 1 (0 REAL, 0 COMPLEMENT, 1 DIFFERENT_JOB, 0 TRANSITIONAL)
 Bundle: playground not measured: no family in its runtime | demo-server not measured: no family in its runtime
 Canaries: 4 of 4 behaved as planted   PASS
-Side-by-side: 0 families run, 0 rows (no REAL family to run)   Network off: n/a
+Side-by-side: 0 families run, 0 rows (no REAL family to run)   Network off: not run
 ```
 
 The repo pays for one job twice in name only. The single family the job mapping formed, linting and formatting in the tooling runtime, is two jobs the repo keeps apart on purpose, so there is nothing to merge and no bundle saving to chase: no shipped runtime (the playground in the browser, the demo server in Node) has two packages doing one job.
@@ -17,13 +17,13 @@ The repo pays for one job twice in name only. The single family the job mapping 
 
 None: no family is REAL.
 
-- F0001 J30 linting and formatting, tooling: eslint and prettier. DIFFERENT_JOB, keep both. eslint runs only as a rule checker (`eslint . --max-warnings 0`, the `ESLint` API in `test/eslint.config.test.ts`) with no formatting rule on, and `eslint-config-prettier` is spread last in `eslint.config.js` to turn formatting off; prettier runs only as a formatter (`prettier --write .` / `--check .`) and also formats the Markdown, JSON, YAML and CSS files eslint never reads. Install cost if either went: prettier 11,442,158 bytes (1 package); eslint with its 8 attached packages 46,427,278 bytes (144 packages). Install cost, not bundle cost.
+- F0001 J30 linting and formatting, tooling: eslint and prettier. DIFFERENT_JOB, keep both. eslint runs only as a rule checker (`eslint . --max-warnings 0`, the `ESLint` API in `test/eslint.config.test.ts`) with no formatting rule on, and `eslint-config-prettier` is passed last in `eslint.config.js` to turn formatting off; prettier runs only as a formatter (`prettier --write .` / `--check .`) and also formats the Markdown, JSON, YAML and CSS files eslint never reads. Install cost if either went: prettier 11,442,158 bytes (1 package); eslint with its 8 attached packages 46,427,278 bytes (144 packages). Install cost, not bundle cost.
 
 ## Side findings
 
 - Unused: `@testing-library/dom` declared in `.` and imported nowhere in it. It is the peer dependency `@testing-library/react` and `@testing-library/user-event` require, so it stays.
-- Unused: `@emotion/react` declared in `apps/playground` and imported nowhere in it. `@mui/material` lists it as an optional peer, and its default styling engine (`@mui/styled-engine`) requires it, so the playground keeps it while it renders the MUI kit without Pigment CSS.
-- Unused: `@emotion/styled` declared in `apps/playground` and imported nowhere in it. `@mui/material` lists it as an optional peer, and its default styling engine (`@mui/styled-engine`) requires it, so the playground keeps it while it renders the MUI kit without Pigment CSS.
+- Unused: `@emotion/react` declared in `apps/playground` and imported nowhere in it. `@willowforms/kit-mui`, which the playground renders, declares it as a required peer (`packages/kit-mui/package.json`), so the playground provides it.
+- Unused: `@emotion/styled` declared in `apps/playground` and imported nowhere in it. MUI marks it as an optional peer, but `@mui/styled-engine`, the default styling engine, requires it unconditionally (its `index.js`), so the playground keeps it while it renders MUI without Pigment CSS.
 - Undeclared: `@mui/material` named in `.` (`scripts/use-oldest-peers.mjs`, an override key for the oldest-peers CI job, not an import) without a declaration there.
 - Two resolved versions of one package in one app: not measured (no app built).
 - Non-literal import() in `scripts/check-dist.mjs:58`: its target is computed, so no site is counted for it.

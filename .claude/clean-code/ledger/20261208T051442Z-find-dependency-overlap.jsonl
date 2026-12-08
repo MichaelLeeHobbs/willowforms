@@ -1,0 +1,1 @@
+{"skill":"find-dependency-overlap","scope":".","at":"2026-12-08T05:14:42Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"partial","degraded":"build","metric":"real_families","value":0,"comparable":"mode=degraded;apps=none","report":".claude/clean-code/find-dependency-overlap/report.md"}
