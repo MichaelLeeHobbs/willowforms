@@ -313,6 +313,7 @@ function VisibilityRow({
         {value?.kind === 'condition' && (
           <ConditionEditor
             id={idBase + '-fs-prop-renderwhen'}
+            subject="Show when"
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -499,6 +500,7 @@ function PropRow({
           {mode}
           <ConditionEditor
             id={id}
+            subject={schema.label}
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}

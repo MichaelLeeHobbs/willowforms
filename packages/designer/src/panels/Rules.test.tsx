@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { autoValidateKeys } from '@willowforms/core'
-import type { ComponentNode, FormDocument, Kit, ValidationRule } from '@willowforms/core'
+import type { ComponentNode, FormDocument, Kit, PropValue, ValidationRule } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { Designer } from '../Designer.js'
@@ -353,6 +353,33 @@ describe('rules editor', () => {
       },
     ])
     expect(screen.getByLabelText('Comparison')).toBeTruthy()
+  })
+
+  it("names each guard's nested Remove after its rule, so two guarded rules share no name", async () => {
+    const group: PropValue = {
+      kind: 'condition',
+      condition: {
+        op: 'and',
+        conditions: [{ op: 'notEmpty', value: { kind: 'ref', dataKey: 'email' } }],
+      },
+    }
+    const { user, selectRow, openRules, latest } = setup([
+      { key: 'required', when: group },
+      { key: 'minLength', value: 3, when: group },
+    ])
+    await selectRow('email')
+    await openRules()
+
+    const names = screen
+      .getAllByRole('button', { name: /^Remove .*condition/ })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names).toEqual(['Remove Required condition 1', 'Remove Minimum length condition 1'])
+
+    await user.click(screen.getByRole('button', { name: 'Remove Minimum length condition 1' }))
+
+    const [required, minLength] = rulesOf(latest(), 'email')
+    expect(required?.when).toEqual(group)
+    expect(minLength?.when).toEqual({ kind: 'condition', condition: { op: 'and', conditions: [] } })
   })
 
   it('authors and removes an expression guard', async () => {

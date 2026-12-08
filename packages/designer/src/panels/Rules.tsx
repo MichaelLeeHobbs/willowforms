@@ -447,6 +447,7 @@ function RuleRow({
 
       <RuleGuard
         id={id + '-when'}
+        label={label}
         rule={rule}
         dataKeys={dataKeys}
         rowDataKeys={rowDataKeys}
@@ -562,12 +563,14 @@ function RuleMessage({
 
 function RuleGuard({
   id,
+  label,
   rule,
   dataKeys,
   rowDataKeys,
   onChange,
 }: {
   id: string
+  label: string
   rule: ValidationRule
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
@@ -621,6 +624,7 @@ function RuleGuard({
         {when?.kind === 'condition' && (
           <ConditionEditor
             id={id + '-condition'}
+            subject={label}
             value={when.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}

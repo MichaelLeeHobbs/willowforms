@@ -404,9 +404,12 @@ export interface ConditionEditorProps {
   /** Drawn beside the head's last line, and reached after it and before any nested condition. */
   remove?: ReactNode
   /**
-   * This condition's place in the outline, such as `1.2`, which prefixes its children's
-   * Remove names so that no two Remove buttons share one.
+   * What the condition guards, such as `Show when` or a rule's name. With `position`, it
+   * names each nested Remove (`Remove Required condition 1.2`), so that no two Remove
+   * buttons in one panel share a name: one panel can hold several condition editors.
    */
+  subject: string
+  /** This condition's place in the outline, such as `1.2`; absent at the top. */
   position?: string | undefined
 }
 
@@ -417,6 +420,7 @@ export function ConditionEditor({
   rowDataKeys,
   onChange,
   remove,
+  subject,
   position,
 }: ConditionEditorProps): ReactNode {
   const value = asCondition(raw)
@@ -499,6 +503,7 @@ export function ConditionEditor({
               <ConditionEditor
                 key={index}
                 id={id + '-' + String(index)}
+                subject={subject}
                 position={at}
                 value={inner}
                 dataKeys={dataKeys}
@@ -512,7 +517,7 @@ export function ConditionEditor({
                 remove={
                   <RemoveButton
                     className="fs-condition__remove"
-                    name={'condition ' + at}
+                    name={subject + ' condition ' + at}
                     onClick={() =>
                       onChange({
                         ...value,
@@ -548,6 +553,7 @@ export function ConditionEditor({
         <div className="fs-condition__nested">
           <ConditionEditor
             id={id + '-inner'}
+            subject={subject}
             position={position}
             value={value.condition}
             dataKeys={dataKeys}
