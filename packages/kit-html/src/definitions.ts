@@ -24,6 +24,13 @@ export const REPEATER_TEXT = {
 
 export const STEP_TEXT = { backText: 'Back', nextText: 'Next', positionText: 'Step {number}' }
 
+export const SEVERITY_TEXT = {
+  info: 'Information',
+  success: 'Success',
+  warning: 'Warning',
+  error: 'Error',
+}
+
 const repeaterText: PropSchema[] = [
   {
     name: 'addText',
@@ -627,6 +634,13 @@ export const htmlKit: Kit = {
             { label: 'Warning', value: 'warning' },
             { label: 'Error', value: 'error' },
           ],
+        },
+        {
+          name: 'severityText',
+          label: 'Severity name',
+          editor: 'string',
+          localizable: true,
+          hint: 'What a screen reader says before the alert. Empty says Information, Success, Warning or Error, by severity.',
         },
       ],
       events: [],

@@ -985,6 +985,31 @@ describe('a document value a kit puts somewhere structural', () => {
     expect(element.getAttribute('role')).toBe('alert')
   })
 
+  it.each(KITS)(
+    '$name names each Alert severity in the text a screen reader reads',
+    ({ renderers }) => {
+      const words = {
+        info: 'Information',
+        success: 'Success',
+        warning: 'Warning',
+        error: 'Error',
+      } as const
+      for (const [severity, word] of Object.entries(words)) {
+        const element = draw(renderers, nodeWith('Alert', { text: 'Doors open at nine', severity }))
+        expect(element.textContent, severity).toBe(word + 'Doors open at nine')
+      }
+    },
+  )
+
+  it.each(KITS)('$name names an Alert severity in the words the document sets', ({ renderers }) => {
+    const element = draw(
+      renderers,
+      nodeWith('Alert', { text: 'Doors open at nine', severity: 'warning', severityText: 'Avis' }),
+    )
+
+    expect(element.textContent).toBe('AvisDoors open at nine')
+  })
+
   it.each(KITS)('$name draws each Alert severity with a glyph of its own', ({ renderers }) => {
     const glyphs = (['info', 'success', 'warning', 'error'] as const).map((severity) => {
       const glyph = draw(

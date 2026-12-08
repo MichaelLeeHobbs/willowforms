@@ -1,6 +1,6 @@
 import { Children, createContext, createElement, useContext, useId } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { REPEATER_TEXT, STEP_TEXT, htmlKit } from './definitions.js'
+import { REPEATER_TEXT, SEVERITY_TEXT, STEP_TEXT, htmlKit } from './definitions.js'
 import {
   isRecord,
   isRequired,
@@ -815,6 +815,9 @@ function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
         {SEVERITY_GLYPHS[severity]}
       </svg>
       <div className="fsh-alert__body">
+        <span className="fsh-alert__severity">
+          {str(props['severityText'], SEVERITY_TEXT[severity])}
+        </span>
         {title && <strong className="fsh-alert__title">{title}</strong>}
         <span>{str(props['text'])}</span>
       </div>

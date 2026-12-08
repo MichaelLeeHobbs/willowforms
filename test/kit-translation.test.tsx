@@ -97,6 +97,31 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       expect(screen.queryByRole('button', { name: /Back|Next/ })).toBeNull()
     })
 
+    it(`LOC-TRN-01: ${kit.id} translates the word naming an Alert's severity`, () => {
+      const document = createDocument('Notice', 'notice')
+      const alert = made(kit, 'Alert', 'notice', document)
+      alert.props['severity'] = { kind: 'static', value: 'warning' }
+      alert.props['text'] = { kind: 'i18n', key: 'notice_text' }
+      alert.props['severityText'] = { kind: 'i18n', key: 'notice_severity' }
+      document.root.children = [alert]
+      french(document, { notice_text: 'Le bureau ferme à midi.', notice_severity: 'Avertissement' })
+
+      const { container } = render(
+        <FormRenderer
+          document={document}
+          kit={renderers}
+          language="fr"
+          data={{}}
+          onChange={() => undefined}
+        />,
+      )
+      const drawn = container.querySelector('[data-fs-key="notice"]')?.textContent ?? ''
+
+      expect(drawn).toContain('Avertissement')
+      expect(drawn).toContain('Le bureau ferme à midi.')
+      expect(drawn).not.toContain('Warning')
+    })
+
     it(`${kit.id} says Add, Remove, Back and Next in a document that sets no text`, () => {
       const document = createDocument('Defaults', 'defaults')
       const repeater = made(kit, 'Repeater', 'guests', document)
@@ -160,6 +185,7 @@ describe.each(KITS.map(([kit]) => ({ id: kit.id, kit })))('$id text properties',
       'Image.alt',
       'Card.title',
       'Alert.text',
+      'Alert.severityText',
       'Progress.label',
       'Breadcrumbs.label',
       'Repeater.addText',

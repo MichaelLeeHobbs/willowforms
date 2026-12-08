@@ -25,7 +25,7 @@ import type { TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { Children, useId } from 'react'
 import type { ReactNode } from 'react'
-import { REPEATER_TEXT, STEP_TEXT, muiKit } from './definitions.js'
+import { REPEATER_TEXT, SEVERITY_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
 
@@ -734,6 +734,18 @@ function DatePickerNode({
   )
 }
 
+const VISUALLY_HIDDEN = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  margin: '-1px',
+  padding: 0,
+  border: 0,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const
+
 function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const raw = props['severity']
   const severity =
@@ -743,6 +755,9 @@ function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   // paint, and announcing them all would read every notice before the form.
   return (
     <Alert {...nodeProps} severity={severity} {...(severity === 'error' ? {} : { role: 'note' })}>
+      <Box component="span" sx={VISUALLY_HIDDEN}>
+        {str(props['severityText'], SEVERITY_TEXT[severity])}
+      </Box>
       {title && <AlertTitle>{title}</AlertTitle>}
       {str(props['text'])}
     </Alert>

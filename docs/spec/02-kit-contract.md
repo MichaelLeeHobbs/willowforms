@@ -156,6 +156,8 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | An unrecognised `Alert` severity still carries a role                        | A typo in a severity drew the banner and announced nothing                                |
 | An `Alert` that really is an error still announces itself                    | A kit that announced nothing would satisfy the rule above                                 |
 | Each `Alert` severity draws its own glyph, the reference kits' signal        | Stripe colour alone told a warning from a notice; visible text would do too               |
+| An `Alert` names its severity in the text a screen reader reads              | Its icon is decorative and its role names only an error, so a warning read like a notice  |
+| An `Alert` names its severity in the words the document sets                 | A fixed English word on a translated form is one no translator can change                 |
 | An `Image` src carries no arbitrary scheme                                   | `javascript:` in a document is a document that runs code                                  |
 | An image with an ordinary address still renders                              | Refusing every address would satisfy the rule above                                       |
 | An `Image` with no alt text is still hidden from assistive technology        | Announcing it as an unlabelled image reads out nothing a person can use                   |

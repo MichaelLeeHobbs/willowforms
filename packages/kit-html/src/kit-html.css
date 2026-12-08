@@ -523,6 +523,18 @@ fieldset.fsh-field {
   font-weight: 600;
 }
 
+.fsh-alert__severity {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .fsh-alert--info {
   border-inline-start-color: var(--fsh-accent);
 }
