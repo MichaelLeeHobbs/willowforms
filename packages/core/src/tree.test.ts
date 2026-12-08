@@ -6,9 +6,8 @@ import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
 import { validateForm } from './validation.js'
 import type { ComponentDef } from './kit.js'
 import type { ComponentNode, FormDocument } from './types.js'
-import { dataKeyOf } from './nodes.js'
+import { childNodesOf, dataKeyOf } from './nodes.js'
 import {
-  childNodesOf,
   collectKeys,
   duplicateNode,
   findNode,
