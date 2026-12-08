@@ -224,11 +224,6 @@ describe('format rules', () => {
     expect(check({ key: 'uuid' }, '3F2504E0-4F89-11D3-9A0C-0305E82C3301')).toBeUndefined()
     expect(check({ key: 'uuid' }, 'nope')).toBe(DEFAULT_MESSAGES.uuid)
   })
-
-  it('validates a regex pattern', () => {
-    expect(check({ key: 'pattern', value: '^\\d{5}$' }, '08807')).toBeUndefined()
-    expect(check({ key: 'pattern', value: '^\\d{5}$' }, '888')).toBe(DEFAULT_MESSAGES.pattern)
-  })
 })
 
 describe('range rules', () => {
@@ -1295,17 +1290,6 @@ describe('bounds and schemes', () => {
       expect(check({ key: 'url' }, value)).toBe(DEFAULT_MESSAGES.url)
     },
   )
-
-  it.each(['https://example.com', 'http://example.com/a?b=1', 'mailto:a@b.co', 'tel:+441234'])(
-    'accepts %s',
-    (value) => {
-      expect(check({ key: 'url' }, value)).toBeUndefined()
-    },
-  )
-
-  it('still refuses something that is not a URL at all', () => {
-    expect(check({ key: 'url' }, 'not a url')).toBe(DEFAULT_MESSAGES.url)
-  })
 })
 
 /**

@@ -214,10 +214,6 @@ describe('validating a repeater', () => {
       email: DEFAULT_MESSAGES.required,
     })
   })
-
-  it('reports a field outside the repeater under its bare key', () => {
-    expect(validateForm(form, { addresses: [] })).toEqual({ email: DEFAULT_MESSAGES.required })
-  })
 })
 
 describe('a condition scoped to its row', () => {

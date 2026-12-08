@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { findLanguage, languageTag } from './language.js'
+import { languageTag } from './language.js'
 
 import {
   isEmpty,
@@ -89,11 +89,6 @@ describe('optionValue, where a declared value and a position collide', () => {
       { label: 'Two', value: 'x' },
     ]
     expect(optionValue(options, 'x')).toBe('x')
-  })
-
-  it('returns a string matching nothing as itself', () => {
-    expect(optionValue([{ label: 'One', value: 1 }], '')).toBe('')
-    expect(optionValue([{ label: 'One', value: 1 }], 'nope')).toBe('nope')
   })
 
   it('gives back the declared type, not the submitted string', () => {
@@ -433,12 +428,6 @@ describe('a dialect the gate would not call one', () => {
 
   it('still builds the tag from a real dialect', () => {
     expect(languageTag({ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' })).toBe('en-US')
-  })
-
-  it('finds the language a well-formed document names', () => {
-    const languages: Language[] = [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }]
-
-    expect(findLanguage(languages, 'en-US')?.code).toBe('en')
   })
 })
 

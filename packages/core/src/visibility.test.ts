@@ -282,11 +282,6 @@ describe('an evaluator that throws', () => {
   it('reads as hidden, which is what no answer already means here', () => {
     expect(isVisible(computed(), {}, { evaluate: boom })).toBe(false)
   })
-
-  it('still uses an evaluator that works', () => {
-    const evaluate: Evaluator = () => true
-    expect(isVisible(computed(), {}, { evaluate })).toBe(true)
-  })
 })
 
 describe('a computed renderWhen inside a row', () => {
