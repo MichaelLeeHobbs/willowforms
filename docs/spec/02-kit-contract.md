@@ -251,9 +251,11 @@ were wrong: `aria-invalid` is checked against every kit and this said it was not
 checked and was not listed at all. Understating what is enforced is the dangerous direction, because a
 kit author budgets against this table and meets a red build.
 
-The two rows with no attribute are genuinely not checked. A label pointing at its control and a focus
-indicator surviving both need a browser, and they are named in
-[../accessibility.md](../accessibility.md) as what a Playwright pass would cover.
+The two rows with no attribute are not checked by this suite, so a kit is not held to them. A label
+pointing at its control and a focus indicator surviving both need a browser. For the two shipped kits,
+`e2e/runtime-accessibility.spec.ts` renders the whole catalogue in both themes, finds controls by their
+accessible names and runs axe over the form, which covers the first. Nothing checks a kit's focus
+indicator yet.
 
 ## Writing your own kit
 

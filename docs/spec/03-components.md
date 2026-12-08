@@ -339,12 +339,12 @@ A step is a container with a condition on it. That is not a workaround discovere
 it is what the pieces already do, and it was checked rather than assumed. A three-`Box` document, each
 gated on the current step, run against core:
 
-|                                                        | Result                                            |
-| ------------------------------------------------------ | ------------------------------------------------- |
-| `validateForm(root, { step: 2 })`                      | exactly step 2's fields                           |
-| A condition on step 3 reading a step 1 answer          | works; `FormData` is flat                         |
-| `toJsonSchema` over the whole document                 | omits and reports rules beneath conditional steps |
-| Undo, tree operations, drag and drop, the kit contract | untouched; a step is a container                  |
+|                                                        | Result                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `validateForm(root, data, { context: { step: 2 } })`   | exactly step 2's fields                                                   |
+| A condition on step 3 reading a step 1 answer          | works; `FormData` is flat                                                 |
+| `toJsonSchema` over the whole document                 | omits rules beneath conditional steps, and `unexportableRules` names them |
+| Undo, tree operations, drag and drop, the kit contract | untouched; a step is a container                                          |
 
 `validateForm` takes a `ComponentNode`, not a document, so **per-step validation is
 `validateForm(stepNode, data)`** and costs nothing. That was one of the two open questions and it was

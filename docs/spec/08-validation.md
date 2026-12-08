@@ -170,8 +170,8 @@ applies: the other direction turns a required answer optional over a mistyped ta
 
 Inside a repeater row, a `computed` guard reads the row's answers as well as the form's, like every other expression. See [07-bindings.md](07-bindings.md#computed).
 
-Guarded rules are the reason `toJsonSchema` reports lossiness — see
-[10-interchange.md](10-interchange.md).
+Guarded rules are one kind of rule a JSON Schema export drops, and `unexportableRules` names each one
+it drops — see [10-interchange.md](10-interchange.md#what-it-cannot-carry).
 
 ## Cross-field rules
 
