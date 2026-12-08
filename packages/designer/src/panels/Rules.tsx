@@ -543,7 +543,6 @@ function RuleRow({
 
         {rule.key === 'pattern' && (
           <div className="fs-prop-row">
-            {}
             <label htmlFor={id + '-value'}>{def?.hint ?? 'Value'}</label>
             <input
               id={id + '-value'}
@@ -557,7 +556,6 @@ function RuleRow({
               }
               onChange={(e) => onChange({ ...rule, value: e.target.value })}
             />
-            {}
             {rule.key === 'pattern' && patternProblem(rule.value) ? (
               <p id={id + '-value-error'} className="fs-prop-row__error" role="alert">
                 {patternProblem(rule.value)}
