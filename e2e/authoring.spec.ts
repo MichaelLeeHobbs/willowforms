@@ -67,8 +67,9 @@ test('a rule authored in the panel fails a real submit with its own message', as
   await designer.page.getByLabel('Value').fill('12')
   // Scoped to the rule, not `.last()`, so another Message field cannot take the text.
   const rule = designer.page.locator('.fs-rule').filter({ hasText: 'Minimum length' })
-  await rule.getByLabel('Message').selectOption('custom')
-  await rule.getByLabel('Custom message').fill('Needs at least 12 characters.')
+  await rule
+    .getByRole('textbox', { name: 'Message', exact: true })
+    .fill('Needs at least 12 characters.')
 
   await designer.page.getByRole('button', { name: 'Preview' }).click()
   await designer.node('email').locator('input').fill('a@b.co')

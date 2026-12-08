@@ -189,9 +189,8 @@ for (const layout of LAYOUTS) {
     const rule = panelOf(page).getByRole('listitem').filter({ hasText: 'Required' }).first()
 
     for (const row of [
-      ['Message', 'custom', 'Custom message'],
-      ['Message', 'i18n', 'Translation key'],
-      ['Message', 'i18n', 'French'],
+      ['Message binding', 'i18n', 'Translation key'],
+      ['Message binding', 'i18n', 'French'],
       ['Apply when', 'computed', 'Guard expression'],
       ['Apply when', 'condition', 'Comparison'],
     ] as const) {

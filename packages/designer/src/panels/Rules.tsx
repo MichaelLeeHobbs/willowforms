@@ -1,6 +1,12 @@
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import type { FieldSchema, JsonValue, ValidationKey, ValidationRule } from '@willowforms/core'
+import type {
+  FieldSchema,
+  JsonValue,
+  PropSchema,
+  ValidationKey,
+  ValidationRule,
+} from '@willowforms/core'
 import {
   DEFAULT_MESSAGES,
   isReadableRule,
@@ -11,7 +17,8 @@ import {
 } from '@willowforms/core'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
-import { TranslationEditor, translationKey } from './Binding.js'
+import { translationKey } from './Binding.js'
+import { PropRow } from './Properties.js'
 import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
 import { GuardRow } from './GuardRow.js'
@@ -288,6 +295,8 @@ export function Rules({ api }: RulesProps): ReactNode {
                 onRemove={() => remove(at)}
                 dataKeys={scopes.form}
                 rowDataKeys={scopes.row}
+                componentKey={node.key}
+                taken={taken}
                 messageKey={freshKey(
                   translationKey(node.key, rule.key + '_message'),
                   taken,
@@ -424,6 +433,8 @@ interface RuleRowProps {
   onRemove: () => void
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
+  componentKey: string
+  taken: ReadonlySet<string>
   messageKey: string
   languages: ReturnType<typeof languagesOf>
   defaultLanguage: string
@@ -470,6 +481,8 @@ function RuleRow({
   onRemove,
   dataKeys,
   rowDataKeys,
+  componentKey,
+  taken,
   messageKey,
   languages,
   defaultLanguage,
@@ -578,8 +591,9 @@ function RuleRow({
         )}
 
         <RuleMessage
-          id={id + '-message'}
           rule={rule}
+          componentKey={componentKey}
+          taken={taken}
           messageKey={messageKey}
           languages={languages}
           defaultLanguage={defaultLanguage}
@@ -609,9 +623,18 @@ function RuleRow({
   )
 }
 
+const MESSAGE: PropSchema = {
+  name: 'message',
+  label: 'Message',
+  editor: 'string',
+  localizable: true,
+  computable: false,
+}
+
 function RuleMessage({
-  id,
   rule,
+  componentKey,
+  taken,
   messageKey,
   languages,
   defaultLanguage,
@@ -621,6 +644,8 @@ function RuleMessage({
   onChange,
 }: Pick<
   RuleRowProps,
+  | 'componentKey'
+  | 'taken'
   | 'messageKey'
   | 'languages'
   | 'defaultLanguage'
@@ -628,88 +653,37 @@ function RuleMessage({
   | 'onTranslate'
   | 'batch'
   | 'onChange'
-> & {
-  id: string
-  rule: ValidationRule
-}): ReactNode {
+> & { rule: ValidationRule }): ReactNode {
   const message = rule.message
-  const mode =
-    message === undefined
-      ? 'default'
-      : typeof message === 'string' || message.kind === 'static'
-        ? 'custom'
-        : message.kind === 'i18n'
-          ? 'i18n'
-          : 'other'
-
-  const setMessage = (next: ValidationRule['message']): void => {
-    if (next !== undefined) {
-      onChange({ ...rule, message: next })
-      return
-    }
-    const { message: _removed, ...rest } = rule
-    onChange(rest)
-  }
-
-  const custom =
-    typeof message === 'string'
-      ? message
-      : message?.kind === 'static' && typeof message.value === 'string'
-        ? message.value
-        : ''
-
   return (
-    <div
-      className={'fs-prop-row' + (mode === 'custom' || mode === 'i18n' ? ' fs-prop-row--wide' : '')}
-    >
-      <label htmlFor={id + '-mode'}>Message</label>
-      <div className="fs-prop-row__control">
-        <select
-          id={id + '-mode'}
-          value={mode}
-          onChange={(event) => {
-            if (event.target.value === 'default') setMessage(undefined)
-            if (event.target.value === 'custom') {
-              setMessage({ kind: 'static', value: DEFAULT_MESSAGES[rule.key] })
-            }
-            if (event.target.value === 'i18n') {
-              setMessage({ kind: 'i18n', key: messageKey })
-            }
-          }}
-        >
-          <option value="default">Default</option>
-          <option value="custom">Custom text</option>
-          <option value="i18n">Translation</option>
-          {mode === 'other' && <option value="other">Unrecognised message</option>}
-        </select>
-
-        {mode === 'custom' && (
-          <input
-            id={id}
-            aria-label="Custom message"
-            type="text"
-            placeholder={DEFAULT_MESSAGES[rule.key]}
-            value={custom}
-            onChange={(event) => {
-              if (event.target.value) setMessage({ kind: 'static', value: event.target.value })
-              else setMessage(undefined)
-            }}
-          />
-        )}
-
-        {message && typeof message !== 'string' && message.kind === 'i18n' && (
-          <TranslationEditor
-            id={id}
-            value={message}
-            languages={languages}
-            defaultLanguage={defaultLanguage}
-            translations={translations}
-            onChange={setMessage}
-            onTranslate={onTranslate}
-            batch={batch}
-          />
-        )}
-      </div>
-    </div>
+    <PropRow
+      schema={MESSAGE}
+      value={
+        typeof message === 'string'
+          ? message
+            ? { kind: 'static', value: message }
+            : undefined
+          : message
+      }
+      defaultValue={undefined}
+      placeholder={DEFAULT_MESSAGES[rule.key]}
+      componentKey={componentKey}
+      taken={taken}
+      translationSeed={messageKey}
+      dataKeys={[]}
+      languages={languages}
+      defaultLanguage={defaultLanguage}
+      translations={translations}
+      onTranslate={onTranslate}
+      batch={batch}
+      onChange={(next) => {
+        if (next !== undefined && !(next.kind === 'static' && next.value === '')) {
+          onChange({ ...rule, message: next })
+          return
+        }
+        const { message: _removed, ...rest } = rule
+        onChange(rest)
+      }}
+    />
   )
 }

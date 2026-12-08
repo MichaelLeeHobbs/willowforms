@@ -269,6 +269,8 @@ interface PropRowProps {
   defaultValue: JsonValue | undefined
   componentKey: string
   taken: ReadonlySet<string>
+  /** Overrides the seed made from `componentKey` and the property name, as a rule message does. */
+  translationSeed?: string | undefined
   /** Form-scope data keys. */
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
@@ -279,14 +281,16 @@ interface PropRowProps {
   onTranslate: (language: string, key: string, text: string) => void
   batch: (run: () => void) => void
   missing?: string | undefined
+  placeholder?: string | undefined
 }
 
-function PropRow({
+export function PropRow({
   schema,
   value,
   defaultValue,
   componentKey,
   taken,
+  translationSeed,
   dataKeys,
   rowDataKeys,
   languages,
@@ -296,6 +300,7 @@ function PropRow({
   onTranslate,
   batch,
   missing,
+  placeholder,
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
@@ -310,7 +315,9 @@ function PropRow({
       id={id + '-mode'}
       schema={schema}
       value={value}
-      translationSeed={freshKey(translationKey(componentKey, schema.name), taken)}
+      translationSeed={
+        translationSeed ?? freshKey(translationKey(componentKey, schema.name), taken)
+      }
       {...(seedProps(dataKeys, rowDataKeys) ?? {})}
       onChange={onChange}
     />
@@ -474,6 +481,7 @@ function PropRow({
             id={id}
             type="text"
             value={typeof raw === 'string' ? raw : ''}
+            placeholder={placeholder}
             {...flagged}
             onChange={(e) => set(e.target.value)}
           />
