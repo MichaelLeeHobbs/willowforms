@@ -801,7 +801,13 @@ function BreadcrumbsNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const last = items.length - 1
 
   return (
-    <Breadcrumbs {...nodeProps} aria-label={str(props['label'], 'Breadcrumb')}>
+    <Breadcrumbs
+      {...nodeProps}
+      aria-label={str(props['label'], 'Breadcrumb')}
+      // Never collapsed: MUI's collapse button is named in English whatever the form's
+      // language, and the HTML kit draws every crumb.
+      maxItems={Math.max(items.length, 1)}
+    >
       {items.map((item, i) => {
         // A crumb is document data and can be anything, `null` included.
         const entry =

@@ -105,4 +105,16 @@ describe.each(KITS)('$id', ({ kit, renderers }) => {
     expect(container.textContent).toContain('Profile')
     expect(container.textContent).not.toContain('Home')
   })
+
+  it(`LOC-TRN-01: ${kit.id} draws every crumb of a long trail, so no library word replaces them`, () => {
+    const items = Array.from({ length: 10 }, (_, at) => ({
+      label: 'Étape ' + String(at + 1),
+      href: 'https://example.com/' + String(at + 1),
+    }))
+    const form = within(draw(renderers, made(kit, 'Breadcrumbs', { items }), {}))
+
+    expect(form.getAllByRole('link')).toHaveLength(9)
+    expect(form.getByText('Étape 10')).toBeTruthy()
+    expect(form.queryByRole('button')).toBeNull()
+  })
 })

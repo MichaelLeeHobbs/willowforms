@@ -213,6 +213,8 @@ rather than being two components, because they are one idea with two shapes.
 | `Link`        | Built  | `text`, `href`, `target` |
 | `Breadcrumbs` | Built  | `items`, `label`         |
 
+Both kits draw every crumb in `items`. A trail is never collapsed behind a button, because a component library names that button in its own language rather than the form's.
+
 ## Events
 
 Each component declares the events authors can bind in the inspector. The renderer dispatches those bindings to the host action executor; see [09-actions.md](09-actions.md). Both shipped kits declare the lists below, and `test/docs.test.ts` checks that the table matches their metadata. Focus and blur support is intentionally limited to the listed components; lifecycle events belong to `Screen`.
