@@ -106,12 +106,12 @@ On `.fsh-screen`:
 `--fsh-font-size-lg`, `--fsh-font-size-xl`, `--fsh-font-size-2xl`, `--fsh-font-size-3xl`,
 `--fsh-scrollbar-thumb`.
 
-`.fsh-screen` sets the text colour once. Headings, text, and the labels of radios and switches inherit it, so a colour an author sets on a Box reaches all of them. Only a component that draws its own background, an input, a card or an alert, sets `--fsh-text` again, so an author's light colour on a dark Box does not land on a light card. Secondary text, such as a caption or helper text, sets `--fsh-muted`.
-
 Both lists are checked against the stylesheets by `test/docs.test.ts`. A token a host cannot find here is
 a token they cannot override, which is the whole mechanism this section describes -- and three of the kit's
 were missing, so an alert's success and warning accents and every shadow stayed on the default palette
 however thoroughly a host restyled the rest.
+
+`.fsh-screen` sets the text colour once. Headings, text, and the labels of radios and switches inherit it, so a colour an author sets on a Box reaches all of them. Only a component that draws its own background, an input, a card or an alert, sets `--fsh-text` again, so an author's light colour on a dark Box does not land on a light card. Secondary text, such as a caption or helper text, keeps `--fsh-muted`, because that is the colour the contrast suite measures; an author who darkens a Box overrides `--fsh-muted` on it too (issue 491).
 
 ## Type and spacing scales
 

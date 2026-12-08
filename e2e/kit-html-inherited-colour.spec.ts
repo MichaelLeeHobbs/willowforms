@@ -1,4 +1,5 @@
 import { createDocument, instantiate, prop } from '../packages/core/src/factory.js'
+import type { ComponentNode } from '../packages/core/src/types.js'
 import { htmlKit } from '../packages/kit-html/src/definitions.js'
 import { STORAGE_KEY, expect, test } from './harness.js'
 
@@ -10,7 +11,7 @@ for (const theme of ['light', 'dark'] as const) {
     page,
   }) => {
     const doc = createDocument('Coloured section', 'coloured')
-    const make = (type: string, label: string) => {
+    const make = (type: string, label: string): ComponentNode => {
       const def = htmlKit.components.find((each) => each.type === type)
       const node = def && instantiate(def, doc.root)
       if (!node) throw new Error('Could not create ' + type)
