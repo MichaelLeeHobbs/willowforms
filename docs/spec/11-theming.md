@@ -58,37 +58,37 @@ fighting specificity.
 }
 ```
 
-| Token                                    | Used for                                            |
-| ---------------------------------------- | --------------------------------------------------- |
-| `--fs-bg-app`                            | The shell behind everything                         |
-| `--fs-bg-panel`                          | Panel and toolbar surfaces                          |
-| `--fs-bg-well`                           | Inset surfaces: rule cards and the JSON editor      |
-| `--fs-bg-field`                          | Editable field surfaces                             |
-| `--fs-bg-hover`                          | Neutral hover surfaces                              |
-| `--fs-bg-selected`, `--fs-text-selected` | Selected control fill and text                      |
-| `--fs-primary-hover`                     | Primary action hover fill                           |
-| `--fs-border`                            | Every divider and control outline                   |
-| `--fs-control-border`                    | The outline of an editable control, which is darker |
-| `--fs-text`                              | Body text                                           |
-| `--fs-text-muted`                        | Hints, secondary labels, type names, placeholders   |
-| `--fs-primary`                           | Selection frames, focus rings, primary buttons      |
-| `--fs-primary-text`                      | Text on `--fs-primary`                              |
-| `--fs-accent`                            | Drop indicators                                     |
-| `--fs-danger`                            | Errors and destructive actions                      |
-| `--fs-radius`                            | Corner radius                                       |
-| `--fs-radius-sm`                         | Half of it, for chrome on the form and nested boxes |
-| `--fs-panel-width`                       | Side pane width                                     |
-| `--fs-scrollbar-thumb`                   | Scrollbar thumb; the track is transparent           |
-| `--fs-shadow-drag`                       | The shadow under the drag label                     |
-| `--fs-shadow-frame`                      | The shadow around a tablet or mobile canvas frame   |
-| `--fs-shadow-toolbar`                    | The shadow under the selection toolbar              |
-| `--fs-drop-ring`                         | The halo around the drop bar                        |
-| `--fs-backdrop`                          | The page behind an open dialog or drawer            |
-| `--fs-font`                              | Typeface                                            |
-| `--fs-font-size`                         | Base text size, for text without a size of its own  |
-| `--fs-font-size-xs`, `--fs-font-size-sm` | Small labels and tags; captions, notes, code        |
-| `--fs-font-size-lg`                      | Panel headings and the empty-canvas title           |
-| `--fs-font-mono`                         | The JSON editor, the raw CSS box, the code editor   |
+| Token                                    | Used for                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `--fs-bg-app`                            | The shell behind everything                                       |
+| `--fs-bg-panel`                          | Panel and toolbar surfaces                                        |
+| `--fs-bg-well`                           | Inset surfaces: rule cards and the JSON editor                    |
+| `--fs-bg-field`                          | Editable field surfaces                                           |
+| `--fs-bg-hover`                          | Neutral hover surfaces                                            |
+| `--fs-bg-selected`, `--fs-text-selected` | Selected control fill and text                                    |
+| `--fs-primary-hover`                     | Primary action hover fill                                         |
+| `--fs-border`                            | Every divider and control outline                                 |
+| `--fs-control-border`                    | The outline of an editable control, which is darker               |
+| `--fs-text`                              | Body text                                                         |
+| `--fs-text-muted`                        | Hints, secondary labels, type names, placeholders                 |
+| `--fs-primary`                           | Selection frames, focus rings, primary buttons, active tab labels |
+| `--fs-primary-text`                      | Text on `--fs-primary`                                            |
+| `--fs-accent`                            | Drop indicators                                                   |
+| `--fs-danger`                            | Errors and destructive actions                                    |
+| `--fs-radius`                            | Corner radius                                                     |
+| `--fs-radius-sm`                         | Half of it, for chrome on the form and nested boxes               |
+| `--fs-panel-width`                       | Side pane width                                                   |
+| `--fs-scrollbar-thumb`                   | Scrollbar thumb; the track is transparent                         |
+| `--fs-shadow-drag`                       | The shadow under the drag label                                   |
+| `--fs-shadow-frame`                      | The shadow around a tablet or mobile canvas frame                 |
+| `--fs-shadow-toolbar`                    | The shadow under the selection toolbar                            |
+| `--fs-drop-ring`                         | The halo around the drop bar                                      |
+| `--fs-backdrop`                          | The page behind an open dialog or drawer                          |
+| `--fs-font`                              | Typeface                                                          |
+| `--fs-font-size`                         | Base text size, for text without a size of its own                |
+| `--fs-font-size-xs`, `--fs-font-size-sm` | Small labels and tags; captions, notes, code                      |
+| `--fs-font-size-lg`                      | Panel headings and the empty-canvas title                         |
+| `--fs-font-mono`                         | The JSON editor, the raw CSS box, the code editor                 |
 
 `--fs-radius-sm` derives from `--fs-radius` rather than standing on its own, so overriding the one squares off the selection frame, the selection toolbar's buttons, the rule count badge, the drop bar, the options editor's rows and the image preview along with everything else. In both stylesheets a corner is either square, fully round, or sized from its sheet's radius token, and `test/style-scale.test.ts` refuses any other radius.
 
