@@ -201,7 +201,6 @@ describe('moveNode', () => {
     expect(collectKeys(moveNode(fixture(), 'a', 'ghost'))).toEqual(collectKeys(fixture()))
   })
 
-  // The index counts from the list without the node; callers must adjust for it.
   const order = (root: ComponentNode, parent: string): string[] | undefined =>
     findNode(root, parent)?.children?.map((child) => child.key)
 
@@ -303,7 +302,6 @@ describe('validateDocument', () => {
   })
 })
 
-// The gate for untrusted documents: it must judge anything without throwing.
 describe('validateDocument against malformed input', () => {
   const wellFormed = (): FormDocument => ({
     version: '1',
@@ -492,8 +490,6 @@ describe('structural sharing', () => {
   })
 
   it('refuses to move a node into a leaf', () => {
-    // No renderer draws a subtree under a leaf, but `validateForm` and `toJsonSchema`
-    // walk it: a required field nobody can fill in.
     const before = tree()
     expect(moveNode(before, 'b', 'a'), 'a leaf is not a parent').toBe(before)
   })
@@ -862,7 +858,6 @@ describe('validateDocument and data keys', () => {
       },
     }
 
-    // Deliberately legal. Uniqueness is a property of keys, not of answers.
     expect(validateDocument(document)).toEqual([])
   })
 
@@ -991,10 +986,6 @@ describe('two lookups for one key', () => {
 
 describe('a key that only looks unique', () => {
   it('refuses a pasted key wearing whitespace, which its twin would not have', () => {
-    /*
-     * `email` and ` email ` pass the duplicate check, but the panel stores the
-     * trimmed form, so downstream they are one name.
-     */
     const document: FormDocument = {
       ...createDocument('Keys', 'keys'),
       root: {
@@ -1044,8 +1035,6 @@ describe('validateDocument and translations', () => {
   })
 
   it('rejects a translation that is not text', () => {
-    // The renderer drops a value that is not a string, so the gate reports it
-    // rather than letting it vanish without a word.
     expect(codes({ 'en-US': { greeting: 7 } })).toContain('malformed')
     expect(codes({ 'en-US': { greeting: { nested: 'x' } } })).toContain('malformed')
   })
@@ -1196,8 +1185,6 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects a binding whose payload does not match its kind', () => {
-      // Each kind promises exactly one field. `resolveProp` reads it without
-      // asking, so `{ kind: 'i18n' }` with no key returns undefined as a label.
       expect(codes(nodeWith({ props: { label: { kind: 'i18n' } } }))).toContain('malformed')
       expect(codes(nodeWith({ props: { label: { kind: 'computed' } } }))).toContain('malformed')
       expect(codes(nodeWith({ props: { label: { kind: 'computed', expression: 7 } } }))).toContain(
@@ -1394,8 +1381,6 @@ describe('the tree and keys that repeat or are quoted', () => {
   })
 
   it('stops at the first match even when that update changes nothing', () => {
-    // A no-op update must still stop at the first match; observed through identity, since a
-    // no-op leaves no value to compare.
     const before = twice()
     const seen: ComponentNode[] = []
     const next = updateNode(before, 'same', (n) => {
@@ -1583,7 +1568,6 @@ describe('validateDocument and an unusable context path', () => {
   })
 
   it('accepts a path the host may or may not supply', () => {
-    // Whether the host holds the path is `missingContext`'s question, not the gate's.
     expect(validateDocument(reading('user.role'))).toEqual([])
   })
 })
@@ -1643,10 +1627,6 @@ describe('toJsonSchema and a shared data key', () => {
   })
 })
 
-/*
- * The gate accepts a schema with no `validations` (a field with no rules is
- * ordinary), so every reader must guard the array.
- */
 describe('a field whose schema has no validations', () => {
   const document_ = (): FormDocument =>
     JSON.parse(
@@ -1662,8 +1642,6 @@ describe('a field whose schema has no validations', () => {
     ) as FormDocument
 
   it('is a document the gate accepts', () => {
-    // The premise: if this starts reporting, re-read the tests below rather than deleting
-    // them.
     expect(validateDocument(document_())).toEqual([])
   })
 
@@ -1804,10 +1782,6 @@ describe('walk', () => {
 })
 
 describe('the lookup and mutation family on a document nothing gated', () => {
-  /*
-   * `store.ts` only warns on an invalid `initialDocument`, so these run on
-   * ungated documents, some during render, where a throw unmounts the designer.
-   */
   const broken = (children: unknown): ComponentNode =>
     ({ key: 'root', type: 'Screen', props: {}, children }) as unknown as ComponentNode
 

@@ -124,8 +124,6 @@ describe('required', () => {
 })
 
 describe('every non-required rule passes on an empty value', () => {
-  // The `maxLength` and `custom` rows pass on empty even without the empty
-  // guard; they pin invariant 5 as a contract.
   const rules: ValidationRule[] = [
     { key: 'email' },
     { key: 'url' },
@@ -143,8 +141,6 @@ describe('every non-required rule passes on an empty value', () => {
   ]
 
   it('covers every rule the union has except required', () => {
-    // `DEFAULT_MESSAGES` is a total record over the rule union, so a new rule
-    // shows up here.
     const covered = new Set(rules.map((rule) => rule.key))
     const missing = Object.keys(DEFAULT_MESSAGES).filter(
       (key) => key !== 'required' && !covered.has(key as ValidationRule['key']),
@@ -536,7 +532,6 @@ describe('required on a boolean', () => {
   })
 
   it('fails when the box is explicitly unchecked', () => {
-    // Matches <input type="checkbox" required>, which is invalid unless checked.
     expect(validateField(box([{ key: 'required' }]), { terms: false })).toBeDefined()
   })
 
@@ -1646,8 +1641,6 @@ describe('a document nested deeper than the tree bound', () => {
   })
 
   it('refuses rather than passing, because a subtree nobody checked is not a subtree that passed', () => {
-    // Not by address: that is the walk's stopping point, which depends on the
-    // bound's exact value.
     expect(validateForm(nested(MAX_TREE_DEPTH * 2), {})).not.toEqual({})
   })
 

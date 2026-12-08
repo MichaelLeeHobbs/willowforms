@@ -953,8 +953,6 @@ describe('keyScopesFor on a document nobody gated', () => {
   })
 
   it('answers rather than overflowing on a tree nested past the bound', () => {
-    // A `RangeError` thrown from a React render unmounts the whole designer, not
-    // one panel.
     let deep: ComponentNode = { key: 'leaf', type: 'Field', props: {} }
     for (let i = 0; i < 5000; i += 1) {
       deep = { key: 'stack' + String(i), type: 'Stack', props: {}, children: [deep] }

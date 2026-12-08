@@ -103,10 +103,6 @@ function evaluate(
 
   const read = (value: Operand | undefined): Reading => operand(value, data, context, row)
 
-  /*
-   * An unreadable operand makes the whole condition unreadable: false at the
-   * boundary, and passed through rather than inverted by `not`.
-   */
   const unreadable = (...readings: Reading[]): boolean =>
     readings.some((reading) => reading === UNREADABLE)
 

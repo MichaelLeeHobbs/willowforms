@@ -224,7 +224,6 @@ describe('a structured condition needs no sandbox', () => {
   })
 
   it('hides rather than throws on a condition the document got wrong', () => {
-    // The renderer and validateForm both call it, so a throw takes the form down.
     const broken = { op: 'nonsense' } as unknown as Condition
     expect(() => isVisible(node(broken), {})).not.toThrow()
     expect(isVisible(node(broken), {})).toBe(false)

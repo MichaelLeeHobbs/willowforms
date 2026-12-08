@@ -25,8 +25,6 @@ function doc(children: ComponentNode[], name = 'Contact request'): FormDocument 
     name,
     root: { key: 'root', type: 'Screen', props: {}, children },
     actions: {},
-    // `en-US`, as `createDocument` produces. A dialect-free fixture makes a tag
-    // and a bare code the same string (write-tests skill, Trap 5).
     languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
     defaultLanguage: 'en-US',
     translations: {},
@@ -317,8 +315,6 @@ describe('unexportableRules', () => {
   })
 
   it('reports the first of two format rules, which the second overwrites', () => {
-    // `email`, `url` and `uuid` all write `format`, and a property has one, so only the
-    // last is exported. The rule reported is the earlier one, which is discarded.
     const document = doc([field('id', 'string', [{ key: 'email' }, { key: 'uuid' }])])
 
     expect(unexportableRules(document)).toEqual([{ key: 'id', rule: 'email' }])
@@ -521,7 +517,6 @@ describe('dataKey in the export', () => {
   })
 
   it('collapses two components sharing a data key into one property', () => {
-    // Legal: two fields behind opposite renderWhen guards can write one answer.
     const a = { ...field('personalEmail', 'string'), dataKey: 'email' }
     const b = { ...field('workEmail', 'string'), dataKey: 'email' }
     const schema = toJsonSchema(doc([a, b]))
@@ -842,7 +837,6 @@ describe('the exported schema and a document that is data', () => {
   })
 })
 
-/** A repeater is a container, so an imported document can have one as its root. */
 describe('a repeater at the root', () => {
   const rooted = (): FormDocument => {
     const root: ComponentNode = {
