@@ -268,7 +268,6 @@ interface PropRowProps {
   value: PropValue | undefined
   defaultValue: JsonValue | undefined
   componentKey: string
-  /** `keysInUse` of the document: a translation key seeded here passes all of them. */
   taken: ReadonlySet<string>
   /** Form-scope data keys. */
   dataKeys: string[]
