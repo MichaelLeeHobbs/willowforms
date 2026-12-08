@@ -91,8 +91,9 @@ const HOOKS_RULES = erroring(reactHooks.configs.recommended.rules)
 const REACT_PRESET = eslintReact.configs['recommended-type-checked']
 
 /**
- * @eslint-react carries its own copies of the hooks preset's rules under the same short
- * names. eslint-plugin-react-hooks stays the one that enforces them, so each reports once.
+ * @eslint-react has its own versions of the hooks preset's rules under the same short
+ * names, the overlap its `disable-conflict-eslint-plugin-react-hooks` config lists.
+ * eslint-plugin-react-hooks stays the one that enforces them, so each reports once.
  */
 const hookNames = new Set(
   Object.keys(HOOKS_RULES).map((name) => name.replace(/^react-hooks\//, '')),
@@ -146,6 +147,7 @@ export default tseslint.config(
   {
     files: ['packages/*/src/**/*.tsx', 'apps/playground/src/**/*.tsx', 'test/**/*.tsx'],
     ...REACT_PRESET,
+    name: 'willowforms/react',
     /*
      * The oldest React the packages' peer range accepts, so the React 19 suggestions
      * (`use`, `<Context>` as a provider) stay quiet: React 18 has neither.
@@ -163,9 +165,8 @@ export default tseslint.config(
       ...eslintReact.configs['disable-naming-convention'].rules,
       // Rows of plain values and repeater rows have no identity but their position.
       '@eslint-react/no-array-index-key': 'off',
+      // The kits' repeaters pair each rendered row with its data row by position.
       '@eslint-react/no-children-to-array': 'off',
-      // `const [, rerender] = useState(0)` is the deliberate re-render in tests.
-      '@eslint-react/use-state': 'off',
       /*
        * `group` is allowed because axe's `scrollable-region-focusable` requires a
        * `tabIndex` on a scrollable region (the preview's Data and Errors dumps). Widened
@@ -176,6 +177,12 @@ export default tseslint.config(
         { roles: ['tabpanel', 'group', 'separator'] },
       ],
     },
+  },
+
+  // `const [, rerender] = useState(0)` is how a test forces a re-render.
+  {
+    files: ['packages/*/src/**/*.test.tsx', 'apps/playground/src/**/*.test.tsx', 'test/**/*.tsx'],
+    rules: { '@eslint-react/use-state': 'off' },
   },
 
   /*

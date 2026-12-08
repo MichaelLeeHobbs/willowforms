@@ -133,7 +133,7 @@ function OptionValue({
 }): ReactNode {
   const serialized = JSON.stringify(value)
   const [seen, setSeen] = useState(serialized)
-  const [draft, setDraft] = useState(jsonToString(value))
+  const [draft, setDraft] = useState(() => jsonToString(value))
   const [error, setError] = useState('')
   if (seen !== serialized) {
     setSeen(serialized)
