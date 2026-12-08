@@ -225,6 +225,27 @@ export function resolveProp(
   }
 }
 
+/**
+ * An entry of a list prop (choices, breadcrumb items) names its translation in `labelKey`, and
+ * kits read `label`, so the translation replaces it here. An entry whose key the bundle lacks
+ * keeps its own `label`: a raw key among the choices is worse than the authored word.
+ */
+function translateLabels(value: JsonValue, translations: Record<string, string>): JsonValue {
+  if (!Array.isArray(value)) return value
+
+  let translated = false
+  const entries = value.map((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry
+    const key = Object.hasOwn(entry, 'labelKey') ? entry['labelKey'] : undefined
+    if (typeof key !== 'string' || !Object.hasOwn(translations, key)) return entry
+    const text = translations[key]
+    if (text === undefined) return entry
+    translated = true
+    return { ...entry, label: text }
+  })
+  return translated ? entries : value
+}
+
 function resolveProps(
   node: ComponentNode,
   translations: Record<string, string>,
@@ -237,7 +258,7 @@ function resolveProps(
     node.props && typeof node.props === 'object' && !Array.isArray(node.props) ? node.props : {}
 
   for (const [name, value] of Object.entries(props)) {
-    out[name] = resolveProp(value, translations, data, options)
+    out[name] = translateLabels(resolveProp(value, translations, data, options), translations)
   }
   return out
 }

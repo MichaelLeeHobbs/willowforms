@@ -16,6 +16,7 @@ import { unreadableTag } from '@willowforms/core'
 import { nameOf } from '../language.js'
 import { emptyCondition } from './ConditionEditor.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
+import { bundleFor, textFor } from './translations.js'
 
 export type BindingKind = PropValue['kind']
 
@@ -164,25 +165,6 @@ export interface TranslationEditorProps {
   onTranslate: (language: string, key: string, text: string) => void
   /** `DesignerApi['batch']`, so a key change is one undo step. */
   batch: (run: () => void) => void
-}
-
-/**
- * Guards the record as well as the bundle: a host's document reaches this panel
- * even when `validateDocument` rejects it (see `store.ts`).
- */
-function bundleFor(
-  translations: Record<string, Record<string, string>>,
-  tag: string,
-): Record<string, string> {
-  if (!translations || typeof translations !== 'object') return {}
-  const bundle = Object.hasOwn(translations, tag) ? translations[tag] : undefined
-  return bundle && typeof bundle === 'object' ? bundle : {}
-}
-
-function textFor(bundle: Record<string, string>, key: string): string {
-  if (!Object.hasOwn(bundle, key)) return ''
-  const held = bundle[key]
-  return typeof held === 'string' ? held : ''
 }
 
 function TranslationKeyField({

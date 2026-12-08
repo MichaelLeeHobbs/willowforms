@@ -94,6 +94,23 @@ Not an empty string. A label reading `email_label` is obviously wrong and gets f
 looks like a design choice and ships. Clearing a translation removes the entry rather than storing an
 empty string, so the fallback comes back.
 
+### Labels inside a list
+
+A list property, such as a `Select`'s or `RadioGroup`'s `options` or a `Breadcrumbs`' `items`, is one
+static value, so it cannot be bound to a key as a whole. Each entry carries its own key instead:
+`{ label: 'Red', value: 'red', labelKey: 'colour_options_1' }`. The renderer replaces an entry's `label`
+with its key's text in the form's language before the kit sees the list, so every kit gets this without
+reading `labelKey` itself.
+
+An entry whose key has no text in that language keeps its own `label`, unlike a property: the author's
+word among the choices is better than a raw key, and the gap still shows in the designer, where the field
+for that language is empty.
+
+In the inspector, a list whose entries have labels offers **Translate the … labels**. Switching it on gives
+every entry a key seeded as `componentKey_propName_N`, numbered past the keys the list already holds, and
+shows one field per language under each entry. Switching it off removes the keys from the entries and keeps
+the text in the bundles.
+
 ### Authoring
 
 Each language gets a field beside the property, so translating does not mean navigating away from what is

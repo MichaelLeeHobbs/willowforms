@@ -22,7 +22,8 @@ import {
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
-import { BindingMode, ComputedEditor, TranslationEditor } from './Binding.js'
+import { BindingMode, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
+import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
@@ -606,6 +607,19 @@ function PropRow({
             type="text"
             value={typeof raw === 'string' ? raw : ''}
             onChange={(e) => set(e.target.value)}
+          />
+        )}
+        {(schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) && (
+          <ListLabelTranslations
+            id={id + '-labels'}
+            name={schema.label}
+            seed={translationKey(componentKey, schema.name)}
+            entries={raw}
+            languages={languages}
+            defaultLanguage={defaultLanguage}
+            translations={translations}
+            onChange={set}
+            onTranslate={onTranslate}
           />
         )}
       </div>
