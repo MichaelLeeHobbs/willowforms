@@ -140,8 +140,9 @@ export function patternProblem(pattern: string): string | undefined {
 }
 
 /**
- * False for a rule an unvalidated document carries with a parameter `checkRule` cannot
- * use, so it fails every non-empty answer.
+ * False for a rule whose parameter `checkRule` cannot use, so it fails every non-empty answer.
+ * `validateDocument` refuses a parameter of the wrong type, not a non-finite number or a pattern
+ * the matcher refuses.
  */
 export function hasUsableParameter(rule: ValidationRule): boolean {
   switch (rule.key) {
@@ -401,7 +402,7 @@ export function itemLimits(
   let max = Number.POSITIVE_INFINITY
   for (const rule of validationsOf(node)) {
     if (rule?.key !== 'minItems' && rule?.key !== 'maxItems') continue
-    if (typeof rule.value !== 'number' || !Number.isFinite(rule.value)) continue
+    if (!hasUsableParameter(rule)) continue
     if (data === undefined ? rule.when : !guardPasses(rule.when, data, options)) continue
     if (rule.key === 'minItems') min = Math.max(min, Math.ceil(rule.value))
     else max = Math.min(max, Math.max(0, Math.floor(rule.value)))

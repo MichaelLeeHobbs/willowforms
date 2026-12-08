@@ -468,6 +468,27 @@ describe('a known rule whose parameter validation cannot use', () => {
     })
     expect(unexportableRules(document)).toEqual([])
   })
+
+  it('reports one guarded, on a hidden field, or on the wrong type once each', () => {
+    const guarded = field('guarded', 'string', [
+      { key: 'pattern', when: { kind: 'static', value: true } },
+    ] as unknown as ValidationRule[])
+    const hidden = {
+      ...field('hidden', 'string', [
+        { key: 'minLength', value: '3' },
+      ] as unknown as ValidationRule[]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+    const mistyped = field('mistyped', 'boolean', [
+      { key: 'min', value: NaN },
+    ] as unknown as ValidationRule[])
+
+    expect(unexportableRules(doc([guarded, hidden, mistyped]))).toEqual([
+      { key: 'guarded', rule: 'pattern' },
+      { key: 'hidden', rule: 'minLength' },
+      { key: 'mistyped', rule: 'min' },
+    ])
+  })
 })
 
 describe('unexportableRules and a shared data key', () => {
@@ -975,6 +996,16 @@ describe('a repeater at the root', () => {
 
     expect(unexportableRules({ ...document, root })).toEqual([
       { key: 'orderList', rule: 'an unreadable rule' },
+    ])
+  })
+
+  it('reports a rule with an unusable parameter on the root repeater once', () => {
+    const document = rooted()
+    const validations = [{ key: 'minItems', value: NaN }] as unknown as ValidationRule[]
+    const root: ComponentNode = { ...document.root, schema: { type: 'array', validations } }
+
+    expect(unexportableRules({ ...document, root })).toEqual([
+      { key: 'orderList', rule: 'minItems' },
     ])
   })
 })
