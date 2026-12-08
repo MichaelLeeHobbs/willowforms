@@ -1,0 +1,4 @@
+.claude/skills/write-tests/SKILL.md
+docs/ARCHITECTURE.md
+docs/COMPATIBILITY.md
+packages/designer/src/designer.css.test.ts
