@@ -18,7 +18,7 @@ Items 3–6 below have since been approved and reflected in the specification: s
 
 **Decision needed:** approve a small host configuration for advanced authoring surfaces and a structured choices editor. Keep permissions enforcement with the host; this does not justify a library-level roles or policy engine. This changes UI behavior and needs an implementation design rather than a documentation-only claim.
 
-**Since decided:** option lists are edited with the structured `options` editor ([selection](spec/03-components.md#selection), [Inspector](spec/06-inspector.md)), and action parameters have structured fields with JSON under Advanced parameters ([Inspector](spec/09-actions.md#inspector)); both are built. The host switch for advanced authoring surfaces is accepted as HOST-DSGN-08 to HOST-DSGN-17 in [the embedding requirements](srs/embedding.md) and is not built yet.
+**Since decided:** option lists are edited with the structured `options` editor ([selection](spec/03-components.md#selection), [Inspector](spec/06-inspector.md)), and action parameters have structured fields with JSON under Advanced parameters ([Inspector](spec/09-actions.md#inspector)); both are built. The host switch for advanced authoring surfaces is accepted as HOST-DSGN-08 to HOST-DSGN-13, HOST-DSGN-15, HOST-DSGN-16, HOST-DSGN-18 and HOST-DSGN-19 in [the embedding requirements](srs/embedding.md) and is not built yet.
 
 ## 2. Styling risks becoming a general design tool
 

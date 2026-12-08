@@ -443,6 +443,9 @@
 
   position: relative;
   touch-action: none;
+  /* A row is a drag handle; pressing it would otherwise start a text selection across the page. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .fs-tree__row:hover {

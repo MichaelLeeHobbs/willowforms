@@ -24,7 +24,7 @@ The host and its kits are trusted application code (`docs/THREAT_MODEL.md`), so 
 - SEC-DOCS-01, SEC-DOCS-02: source: docs/spec/03-components.md "Display" (Link); docs/THREAT_MODEL.md "Required controls".
 - SEC-DOCS-03: source: packages/core/src/json.test.ts "refuses a network-path reference, which is not relative at all". A test is the only source.
 - SEC-DOCS-04, SEC-DOCS-05, SEC-DOCS-06: source: docs/THREAT_MODEL.md "Required controls"; docs/spec/06-inspector.md "Image sources and decorative backgrounds".
-- SEC-DOCS-07, SEC-DOCS-08, SEC-DOCS-09, SEC-DOCS-10, SEC-DOCS-11: source: docs/spec/06-inspector.md "It applies to the component's own element only".
+- SEC-DOCS-07, SEC-DOCS-08, SEC-DOCS-09, SEC-DOCS-10, SEC-DOCS-11: source: docs/spec/06-inspector.md "It applies to the component's own element only". SEC-DOCS-08 across separately rendered roots: e2e/two-roots.spec.ts "two server-rendered forms hydrated in separate roots keep their styling apart".
 - SEC-DOCS-12: source: docs/spec/02-kit-contract.md "Community component packages".
 
 ## Author code (CODE)

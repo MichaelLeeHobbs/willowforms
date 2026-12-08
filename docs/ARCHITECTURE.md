@@ -97,7 +97,7 @@ Three behavioural rules, all learned from the prior-art study in `docs/prior-art
 
 ## Immutability and undo
 
-Every operation in `core/tree.ts` returns a new tree and shares structure with the old one. Editing a
+Every operation in `packages/core/src/tree.ts` returns a new tree and shares structure with the old one. Editing a
 leaf allocates only that node's ancestors; untouched subtrees keep referential identity, which is what
 `React.memo` needs to skip them. An operation that changes nothing returns the very same tree. `packages/core/src/tree.test.ts` asserts the identities directly.
 
@@ -123,7 +123,7 @@ and must inherit nothing from the builder.
 Two scopes under `.fs-canvas` are the designer's own chrome rather than the form -- `.fs-canvas__bar` and `.fs-canvas__data`, with what is inside them -- and `designer.css.test.ts` holds them as an allowlist. A third cannot arrive without somebody adding it there, which is the direction that matters: a guard that lists the scopes containing the form stops noticing when the form moves into a new wrapper, and that is exactly how `.fs-canvas__frame input` once passed every assertion in the file.
 
 There are two deliberate exceptions, and neither makes an appearance decision: each restores a default that a kit or the canvas took away. Both are allowlisted in
-`designer.css.test.ts`, pinned to the exact declarations they may carry, so a third one cannot arrive
+`designer.css.test.ts`, pinned to the exact properties they may set, so a third one cannot arrive
 without somebody saying so:
 
 ```css

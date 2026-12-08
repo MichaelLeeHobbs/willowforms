@@ -1,0 +1,3 @@
+{"id":"D0001","name":"style settings","def":"Configuration values describing the visual appearance of an element, such as background properties."}
+{"id":"D0002","name":"option value","def":"A single candidate value among a set of selectable choices."}
+{"id":"D0003","name":"heading spec","def":"A description of a document heading, including its level, tag name, or text content."}

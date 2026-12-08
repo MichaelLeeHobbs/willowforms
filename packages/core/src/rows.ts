@@ -30,18 +30,10 @@ export function innermost(path: RowPath): RowFrame | undefined {
   return path[path.length - 1]
 }
 
-/** `addresses[1].contacts[0]`, and empty outside a repeater. */
 export function encodeRow(path: RowPath): string {
   return path.map((frame) => frame.key + '[' + String(frame.index) + ']').join('.')
 }
 
-/**
- * An address for one node under one row path.
- *
- * `street` at the top level, `addresses[1].street` inside a row. This is the
- * error key, and with the repeater's data key rather than its node key it is
- * also where the answer lives.
- */
 export function addressOf(path: RowPath, name: string): string {
   const prefix = encodeRow(path)
   return prefix === '' ? name : prefix + '.' + name
@@ -93,7 +85,6 @@ export interface KeyScopes {
   row?: string[]
 }
 
-/** The picker and validation must agree on these keys. */
 function gatherKeys(node: ComponentNode, names: Set<string>, depth: number): void {
   if (!node || typeof node !== 'object' || depth > MAX_TREE_DEPTH) return
   if (node.schema) names.add(dataKeyOf(node))
@@ -134,7 +125,6 @@ export function keyScopesFor(root: ComponentNode, nodeKey: string): KeyScopes {
       matched = true
       if (enclosing) row = [...rowKeysOf(enclosing)]
     }
-    // The innermost repeater wins, which is what `scope: 'row'` names.
     const deeper = isRowScope(node) ? node : enclosing
     for (const child of childNodesOf(node)) visit(child, deeper, depth + 1)
   }

@@ -84,8 +84,8 @@ function loadDraft(id: string): Draft {
 }
 
 /*
- * Where a server serving a nonce-based `style-src` puts this response's nonce, the same element
- * Vite's `html.cspNonce` writes. Read as a property: under a policy sent in a header, a browser blanks the attribute.
+ * A host's `style-src` nonce, in the meta Vite's `html.cspNonce` writes. Read the property: under
+ * a header policy, browsers blank the nonce attribute (HTML nonce hiding).
  */
 function styleNonce(): string | undefined {
   const nonce = document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.nonce

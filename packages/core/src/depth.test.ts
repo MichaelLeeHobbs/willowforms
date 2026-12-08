@@ -1,11 +1,7 @@
 /**
- * Recursive walkers driven past their bound: `MAX_CONDITION_DEPTH` for a
- * condition, `MAX_TREE_DEPTH` for the tree. `context.test.ts` covers
- * `contextKeys` and `contextValues`.
- *
- * A document's nesting is whatever somebody stored, and a `RangeError` out of
- * any of these is an unhandled 500 on submit or a blank form in the browser. A
- * new walker gets a row here.
+ * A new recursive walker gets a row here. A stored document nests as deep as its
+ * author chose, and a `RangeError` out of a walker is an unhandled 500 on submit or
+ * a blank form in the browser.
  */
 
 import { describe, expect, it } from 'vitest'

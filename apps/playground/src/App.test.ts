@@ -8,7 +8,7 @@ import { loadChoice } from './App.js'
 const KEY = 'willowforms.test.choice'
 const REGISTRY = { first: 'First', second: 'Second' }
 
-// Node's own `localStorage` global can shadow jsdom's and be undefined, so tests install one.
+// Node's own `localStorage` global can shadow jsdom's and be undefined.
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
   const items = new Map<string, string>()
   return {

@@ -1,0 +1,5 @@
+{"job":"evalcode","grade":"partial","seed":"willow-pattern-census-core-1","net":["eval","function(","evaluat","runincontext"]}
+{"job":"log","grade":"closed","seed":"willow-pattern-census-core-1","net":["console","log(","warn(","error(","debug(","stdout","stderr"]}
+{"job":"pattern","grade":"closed","seed":"willow-pattern-census-core-1","net":["regexp","re2","compile"]}
+{"job":"recordguard","grade":"partial","seed":"willow-pattern-census-core-1","net":["isrecord","isobject","isplainobject"]}
+{"job":"safeurl","grade":"partial","seed":"willow-pattern-census-core-1","net":["safehref","safeimage","safestyle","safedecl","stylesheet","csstext"]}

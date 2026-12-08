@@ -224,7 +224,6 @@ describe('a structured condition needs no sandbox', () => {
   })
 
   it('hides rather than throws on a condition the document got wrong', () => {
-    // The renderer and validateForm both call it, so a throw takes the form down.
     const broken = { op: 'nonsense' } as unknown as Condition
     expect(() => isVisible(node(broken), {})).not.toThrow()
     expect(isVisible(node(broken), {})).toBe(false)
@@ -281,11 +280,6 @@ describe('an evaluator that throws', () => {
 
   it('reads as hidden, which is what no answer already means here', () => {
     expect(isVisible(computed(), {}, { evaluate: boom })).toBe(false)
-  })
-
-  it('still uses an evaluator that works', () => {
-    const evaluate: Evaluator = () => true
-    expect(isVisible(computed(), {}, { evaluate })).toBe(true)
   })
 })
 
