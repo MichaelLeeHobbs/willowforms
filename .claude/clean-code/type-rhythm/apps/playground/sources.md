@@ -41,7 +41,7 @@ Proposed, not applied, each needing the owner's yes (report decisions 1 to 3, 5 
 
 The playground has no sign-in and no not-found page, so none of these is a real marker:
 
-- `auth`: `.pg-app` (`apps/playground/src/App.tsx:182`). Present on every page, signed in or not; this is why `logged-out` fails.
+- `auth`: `.pg-app` (`apps/playground/src/App.tsx:182`). Present on every page, signed in or not.
 - `login`: `input[type="password"]`. No source file renders one.
 - `notfound`: `[data-not-found]`. No source file renders it; a wrong path is caught by the path test (`wrong_page`), with route `^/$`.
 
@@ -50,10 +50,6 @@ The playground has no sign-in and no not-found page, so none of these is a real 
 - Routes: one page file (`apps/playground/index.html`); `?example=` (`apps/playground/src/App.tsx:63`) selects one of the 10 ids in `apps/playground/src/examples/index.ts`.
 - Second count: the 10 example links in `apps/playground/EXAMPLES.md` plus the page file: 11. No route matched the side-effect list.
 - Variants: `base` is the Material UI kit (the default); `html` is the Plain HTML kit, chosen through the app's saved-choice key (`apps/playground/src/App.tsx:26`) set before the page loads. Light colour scheme, Willow palette. Viewports 390 and 1440.
-
-## Canaries
-
-`m` = 11.5px (first size pair further apart than twice the tolerance plus 2 hundredths: 11 and 12px). `s` = 3px (first space pair: 2 and 4px). `c2` is an `h2` at 24px, weight 600.
 
 ## Role map seeds
 
