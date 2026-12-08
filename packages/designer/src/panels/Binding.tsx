@@ -156,6 +156,8 @@ export interface TranslationEditorProps {
   translations: Record<string, Record<string, string>>
   onChange: (value: PropValue) => void
   onTranslate: (language: string, key: string, text: string) => void
+  /** `DesignerApi['batch']`, so a key change is one undo step. */
+  batch: (run: () => void) => void
 }
 
 /**
@@ -246,6 +248,7 @@ export function TranslationEditor({
   translations,
   onChange,
   onTranslate,
+  batch,
 }: TranslationEditorProps): ReactNode {
   return (
     <>
@@ -255,15 +258,17 @@ export function TranslationEditor({
         value={value.key}
         languages={languages}
         translations={translations}
-        onRename={(next, carried) => {
-          onChange({ kind: 'i18n', key: next })
+        onRename={(next, carried) =>
+          batch(() => {
+            onChange({ kind: 'i18n', key: next })
 
-          // A move, not a copy: `setTranslation` deletes a key given empty text.
-          for (const [language, text] of carried) {
-            onTranslate(language, next, text)
-            onTranslate(language, value.key, '')
-          }
-        }}
+            // A move, not a copy: `setTranslation` deletes a key given empty text.
+            for (const [language, text] of carried) {
+              onTranslate(language, next, text)
+              onTranslate(language, value.key, '')
+            }
+          })
+        }
       />
 
       <ul className="fs-binding__languages">

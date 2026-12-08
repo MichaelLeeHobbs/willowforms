@@ -380,6 +380,7 @@ export function PropRows({
             )
           }
           onTranslate={api.setTranslation}
+          batch={api.batch}
         />
       ))}
     </>
@@ -422,6 +423,7 @@ interface PropRowProps {
   translations: Record<string, Record<string, string>>
   onChange: (value: PropValue | undefined) => void
   onTranslate: (language: string, key: string, text: string) => void
+  batch: (run: () => void) => void
 }
 
 function PropRow({
@@ -436,6 +438,7 @@ function PropRow({
   translations,
   onChange,
   onTranslate,
+  batch,
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
@@ -483,6 +486,7 @@ function PropRow({
             translations={translations}
             onChange={onChange}
             onTranslate={onTranslate}
+            batch={batch}
           />
         </div>
       </div>

@@ -565,6 +565,55 @@ describe('the translation key field', () => {
 
     expect(box).toHaveProperty('value', 'gree')
   })
+
+  const renameTo = async (user: Harness['user'], next: string): Promise<void> => {
+    const box = screen.getByRole('textbox', { name: 'Translation key' })
+    await user.clear(box)
+    await user.type(box, next)
+    await user.tab()
+  }
+  const labelKey = (doc: FormDocument): string => {
+    const label = doc.root.children?.[0]?.props['label']
+    return label?.kind === 'i18n' ? label.key : ''
+  }
+
+  it('takes a key change back with one Undo, text and all', async () => {
+    const { user, select, latest } = setup([
+      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+      { code: 'fr', name: 'French', bidi: 'ltr' },
+    ])
+    await select()
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+    await user.type(screen.getByLabelText('English'), 'Email')
+    await user.type(screen.getByLabelText('French'), 'Courriel')
+    const before = latest()
+
+    await renameTo(user, 'emailLabel')
+    expect(labelKey(latest())).toBe('emailLabel')
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(labelKey(latest())).toBe(labelKey(before))
+    expect(latest().translations).toEqual(before.translations)
+  })
+
+  it('keeps typing after a key change out of the change, so Undo takes back only the typing', async () => {
+    // One language, so once a key change only copies (LOC-TRN-09), its last write has
+    // the label typing into that box carries.
+    const { user, select, latest } = setup([
+      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+    ])
+    await select()
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+    await user.type(screen.getByLabelText('English'), 'Email')
+    await renameTo(user, 'emailLabel')
+
+    await user.type(screen.getByLabelText('English'), '!')
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(labelKey(latest())).toBe('emailLabel')
+    expect(latest().translations['en-US']?.['emailLabel']).toBe('Email')
+  })
 })
 
 describe('two languages sharing a tag', () => {

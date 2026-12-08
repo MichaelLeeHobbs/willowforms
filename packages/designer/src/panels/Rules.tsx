@@ -194,6 +194,7 @@ export function Rules({ api }: RulesProps): ReactNode {
               defaultLanguage={api.document.defaultLanguage}
               translations={api.document.translations}
               onTranslate={api.setTranslation}
+              batch={api.batch}
             />
           ))}
         </ul>
@@ -270,6 +271,7 @@ interface RuleRowProps {
   defaultLanguage: string
   translations: Record<string, Record<string, string>>
   onTranslate: (language: string, key: string, text: string) => void
+  batch: (run: () => void) => void
 }
 
 /**
@@ -337,6 +339,7 @@ function RuleRow({
   defaultLanguage,
   translations,
   onTranslate,
+  batch,
 }: RuleRowProps): ReactNode {
   const idBase = useId()
   const def = BY_KEY.get(rule.key)
@@ -442,6 +445,7 @@ function RuleRow({
         defaultLanguage={defaultLanguage}
         translations={translations}
         onTranslate={onTranslate}
+        batch={batch}
         onChange={onChange}
       />
 
@@ -471,10 +475,17 @@ function RuleMessage({
   defaultLanguage,
   translations,
   onTranslate,
+  batch,
   onChange,
 }: Pick<
   RuleRowProps,
-  'nodeKey' | 'languages' | 'defaultLanguage' | 'translations' | 'onTranslate' | 'onChange'
+  | 'nodeKey'
+  | 'languages'
+  | 'defaultLanguage'
+  | 'translations'
+  | 'onTranslate'
+  | 'batch'
+  | 'onChange'
 > & {
   id: string
   rule: ValidationRule
@@ -553,6 +564,7 @@ function RuleMessage({
             translations={translations}
             onChange={setMessage}
             onTranslate={onTranslate}
+            batch={batch}
           />
         )}
       </div>

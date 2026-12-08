@@ -176,6 +176,12 @@ export interface DesignerApi {
   duplicateComponent: (key: string) => string | undefined
   removeComponent: (key: string) => void
   replaceDocument: (next: FormDocument) => void
+  /**
+   * Record every edit `run` makes as one undo step, for one author action that takes
+   * several writes. The next edit after it starts a step of its own. `run` must make
+   * its edits synchronously; a nested `batch` joins the outer one.
+   */
+  batch: (run: () => void) => void
   undo: () => void
   redo: () => void
 }
@@ -360,13 +366,30 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     latest.current = history.present
   }, [history.present])
 
+  // A label no edit outside the batch carries, so `commit` folds the batch's edits into
+  // one entry and the edit after it starts a new one.
+  const batchLabel = useRef<string | undefined>(undefined)
+  const batches = useRef(0)
+
   const commitDecided = useCallback((doc: FormDocument, next: FormDocument, label?: string) => {
     if (doc !== latest.current) {
       throw new Error('a document was decided against a stale read of the store')
     }
 
     latest.current = next
-    setHistory((h) => commit(h, next, label))
+    const as = batchLabel.current ?? label
+    setHistory((h) => commit(h, next, as))
+  }, [])
+
+  const batch = useCallback((run: () => void) => {
+    if (batchLabel.current !== undefined) return run()
+    batches.current += 1
+    batchLabel.current = 'batch:' + String(batches.current)
+    try {
+      run()
+    } finally {
+      batchLabel.current = undefined
+    }
   }, [])
 
   /**
@@ -752,7 +775,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     // The ref too, or an edit later in this tick is decided against the
     // document this one replaced.
     latest.current = next
-    setHistory((h) => commit(h, next))
+    const as = batchLabel.current
+    setHistory((h) => commit(h, next, as))
     setSelectedKey(undefined)
   }, [])
 
@@ -806,6 +830,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       duplicateComponent,
       removeComponent,
       replaceDocument,
+      batch,
       undo: undoNow,
       redo: redoNow,
     }),
@@ -832,6 +857,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       duplicateComponent,
       removeComponent,
       replaceDocument,
+      batch,
       undoNow,
       redoNow,
     ],

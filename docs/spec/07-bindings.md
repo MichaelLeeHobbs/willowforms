@@ -87,6 +87,8 @@ Translation keys are stable text identities. Renaming a component does not rewri
 the seeded `componentKey_propName` form is a convention for new bindings, not ownership. This preserves
 shared keys and avoids a structural rename changing translated copy that another component still uses.
 
+Changing a property's key, and the text that change carries to the new key in each language, is one undo step, and typing that follows it starts a step of its own.
+
 ### A missing translation renders its key
 
 Not an empty string. A label reading `email_label` is obviously wrong and gets fixed; an empty label

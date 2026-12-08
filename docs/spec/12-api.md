@@ -431,6 +431,8 @@ than thirteen. See [06-inspector.md](06-inspector.md#editing-granularity).
 
 `replaceDocument` takes an entry like any other edit, so applying pasted JSON is undoable.
 
+`batch(run)` records every edit `run` makes as one entry, for one author action that takes several writes, such as changing a translation key. The edit after it starts a new entry even when it would otherwise fold into the batch's last write. `run` makes its edits synchronously, and a nested `batch` joins the outer one.
+
 ## Platform baseline
 
 **Status: built**, in the sense that the code already assumes all of it. None of it had been written

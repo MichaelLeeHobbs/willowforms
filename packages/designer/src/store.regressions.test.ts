@@ -398,6 +398,51 @@ describe('writing a translation', () => {
   })
 })
 
+describe('a batch of edits', () => {
+  it('is one undo step however many different edits it makes', () => {
+    const { result } = renderHook(() => useDesigner(doc()))
+    const before = result.current.document
+
+    act(() => {
+      result.current.batch(() => {
+        result.current.setProp('email', 'label', prop('Email'))
+        result.current.setTranslation('en-US', 'a', 'A')
+        result.current.batch(() => result.current.setTranslation('fr', 'a', 'Â'))
+      })
+    })
+    expect(result.current.document.translations).toEqual({ 'en-US': { a: 'A' }, fr: { a: 'Â' } })
+
+    act(() => result.current.undo())
+
+    expect(result.current.document).toBe(before)
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  it('does not swallow the next edit, even one labelled like its last', () => {
+    const { result } = renderHook(() => useDesigner(doc()))
+
+    act(() => {
+      result.current.batch(() => {
+        result.current.setProp('email', 'label', prop('Email'))
+        result.current.setTranslation('en-US', 'a', 'A')
+      })
+    })
+    const batched = result.current.document
+    act(() => result.current.setTranslation('en-US', 'a', 'AB'))
+    act(() => result.current.undo())
+
+    expect(result.current.document).toBe(batched)
+  })
+
+  it('records nothing when it changes nothing', () => {
+    const { result } = renderHook(() => useDesigner(doc()))
+
+    act(() => result.current.batch(() => result.current.setProp('email', 'label', undefined)))
+
+    expect(result.current.canUndo).toBe(false)
+  })
+})
+
 describe('the store and edits that changed nothing', () => {
   it('takes no undo slot for a property set to what it already was', () => {
     const { result } = renderHook(() => useDesigner(doc()))
