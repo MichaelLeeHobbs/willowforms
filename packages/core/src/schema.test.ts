@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDocument } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
 import type { ComponentNode, FormDocument, ValidationRule } from './types.js'
+import { UNREADABLE_RULE, validateForm } from './validation.js'
 
 function field(
   key: string,
@@ -388,6 +389,55 @@ describe('unexportableRules', () => {
 
     expect(toJsonSchema(document).properties['age']?.pattern).toBeUndefined()
     expect(unexportableRules(document)).toEqual([{ key: 'age', rule: 'pattern' }])
+  })
+
+  it('reports an entry that is not an object, which fails every answer the form gets', () => {
+    const rules = [null, { key: 'required' }] as unknown as ValidationRule[]
+    const document = doc([field('email', 'string', rules)])
+
+    expect(validateForm(document.root, { email: 'a@example.com' })).toEqual({
+      email: UNREADABLE_RULE,
+    })
+    expect(unexportableRules(document)).toEqual([{ key: 'email', rule: 'an unreadable rule' }])
+  })
+
+  it('reports a rule whose key core does not know, which the export leaves out', () => {
+    const rules = [{ key: 'futureRule' }] as unknown as ValidationRule[]
+    const document = doc([field('email', 'string', rules)])
+
+    expect(validateForm(document.root, { email: 'a@example.com' })).toEqual({
+      email: UNREADABLE_RULE,
+    })
+    expect(toJsonSchema(document).properties['email']).toEqual({ type: 'string' })
+    expect(unexportableRules(document)).toEqual([{ key: 'email', rule: 'an unreadable rule' }])
+  })
+
+  it('reports each unreadable entry once, guarded or on a hidden field', () => {
+    const hidden = {
+      ...field('nick', 'string', [{ key: 'futureRule' }] as unknown as ValidationRule[]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+    const guarded = field('email', 'string', [
+      { key: 'futureRule', when: { kind: 'static', value: true } },
+      7,
+    ] as unknown as ValidationRule[])
+
+    expect(unexportableRules(doc([hidden, guarded]))).toEqual([
+      { key: 'nick', rule: 'an unreadable rule' },
+      { key: 'email', rule: 'an unreadable rule' },
+      { key: 'email', rule: 'an unreadable rule' },
+    ])
+  })
+
+  it('reports exactly the entries validation calls unreadable', () => {
+    const entries: unknown[] = [['required'], { key: 5 }, { key: 'toString' }, {}, 'required']
+    for (const entry of entries) {
+      const document = doc([field('a', 'string', [entry] as unknown as ValidationRule[])])
+      const label = JSON.stringify(entry)
+
+      expect(validateForm(document.root, { a: 'x' }), label).toEqual({ a: UNREADABLE_RULE })
+      expect(unexportableRules(document), label).toEqual([{ key: 'a', rule: 'an unreadable rule' }])
+    }
   })
 })
 
@@ -892,6 +942,16 @@ describe('a repeater at the root', () => {
     expect(unexportableRules(ruled)).toEqual([
       { key: 'orderList', rule: 'required' },
       { key: 'orderList', rule: 'minItems' },
+    ])
+  })
+
+  it('reports an unreadable rule on the root repeater once, as unreadable', () => {
+    const document = rooted()
+    const validations = [{ key: 'futureRule' }] as unknown as ValidationRule[]
+    const root: ComponentNode = { ...document.root, schema: { type: 'array', validations } }
+
+    expect(unexportableRules({ ...document, root })).toEqual([
+      { key: 'orderList', rule: 'an unreadable rule' },
     ])
   })
 })

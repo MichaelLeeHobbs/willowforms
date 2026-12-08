@@ -8,7 +8,7 @@ WillowForms enables applications to let users create and update forms on demand,
 
 The host application owns storage, permissions, distribution, and business workflows. WillowForms provides the form authoring and completion experience. The [product principles](docs/spec/README.md#product-principles) guide what belongs in the library.
 
-> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease is `0.1.0-beta.0`, published under the npm `beta` dist-tag; [CHANGELOG.md](CHANGELOG.md) lists what each version changed. The [beta review of 2026-09-05](docs/BETA_REVIEW.md) records the workflows verified then, the beta's limits, and its release gates.
+> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease, `0.1.0-beta.0`, is prepared but not yet published; it will ship under the npm `beta` dist-tag when [docs/RELEASING.md](docs/RELEASING.md) step 8 tags it. [CHANGELOG.md](CHANGELOG.md) lists what each version changed. The [beta review of 2026-09-05](docs/BETA_REVIEW.md) records the workflows verified then, the beta's limits, and its release gates.
 
 Compatibility and release gates are documented in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -78,7 +78,7 @@ Custom and community components use the [kit interface](docs/spec/02-kit-contrac
 
 ## Install
 
-During the beta, install from the `beta` dist-tag. The designer with the Material UI kit:
+Once `0.1.0-beta.0` is published, install from the `beta` dist-tag; until then these commands find no package. The designer with the Material UI kit:
 
 ```bash
 npm install @willowforms/designer@beta @willowforms/core@beta @willowforms/renderer@beta @willowforms/kit-mui@beta @mui/material@9 @emotion/react @emotion/styled

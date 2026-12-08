@@ -1,7 +1,13 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FieldSchema, ValidationKey, ValidationRule } from '@willowforms/core'
-import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@willowforms/core'
+import {
+  DEFAULT_MESSAGES,
+  isReadableRule,
+  keyScopesFor,
+  languagesOf,
+  patternProblem,
+} from '@willowforms/core'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
@@ -76,29 +82,20 @@ export interface RulesProps {
   api: DesignerApi
 }
 
-// Core's own rule list, the one `validateForm` checks, so the two cannot drift.
-const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
-
 function keyOf(rule: unknown): string | undefined {
   if (!rule || typeof rule !== 'object') return undefined
   const key = (rule as { key?: unknown }).key
   return typeof key === 'string' ? key : undefined
 }
 
-/** Core fails every answer under it while it applies, an empty one included (`UNREADABLE_RULE`). */
-function unreadable(rule: unknown): boolean {
-  const key = keyOf(rule)
-  return key === undefined || !KNOWN_RULES.has(key)
-}
-
 function usable(rule: unknown): rule is ValidationRule {
-  if (unreadable(rule)) return false
+  if (!isReadableRule(rule)) return false
 
   // Core fails every answer that is not empty under a pattern that is not text or a bound that is
   // not a finite number, and does not coerce.
   const value = (rule as { value?: unknown }).value
   if (keyOf(rule) === 'pattern') return typeof value === 'string'
-  if (isNumeric(rule as ValidationRule)) return typeof value === 'number' && Number.isFinite(value)
+  if (isNumeric(rule)) return typeof value === 'number' && Number.isFinite(value)
 
   return true
 }
@@ -109,7 +106,7 @@ function unrecognisedName(rule: unknown): {
   shown: string | undefined
 } {
   const key = keyOf(rule)
-  const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
+  const known = !isReadableRule(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
   return {
     known,
     name: known ?? 'Unrecognised rule',
@@ -179,7 +176,7 @@ export function Rules({ api }: RulesProps): ReactNode {
 
   // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
-  const failsEmpty = stored.some(unreadable)
+  const failsEmpty = stored.some((rule) => !isReadableRule(rule))
   const ordinal = ordinals(stored)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
