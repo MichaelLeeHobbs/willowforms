@@ -16,6 +16,7 @@ import type {
   Kit,
   Language,
   PropValue,
+  ValidationRule,
 } from '@willowforms/core'
 
 import { buildPreset } from './presets.js'
@@ -300,15 +301,20 @@ function repointNodeData(
       ? {
           schema: {
             ...node.schema,
-            validations: node.schema.validations.map((rule) => ({
-              ...rule,
-              ...((rule.key === 'matches' || rule.key === 'after') &&
-              rule.field === from &&
-              (rule.scope ?? 'form') === scope
-                ? { field: to }
-                : {}),
-              ...(rule.when ? { when: binding(rule.when) } : {}),
-            })),
+            // A host's document is ungated, so an entry that is not an object is kept as is.
+            validations: node.schema.validations.map((rule) =>
+              typeof rule === 'object' && rule !== null
+                ? {
+                    ...rule,
+                    ...((rule.key === 'matches' || rule.key === 'after') &&
+                    rule.field === from &&
+                    (rule.scope ?? 'form') === scope
+                      ? { field: to }
+                      : {}),
+                    ...(rule.when ? { when: binding(rule.when) } : {}),
+                  }
+                : rule,
+            ),
           },
         }
       : {}),
@@ -474,7 +480,9 @@ export function useDesigner(initial: FormDocument): DesignerApi {
           ':' +
           String(schema?.autoValidate) +
           ':' +
-          (schema?.validations ?? []).map((rule) => rule.key).join(','),
+          (Array.isArray(schema?.validations) ? schema.validations : [])
+            .map((rule: ValidationRule | null) => rule?.key)
+            .join(','),
       )
     },
     [apply],

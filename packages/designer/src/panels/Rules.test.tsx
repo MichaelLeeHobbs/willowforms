@@ -748,6 +748,20 @@ describe('a schema a paste can produce', () => {
     })
   })
 
+  it.each([
+    ['a string', 'required'],
+    ['a list holding null', [null, { key: 'required' }]],
+  ])('changes the data type and live checking with validations %s', async (_what, validations) => {
+    const { user, selectRow, openRules, latest } = setup([], malformed(validations))
+    await selectRow('email')
+    await openRules()
+
+    await user.selectOptions(screen.getByLabelText('Data type'), 'number')
+    await user.click(screen.getByLabelText('Validate while typing'))
+
+    expect(schemaOf(latest(), 'email')).toMatchObject({ type: 'number', autoValidate: true })
+  })
+
   it('adds a rule to a schema whose validations were not a list', async () => {
     const { user, selectRow, openRules, latest } = setup([], malformed('required'))
     await selectRow('email')

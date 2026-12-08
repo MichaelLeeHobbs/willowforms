@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createDocument, findNode, validateForm } from '@willowforms/core'
-import type { ComponentNode, PropValue } from '@willowforms/core'
+import type { ComponentNode, PropValue, ValidationRule } from '@willowforms/core'
 import { useDesigner } from './store.js'
 
 function reference(dataKey: string, scope: 'form' | 'row' = 'form'): PropValue {
@@ -85,6 +85,23 @@ describe('renaming answer references', () => {
     expect(confirmation?.renderWhen).toEqual(reference('email', 'row'))
     expect(confirmation?.schema?.validations).toEqual([
       { key: 'matches', field: 'email', scope: 'row' },
+    ])
+  })
+
+  it('renames beside a field whose rules hold an entry that is not an object', () => {
+    const doc = createDocument('Broken rules', 'broken')
+    const rules = [null, { key: 'matches', field: 'email' }] as unknown as ValidationRule[]
+    doc.root.children = [
+      field('email'),
+      { ...field('confirmation'), schema: { type: 'string', validations: rules } },
+    ]
+    const { result } = renderHook(() => useDesigner(doc))
+    act(() => {
+      result.current.renameKey('email', 'contactEmail')
+    })
+    expect(findNode(result.current.document.root, 'confirmation')?.schema?.validations).toEqual([
+      null,
+      { key: 'matches', field: 'contactEmail' },
     ])
   })
 
