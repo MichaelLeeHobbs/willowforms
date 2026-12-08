@@ -8,9 +8,9 @@ import rtlPlugin from '@mui/stylis-plugin-rtl'
 import { prefixer } from 'stylis'
 
 /**
- * Takes the host cache's nonce, container and insertion point: a host under a nonce-based style
- * policy, inside a shadow root, or ordering its own CSS after MUI's would otherwise lose the form's
- * styling or its overrides. The host's own stylis plugins cannot be read from a cache.
+ * Without the host cache's nonce, container and insertion point, a host under a nonce-based style
+ * policy, inside a shadow root, or ordering its own CSS after MUI's loses the form's styling or its
+ * overrides.
  */
 function rtlCache(host: EmotionCache | null): EmotionCache {
   const sheet = host?.sheet
@@ -24,7 +24,6 @@ function rtlCache(host: EmotionCache | null): EmotionCache {
   })
 }
 
-/** Shared by every form under one host cache, so their styles are written once. */
 const shared = new WeakMap<EmotionCache, EmotionCache>()
 
 function sharedRtlCache(host: EmotionCache): EmotionCache {
@@ -40,16 +39,11 @@ function sharedRtlCache(host: EmotionCache): EmotionCache {
  * the theme's direction and a stylesheet that flips them, as
  * https://mui.com/material-ui/customization/right-to-left/ sets up. A host theme that is already
  * right to left is taken as set up. Menus portal outside the form's `dir`, so they carry their own.
- *
- * The providers stay in the tree when the form is left to right: changing the element type here
- * would remount the whole form whenever its language changes direction.
  */
 export function FormDirection({ rtl, children }: { rtl: boolean; children: ReactNode }): ReactNode {
   const theme = useTheme()
   const host = useEmotionCache()
   const flip = rtl && theme.direction !== 'rtl'
-  // On the server a null host means a cache per render: a shared one would mark styles as
-  // written after the first request and leave every later page without them.
   const cache = useMemo(
     () => (flip ? (host ? sharedRtlCache(host) : rtlCache(null)) : host),
     [flip, host],

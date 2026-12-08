@@ -2,10 +2,6 @@
  * @vitest-environment jsdom
  */
 
-// MUI's `sx` multiplies a bare number by a theme value (`padding` by `theme.spacing`,
-// `borderRadius` by `theme.shape.borderRadius`), so an authored length must reach it as
-// pixels.
-
 import createCache from '@emotion/cache'
 import type { EmotionCache } from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
@@ -42,10 +38,7 @@ const box: ComponentNode = {
   children: [],
 }
 
-/**
- * Not `text.includes('.' + name)`: one Emotion class name can prefix another
- * (`.css-1ab`, `.css-1abc`), so the name must end where the selector ends.
- */
+/** Not `text.includes('.' + name)`: one Emotion class name can prefix another (`.css-1ab`, `.css-1abc`). */
 function carriesRule(text: string, className: string): boolean {
   const needle = '.' + className
   for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + 1)) {
@@ -179,7 +172,6 @@ describe('an unanswered radio group', () => {
 })
 
 describe('a length the host theme must not rescale', () => {
-  // MUI's sizing transform reads a bare number at or below 1 as a percentage.
   const screen = (maxWidth: number): ComponentNode => ({
     key: 'screen',
     type: 'Screen',
@@ -262,7 +254,6 @@ describe('a right-to-left form under a host Emotion cache', () => {
     </CacheProvider>
   )
 
-  /** Only the tags this render wrote: an earlier test's may still be in the document. */
   function flippedUnder(host: EmotionCache, language = 'ar-EG'): Element[] {
     const before = new Set(flippedTags())
     render(form(host, language))
