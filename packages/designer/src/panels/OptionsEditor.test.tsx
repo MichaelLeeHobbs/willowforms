@@ -13,7 +13,6 @@ it('preserves distinct JSON types and extra fields when their displayed values c
         { label: 'Text', value: '0', disabled: true },
         { label: 'Empty', value: null },
       ]}
-      node={{ key: 'group', type: 'Select', props: {} }}
       onChange={onChange}
     />,
   )

@@ -19,7 +19,7 @@ export function OptionsEditor({
 }: {
   id: string
   value: JsonValue | undefined
-  node: ComponentNode
+  node?: ComponentNode
   onChange: (value: JsonValue) => void
 }): ReactNode {
   const [order, setOrder] = useState('fixed')
@@ -30,7 +30,7 @@ export function OptionsEditor({
     setOrder('fixed')
   }
   const options = Array.isArray(value) ? value : []
-  const listed = optionsWithItems(node, options)
+  const listed = node ? optionsWithItems(node, options) : options
   const entries = options.map((item, index) => {
     const entry = optionEntry(item, index, listed)
     return isRecord(item)

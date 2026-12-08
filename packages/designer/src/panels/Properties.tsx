@@ -266,7 +266,8 @@ function seedProps(
 
 interface PropRowProps {
   schema: PropSchema
-  node: ComponentNode
+  /** The component whose property this is; the options editor reads its Radio items. */
+  node?: ComponentNode | undefined
   value: PropValue | undefined
   defaultValue: JsonValue | undefined
   componentKey: string
@@ -465,7 +466,7 @@ export function PropRow({
         ) : schema.editor === 'image' ? (
           <ImageSource id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
         ) : schema.editor === 'options' ? (
-          <OptionsEditor id={id} value={raw} node={node} onChange={set} />
+          <OptionsEditor id={id} value={raw} {...(node ? { node } : {})} onChange={set} />
         ) : schema.editor === 'json' ? (
           <JsonEditor id={id} value={raw} onChange={set} onClear={() => onChange(undefined)} />
         ) : schema.editor === 'color' ? (
