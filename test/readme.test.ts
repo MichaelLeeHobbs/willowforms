@@ -217,7 +217,6 @@ describe('the examples in every published README', () => {
           skipLibCheck: true,
           types: [],
           typeRoots: [at('node_modules/@types')],
-          baseUrl: '.',
           paths,
         },
         include: ['*.ts', '*.tsx'],

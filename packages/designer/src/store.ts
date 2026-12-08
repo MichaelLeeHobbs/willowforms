@@ -201,6 +201,14 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
 
 const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
 
+/** A host's document skips validation, and removing a node with no `props` is how it is repaired. */
+function ownProp(node: ComponentNode, name: string): PropValue | undefined {
+  const props: unknown = node.props
+  return props !== null && typeof props === 'object' && Object.hasOwn(props, name)
+    ? (props as Record<string, PropValue | undefined>)[name]
+    : undefined
+}
+
 /**
  * The one JSON type every non-empty choice reports, read as the kits read it: the
  * options, then any child carrying a `value` (a Radio group's Radio items), which
@@ -210,7 +218,7 @@ const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'numbe
 function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'] | undefined {
   if (!Array.isArray(options)) return undefined
   const items = (node.children ?? []).flatMap((child) => {
-    const value = child.props['value']
+    const value = ownProp(child, 'value')
     return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
   })
   const types = new Set(
@@ -223,6 +231,30 @@ function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'
   if (types.size === 0) return 'string'
   const [only] = types
   return types.size === 1 && only && SCALAR_TYPES.has(only) ? only : undefined
+}
+
+function choiceSchema(node: ComponentNode, options: JsonValue): FieldSchema | undefined {
+  const type = choiceType(node, options)
+  return node.schema && type && SCALAR_TYPES.has(node.schema.type)
+    ? { ...node.schema, type }
+    : node.schema
+}
+
+const carriesChoice = (node: ComponentNode | undefined): boolean =>
+  node !== undefined && ownProp(node, 'value') !== undefined
+
+/** Absent `options` are none: Reset deletes the property, and the kits render it as `[]`. */
+function withChoiceType(doc: FormDocument, key: string | undefined): FormDocument {
+  if (key === undefined) return doc
+  return withRoot(
+    doc,
+    updateNode(doc.root, key, (node) => {
+      const options = ownProp(node, 'options')
+      if (options !== undefined && options.kind !== 'static') return node
+      const schema = choiceSchema(node, options?.value ?? [])
+      return schema && schema.type !== node.schema?.type ? { ...node, schema } : node
+    }),
+  )
 }
 
 /**
@@ -389,11 +421,13 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const node = instantiate(def, doc.root)
       if (!node) return false
 
-      const root = insertNode(doc.root, containerFor(doc.root, parentKey), node, index)
+      const container = containerFor(doc.root, parentKey)
+      const root = insertNode(doc.root, container, node, index)
 
       if (root === doc.root) return false
 
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(doc, carriesChoice(node) ? withChoiceType(next, container) : next)
       setSelectedKey(node.key)
       return true
     },
@@ -422,14 +456,18 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       schemaFor: (node: ComponentNode) => FieldSchema | undefined = (node) => node.schema,
     ) => {
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (doc) => {
+          const written = writeNode(doc, key, (node) => {
             const props = { ...node.props }
             if (value === undefined) delete props[name]
             else props[name] = value
             const schema = schemaFor(node)
             return { ...node, props, ...(schema ? { schema } : {}) }
-          }),
+          })
+          return name === 'value' && written !== doc
+            ? withChoiceType(written, findParent(written.root, key)?.key)
+            : written
+        },
 
         'prop:' + key + ':' + name + ':' + bindingKind(value),
       )
@@ -445,10 +483,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setChoices = useCallback(
     (key: string, name: string, value: PropValue | undefined) =>
       writeProp(key, name, value, (node) => {
-        const type = value?.kind === 'static' ? choiceType(node, value.value) : undefined
-        return node.schema && type && SCALAR_TYPES.has(node.schema.type)
-          ? { ...node.schema, type }
-          : node.schema
+        if (value === undefined) return choiceSchema(node, [])
+        return value.kind === 'static' ? choiceSchema(node, value.value) : node.schema
       }),
     [writeProp],
   )
@@ -600,7 +636,13 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
       if (root === doc.root) return false
 
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(
+        doc,
+        carriesChoice(findNode(doc.root, key))
+          ? withChoiceType(withChoiceType(next, findParent(doc.root, key)?.key), parentKey)
+          : next,
+      )
       return true
     },
     [commitDecided],
@@ -610,7 +652,11 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     (key: string) => {
       apply((doc) => {
         const root = removeNode(doc.root, key)
-        return root === doc.root ? doc : { ...doc, root }
+        if (root === doc.root) return doc
+        const next = { ...doc, root }
+        return carriesChoice(findNode(doc.root, key))
+          ? withChoiceType(next, findParent(doc.root, key)?.key)
+          : next
       })
       setSelectedKey((current) => (current === key ? undefined : current))
     },
@@ -634,7 +680,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
       if (root === doc.root) return undefined
 
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(doc, carriesChoice(copy) ? withChoiceType(next, parent.key) : next)
       setSelectedKey(copy.key)
       return copy.key
     },
