@@ -7,6 +7,7 @@ import {
   findNode,
   indexKit,
   instantiate,
+  isRecord,
   prop,
   validateForm,
 } from '@willowforms/core'
@@ -253,6 +254,24 @@ for (const [kit, rendererKit] of kits) {
         items: ['1'],
       })
       expect(form.typeNote()).toMatch(/object data type refuses “1”/)
+    })
+
+    it('FILL-ANS-09: an options edit does not give an option the value of a Radio item spelled like its position', () => {
+      const form = open(kit, rendererKit, {
+        type: 'RadioGroup',
+        options: [{ label: 'A' }, { label: 'B' }],
+        items: ['1'],
+      })
+      form.setValue(1, 'string', 'a')
+
+      const options = form.node().props['options']
+      const written =
+        options?.kind === 'static' && Array.isArray(options.value)
+          ? options.value.map((option) => (isRecord(option) ? option['value'] : undefined))
+          : undefined
+      expect(written?.[0]).toBe('a')
+      expect(written?.[1]).toBeDefined()
+      expect(written?.[1]).not.toBe('1')
     })
 
     it('CONF-OPT-10: names only the options the data type refuses after an edit mixes them', () => {

@@ -189,6 +189,7 @@ export function PropRows({
           // component's value onto another of the same type.
           key={node.key + ':' + schema.name}
           schema={schema}
+          node={node}
           value={node.props[schema.name]}
           defaultValue={defaults?.[schema.name]}
           componentKey={node.key}
@@ -265,6 +266,7 @@ function seedProps(
 
 interface PropRowProps {
   schema: PropSchema
+  node: ComponentNode
   value: PropValue | undefined
   defaultValue: JsonValue | undefined
   componentKey: string
@@ -286,6 +288,7 @@ interface PropRowProps {
 
 export function PropRow({
   schema,
+  node,
   value,
   defaultValue,
   componentKey,
@@ -462,7 +465,7 @@ export function PropRow({
         ) : schema.editor === 'image' ? (
           <ImageSource id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
         ) : schema.editor === 'options' ? (
-          <OptionsEditor id={id} value={raw} onChange={set} />
+          <OptionsEditor id={id} value={raw} node={node} onChange={set} />
         ) : schema.editor === 'json' ? (
           <JsonEditor id={id} value={raw} onChange={set} onClear={() => onChange(undefined)} />
         ) : schema.editor === 'color' ? (

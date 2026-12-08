@@ -1,17 +1,25 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { JsonValue } from '@willowforms/core'
-import { isRecord, jsonToString, optionEntry, optionValue } from '@willowforms/core'
+import type { ComponentNode, JsonValue } from '@willowforms/core'
+import {
+  isRecord,
+  jsonToString,
+  optionEntry,
+  optionValue,
+  optionsWithItems,
+} from '@willowforms/core'
 
 import { RemoveButton } from './RemoveButton.js'
 
 export function OptionsEditor({
   id,
   value,
+  node,
   onChange,
 }: {
   id: string
   value: JsonValue | undefined
+  node: ComponentNode
   onChange: (value: JsonValue) => void
 }): ReactNode {
   const [order, setOrder] = useState('fixed')
@@ -22,15 +30,16 @@ export function OptionsEditor({
     setOrder('fixed')
   }
   const options = Array.isArray(value) ? value : []
+  const listed = optionsWithItems(node, options)
   const entries = options.map((item, index) => {
-    const entry = optionEntry(item, index, options)
+    const entry = optionEntry(item, index, listed)
     return isRecord(item)
       ? {
           ...item,
           label: entry.label,
-          value: item['value'] === undefined ? optionValue(options, entry.value) : item['value'],
+          value: item['value'] === undefined ? optionValue(listed, entry.value) : item['value'],
         }
-      : { label: entry.label, value: optionValue(options, entry.value) }
+      : { label: entry.label, value: optionValue(listed, entry.value) }
   })
   const save = (next: typeof entries): void => {
     setOrder('fixed')
