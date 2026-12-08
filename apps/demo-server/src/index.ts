@@ -62,6 +62,7 @@ async function readStore(): Promise<Store> {
         ': ' +
         (error instanceof Error ? error.message : String(error)) +
         '. Move it aside to start fresh.',
+      { cause: error },
     )
   }
 }

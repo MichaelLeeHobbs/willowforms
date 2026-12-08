@@ -1,13 +1,13 @@
 /**
- * Pinned to eslint 9, the newest major that the peer ranges of eslint-plugin-react and
- * eslint-plugin-jsx-a11y accept.
+ * @eslint-react and eslint-plugin-jsx-a11y-x stand in for eslint-plugin-react and
+ * eslint-plugin-jsx-a11y, whose peer ranges stop at ESLint 9 (issue #281).
  */
 
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
-import react from 'eslint-plugin-react'
+import eslintReact from '@eslint-react/eslint-plugin'
 import reactHooks from 'eslint-plugin-react-hooks'
-import jsxA11y from 'eslint-plugin-jsx-a11y'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import vitest from '@vitest/eslint-plugin'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
@@ -73,7 +73,7 @@ const KIT_PROP_HELPERS = {
 }
 
 /**
- * The hooks preset ships some rules as `"warn"`; this raises every rule to error so an
+ * The hooks and React presets ship some rules as `"warn"`; this raises every rule to error so an
  * editor agrees with CI. `--max-warnings 0` on the lint script is not redundant with
  * it: that catches warn-severity rules from any plugin. Tests hold both in place.
  */
@@ -87,6 +87,23 @@ const erroring = (rules) =>
   )
 
 const HOOKS_RULES = erroring(reactHooks.configs.recommended.rules)
+
+const REACT_PRESET = eslintReact.configs['recommended-type-checked']
+
+/**
+ * @eslint-react carries its own copies of the hooks preset's rules under the same short
+ * names. eslint-plugin-react-hooks stays the one that enforces them, so each reports once.
+ */
+const hookNames = new Set(
+  Object.keys(HOOKS_RULES).map((name) => name.replace(/^react-hooks\//, '')),
+)
+const REACT_RULES = erroring(
+  Object.fromEntries(
+    Object.entries(REACT_PRESET.rules).filter(
+      ([name]) => !hookNames.has(name.replace(/^@eslint-react\//, '')),
+    ),
+  ),
+)
 
 export default tseslint.config(
   {
@@ -128,22 +145,33 @@ export default tseslint.config(
 
   {
     files: ['packages/*/src/**/*.tsx', 'apps/playground/src/**/*.tsx', 'test/**/*.tsx'],
-    ...react.configs.flat.recommended,
-    settings: { react: { version: 'detect' } },
-    plugins: { react, 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
+    ...REACT_PRESET,
+    /*
+     * The oldest React the packages' peer range accepts, so the React 19 suggestions
+     * (`use`, `<Context>` as a provider) stay quiet: React 18 has neither.
+     */
+    settings: { 'react-x': { ...REACT_PRESET.settings['react-x'], version: '18.0.0' } },
+    plugins: {
+      ...REACT_PRESET.plugins,
+      'react-hooks': reactHooks,
+      ...jsxA11y.configs.recommended.plugins,
+    },
     rules: {
-      ...react.configs.flat.recommended.rules,
+      ...REACT_RULES,
       ...HOOKS_RULES,
-      ...jsxA11y.flatConfigs.recommended.rules,
-      // The new JSX transform is on, so React need not be in scope.
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
+      ...jsxA11y.configs.recommended.rules,
+      ...eslintReact.configs['disable-naming-convention'].rules,
+      // Rows of plain values and repeater rows have no identity but their position.
+      '@eslint-react/no-array-index-key': 'off',
+      '@eslint-react/no-children-to-array': 'off',
+      // `const [, rerender] = useState(0)` is the deliberate re-render in tests.
+      '@eslint-react/use-state': 'off',
       /*
        * `group` is allowed because axe's `scrollable-region-focusable` requires a
        * `tabIndex` on a scrollable region (the preview's Data and Errors dumps). Widened
        * by one role rather than switched off, so a role-less `<div>` is still an error.
        */
-      'jsx-a11y/no-noninteractive-tabindex': [
+      'jsx-a11y-x/no-noninteractive-tabindex': [
         'error',
         { roles: ['tabpanel', 'group', 'separator'] },
       ],

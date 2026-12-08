@@ -234,6 +234,7 @@ describe('the examples in every published README', () => {
       throw new Error(
         'A README example does not compile. The file name says which README and which block:\n' +
           output,
+        { cause: error },
       )
     }
   }, 120_000)

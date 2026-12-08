@@ -164,6 +164,26 @@ const CASES: Case[] = [
       '}\n',
     rule: 'react-hooks/exhaustive-deps',
   },
+  {
+    what: 'an image with no text alternative',
+    path: fixture('designer', 'designer_img_alt', 'tsx'),
+    code:
+      "import type { ReactNode } from 'react'\n" +
+      'export function Logo(): ReactNode {\n' +
+      '  return <img src="logo.png" />\n' +
+      '}\n',
+    rule: 'jsx-a11y-x/alt-text',
+  },
+  {
+    what: 'a list rendered without keys',
+    path: fixture('designer', 'designer_missing_key', 'tsx'),
+    code:
+      "import type { ReactNode } from 'react'\n" +
+      'export function List(props: { items: string[] }): ReactNode {\n' +
+      '  return <ul>{props.items.map((item) => <li>{item}</li>)}</ul>\n' +
+      '}\n',
+    rule: '@eslint-react/no-missing-key',
+  },
   // The core and designer helper cases also check that the helper selector
   // joins those blocks' invariant lists instead of replacing them.
   {
