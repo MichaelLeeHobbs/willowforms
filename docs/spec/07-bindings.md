@@ -42,7 +42,7 @@ never sees a `PropValue` — see [02-kit-contract.md](02-kit-contract.md).
 
 `localizable` is opt-in because most properties are not user-facing copy. A gap, a colour, or a direction
 has nothing to translate, and offering a translation key there is noise that makes the real cases harder
-to find. Kits mark labels, placeholders, helper text, headings, body and alert text, card titles, image alt text, link text, landmark names, and the words on repeater and step buttons.
+to find. Kits mark labels, placeholders, helper text, headings, body and alert text, button and link text, card titles and subtitles, image alt text, landmark names, step position text, and the words on repeater and step buttons.
 
 A property with only one mode shows no picker at all.
 

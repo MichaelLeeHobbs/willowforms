@@ -3,8 +3,8 @@
 **Status: built.** The public entry points, document-loading boundary, and pre-release compatibility policy are implemented and documented. [COMPATIBILITY.md](../COMPATIBILITY.md) defines supported platforms and change rules.
 
 The key grammar used to be named here as an outstanding weakness. It is not: `keyProblem` enforces the
-JavaScript identifier subset, called from both `validateDocument` and the panel's rename, so a paste and
-a rename are judged the same way. See the section below, which is Built.
+JavaScript identifier subset for `validateDocument` and every designer edit that names something, so a
+paste and a rename are judged the same way. See the section below, which is Built.
 
 This is what a consumer imports. Everything else in this specification describes behaviour behind these
 three surfaces, and none of the other twelve files said what they were, which left the most-used contract

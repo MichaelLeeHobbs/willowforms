@@ -15,7 +15,7 @@ rendering half ->  RendererKit  from @willowforms/renderer   React components
 
 The rendering half carries one obligation. Every renderer spreads `nodeProps` onto its outermost DOM
 element, which puts `data-fs-key`, `data-fs-type` and `data-fs-scope` in the output -- plus
-`data-fs-row` inside a repeater, `data-fs-density` when the form sets a density, and `data-fs-hidden` on
+`data-fs-row` inside a repeater, `data-fs-density` when the node or an ancestor sets a density, and `data-fs-hidden` on
 a node the designer reveals. That is the only thing tying a rendered element back to a document node, and
 the canvas selection overlay is built on it: the designer hit-tests with `closest('[data-fs-key]')` and
 measures the element it finds. A kit that drops `nodeProps` still draws its components, but they cannot be
@@ -122,7 +122,7 @@ and must inherit nothing from the builder.
 
 Two scopes under `.fs-canvas` are the designer's own chrome rather than the form -- `.fs-canvas__bar` and `.fs-canvas__data`, with what is inside them -- and `designer.css.test.ts` holds them as an allowlist. A third cannot arrive without somebody adding it there, which is the direction that matters: a guard that lists the scopes containing the form stops noticing when the form moves into a new wrapper, and that is exactly how `.fs-canvas__frame input` once passed every assertion in the file.
 
-There are two deliberate exceptions, and each only gives a kit component back something the designer took from it. Both are allowlisted in
+There are two deliberate exceptions, and neither makes an appearance decision: each restores a default that a kit or the canvas took away. Both are allowlisted in
 `designer.css.test.ts`, pinned to the exact declarations they may carry, so a third one cannot arrive
 without somebody saying so:
 
@@ -137,7 +137,7 @@ without somebody saying so:
 }
 ```
 
-The first gives a kit component back the hit-testing the surface took from it. The second undoes the
+The first gives a kit component back the hit-testing it or the surface took away. The second undoes the
 scrollbar styling the surface would otherwise push inward.
 
 MUI sets `pointer-events: none` on a disabled Button, and a kit is free to do the same on any disabled
@@ -145,7 +145,7 @@ control. Without this rule that component cannot be clicked on the canvas, and t
 selects its parent instead, which is worse than doing nothing. Restoring hit-testing cannot make the
 control interactive, because while editing the canvas stops `mousedown`, `click` and non-navigational
 `keydown` in the capture phase and cancels the default action of `pointerdown`.
-Any future exception has to clear the same bar: give back something the designer took, never make an
+Any future exception has to clear the same bar: restore a default that was taken away, never make an
 appearance decision.
 
 Theming is custom properties on `.fs-shell`, so a host restyles the builder by overriding tokens rather

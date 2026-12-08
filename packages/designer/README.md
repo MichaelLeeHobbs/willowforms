@@ -2,7 +2,7 @@
 
 The visual form designer. MIT licensed, which is the entire point.
 
-Most comparable products open their runtime and sell the builder under a commercial licence.
+Several comparable products open their runtime and sell the builder under a commercial licence.
 [WillowForms](https://github.com/MichaelLeeHobbs/willowforms) ships both under MIT.
 
 ```bash
