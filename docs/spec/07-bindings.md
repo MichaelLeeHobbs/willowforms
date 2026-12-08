@@ -63,7 +63,7 @@ sandbox. With none injected the property resolves to `null` and the component st
 
 Inside a repeater row, every expression receives the form's answers with the enclosing row's answers over them, so a row answer hides a form answer of the same name. This holds for a property, `renderWhen`, a rule's `when` guard, a `custom` rule and a computed message. In a nested repeater, only the innermost row is added.
 
-The panel says so next to the editor, because a binding that silently produces nothing is otherwise indistinguishable from one that is wrong. The note is the editor's accessible description, so a screen reader user in the field hears it too, and it names what nothing means there: an empty property, a hidden component or a passing `custom` rule.
+The panel says so next to the editor, because a binding that silently produces nothing is otherwise indistinguishable from one that is wrong. The note is the editor's accessible description, so a screen reader user in the field hears it too, and it names what nothing means there: an empty property, a hidden component, a passing `custom` rule or a skipped rule.
 
 Hosts that enable computed bindings own expression testing and evaluation. Retaining the runtime contract and source editor does not commit WillowForms to an expression development environment; removing richer tooling from scope does not remove stored expressions or change their evaluation semantics.
 
