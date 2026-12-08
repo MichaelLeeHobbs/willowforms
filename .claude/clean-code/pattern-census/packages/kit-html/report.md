@@ -8,7 +8,7 @@
 Pattern census: packages/kit-html (scope packages/kit-html)  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08  definitions 68d841ad8bec72651822f980635e23a528a0f5f5fc066e9c1fbbdbf2cbe9e6e4
 Catalog: .claude/clean-code/pattern-census/packages/kit-html/   Work folder: session scratch folder, outside the repo
 Jobs: 5 (evalcode, kitprops, log, recordguard, safeurl; 1 closed, 4 partial)   Patterns: UNCONFIRMED
-Scanner cases: 11 of 11 (verify: 10 cases, 12 expected, 12 got, 0 problems; lookalike expects no site and produced none; same result before and after the audit fix)   PASS
+Scanner cases: 10 of 10 (verify: 10 cases, 12 expected, 12 got, 0 problems; same result before and after the audit fix; lookalike, the negative case, expects no site, produced none, and is outside verify's count)   PASS
 Sites: 114 (3 same_as, 3 inside conduits)   Blocked: 0   Opaque: 0
 Off-pattern families: 2
 Audit: 102 sampled, 0 scanner errors upheld (round 2; round 1 upheld 2 of 104, fixed in the scanner)   PASS
@@ -82,11 +82,11 @@ kitprops-1 and kitprops-2 share no family (one names five readers, the other `fi
 
 ## Prevention drafts (nothing was edited)
 
-The lint probe is a fixed script in the work folder (`lint-probe/probe.mjs`, and `probe-any.mjs`, the same script with the folder as an argument). It runs each selector below alone, under the repo's own ESLint and typescript-eslint parser without type information, over the source files at this commit. It is not part of the census. Every entry goes in the kit block at `eslint.config.js:287-290`, which also covers kit-mui, so both kits were probed.
+The lint probe is a fixed script in the work folder (`lint-probe/probe.mjs`, and `probe-any.mjs`, the same script with the folder as an argument). It runs each selector below alone, under the repo's own ESLint and typescript-eslint parser without type information, over the source files at this commit. It is not part of the census. Every entry goes in the kit block at `eslint.config.js:287-290`, which also covers kit-mui, so both kits were probed. The two new consts below are each appended to that block's existing list (`eslint.config.js:289`), never put in a list of their own: a later flat-config block replaces an earlier one's options for the same rule. With both, the list reads `['error', SHARED_HELPERS, KIT_PROP_HELPERS, KIT_DIRECT_ONCHANGE, INLINE_RECORD_CHECK]`.
 
 - **Largest off-pattern family, `render:oneOf` (decision 1):** add `oneOf` to `KIT_PROP_NAME` (`eslint.config.js:74`) and to the message at `:80`, so `KIT_PROP_HELPERS` refuses a module-scope copy. The probe prints 1 report in kit-html, at `renderers.tsx:26` (the declaration the move deletes), and 0 in kit-mui. It must land with the move, or `pnpm lint` fails.
-- **`handler:onChange` (decision 2):** the scope `.` run's `KIT_DIRECT_ONCHANGE` (`CallExpression[callee.type='Identifier'][callee.name='onChange']`, message "Report a value with `changed` from @willowforms/renderer: it calls onChange, then the node's onChange event."). The probe prints 2 reports in kit-html (`:103`, `:115`) and 2 in kit-mui (`renderers.tsx:184`, `:196`); at decision 2's default each of the 4 lines carries a reasoned `eslint-disable-next-line`.
-- **recordguard (decision 3):** the renderer run's `INLINE_RECORD_CHECK` selector, appended to the kit block's list: `rules: { 'no-restricted-syntax': ['error', SHARED_HELPERS, KIT_PROP_HELPERS, INLINE_RECORD_CHECK] }`. The probe prints 1 report in kit-html (`:885`) and 1 in kit-mui (`renderers.tsx:826`); replace both in the same change, or `pnpm lint` fails.
+- **`handler:onChange` (decision 2):** the scope `.` run's `KIT_DIRECT_ONCHANGE`, appended to the kit block's list (`CallExpression[callee.type='Identifier'][callee.name='onChange']`, message "Report a value with `changed` from @willowforms/renderer: it calls onChange, then the node's onChange event."). The probe prints 2 reports in kit-html (`:103`, `:115`) and 2 in kit-mui (`renderers.tsx:184`, `:196`); at decision 2's default each of the 4 lines carries a reasoned `eslint-disable-next-line`.
+- **recordguard (decision 3):** the renderer run's `INLINE_RECORD_CHECK` selector, appended to the kit block's list. The probe prints 1 report in kit-html (`:885`) and 1 in kit-mui (`renderers.tsx:826`); replace both in the same change, or `pnpm lint` fails.
 
 Convention line for safeurl-8 (vague), for `docs/spec/02-kit-contract.md`: "A kit's `Image` passes `src` through `safeImageSource` (`@willowforms/core`), and a decorative background through `backgroundImageStyle`."
 
