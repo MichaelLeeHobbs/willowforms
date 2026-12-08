@@ -94,7 +94,8 @@ function unreadable(rule: unknown): boolean {
 function usable(rule: unknown): rule is ValidationRule {
   if (unreadable(rule)) return false
 
-  // Core fails every answer that is not empty under a value of the wrong type, and does not coerce.
+  // Core fails every answer that is not empty under a pattern that is not text or a bound that is
+  // not a finite number, and does not coerce.
   const value = (rule as { value?: unknown }).value
   if (keyOf(rule) === 'pattern') return typeof value === 'string'
   if (isNumeric(rule as ValidationRule)) return typeof value === 'number' && Number.isFinite(value)
