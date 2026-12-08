@@ -13,10 +13,10 @@ import {
   MAX_CONTEXT_VALUES,
   contextValues,
   evaluatorKeys,
+  loadDocument,
   missingContext,
   submittedAcross,
   validateAcross,
-  validateDocument,
 } from '@willowforms/core'
 
 // A filesystem path, not a URL.
@@ -33,7 +33,7 @@ const PORT = (() => {
   return port
 })()
 
-// `unknown` values: the file is hand-editable, so every value needs the storage guard.
+// `unknown` values: the file is hand-editable, so every value goes through `storedDocument`.
 type Store = Record<string, unknown>
 
 /**
@@ -99,77 +99,26 @@ async function withStore<T>(
   return run
 }
 
-// `bidi` must be one of the two values, because it becomes the `dir` attribute.
-function isLanguageShape(value: unknown): boolean {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-
-  const language = value as Record<string, unknown>
-  return (
-    typeof language['code'] === 'string' &&
-    typeof language['name'] === 'string' &&
-    (language['bidi'] === 'ltr' || language['bidi'] === 'rtl') &&
-    (language['dialect'] === undefined || typeof language['dialect'] === 'string')
-  )
-}
-
 /**
- * The one storage guard every route uses, for a file someone may have hand-edited. It checks every
- * field `FormDocument` declares, because `isStoredDocument` asserts the whole type, and requires a
- * node root: a scalar root gives walkers no fields, so a submit would pass. Shallow within each
- * field, because `validateDocument` gates every write.
+ * What the store needs beyond `loadDocument`, which migrates, fills defaults and validates the
+ * document itself: an id to list it under, which `validateDocument` lets be empty. Takes a loaded
+ * document, so a migrated one is never refused for its old version.
  */
-function storageFaults(doc: unknown): StructuralError[] {
-  const faults: StructuralError[] = []
-  const fault = (message: string): void => {
-    faults.push({ code: 'malformed', message })
-  }
-
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-    fault('A form document must be an object.')
-    return faults
-  }
-
-  const object = (value: unknown): boolean =>
-    Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-
-  const shape = doc as Record<string, unknown>
-  if (shape['version'] !== '1') fault('version must be "1".')
-  if (typeof shape['id'] !== 'string' || shape['id'] === '')
-    fault('id must be text, and not empty.')
-  if (typeof shape['name'] !== 'string') fault('name must be text.')
-  if (typeof shape['defaultLanguage'] !== 'string') fault('defaultLanguage must be text.')
-  const languages = shape['languages']
-  if (!Array.isArray(languages)) {
-    fault('languages must be an array.')
-  } else if (!languages.every(isLanguageShape)) {
-    fault('every language needs a string code, a string name, and bidi of "ltr" or "rtl".')
-  }
-  if (!object(shape['actions'])) fault('actions must be an object.')
-  if (!object(shape['translations'])) fault('translations must be an object.')
-  if (!object(shape['settings'])) fault('settings must be an object.')
-
-  if (!object(shape['root'])) {
-    fault('root must be a component node.')
-    return faults
-  }
-  const node = shape['root'] as Record<string, unknown>
-  if (typeof node['key'] !== 'string') fault('root.key must be text.')
-  if (typeof node['type'] !== 'string') fault('root.type must be text.')
-  if (!object(node['props'])) fault('root.props must be an object.')
-
-  return faults
+function storageFaults(doc: FormDocument): StructuralError[] {
+  return doc.id === '' ? [{ code: 'malformed', message: 'id must not be empty.' }] : []
 }
 
-function isStoredDocument(doc: unknown): doc is FormDocument {
-  return storageFaults(doc).length === 0
+// Every stored value, because the file is hand-editable and may predate the current version.
+function storedDocument(value: unknown): FormDocument | undefined {
+  const loaded = loadDocument(value)
+  if (!loaded.ok || storageFaults(loaded.document).length > 0) return undefined
+  return loaded.document
 }
 
 // Own properties only: `store[id]` would find inherited members such as `constructor`.
 function held(store: Store, id: string): FormDocument | undefined {
   if (!Object.hasOwn(store, id)) return undefined
-
-  const doc: unknown = store[id]
-  return isStoredDocument(doc) ? doc : undefined
+  return storedDocument(store[id])
 }
 
 const app = new Hono()
@@ -286,9 +235,10 @@ function deeperThan(value: unknown, limit: number): boolean {
 app.get('/api/forms', async (c) => {
   const store = await readStore()
 
-  const rows = Object.values(store)
-    .filter(isStoredDocument)
-    .map((doc) => ({ id: doc.id, name: doc.name }))
+  const rows = Object.values(store).flatMap((value) => {
+    const doc = storedDocument(value)
+    return doc ? [{ id: doc.id, name: doc.name }] : []
+  })
 
   return c.json(rows)
 })
@@ -305,19 +255,16 @@ app.put('/api/forms/:id', async (c) => {
     return c.json({ error: message }, status)
   }
 
-  const doc = body.value as FormDocument
-  const errors = validateDocument(doc)
-  if (errors.length > 0) return c.json({ error: 'Invalid document', errors }, 422)
+  const loaded = loadDocument(body.value)
+  if (!loaded.ok) return c.json({ error: 'Invalid document', errors: loaded.errors }, 422)
+
+  // The loaded document, not the body: it is what every read would make of the body anyway.
+  const doc = loaded.document
 
   /*
-   * The read guard too: `validateDocument` accepts what it refuses, such as a document without
-   * `settings` or `actions`, and a write the reads then refuse would answer 200 and then 404. Do
-   * not relax the read guard instead; it keeps hand-edited files from the walkers.
+   * The listing reports `doc.id` while the store is keyed by the URL id, so they must match. This
+   * also keeps out the empty id `storageFaults` refuses on read, because `:id` is never empty.
    */
-  const faults = storageFaults(doc)
-  if (faults.length > 0) return c.json({ error: 'Invalid document', errors: faults }, 422)
-
-  // The listing reports `doc.id` while the store is keyed by the URL id, so they must match.
   if (doc.id !== c.req.param('id')) {
     return c.json({ error: 'The document id must match the one in the URL' }, 422)
   }

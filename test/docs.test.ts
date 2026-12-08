@@ -864,7 +864,7 @@ describe('the server parity section and the server it cites', () => {
     const names = imported()
 
     expect(names.size).toBeGreaterThan(3)
-    expect([...names]).toContain('validateDocument')
+    expect([...names]).toContain('loadDocument')
   })
 
   const PER_SCOPE = ['validateAcross', 'submittedAcross', 'contextValues', 'missingContext']

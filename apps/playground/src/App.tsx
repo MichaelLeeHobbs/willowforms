@@ -83,6 +83,17 @@ function loadDraft(id: string): Draft {
   }
 }
 
+/*
+ * Where a server serving a nonce-based `style-src` puts this response's nonce, the same element
+ * Vite's `html.cspNonce` writes. Read as a property: under a policy sent in a header, a browser blanks the attribute.
+ */
+function styleNonce(): string | undefined {
+  const nonce = document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.nonce
+  return nonce === undefined || nonce === '' ? undefined : nonce
+}
+
+const STYLE_NONCE = styleNonce()
+
 const theme = createTheme({ colorSchemes: { dark: true } })
 
 function ThemeModeSync({ mode }: { mode: DesignerTheme }): null {
@@ -236,6 +247,7 @@ export function App(): ReactNode {
             onChange={persist}
             theme={themeMode}
             onThemeChange={setThemeMode}
+            {...(STYLE_NONCE === undefined ? {} : { nonce: STYLE_NONCE })}
           />
         </div>
       </div>

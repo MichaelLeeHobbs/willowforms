@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { createDocument, prop } from '@willowforms/core'
+import { MAX_CONTEXT_VALUES, createDocument, prop } from '@willowforms/core'
 import type { ActionRef, ComponentNode } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { Designer } from '../packages/designer/src/Designer.js'
@@ -258,6 +258,30 @@ describe('beta authoring regressions', () => {
     fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
     expect(step.value).toBe('2')
     expect(canvas.getByRole('status').textContent).toBe('Check 3 fields before submitting.')
+  })
+
+  it('PREV-RUN-34: simulates no submission of a form naming more steps than Preview checks', () => {
+    const count = MAX_CONTEXT_VALUES + 1
+    const send: ComponentNode = {
+      key: 'send',
+      type: 'Button',
+      props: { text: prop('Send') },
+      events: { onClick: [{ type: 'builtin', name: 'emit', params: { event: 'submit' } }] },
+    }
+    // The only required question is on the last page, past the ones Preview lists.
+    open(
+      Array.from({ length: count }, (_unused, index) =>
+        page(index + 1, index === 0 ? [send] : index === count - 1 ? [required('Name')] : []),
+      ),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Send' }))
+
+    const note = canvas.getByRole('status').textContent
+    expect(note).not.toContain('Form is valid.')
+    expect(note).toContain(`Preview checks at most ${MAX_CONTEXT_VALUES} steps`)
   })
 
   it('shows guidance for an empty document only while editing', () => {

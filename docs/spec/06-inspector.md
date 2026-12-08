@@ -15,6 +15,8 @@ editor.
 | Actions    | Built  | The selected component's `events`              |
 | Rules      | Built  | The selected component's `schema.validations`  |
 
+At the pane's 240px minimum the four tabs do not fit on one line, so the strip wraps onto a second, as every tab strip does when it runs out of room. A strip that overflowed would scroll the pane sideways, cutting off a tab or, once Rules is chosen, the start of every label.
+
 A third tab used to hold form settings. It has moved to the left pane, because it belongs to the document
 rather than the selection. See [04-shell.md](04-shell.md#tabbed-left-pane).
 
@@ -111,7 +113,7 @@ A property bound to an expression, a translation or a condition takes the whole 
 
 ### Choice options
 
-Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
+Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and the field's data type follows them ([03-components.md](03-components.md#selection)). Unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
 
 ### The JSON editor is controlled
 
@@ -233,7 +235,10 @@ Two things the panel says out loud, because both are otherwise invisible:
 A component that holds no form data says so instead of showing an empty rule list.
 
 Each rule has an **Apply when** editor for always, never, structured conditions, or a host-evaluated
-expression. Structured conditions use the same closed editor as component visibility.
+expression. Structured conditions use the same closed editor as component visibility. It reads a guard
+as Show when reads `renderWhen`: a static falsy reads as Never, and a static truthy or a translation
+key, which the rule always applies under, is named "Always (unrecognised guard)" so choosing Always
+clears it.
 
 ## Additional properties
 

@@ -4,7 +4,7 @@
 
 /** The kit contract. A new kit is added to KITS below and nothing else. */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps, ReactElement } from 'react'
 import { useState } from 'react'
 import { applyChange, prop } from '@willowforms/core'
@@ -1841,6 +1841,51 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
     expect(onChange).toHaveBeenCalledWith('name', 'Ada')
     expect(onEffects).toHaveBeenCalledOnce()
   })
+
+  const focusable = kit.components.filter((def) =>
+    def.events.some((event) => event === 'onFocus' || event === 'onBlur'),
+  )
+
+  it.each(focusable.map((def) => [def.type, def] as const))(
+    'ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares',
+    (_type, def) => {
+      const declared = (['onFocus', 'onBlur'] as const).filter((event) =>
+        def.events.includes(event),
+      )
+      const onEffects = vi.fn()
+      const node: ComponentNode = {
+        ...made(def, { key: 'r', type: 'r', props: {} }),
+        key: 'target',
+        events: Object.fromEntries(
+          declared.map((event) => [
+            event,
+            [{ type: 'builtin', name: 'announce', params: { message: event } }],
+          ]),
+        ),
+      }
+      const { container } = render(
+        <FormUnderTest
+          document={documentOf(node)}
+          kit={renderers}
+          data={{}}
+          onChange={() => undefined}
+          onEffects={onEffects}
+        />,
+      )
+      const field = container.querySelector<HTMLElement>(
+        '[data-fs-key="target"] :is(input, textarea, select)',
+      )
+      if (!field) throw new Error(def.type + ' rendered no form control')
+
+      const raised = (): string[] =>
+        onEffects.mock.calls.map(([, context]) => (context as { event: string }).event)
+
+      act(() => field.focus())
+      expect(raised()).toEqual(declared.filter((event) => event === 'onFocus'))
+      act(() => field.blur())
+      expect(raised()).toEqual(declared)
+    },
+  )
 
   it('runs code actions only through the supplied action evaluator', () => {
     if (!requires(kit, 'Button')) return

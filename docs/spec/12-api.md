@@ -32,6 +32,10 @@ have one. Two things follow from that and are worth saying rather than discoveri
 that `Designer` makes on its behalf, and the hook's shape is not covered by the stability this table
 implies for `Designer`.
 
+`validateDocument` alone is for a document the host already holds at the current version. A stored or
+imported value goes through `loadDocument` first, which migrates it, fills its defaults and then calls
+`validateDocument` (see [01-document-model.md](01-document-model.md#versioning-and-migration)).
+
 The hook's `addPreset(id, kit, parentKey?)` inserts one of the built-in authoring compositions (`'section'`, `'statistics'`, or `'entry'`, exported as `PresetId`). It returns whether insertion succeeded and creates one history entry. The kit must support the composition; an unavailable preset or refused insertion leaves the document, selection, and history unchanged.
 
 ## Embedding the designer
@@ -52,6 +56,7 @@ import '@willowforms/designer/styles.css'
 | `onSave`          | `(document: FormDocument) => void` | no       | Shows a Save button when passed         |
 | `theme`           | `'system' \| 'light' \| 'dark'`    | no       | Controlled designer colour mode         |
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection |
+| `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`    |
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API.
 
@@ -61,6 +66,8 @@ order. See [11-theming.md](11-theming.md).
 `theme` is controlled when supplied; without it the toolbar keeps its own view preference.
 `onThemeChange` lets a host mirror that preference into the renderer kit's independently owned theme.
 The playground uses the pair to keep MUI fields aligned with the designer in editing and preview modes.
+
+`nonce` goes to the canvas's `FormRenderer`, in editing and in Preview, for the reason given under [Rendering a form](#rendering-a-form): without it a host whose `style-src` names a nonce sees every authored `css` missing from the canvas, with no error. It covers that one element and nothing else. The designer's own stylesheet is the separate import above, which `'self'` allows only when the bundler serves it as a file; a bundler that injects it as a `<style>` element needs the bundler's own nonce setting. A kit that injects its own styles needs the nonce through that kit's mechanism: kit-mui styles through emotion, so its host passes the nonce to an emotion cache (`createCache({ key: 'css', nonce })` in a `CacheProvider`).
 
 `onSave` is what makes the toolbar show a Save button, and its absence is why there is no button by
 default: WillowForms does not persist, and one it cannot honour is worse than none. See
@@ -104,6 +111,8 @@ receives the previous or next reachable context value. The renderer evaluates br
 answers and the kits display position without a potentially false total.
 
 The host may hold the current step in local state or its existing router. WillowForms provides neither routing nor a branching workflow engine. The built-in display remains position-only; a host may show a known total for a fixed linear form.
+
+A component that threw is drawn again only once something it draws from changes: the document, the answers, `errors`, the language, `context`, its navigation step, the density it inherits, or `revealHidden`. These are compared by content, so a host may write them inline and set its own state in `onError`. Callbacks the renderer calls only on an event are not compared. What runs while drawing counts by identity: the kit's `renderers` object and its `fallback`, and `evaluate` for a component with a computed binding. Keep each of those the same across renders. If one is rebuilt every render and `onError` sets state, a component that always throws is retried without end.
 
 ### The host owns the data
 

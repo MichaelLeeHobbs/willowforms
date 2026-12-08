@@ -53,6 +53,11 @@ export interface DesignerProps {
   theme?: DesignerTheme
   /** Reports a colour-mode choice made in the toolbar. */
   onThemeChange?: (theme: DesignerTheme) => void
+  /**
+   * The canvas draws authored `css` from one `<style>` element, which a `style-src` without
+   * `'unsafe-inline'` drops silently. Pass the nonce the page's policy names.
+   */
+  nonce?: string
 }
 
 /**
@@ -73,6 +78,7 @@ export function Designer({
   onSave,
   theme: controlledTheme,
   onThemeChange,
+  nonce,
 }: DesignerProps): ReactNode {
   const idBase = useId()
   const api = useDesigner(initialDocument)
@@ -302,6 +308,7 @@ export function Designer({
             preview={preview}
             onPreview={setPreview}
             {...(activeLanguage ? { language: activeLanguage } : {})}
+            {...(nonce === undefined ? {} : { nonce })}
           />
         </main>
 

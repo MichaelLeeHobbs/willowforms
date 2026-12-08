@@ -167,9 +167,24 @@ The host decides where and how bytes are stored, how access is authorized, which
 | `RadioItem`  | Built  | no        | `label`, `value`, `disabled`                                |
 | `Switch`     | Built  | `boolean` | `label`, `helperText`, `disabled`                           |
 
-`options` is a `json` editor taking `{ label, value }[]`. Option values keep their type: a numeric value
-stays a number, and choosing that option submits the number. An earlier version replaced any non-string
-value with its array index, so selecting the first option submitted `"0"` whatever it said.
+`options` uses the `options` editor and takes `{ label, value }[]`. Option values keep their type: a
+numeric value stays a number, and choosing that option submits the number. An earlier version replaced
+any non-string value with its array index, so selecting the first option submitted `"0"` whatever it said.
+
+The `string` data type above is where a new `Select` or `RadioGroup` starts. The data type follows the
+choices whenever an author edits the options in the Inspector, in the same undo step, so a chosen number
+passes the [type check](08-validation.md#field-schemas-enforce-value-types) and the exported JSON Schema.
+The choices are the options and, for a `RadioGroup`, its `RadioItem` children, each read as the value it
+submits; empty values do not count.
+
+- Every choice of one type, text, number or yes/no: the data type becomes that type.
+- No choices: the data type becomes `string`, the type a `RadioItem` added later submits.
+- Choices of mixed types: the data type is left as it is.
+- A data type other than `string`, `number` or `boolean`, chosen on the Rules tab: left as it is.
+
+A `string`, `number` or `boolean` chosen on the Rules tab is replaced at the next options edit when the
+choices share another type, because no choice could pass it. Any component whose property uses the
+`options` editor gets the same treatment, including one from a custom kit.
 
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
 its own layout. Both kits render the simple case from `options`.

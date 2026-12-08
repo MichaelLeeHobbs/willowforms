@@ -452,27 +452,10 @@ describe('a store holding something that is not a document', () => {
     listRoot: { id: 'listRoot', root: [] },
     emptyRoot: { id: 'emptyRoot', root: {} },
     rootWithoutType: { id: 'rootWithoutType', root: { key: 'root', props: {} } },
-    noSettings: {
-      version: '1',
-      id: 'noSettings',
-      name: 'No settings',
-      root: { key: 'root', type: 'Screen', props: {} },
-      actions: {},
-      languages: [],
-      defaultLanguage: 'en',
-      translations: {},
-    },
-    scalarLanguage: {
-      version: '1',
-      id: 'scalarLanguage',
-      name: 'Scalar language',
-      root: { key: 'root', type: 'Screen', props: {} },
-      actions: {},
-      languages: [5],
-      defaultLanguage: 'en',
-      translations: {},
-      settings: {},
-    },
+    // Whole but for the fault each is named after, so no other check can refuse it instead.
+    emptyId: { ...FORM, id: '' },
+    scalarLanguage: { ...FORM, id: 'scalarLanguage', languages: [...FORM.languages, 5] },
+    wrongVersion: { ...FORM, id: 'wrongVersion', version: '2' },
     languageWithoutBidi: {
       version: '1',
       id: 'languageWithoutBidi',
@@ -480,17 +463,6 @@ describe('a store holding something that is not a document', () => {
       root: { key: 'root', type: 'Screen', props: {} },
       actions: {},
       languages: [{ code: 'en', name: 'English' }],
-      defaultLanguage: 'en',
-      translations: {},
-      settings: {},
-    },
-    wrongVersion: {
-      version: '2',
-      id: 'wrongVersion',
-      name: 'From the future',
-      root: { key: 'root', type: 'Screen', props: {} },
-      actions: {},
-      languages: [],
       defaultLanguage: 'en',
       translations: {},
       settings: {},
@@ -546,65 +518,45 @@ describe('a store holding something that is not a document', () => {
   })
 })
 
-describe('a document PUT that the read guard would refuse', () => {
-  /*
-   * Passes `validateDocument`, which checks `actions` and `settings` only when present, but not
-   * the storage guard, which requires both.
-   */
-  const thin = {
-    version: '1',
-    id: 'thin',
-    name: 'Thin',
-    root: { key: 'root', type: 'Screen', props: {} },
-    translations: {},
-    languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
-    defaultLanguage: 'en-US',
+describe('a document without settings or actions', () => {
+  const thin = (id: string): Record<string, unknown> => {
+    const { settings: _settings, actions: _actions, ...rest } = { ...FORM, id, name: 'Thin' }
+    return rest
   }
 
-  it('is refused rather than stored', async () => {
-    try {
-      expect((await put('thin', thin)).status, 'the thin document was accepted').toBe(422)
-    } finally {
-      await restore()
-    }
+  restoreAroundEach()
+
+  it('DOC-LOAD-05: is stored on PUT, with both filled in', async () => {
+    expect((await put('thin', thin('thin'))).status, 'the thin document was refused').toBe(200)
+
+    const held = JSON.parse(await readFile(store, 'utf8')) as Record<string, FormDocument>
+    expect(held['thin']?.settings).toEqual({})
+    expect(held['thin']?.actions).toEqual({})
   })
 
-  it('names the fields it is missing, rather than answering "invalid"', async () => {
-    try {
-      const body = (await (await put('thin', thin)).json()) as {
-        errors?: { message: string }[]
-      }
-      const said = (body.errors ?? []).map((e) => e.message).join(' ')
+  it('DOC-LOAD-05: is served from the store, and takes a submit', async () => {
+    await writeFile(store, JSON.stringify({ deep: FORM, thin: thin('thin') }), 'utf8')
 
-      for (const field of ['actions', 'settings']) {
-        expect(said, field + ' was not named').toContain(field)
-      }
-    } finally {
-      await restore()
-    }
+    const read = await app.request('/api/forms/thin')
+    expect(read.status, 'the stored thin document was refused').toBe(200)
+    expect(await read.json()).toMatchObject({ id: 'thin', settings: {}, actions: {} })
+
+    const rows = (await (await app.request('/api/forms')).json()) as { id: string }[]
+    expect(rows.map((row) => row.id).sort()).toEqual(['deep', 'thin'])
+
+    expect((await send('/api/forms/thin/submit', 'POST', '{"name":"Ada"}')).status).toBe(200)
   })
 
-  it('leaves nothing behind in the store', async () => {
-    try {
-      await put('thin', thin)
+  it('is still refused on PUT when loadDocument refuses it, and nothing is stored', async () => {
+    const broken = { ...thin('broken'), root: { key: 'root', props: {} } }
 
-      // Checks the file: every read refuses this document anyway, so a 404 proves nothing.
-      const held = JSON.parse(await readFile(store, 'utf8')) as Record<string, unknown>
-      expect(Object.keys(held), 'the refused document was written anyway').not.toContain('thin')
-    } finally {
-      await restore()
-    }
-  })
+    const response = await put('broken', broken)
 
-  it('still stores a whole document, which is what stops this being "refuse everything"', async () => {
-    try {
-      expect((await put('deep', { ...FORM, name: 'Renamed' })).status).toBe(200)
-
-      const read = (await (await app.request('/api/forms/deep')).json()) as { name: string }
-      expect(read.name).toBe('Renamed')
-    } finally {
-      await restore()
-    }
+    expect(response.status).toBe(422)
+    const body = (await response.json()) as { errors: { message: string }[] }
+    expect(body.errors.map((e) => e.message).join(' ')).toContain('type')
+    const held = JSON.parse(await readFile(store, 'utf8')) as Record<string, unknown>
+    expect(Object.keys(held)).toEqual(['deep'])
   })
 })
 

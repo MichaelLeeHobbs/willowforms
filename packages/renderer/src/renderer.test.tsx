@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { expectCaughtError } from '../../../test/caught-error.js'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ComponentNode,
@@ -17,7 +18,7 @@ import type {
 import { MAX_ROWS, applyChange } from '@willowforms/core'
 
 import { FormRenderer, resolveProp } from './index.js'
-import type { NodeRendererProps, RendererKit } from './index.js'
+import type { FormRendererProps, NodeRenderer, NodeRendererProps, RendererKit } from './index.js'
 
 function Screen_({ nodeProps, children }: NodeRendererProps): ReactNode {
   return <div {...nodeProps}>{children}</div>
@@ -1295,6 +1296,40 @@ describe('a throw from RenderNode before it reaches the kit component', () => {
     expect(onError).toHaveBeenCalled()
   })
 
+  it('keeps the fallback when the kit throws on reading its own fallback', () => {
+    expectCaughtError('FailingField', /the field failed/)
+    function FailingField(): ReactNode {
+      throw new Error('the field failed')
+    }
+    const hostile: RendererKit = {
+      id: 'hostile',
+      renderers: { Screen: Screen_, Field: FailingField },
+      get fallback(): NodeRenderer {
+        throw new Error('the kit blew up reading its fallback')
+      },
+    }
+    // A host sibling, because a throw past the root boundary unmounts the whole tree.
+    const { container } = render(
+      <div>
+        <span data-testid="host">still here</span>
+        <FormRenderer
+          document={documentOf([field('broken'), { key: 'ok', type: 'Screen', props: {} }])}
+          kit={hostile}
+          data={{}}
+          onChange={() => undefined}
+        />
+      </div>,
+    )
+
+    expect(screen.getByTestId('host').textContent).toBe('still here')
+    expect(container.querySelector('[data-fs-key="broken"]')?.hasAttribute('data-fs-failed')).toBe(
+      true,
+    )
+    expect(container.querySelector('[data-fs-key="ok"]')?.hasAttribute('data-fs-failed')).toBe(
+      false,
+    )
+  })
+
   it('still renders an ordinary document, with no fallback anywhere', () => {
     const { container } = render(
       <FormRenderer
@@ -1777,6 +1812,281 @@ describe('the node boundary letting go', () => {
 
     expect(container.querySelector('[data-fs-failed]')).toBeNull()
     expect(container.querySelector('[data-fs-key="one"]')?.textContent).toBe('fine')
+  })
+})
+
+describe('a host that sets state on every failure report', () => {
+  // Without a cap a regression hangs the run instead of failing it.
+  const CAP = 20
+
+  const Broken = (): ReactNode => {
+    throw new Error('this component always fails')
+  }
+  const failingKit: RendererKit = { id: 'failing', renderers: { Screen: Screen_, Broken } }
+
+  const onStep = (step: string): NonNullable<ComponentNode['renderWhen']> => ({
+    kind: 'condition',
+    condition: {
+      op: 'eq',
+      left: { kind: 'context', path: 'step' },
+      right: { kind: 'literal', value: step },
+    },
+  })
+  // Two steps, so the failing node has an active navigation entry, and a translation, so a
+  // rebuilt document also rebuilds the translations.
+  const steps = (type: string): FormDocument => ({
+    ...documentOf([
+      { key: 'first', type, props: {}, renderWhen: onStep('first') },
+      { key: 'second', type: 'Screen', props: {}, renderWhen: onStep('second') },
+    ]),
+    translations: { 'en-US': { greeting: 'Hello' } },
+  })
+
+  type Inline =
+    | 'onError alone'
+    | 'data'
+    | 'errors'
+    | 'navigation'
+    | 'onChange'
+    | 'document'
+    | 'context'
+    | 'kit'
+    | 'evaluate'
+
+  const stable = {
+    document: steps('Broken'),
+    data: {},
+    errors: {},
+    context: { step: 'first' },
+    navigation: { onNavigate: (): void => undefined },
+    onChange: (): void => undefined,
+    evaluate: (): null => null,
+  }
+
+  it.each<Inline>([
+    'onError alone',
+    'data',
+    'errors',
+    'navigation',
+    'onChange',
+    'document',
+    'context',
+    'kit',
+    'evaluate',
+  ])('reports a component that always throws once when %s is written inline', (inline) => {
+    expectCaughtError('Broken', /this component always fails/)
+    let reports = 0
+    function Host(): ReactNode {
+      const [, setShown] = useState(0)
+      return (
+        <FormRenderer
+          document={inline === 'document' ? steps('Broken') : stable.document}
+          kit={inline === 'kit' ? { ...failingKit } : failingKit}
+          data={inline === 'data' ? {} : stable.data}
+          errors={inline === 'errors' ? {} : stable.errors}
+          context={inline === 'context' ? { step: 'first' } : stable.context}
+          navigation={inline === 'navigation' ? { onNavigate: () => undefined } : stable.navigation}
+          evaluate={inline === 'evaluate' ? () => null : stable.evaluate}
+          onChange={inline === 'onChange' ? () => undefined : stable.onChange}
+          onError={() => {
+            reports += 1
+            if (reports < CAP) setShown(reports)
+          }}
+        />
+      )
+    }
+
+    const { container } = render(<Host />)
+
+    expect(
+      container.querySelector('[data-fs-key="first"]')?.hasAttribute('data-fs-failed'),
+      'the component did not fail, so the count proves nothing',
+    ).toBe(true)
+    expect(reports).toBe(1)
+  })
+
+  type HostProps = Omit<FormRendererProps, 'onError' | 'onChange'>
+
+  // Throws while `broken` holds for what it was given, and draws `drawn` once it does not.
+  const picky = (broken: (given: NodeRendererProps) => boolean): NodeRenderer =>
+    function Picky(given: NodeRendererProps): ReactNode {
+      if (broken(given)) throw new Error('this input breaks the component')
+      return <div {...given.nodeProps}>drawn</div>
+    }
+  const kitWith = (Field: NodeRenderer): RendererKit => ({
+    id: 'picky',
+    renderers: { Screen: Screen_, Field },
+  })
+  const labelled = (label: PropValue): FormDocument =>
+    documentOf([{ key: 'first', type: 'Field', props: { label } }])
+  const labelIs =
+    (value: unknown) =>
+    ({ props }: NodeRendererProps): boolean =>
+      props['label'] === value
+
+  const sharedRenderers = { Screen: Screen_ }
+  const underDensity = (density: string): FormDocument =>
+    documentOf([
+      {
+        key: 'group',
+        type: 'Screen',
+        props: { density: { kind: 'static', value: density } },
+        children: [{ key: 'first', type: 'Field', props: {} }],
+      },
+    ])
+
+  const plain = labelled({ kind: 'static', value: 'x' })
+  const byContext = labelled({
+    kind: 'condition',
+    condition: {
+      op: 'eq',
+      left: { kind: 'context', path: 'mode' },
+      right: { kind: 'literal', value: 'bad' },
+    },
+  })
+  const unknownType = documentOf([{ key: 'first', type: 'Unknown', props: {} }])
+
+  // One kit and document per case, shared by both renders, so only the named input changes.
+  const recoveries: [string, HostProps, Partial<HostProps>][] = [
+    [
+      'its error text',
+      {
+        document: plain,
+        kit: kitWith(picky(({ error }) => error === 'broken')),
+        data: {},
+        errors: { first: 'broken' },
+      },
+      { errors: { first: 'readable' } },
+    ],
+    [
+      'its answer',
+      {
+        document: plain,
+        kit: kitWith(picky(({ value }) => value === 'broken')),
+        data: { first: 'broken' },
+      },
+      { data: { first: 'fine' } },
+    ],
+    [
+      'the language',
+      {
+        document: {
+          ...labelled({ kind: 'i18n', key: 'greeting' }),
+          translations: { 'en-US': { greeting: 'broken' }, fr: { greeting: 'Bonjour' } },
+        },
+        kit: kitWith(picky(labelIs('broken'))),
+        data: {},
+        language: 'en-US',
+      },
+      { language: 'fr' },
+    ],
+    [
+      'the context',
+      {
+        document: byContext,
+        kit: kitWith(picky(labelIs(true))),
+        data: {},
+        context: { mode: 'bad' },
+      },
+      { context: { mode: 'good' } },
+    ],
+    [
+      'the evaluator',
+      {
+        document: labelled({ kind: 'computed', expression: 'label' }),
+        kit: kitWith(picky(labelIs('broken'))),
+        data: {},
+        evaluate: () => 'broken',
+      },
+      { evaluate: () => 'fine' },
+    ],
+    [
+      'its navigation',
+      {
+        document: steps('Field'),
+        kit: kitWith(picky(({ navigation }) => navigation === undefined)),
+        data: {},
+        context: { step: 'first' },
+      },
+      { navigation: { onNavigate: () => undefined } },
+    ],
+    [
+      'the density it inherits',
+      {
+        document: underDensity('comfortable'),
+        kit: kitWith(picky(({ density }) => density === 'comfortable')),
+        data: {},
+      },
+      { document: underDensity('compact') },
+    ],
+    [
+      'the kit fallback',
+      {
+        document: unknownType,
+        kit: { id: 'fallback', renderers: sharedRenderers, fallback: picky(() => true) },
+        data: {},
+      },
+      { kit: { id: 'fallback', renderers: sharedRenderers, fallback: picky(() => false) } },
+    ],
+  ]
+
+  it.each(recoveries)('draws the component again once %s changes', (_what, before, change) => {
+    const after: HostProps = { ...before, ...change }
+    expectCaughtError('Picky', /this input breaks the component/)
+    let reports = 0
+    function Host(props: HostProps): ReactNode {
+      const [, setShown] = useState(0)
+      return (
+        <FormRenderer
+          {...props}
+          onChange={stable.onChange}
+          onError={() => {
+            reports += 1
+            if (reports < CAP) setShown(reports)
+          }}
+        />
+      )
+    }
+
+    const { container, rerender } = render(<Host {...before} />)
+    expect(
+      container.querySelector('[data-fs-key="first"]')?.hasAttribute('data-fs-failed'),
+      'the component did not fail, so the recovery proves nothing',
+    ).toBe(true)
+
+    rerender(<Host {...after} />)
+
+    expect(container.querySelector('[data-fs-failed]')).toBeNull()
+    expect(container.querySelector('[data-fs-key="first"]')?.textContent).toBe('drawn')
+  })
+
+  it('lets go of a hidden component once the host stops revealing it', () => {
+    expectCaughtError('Broken', /this component always fails/)
+    const document = documentOf([
+      { key: 'first', type: 'Broken', props: {}, renderWhen: { kind: 'static', value: false } },
+    ])
+    const { container, rerender } = render(
+      <FormRenderer
+        document={document}
+        kit={failingKit}
+        data={{}}
+        revealHidden
+        onChange={stable.onChange}
+      />,
+    )
+    expect(container.querySelector('[data-fs-failed]')).not.toBeNull()
+
+    rerender(
+      <FormRenderer
+        document={document}
+        kit={failingKit}
+        data={{}}
+        revealHidden={false}
+        onChange={stable.onChange}
+      />,
+    )
+
+    expect(container.querySelector('[data-fs-key="first"]')).toBeNull()
   })
 })
 

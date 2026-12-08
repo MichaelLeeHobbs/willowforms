@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { ComponentNode, FormDocument, Kit, PropValue } from '@willowforms/core'
+import { MAX_CONTEXT_VALUES } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { observerCount } from '../../../../test/setup.js'
@@ -480,34 +481,35 @@ describe('a component a condition hides', () => {
 })
 
 describe('a document with steps', () => {
+  const field = (key: string, label: string, required: boolean): ComponentNode => ({
+    key,
+    type: 'Field',
+    props: { label: staticProp(label) },
+    ...(required ? { schema: { type: 'string', validations: [{ key: 'required' }] } } : {}),
+  })
+  const step = (name: string, child: ComponentNode): ComponentNode => ({
+    key: 'step_' + name,
+    type: 'Screen',
+    props: {},
+    renderWhen: {
+      kind: 'condition',
+      condition: {
+        op: 'eq',
+        left: { kind: 'context', path: 'step' },
+        right: { kind: 'literal', value: name },
+      },
+    },
+    children: [child],
+  })
+
   const stepped = (required: string[] = ['first']): FormDocument => {
     const doc = makeDocument()
-    const field = (key: string, label: string): ComponentNode => ({
-      key,
-      type: 'Field',
-      props: { label: staticProp(label) },
-      ...(required.includes(key)
-        ? { schema: { type: 'string', validations: [{ key: 'required' }] } }
-        : {}),
-    })
-    const step = (name: string, child: ComponentNode): ComponentNode => ({
-      key: 'step-' + name,
-      type: 'Screen',
-      props: {},
-      renderWhen: {
-        kind: 'condition',
-        condition: {
-          op: 'eq',
-          left: { kind: 'context', path: 'step' },
-          right: { kind: 'literal', value: name },
-        },
-      },
-      children: [child],
-    })
+    const ask = (key: string, label: string): ComponentNode =>
+      field(key, label, required.includes(key))
     doc.root.children = [
-      step('one', field('first', 'First')),
-      step('two', field('second', 'Second')),
-      step('three', field('third', 'Third')),
+      step('one', ask('first', 'First')),
+      step('two', ask('second', 'Second')),
+      step('three', ask('third', 'Third')),
     ]
     return doc
   }
@@ -537,13 +539,13 @@ describe('a document with steps', () => {
     const view = open()
 
     await user.click(screen.getByRole('button', { name: 'Preview' }))
-    expect(view.container.querySelector('[data-fs-key="step-one"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-fs-key="step-two"]')).toBeNull()
+    expect(view.container.querySelector('[data-fs-key="step_one"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-fs-key="step_two"]')).toBeNull()
 
     await user.selectOptions(screen.getByLabelText('Step'), JSON.stringify('two'))
 
-    expect(view.container.querySelector('[data-fs-key="step-two"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-fs-key="step-one"]')).toBeNull()
+    expect(view.container.querySelector('[data-fs-key="step_two"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-fs-key="step_one"]')).toBeNull()
   })
 
   it('validates the step preview is showing, rather than treating it as hidden', async () => {
@@ -577,18 +579,48 @@ describe('a document with steps', () => {
       await user.click(validate)
 
       expect(within(screen.getByRole('main')).getByRole('status').textContent).toContain(note)
-      const shown = [...view.container.querySelectorAll('[data-fs-key^="step-"]')]
-      expect(shown.map((node) => node.getAttribute('data-fs-key'))).toEqual(['step-' + to])
+      const shown = [...view.container.querySelectorAll('[data-fs-key^="step_"]')]
+      expect(shown.map((node) => node.getAttribute('data-fs-key'))).toEqual(['step_' + to])
       expect(document.activeElement).toBe(from === to ? validate : screen.getByLabelText('Step'))
+    },
+  )
+
+  // The last step is past the ones Preview lists, so its required question is never checked.
+  it.each([
+    { requiredOn: 'the last step', first: false },
+    { requiredOn: 'the first and the last step', first: true },
+  ])(
+    'PREV-RUN-34: will not call a form valid when it names more steps than Preview checks, with a question required on $requiredOn',
+    async ({ first }) => {
+      const user = userEvent.setup()
+      const doc = makeDocument()
+      const count = MAX_CONTEXT_VALUES + 1
+      doc.root.children = Array.from({ length: count }, (_unused, index) =>
+        step(
+          'page' + String(index),
+          field('ask' + String(index), 'Ask', index === count - 1 || (first && index === 0)),
+        ),
+      )
+      render(<Designer initialDocument={doc} kit={kit} rendererKit={rendererKit} />)
+
+      await user.click(screen.getByRole('button', { name: 'Preview' }))
+      await user.click(screen.getByRole('button', { name: 'Validate' }))
+
+      const note = within(screen.getByRole('main')).getByRole('status').textContent
+      expect(note).not.toContain('All answers are valid.')
+      expect(note).toContain(`Preview checks at most ${MAX_CONTEXT_VALUES} steps`)
+      expect(note?.includes('Check 1 field before submitting.'), 'the checked steps count').toBe(
+        first,
+      )
     },
   )
 
   it('shows every step while editing, so all of them can be arranged', () => {
     const view = open()
 
-    expect(view.container.querySelector('[data-fs-key="step-two"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-fs-key="step_two"]')).not.toBeNull()
     expect(
-      view.container.querySelector('[data-fs-key="step-two"]')?.getAttribute('data-fs-hidden'),
+      view.container.querySelector('[data-fs-key="step_two"]')?.getAttribute('data-fs-hidden'),
     ).toBe('true')
   })
 })

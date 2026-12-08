@@ -320,10 +320,21 @@
   color: var(--fs-text-muted);
 }
 
+.fs-palette {
+  container-type: inline-size;
+}
+
 .fs-palette__items {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+}
+
+/* Two columns this narrow cannot hold a one-word name such as Breadcrumbs in a wide font. */
+@container (width < 240px) {
+  .fs-palette__items {
+    grid-template-columns: 1fr;
+  }
 }
 
 .fs-palette__presets {
@@ -542,7 +553,8 @@
 
 .fs-tabs {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 0 4px;
   border-block-end: 1px solid var(--fs-border);
 }
 
@@ -565,6 +577,19 @@
   border: none;
   border-block-end: 2px solid transparent;
   cursor: pointer;
+}
+
+/*
+ * Holds the width the label takes in bold, so choosing a tab cannot move the strip's tabs between
+ * lines. The empty alternative text keeps the copy out of the tab's accessible name.
+ */
+.fs-tabs__tab::after {
+  content: attr(data-label) / '';
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
 }
 
 .fs-tabs__tab:hover {
@@ -1294,6 +1319,11 @@
   align-items: stretch;
   gap: 6px;
   min-width: 0;
+}
+
+.fs-prop-row > input[type='checkbox'] {
+  justify-self: start;
+  width: auto;
 }
 
 .fs-prop-row__control input[type='checkbox'] {

@@ -159,6 +159,67 @@ test('resizes that arrive within one frame each start from the width on screen',
   await expect(panel).toHaveCSS('width', '358px')
 })
 
+for (const kit of ['mui', 'html']) {
+  test(`${kit}: at the narrowest width every tab of either pane fits, no tab scrolls its pane sideways, and choosing one moves none`, async ({
+    page,
+  }) => {
+    await page.addInitScript((kit) => localStorage.setItem('willowforms.playground.kit', kit), kit)
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    await page.goto('/')
+    await page.locator('[data-fs-key="email"]').click()
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('email')
+
+    for (const [handle, side, strip, count] of [
+      [leftName, 'left', 'Palette, structure and settings', 3],
+      [rightName, 'right', 'Component inspector', 4],
+    ] as const) {
+      await page.getByRole('separator', { name: handle }).press('Home')
+      const pane = page.locator('aside.fs-panel--' + side)
+      await expect(pane).toHaveCSS('width', '240px')
+      const list = page.getByRole('tablist', { name: strip })
+      const tabs = list.getByRole('tab')
+      await expect(tabs).toHaveCount(count)
+      const boxes = (): Promise<number[][]> =>
+        tabs.evaluateAll((all) =>
+          all.map((one) => {
+            const { left, top, width } = one.getBoundingClientRect()
+            return [left, top, width]
+          }),
+        )
+      const resting = await boxes()
+
+      for (const tab of await tabs.all()) {
+        await tab.click()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        const name = (await tab.textContent()) ?? ''
+        expect(await boxes(), 'choosing ' + name + ' moved a tab').toEqual(resting)
+        expect(
+          await pane.evaluate((each) => [each.scrollWidth - each.clientWidth, each.scrollLeft]),
+          name + ' scrolls its pane sideways',
+        ).toEqual([0, 0])
+        expect(
+          await pane
+            .getByRole('tabpanel')
+            .evaluate((each) => [each.scrollWidth - each.clientWidth, each.scrollLeft]),
+          name + ' scrolls its panel sideways',
+        ).toEqual([0, 0])
+        expect(
+          await list.evaluate((each) => {
+            const box = each.getBoundingClientRect()
+            return [...each.querySelectorAll('[role="tab"]')]
+              .filter((one) => {
+                const own = one.getBoundingClientRect()
+                return own.left < box.left - 0.5 || own.right > box.right + 0.5
+              })
+              .map((one) => one.textContent)
+          }),
+          'tabs outside their strip with ' + name + ' chosen',
+        ).toEqual([])
+      }
+    }
+  })
+}
+
 for (const stored of ['not json', '{"left":-1,"right":1e999}', '{"left":"900px","right":null}']) {
   test(`invalid saved widths recover and resizing survives blocked storage: ${stored}`, async ({
     page,

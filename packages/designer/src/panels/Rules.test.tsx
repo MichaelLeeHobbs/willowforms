@@ -372,6 +372,32 @@ describe('rules editor', () => {
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 
+  it.each([[false], [0], [''], [null]])(
+    'reads a guard whose static value is %j as Never, since the rule never applies',
+    async (value) => {
+      const { selectRow, openRules } = setup([{ key: 'required', when: { kind: 'static', value } }])
+      await selectRow('email')
+      await openRules()
+
+      expect(screen.getByLabelText<HTMLSelectElement>('Apply when').value).toBe('never')
+    },
+  )
+
+  it.each([
+    ['a truthy static value', { kind: 'static', value: 1 }],
+    ['a translation key', { kind: 'i18n', key: 'x' }],
+  ] as const)('names %s as Always, and lets Always clear it', async (_what, when) => {
+    const { user, selectRow, openRules, latest } = setup([{ key: 'required', when }])
+    await selectRow('email')
+    await openRules()
+
+    const select = screen.getByLabelText<HTMLSelectElement>('Apply when')
+    expect(select.selectedOptions[0]?.textContent).toBe('Always (unrecognised guard)')
+
+    await user.selectOptions(select, 'always')
+    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+  })
+
   it('authors a cross-field comparison from document data keys', async () => {
     const document = makeDocument()
     document.root.children?.unshift({

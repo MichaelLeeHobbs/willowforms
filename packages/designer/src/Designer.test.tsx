@@ -311,6 +311,47 @@ describe('the Save button', () => {
   })
 })
 
+describe('a host serving a nonce-based style policy', () => {
+  function canvasSheet(nonce?: string): {
+    user: ReturnType<typeof userEvent.setup>
+    sheet: () => HTMLStyleElement
+  } {
+    const user = userEvent.setup()
+    const styled = documentOf([ENGLISH])
+    const field = styled.root.children?.[0]
+    if (!field) throw new Error('no field')
+    field.css = { any: 'padding: 24px' }
+    const { container } = render(
+      <Designer
+        initialDocument={styled}
+        kit={kit}
+        rendererKit={rendererKit}
+        {...(nonce === undefined ? {} : { nonce })}
+      />,
+    )
+    const sheet = (): HTMLStyleElement => {
+      const element = container.querySelector<HTMLStyleElement>('.fs-canvas style')
+      if (!element?.textContent?.includes('padding: 24px')) throw new Error('no canvas sheet')
+      return element
+    }
+    return { user, sheet }
+  }
+
+  it("carries the host's nonce onto the canvas's style element, editing and in Preview", async () => {
+    const { user, sheet } = canvasSheet('abc123')
+    expect(sheet().getAttribute('nonce')).toBe('abc123')
+
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.getByRole('button', { name: 'Back to editing' })).toBeTruthy()
+    expect(sheet().getAttribute('nonce')).toBe('abc123')
+  })
+
+  it('adds no nonce when the host gave none', () => {
+    const { sheet } = canvasSheet()
+    expect(sheet().hasAttribute('nonce')).toBe(false)
+  })
+})
+
 describe('the undo and redo shortcuts', () => {
   async function withAnEdit(): Promise<Harness> {
     const harness = setup()

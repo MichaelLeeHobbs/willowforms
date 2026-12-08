@@ -81,3 +81,4 @@ Search for an existing helper by what it does before writing one. These each had
 - `childNodesOf` (core `src/tree.ts`): a node's children that are objects.
 - `str`, `num`, `bool`, `changed`, `requiredProps` (`@willowforms/renderer`): kit prop readers.
 - `paramsText` (designer `src/panels/text.ts`), `nameOf` (designer `src/language.ts`), `copyText` (designer `src/clipboard.ts`): designer-internal.
+- `guardMode` (designer `src/panels/ConditionEditor.tsx`, internal): how Show when and Apply when read a guard, matching core: any falsy static is Never.

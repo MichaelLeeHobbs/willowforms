@@ -6,7 +6,7 @@ import { DEFAULT_MESSAGES, keyScopesFor, patternProblem } from '@willowforms/cor
 import { languagesOf } from '../language.js'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
-import { ConditionEditor, emptyCondition } from './ConditionEditor.js'
+import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
 import { RemoveButton } from './RemoveButton.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
@@ -576,14 +576,7 @@ function RuleGuard({
   onChange: (rule: ValidationRule) => void
 }): ReactNode {
   const when = rule.when
-  const mode =
-    when === undefined
-      ? 'always'
-      : when.kind === 'static' && when.value === false
-        ? 'never'
-        : when.kind === 'condition' || when.kind === 'computed'
-          ? when.kind
-          : 'other'
+  const mode = guardMode(when)
 
   const setWhen = (next: ValidationRule['when']): void => {
     if (next !== undefined) {
@@ -624,7 +617,7 @@ function RuleGuard({
             A condition
           </option>
           <option value="computed">An expression</option>
-          {mode === 'other' && <option value="other">Unrecognised guard</option>}
+          {mode === 'other' && <option value="other">Always (unrecognised guard)</option>}
         </select>
 
         {when?.kind === 'condition' && (

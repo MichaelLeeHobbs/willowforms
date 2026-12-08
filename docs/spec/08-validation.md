@@ -252,7 +252,8 @@ A rule that silently never fires is worse than one that visibly cannot run.
 ## Server parity
 
 **Status: built**, and demonstrated by `apps/demo-server`, which is five routes over a JSON file whose
-only purpose is to prove that a form's rules are one rule set, run in both places.
+only purpose is to prove that a form's rules are one rule set, run in both places. `document` below is a
+`loadDocument` result: a server takes stored and uploaded documents through the same boundary as any import.
 
 ### The single-scope case
 

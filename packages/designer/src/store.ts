@@ -40,6 +40,10 @@ import {
   flatten,
   walk,
   isRowScope,
+  isEmpty,
+  jsonToString,
+  optionEntry,
+  optionValue,
 } from '@willowforms/core'
 
 export const MAX_HISTORY = 100
@@ -108,6 +112,12 @@ export interface DesignerApi {
   /** Insert an editable composition as one undoable action. */
   addPreset: (id: PresetId, kit: Kit, parentKey?: string) => boolean
   setProp: (key: string, name: string, value: PropValue | undefined) => void
+  /**
+   * `setProp` for a list of choices. When every non-empty choice reports the same
+   * text, number or yes/no type, the field's data type becomes that type in the same
+   * undo step, so an answer chosen from the list passes the data type check.
+   */
+  setChoices: (key: string, name: string, value: PropValue | undefined) => void
   /**
    * Replace a component's field schema, which is where its validation rules
    * live. Passing undefined drops the schema entirely, which is what a
@@ -187,6 +197,32 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
     node = parent
   }
   return node.key
+}
+
+const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
+
+/**
+ * The one JSON type every non-empty choice reports, read as the kits read it: the
+ * options, then any child carrying a `value` (a Radio group's Radio items), which
+ * the kits submit through `optionValue` as well. With no choice at all, `string`,
+ * the type a kit submits for a choice that declares no value.
+ */
+function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'] | undefined {
+  if (!Array.isArray(options)) return undefined
+  const items = (node.children ?? []).flatMap((child) => {
+    const value = child.props['value']
+    return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
+  })
+  const types = new Set(
+    options
+      .map((option, index) => optionValue(options, optionEntry(option, index, options).value))
+      .concat(items)
+      .filter((value) => !isEmpty(value))
+      .map((value) => typeof value as FieldSchema['type']),
+  )
+  if (types.size === 0) return 'string'
+  const [only] = types
+  return types.size === 1 && only && SCALAR_TYPES.has(only) ? only : undefined
 }
 
 /**
@@ -378,21 +414,43 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     [commitDecided],
   )
 
-  const setProp = useCallback(
-    (key: string, name: string, value: PropValue | undefined) => {
+  const writeProp = useCallback(
+    (
+      key: string,
+      name: string,
+      value: PropValue | undefined,
+      schemaFor: (node: ComponentNode) => FieldSchema | undefined = (node) => node.schema,
+    ) => {
       apply(
         (doc) =>
           writeNode(doc, key, (node) => {
             const props = { ...node.props }
             if (value === undefined) delete props[name]
             else props[name] = value
-            return { ...node, props }
+            const schema = schemaFor(node)
+            return { ...node, props, ...(schema ? { schema } : {}) }
           }),
 
         'prop:' + key + ':' + name + ':' + bindingKind(value),
       )
     },
     [apply],
+  )
+
+  const setProp = useCallback(
+    (key: string, name: string, value: PropValue | undefined) => writeProp(key, name, value),
+    [writeProp],
+  )
+
+  const setChoices = useCallback(
+    (key: string, name: string, value: PropValue | undefined) =>
+      writeProp(key, name, value, (node) => {
+        const type = value?.kind === 'static' ? choiceType(node, value.value) : undefined
+        return node.schema && type && SCALAR_TYPES.has(node.schema.type)
+          ? { ...node.schema, type }
+          : node.schema
+      }),
+    [writeProp],
   )
 
   const setFieldSchema = useCallback(
@@ -733,6 +791,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       addComponent,
       addPreset,
       setProp,
+      setChoices,
       setFieldSchema,
       renameDocument,
       setTranslation,
@@ -758,6 +817,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       addComponent,
       addPreset,
       setProp,
+      setChoices,
       setFieldSchema,
       renameDocument,
       setTranslation,

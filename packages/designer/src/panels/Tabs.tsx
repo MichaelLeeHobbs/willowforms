@@ -75,6 +75,7 @@ export function Tabs<Id extends string>({
           {...(active === tab.id ? { 'aria-controls': panelId(tab.id) } : {})}
           tabIndex={active === tab.id ? 0 : -1}
           className={'fs-tabs__tab' + (active === tab.id ? ' is-active' : '')}
+          data-label={tab.label}
           onClick={() => onSelect(tab.id)}
           onKeyDown={(event) => onKeyDown(event, index)}
         >
