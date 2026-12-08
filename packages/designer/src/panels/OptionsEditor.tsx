@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { JsonValue } from '@willowforms/core'
-import { jsonToString, optionEntry, optionValue } from '@willowforms/core'
+import { isRecord, jsonToString, optionEntry, optionValue } from '@willowforms/core'
 
 import { RemoveButton } from './RemoveButton.js'
 
@@ -24,7 +24,7 @@ export function OptionsEditor({
   const options = Array.isArray(value) ? value : []
   const entries = options.map((item, index) => {
     const entry = optionEntry(item, index, options)
-    return item && typeof item === 'object' && !Array.isArray(item)
+    return isRecord(item)
       ? {
           ...item,
           label: entry.label,

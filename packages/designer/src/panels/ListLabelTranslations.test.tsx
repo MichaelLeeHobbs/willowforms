@@ -6,6 +6,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
+import { isRecord } from '@willowforms/core'
 import type { FormDocument, JsonValue, Kit } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
@@ -109,9 +110,7 @@ function listOf(document: FormDocument, name: string): JsonValue[] {
 }
 
 function keysOf(document: FormDocument, name: string): unknown[] {
-  return listOf(document, name).map((entry) =>
-    entry && typeof entry === 'object' && !Array.isArray(entry) ? entry['labelKey'] : undefined,
-  )
+  return listOf(document, name).map((entry) => (isRecord(entry) ? entry['labelKey'] : undefined))
 }
 
 const optionsSwitch = (): HTMLElement =>

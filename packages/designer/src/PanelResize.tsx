@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { isRecord } from '@willowforms/core'
 
 type Side = 'left' | 'right'
 type Widths = Partial<Record<Side, number>>
@@ -13,7 +14,7 @@ const clamp = (width: number, max = MAX_WIDTH): number =>
 function readWidths(): Widths {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+    if (!isRecord(raw)) return {}
     return Object.fromEntries(
       Object.entries(raw).filter(
         ([side, width]) =>

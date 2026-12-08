@@ -256,6 +256,15 @@ const CASES: Case[] = [
     says: 'isRecord from @willowforms/core',
   },
   {
+    what: 'the designer writing the plain-object guard inline',
+    path: fixture('designer', 'designer_inline_record_check', 'tsx'),
+    code:
+      'export const yes = (v: unknown): boolean =>\n' +
+      "  typeof v === 'object' && v !== null && !Array.isArray(v)\n",
+    rule: 'no-restricted-syntax',
+    says: 'isRecord from @willowforms/core',
+  },
+  {
     what: 'core checking for an object or an array',
     path: fixture('core', 'core_object_or_array', 'ts'),
     code:

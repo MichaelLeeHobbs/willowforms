@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { indexKit } from '@willowforms/core'
+import { indexKit, isRecord } from '@willowforms/core'
 import type { ActionRef, EventName, FormDocument, JsonValue, Kit } from '@willowforms/core'
 
 import type { DesignerApi } from '../store.js'
@@ -69,7 +69,7 @@ function ActionRow({
     }
     try {
       const parsed: unknown = JSON.parse(params)
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (!isRecord(parsed)) {
         setError('Parameters must be a JSON object.')
         return
       }
@@ -148,10 +148,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
   )
   const [picks, setPicks] = useState<Partial<Record<EventName, string>>>({})
   const storedActions: unknown = api.document.actions
-  const actions =
-    storedActions && typeof storedActions === 'object' && !Array.isArray(storedActions)
-      ? (storedActions as typeof api.document.actions)
-      : {}
+  const actions = isRecord(storedActions) ? (storedActions as typeof api.document.actions) : {}
 
   if (!node) return <p className="fs-empty">Select a component to wire its actions.</p>
   if (supported.length === 0)

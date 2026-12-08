@@ -443,6 +443,7 @@ export default tseslint.config(
           message: OPAQUE_MESSAGE(2, '@willowforms/designer'),
         },
         SHARED_HELPERS,
+        INLINE_RECORD_CHECK,
         ...RETIRED_NAMES,
       ],
     },

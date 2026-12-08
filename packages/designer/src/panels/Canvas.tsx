@@ -25,6 +25,7 @@ import {
   findNode,
   findParent,
   indexKit,
+  isRecord,
   jsonToString,
   same,
   validateForm,
@@ -124,11 +125,9 @@ export function Canvas({
   )
   const messages = useMemo(() => {
     const bundles: unknown = api.document.translations
-    if (!bundles || typeof bundles !== 'object' || Array.isArray(bundles)) return undefined
-    const bundle: unknown = (bundles as Record<string, unknown>)[
-      language ?? api.document.defaultLanguage
-    ]
-    if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) return undefined
+    if (!isRecord(bundles)) return undefined
+    const bundle: unknown = bundles[language ?? api.document.defaultLanguage]
+    if (!isRecord(bundle)) return undefined
     return Object.fromEntries(
       Object.entries(bundle).filter(
         (entry): entry is [string, string] => typeof entry[1] === 'string',

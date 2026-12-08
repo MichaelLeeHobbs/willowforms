@@ -1,6 +1,13 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { optionItemsOf, dataKeyOf, flatten, indexKit, isRowScope } from '@willowforms/core'
+import {
+  optionItemsOf,
+  dataKeyOf,
+  flatten,
+  indexKit,
+  isRecord,
+  isRowScope,
+} from '@willowforms/core'
 import type {
   ActionRef,
   ComponentNode,
@@ -210,11 +217,7 @@ function optionsFor(node: ComponentNode, kit: Kit): PropOption[] {
   const options = Array.isArray(raw)
     ? raw.filter(
         (item): item is { label: string; value: JsonValue } =>
-          item !== null &&
-          typeof item === 'object' &&
-          !Array.isArray(item) &&
-          typeof item['label'] === 'string' &&
-          Object.hasOwn(item, 'value'),
+          isRecord(item) && typeof item['label'] === 'string' && Object.hasOwn(item, 'value'),
       )
     : []
   if (options.length || node.type !== 'RadioGroup' || (prop && prop.kind !== 'static'))
@@ -397,11 +400,7 @@ function DraftValue({
         throw new Error(
           'Enter a valid number' + (min !== undefined ? ' of at least ' + String(min) : '') + '.',
         )
-      if (
-        json &&
-        next !== null &&
-        (kind === 'array' ? !Array.isArray(next) : typeof next !== 'object' || Array.isArray(next))
-      )
+      if (json && next !== null && (kind === 'array' ? !Array.isArray(next) : !isRecord(next)))
         throw new Error(kind === 'array' ? 'Enter a JSON list.' : 'Enter a JSON object.')
       onChange(next)
       return { ok: true }

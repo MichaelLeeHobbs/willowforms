@@ -21,6 +21,7 @@ import {
   findParent,
   insertNode,
   instantiate,
+  isRecord,
   keyProblem,
   languageTag,
   moveNode,
@@ -324,7 +325,7 @@ function repointNodeData(
             // A host's document is ungated. An entry that is not a rule object is kept: core
             // fails every answer under it, so dropping it would loosen the form.
             validations: node.schema.validations.map((rule) =>
-              typeof rule === 'object' && rule !== null && !Array.isArray(rule)
+              isRecord(rule)
                 ? {
                     ...rule,
                     ...((rule.key === 'matches' || rule.key === 'after') &&

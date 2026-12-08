@@ -1,18 +1,12 @@
 import type { ReactNode } from 'react'
-import { languageTag } from '@willowforms/core'
+import { isRecord, languageTag } from '@willowforms/core'
 import type { JsonValue, Language } from '@willowforms/core'
 
 import { nameOf } from '../language.js'
 import { bundleFor, textFor } from './translations.js'
 
-type Entry = { [key: string]: JsonValue }
-
-function isEntry(value: JsonValue | undefined): value is Entry {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
 function keyOf(entry: JsonValue | undefined): string | undefined {
-  if (!isEntry(entry) || !Object.hasOwn(entry, 'labelKey')) return undefined
+  if (!isRecord(entry) || !Object.hasOwn(entry, 'labelKey')) return undefined
   const key = entry['labelKey']
   return typeof key === 'string' && key !== '' ? key : undefined
 }
@@ -33,7 +27,7 @@ export function hasLabels(value: JsonValue | undefined): value is JsonValue[] {
     Array.isArray(value) &&
     value.some(
       (entry) =>
-        isEntry(entry) && (typeof entry['label'] === 'string' || keyOf(entry) !== undefined),
+        isRecord(entry) && (typeof entry['label'] === 'string' || keyOf(entry) !== undefined),
     )
   )
 }
@@ -94,13 +88,13 @@ export function ListLabelTranslations({
   const keyed = (): JsonValue[] => {
     const next = keyMaker(seed, entries, translations)
     return entries.map((entry, at) =>
-      isEntry(entry) && keys[at] === undefined ? { ...entry, labelKey: next() } : entry,
+      isRecord(entry) && keys[at] === undefined ? { ...entry, labelKey: next() } : entry,
     )
   }
 
   const unkeyed = (): JsonValue[] =>
     entries.map((entry) => {
-      if (!isEntry(entry) || !Object.hasOwn(entry, 'labelKey')) return entry
+      if (!isRecord(entry) || !Object.hasOwn(entry, 'labelKey')) return entry
       const { labelKey: _dropped, ...rest } = entry
       return rest
     })
@@ -124,7 +118,7 @@ export function ListLabelTranslations({
       </p>
       {on &&
         entries.map((entry, at) => {
-          if (!isEntry(entry)) return null
+          if (!isRecord(entry)) return null
           const label = typeof entry['label'] === 'string' ? entry['label'] : ''
           const key = keys[at]
           return (

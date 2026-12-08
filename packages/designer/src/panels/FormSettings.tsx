@@ -3,7 +3,7 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { nameOf } from '../language.js'
-import { indexKit, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
+import { indexKit, isRecord, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
 import type { CodeAction, JsonValue, Kit, Language } from '@willowforms/core'
 
 import { useAnnouncement } from '../announce.js'
@@ -32,7 +32,7 @@ function CodeActionEditor({
   const commitParams = (): void => {
     try {
       const value: unknown = JSON.parse(params)
-      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      if (!isRecord(value)) {
         setParamsError('Parameters must be a JSON object.')
         return
       }
@@ -103,10 +103,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
   const [error, setError] = useAnnouncement()
   const [actionName, setActionName] = useState('')
   const [actionError, setActionError] = useAnnouncement()
-  const actions =
-    document.actions && typeof document.actions === 'object' && !Array.isArray(document.actions)
-      ? document.actions
-      : {}
+  const actions = isRecord(document.actions) ? document.actions : {}
 
   const addAction = (): void => {
     const nextName = actionName.trim()

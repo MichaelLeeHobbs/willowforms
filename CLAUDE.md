@@ -78,7 +78,7 @@ through package exports and are verified independently.
 
 Search for an existing helper by what it does before writing one. These each had private copies. `eslint.config.js` refuses a function or variable declared under one of these names outside its home (the kit helpers at a kit's module scope only). It cannot see a copy under another name, and `docs/reinvention-ledger.md` records how every copy was resolved.
 
-- `isRecord` (`@willowforms/core`, `src/guards.ts`): true for non-null, non-array objects. Lint also refuses the check written inline in core, the renderer, the kits and the apps; the designer is not covered yet (#495).
+- `isRecord` (`@willowforms/core`, `src/guards.ts`): true for non-null, non-array objects. Lint also refuses the check written inline in core, the renderer, the designer, the kits and the apps.
 - `jsonToString` (`@willowforms/core`): display text of a JSON value; `''` for null, undefined, objects and arrays.
 - `expressionData` (`@willowforms/core`, `src/rows.ts`): the answers a computed expression reads, with the enclosing row's over the form's.
 - `isReadableRule` (`@willowforms/core`, `src/validation.ts`): false for a `validations` entry validation answers with `UNREADABLE_RULE` (not an object, or a key core does not know).
