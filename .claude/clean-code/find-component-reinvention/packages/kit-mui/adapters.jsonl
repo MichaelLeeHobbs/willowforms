@@ -1,4 +1,6 @@
 {"id":"@mui/material/Checkbox","hash":"@mui/material@9.6.0","state":"disabled","props":{"checked":false,"disabled":true,"slotProps":{"input":{"aria-label":"Email me updates"}},"onChange":"$noop"}}
+{"id":"@mui/material/Checkbox","hash":"@mui/material@9.6.0","state":"invalid","props":{"checked":false,"slotProps":{"input":{"aria-label":"Email me updates","aria-invalid":true}},"onChange":"$noop"}}
+{"id":"@mui/material/Checkbox","hash":"@mui/material@9.6.0","state":"long","props":{"checked":false,"slotProps":{"input":{"aria-label":"Email me product updates, event invitations and the monthly newsletter about new features."}},"onChange":"$noop"}}
 {"id":"@mui/material/Checkbox","hash":"@mui/material@9.6.0","state":"off","props":{"checked":false,"slotProps":{"input":{"aria-label":"Email me updates"}},"onChange":"$noop"}}
 {"id":"@mui/material/Checkbox","hash":"@mui/material@9.6.0","state":"on","props":{"checked":true,"slotProps":{"input":{"aria-label":"Email me updates"}},"onChange":"$noop"}}
 {"id":"@mui/material/TextField","hash":"@mui/material@9.6.0","state":"disabled","props":{"label":"Full name","value":"1234","disabled":true,"onChange":"$noop"}}
