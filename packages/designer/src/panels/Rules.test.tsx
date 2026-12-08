@@ -800,14 +800,17 @@ describe('a schema a paste can produce', () => {
       ['a key nothing recognises', { key: 'futureRule' }, /^Unrecognised rule futureRule$/],
       ['a pattern whose value is not text', { key: 'pattern', value: null }, /^Pattern$/],
       ['an entry that is not an object', null, /^Unrecognised rule$/],
-    ])('CONF-RULE-16: draws %s as a row named for it', async (_what, rule, name) => {
-      const { view } = await open([rule, { key: 'email' }])
+    ])(
+      'CONF-RULE-16, CONF-RULE-17, CONF-RULE-18: draws and counts %s as a row named for it',
+      async (_what, rule, name) => {
+        const { view } = await open([rule, { key: 'email' }])
 
-      const [first, second] = rows(view.container)
-      expect(first?.querySelector('.fs-rule__name')?.textContent).toMatch(name)
-      expect(second?.querySelector('.fs-rule__name')?.textContent).toBe('Email')
-      expect(view.container.querySelector('.fs-rules__count')?.textContent).toBe('2')
-    })
+        const [first, second] = rows(view.container)
+        expect(first?.querySelector('.fs-rule__name')?.textContent).toMatch(name)
+        expect(second?.querySelector('.fs-rule__name')?.textContent).toBe('Email')
+        expect(view.container.querySelector('.fs-rules__count')?.textContent).toBe('2')
+      },
+    )
 
     it.each([
       ['a key nothing recognises', { key: 'futureRule' }],
@@ -823,7 +826,7 @@ describe('a schema a paste can produce', () => {
       expect(rulesOf(latest(), 'email')).toEqual([{ key: 'email' }])
     })
 
-    it('CONF-RULE-17: does not say the field accepts any value while one is there', async () => {
+    it('CONF-RULE-19: does not say the field accepts any value while one is there', async () => {
       const empty = await open([])
       expect(screen.getByText(/accepts any value/), 'the control').toBeTruthy()
       empty.view.unmount()
@@ -836,7 +839,7 @@ describe('a schema a paste can produce', () => {
       ['a key nothing recognises', { key: 'futureRule' }],
       ['an entry that is not an object', null],
     ])(
-      'CONF-RULE-17: says every answer fails under %s, and not that empty passes',
+      'CONF-RULE-20: says every answer fails under %s, and not that empty passes',
       async (_what, rule) => {
         const { view } = await open([rule, { key: 'email' }])
 
@@ -858,6 +861,21 @@ describe('a schema a paste can produce', () => {
 
       const options = within(screen.getByLabelText('Add a rule')).getAllByRole('option')
       expect(options.map((o) => o.textContent)).not.toContain('Pattern')
+    })
+
+    it('says a guarded one fails answers only while it applies', async () => {
+      const never = { kind: 'static', value: false }
+      const { view } = await open([
+        { key: 'futureRule', when: never },
+        { key: 'pattern', value: null, when: never },
+        { key: 'futureRule' },
+      ])
+
+      const notes = rows(view.container).map((row) => row.querySelector('.fs-rule__note'))
+      expect(notes[0]?.textContent).toMatch(/fails this rule while it applies/)
+      expect(notes[1]?.textContent).toMatch(/fails this rule while it applies/)
+      // The control: the same rule unguarded says nothing of the kind.
+      expect(notes[2]?.textContent).not.toMatch(/while it applies/)
     })
   })
 

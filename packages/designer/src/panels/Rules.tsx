@@ -79,29 +79,26 @@ export interface RulesProps {
 // Core's own rule list, the one `validateForm` checks, so the two cannot drift.
 const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
 
-function usable(rule: unknown): rule is ValidationRule {
-  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return false
-
-  const shape = rule as { key?: unknown; value?: unknown }
-  if (typeof shape.key !== 'string' || !KNOWN_RULES.has(shape.key)) return false
-
-  // The only row that reads the value as text. The numeric rules coerce, and
-  // the valueless ones never look.
-  if (shape.key === 'pattern') return typeof shape.value === 'string'
-
-  return true
-}
-
 function keyOf(rule: unknown): string | undefined {
   if (!rule || typeof rule !== 'object') return undefined
   const key = (rule as { key?: unknown }).key
   return typeof key === 'string' ? key : undefined
 }
 
-/** Core fails every answer under it, an empty one included (`UNREADABLE_RULE`). */
+/** Core fails every answer under it while it applies, an empty one included (`UNREADABLE_RULE`). */
 function unreadable(rule: unknown): boolean {
   const key = keyOf(rule)
   return key === undefined || !KNOWN_RULES.has(key)
+}
+
+function usable(rule: unknown): rule is ValidationRule {
+  if (unreadable(rule)) return false
+
+  // The only row that reads the value as text. The numeric rules coerce, and
+  // the valueless ones never look.
+  if (keyOf(rule) === 'pattern') return typeof (rule as { value?: unknown }).value === 'string'
+
+  return true
 }
 
 export function Rules({ api }: RulesProps): ReactNode {
@@ -262,12 +259,16 @@ export function Rules({ api }: RulesProps): ReactNode {
   )
 }
 
-/** Named rather than hidden, so the author can find and remove it (CONF-RULE-13). */
 function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => void }): ReactNode {
   const key = keyOf(rule)
   const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
   const name = known ?? 'Unrecognised rule'
   const shown = known === undefined && key ? key : undefined
+  // Core reads a guard before it looks at the rule, so a guarded one fails nothing while it is off.
+  const when =
+    !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
+      ? ' while it applies'
+      : ''
 
   return (
     <li className="fs-rule">
@@ -289,8 +290,8 @@ function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => vo
       </div>
       <p className="fs-rule__note">
         {known === undefined
-          ? 'Every answer fails this rule, because the form cannot read it. Remove it, or correct it in Form JSON.'
-          : 'Every answer that is not empty fails this rule, because its value cannot be read. Remove it and add it again.'}
+          ? `Every answer fails this rule${when}, because the form cannot read it. Remove it, or correct it in Form JSON.`
+          : `Every answer that is not empty fails this rule${when}, because its value cannot be read. Remove it and add it again.`}
       </p>
     </li>
   )
