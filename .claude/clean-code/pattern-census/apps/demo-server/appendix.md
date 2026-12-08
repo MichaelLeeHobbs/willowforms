@@ -1,6 +1,6 @@
 # Pattern census appendix: apps/demo-server
 
-Commit `56c96fcc6831eda08b7a3f9764a464f2d1e2a434`, definitions `ee6d52fb9698781d076ac549c28ed5c23c6b946ab57504b92e93dcfe3c43ac16`. Every count below is copied from `close`, `census`, `audit` or `owners` output. Owners are from version-control history (no CODEOWNERS file); every site resolves to the sole committer.
+Commit `56c96fcc6831eda08b7a3f9764a464f2d1e2a434`, definitions `21cba64a40a15d03faa65382458885f6d965c74ee06c393bc3dae0824ce02021`. Every count below is copied from `close`, `census`, `audit` or `owners` output. Owners are from version-control history (no CODEOWNERS file); every site resolves to the sole committer.
 
 ## Families
 
@@ -67,14 +67,14 @@ The sites, all in `apps/demo-server/src/index.ts`:
 | docload-6 | stated | 3 | 2 | 0.1111 | 0.9444 | range |
 | docload-7 | stated | 3 | 3 | 0.1666 | 1.0000 | range |
 | docload-8 | vague | 3 | 0 | 0.0000 | 0.8333 | vague |
-| evalcode-1 | stated | 1 | 0 | 0.0000 | 0.7500 | stale |
+| evalcode-1 | stated | 1 | 1 | 0.2500 | 1.0000 | range |
 | evalcode-2 | stated | 1 | 0 | 0.0000 | 0.7500 | stale |
 | evalcode-3 | stated | 1 | 1 | 0.2500 | 1.0000 | range |
 | evalcode-4 | stated | 1 | 0 | 0.0000 | 0.7500 | stale |
 | evalcode-5 | stated | 1 | 0 | 0.0000 | 0.7500 | stale |
 | evalcode-6 | stated | 1 | 1 | 0.2500 | 1.0000 | range |
 | evalcode-7 | stated | 1 | 0 | 0.0000 | 0.7500 | stale |
-| evalcode-8 | stated | 1 | 0 | 0.0000 | 0.7500 | stale |
+| evalcode-8 | stated | 1 | 1 | 0.2500 | 1.0000 | range |
 | log-1 | stated | 2 | 2 | 0.2500 | 1.0000 | range |
 | subvalidate-1 | stated | 2 | 2 | 0.2500 | 1.0000 | range |
 | subvalidate-2 | stated | 2 | 2 | 0.2500 | 1.0000 | range |
