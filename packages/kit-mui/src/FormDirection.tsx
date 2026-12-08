@@ -56,7 +56,7 @@ export function FormDirection({ rtl, children }: { rtl: boolean; children: React
   const theme = useTheme()
   const host = useEmotionCache()
   const direction: Direction = rtl ? 'rtl' : 'ltr'
-  const flip = theme.direction !== direction
+  const flip = (theme.direction === 'rtl') !== rtl
   // On the server a null host means a cache per render: a shared one would mark styles as
   // written after the first request and leave every later page without them.
   const cache = useMemo(

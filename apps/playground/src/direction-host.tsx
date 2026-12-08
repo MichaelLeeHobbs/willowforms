@@ -14,7 +14,7 @@ import { muiRendererKit } from '@willowforms/kit-mui'
 /*
  * A host page set up as https://mui.com/material-ui/customization/right-to-left/ describes, or
  * left to right, around a form in the other direction: `?host=rtl` holds an English form and
- * `?host=ltr` an Arabic one. Each form is shown in a language opposite to its host's.
+ * `?host=ltr` an Arabic one.
  */
 
 const ENGLISH: Language = { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }
@@ -61,7 +61,7 @@ let page: ReactNode
 if (rtlHost) {
   window.document.documentElement.dir = 'rtl'
   page = (
-    <CacheProvider value={createCache({ key: 'hostrtl', stylisPlugins: [prefixer, rtlPlugin] })}>
+    <CacheProvider value={createCache({ key: 'muirtl', stylisPlugins: [prefixer, rtlPlugin] })}>
       <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
         <Form document={formIn(ENGLISH)} />
       </ThemeProvider>

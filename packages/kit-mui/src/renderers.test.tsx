@@ -361,4 +361,21 @@ describe('a form under a right-to-left host set up as MUI documents', () => {
     expect(written.get('hostrtlform')?.length, 'the host drew nothing').toBeGreaterThan(0)
     expect([...written.keys()]).toEqual(['hostrtlform'])
   })
+
+  it('keeps the form mounted when its language changes direction', () => {
+    const host = createCache({ key: 'hostswitch', stylisPlugins: [prefixer, rtlPlugin] })
+    const underHost = (language: string): ReactNode => (
+      <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+        {form(host, language)}
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(underHost('en-US'))
+    const input = container.querySelector('[data-fs-key="name"] input')
+    expect(input, 'the field was never drawn').not.toBeNull()
+
+    rerender(underHost('ar-EG'))
+
+    expect(container.querySelector('[data-fs-key="root"]')?.getAttribute('dir')).toBe('rtl')
+    expect(container.querySelector('[data-fs-key="name"] input')).toBe(input)
+  })
 })
