@@ -1,0 +1,2 @@
+{"t":"exception","site":"div[data-testid=willowforms-designer].fs-shell div.fs-canvas__surface","reason":"designer canvas surface holding the kit root; padding 40px listed at test/style-scale.test.ts:81"}
+{"t":"exception","site":"div[data-testid=willowforms-designer].fs-shell div.fsh-alert.fsh-alert--warning","reason":"padding 14px listed at test/style-scale.test.ts:100"}

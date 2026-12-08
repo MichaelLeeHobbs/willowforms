@@ -1,0 +1,1 @@
+{"decision":"How to read Material UI's spacing scale","date":"2026-12-08","reason":"owner chose half units, 4 to 64px (spacing(0.5) to spacing(8)); no lint rule can express a reading of the host theme, so the next run declares these steps in its scale"}
