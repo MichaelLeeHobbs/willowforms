@@ -33,7 +33,7 @@ export function field(
 ): ComponentNode {
   const result = node(type, key, { label, ...values })
   if (!result.schema) throw new Error('Not a field: ' + type)
-  // Copied, because examples share `required` and one of them writes its own message into it.
+  // Copied: `required` is shared, and callers may write into a field's rules (#195).
   result.schema.validations = rules.map((rule) => ({ ...rule }))
   return result
 }

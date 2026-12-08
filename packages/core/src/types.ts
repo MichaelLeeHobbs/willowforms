@@ -9,10 +9,6 @@ export type PropValue =
   /** A JS expression evaluated against the live form at render time. */
   | { kind: 'computed'; expression: string }
   | { kind: 'i18n'; key: string }
-  /**
-   * Evaluated by core with no sandbox. Resolves to a boolean, so on a label it renders as
-   * `true` or `false`.
-   */
   | { kind: 'condition'; condition: Condition }
 
 /**
@@ -37,7 +33,6 @@ export type Operand =
   | { kind: 'context'; path: string }
 
 export interface ActionRef {
-  /** Name of a {@link CodeAction} on the document, or a built-in. */
   name: string
   type: 'code' | 'builtin'
   params?: Record<string, JsonValue>
@@ -116,7 +111,6 @@ export interface ComponentNode {
   /** Absent means the component cannot take children. */
   children?: ComponentNode[]
   css?: Partial<Record<Device, string>>
-  /** Absent means no condition of its own. */
   renderWhen?: PropValue
 }
 

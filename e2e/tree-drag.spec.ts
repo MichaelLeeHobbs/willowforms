@@ -1,8 +1,10 @@
-// Dragging a row in the structure tree. Needs real layout: the tree measures its rows.
+// Dragging onto and out of the structure tree. Needs real layout: the tree measures its rows.
 
 import { dragOnto, dragOver, expect, stableBox, test } from './harness.js'
 
 const TREE_ROW = '.fs-tree__row'
+const TREE_DROP = '[class*="is-drop-"]'
+const CANVAS_DROP = '.fs-drop'
 
 test('a row dragged onto a container row moves inside it', async ({ designer }) => {
   expect(await designer.childrenOf('name')).toEqual(['firstName', 'lastName'])
@@ -99,4 +101,111 @@ test('a container is not dropped into its own child', async ({ designer }) => {
     .poll(() => designer.rootChildren())
     .toEqual(['submit', ...before.filter((key) => key !== 'submit')])
   expect(await designer.childrenOf('name')).toEqual(['firstName', 'lastName'])
+})
+
+test('BUILD-DND-22: a component dragged from the canvas onto a container row moves inside it', async ({
+  designer,
+}) => {
+  await dragOver(designer.page, designer.node('website'), designer.row('name'), 'middle')
+  await expect(designer.page.locator(TREE_ROW + '.is-drop-inside')).toHaveAttribute(
+    'data-fs-tree-row',
+    'name',
+  )
+  await expect(designer.page.locator(CANVAS_DROP)).toHaveCount(0)
+  await designer.page.mouse.up()
+
+  await expect.poll(() => designer.childrenOf('name')).toEqual(['website', 'firstName', 'lastName'])
+  expect(await designer.rootChildren()).not.toContain('website')
+})
+
+test('BUILD-DND-22: a component dragged from the canvas lands above the row it was dropped over', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+
+  await dragOnto(designer.page, designer.node('submit'), designer.row('email'), 'top')
+
+  const moved = before.filter((key) => key !== 'submit')
+  moved.splice(moved.indexOf('email'), 0, 'submit')
+  await expect.poll(() => designer.rootChildren()).toEqual(moved)
+})
+
+// The canvas scrolls apart from the tree, so bringing the target into view leaves the row in place.
+test('BUILD-DND-02: a row dragged onto the canvas lands where the bar showed', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+  await designer.node('submit').scrollIntoViewIfNeeded()
+  await dragOver(designer.page, designer.row('heading'), designer.node('submit'), 'bottom')
+
+  // Past the last child, the bar is centred on its bottom edge.
+  const bar = await stableBox(designer.page.locator(CANVAS_DROP + '.fs-drop--bar'))
+  const last = await stableBox(designer.node('submit'))
+  expect(
+    Math.abs(bar.y + bar.height / 2 - (last.y + last.height)),
+    'the bar is not under submit',
+  ).toBeLessThan(4)
+  await expect(designer.page.locator(TREE_DROP)).toHaveCount(0)
+  // A press on a row starts no text selection that the drag would then sweep across the page.
+  expect(await designer.page.evaluate(() => String(getSelection()))).toBe('')
+  await designer.page.mouse.up()
+
+  await expect
+    .poll(() => designer.rootChildren())
+    .toEqual([...before.filter((key) => key !== 'heading'), 'heading'])
+})
+
+// From another parent, so the canvas's slot is translated back into the root's real children.
+test('BUILD-DND-02: a row dragged out of its container onto the canvas lands below the component it was dropped under', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+
+  await dragOnto(designer.page, designer.row('firstName'), designer.node('email'), 'bottom')
+
+  await expect.poll(() => designer.childrenOf('name')).toEqual(['lastName'])
+  const moved = [...before]
+  moved.splice(moved.indexOf('email') + 1, 0, 'firstName')
+  expect(await designer.rootChildren()).toEqual(moved)
+})
+
+// Each first shows a drop armed, so an unchanged document is down to Escape and not to a miss.
+for (const [direction, from, to, armed] of [
+  ['from the canvas to the tree', 'node', 'row', TREE_ROW + '.is-drop-after'],
+  ['from the tree to the canvas', 'row', 'node', CANVAS_DROP + '.fs-drop--bar'],
+] as const) {
+  test(`BUILD-DND-15: Escape abandons a drag ${direction}`, async ({ designer }) => {
+    const before = await designer.rootChildren()
+    await designer[to]('submit').scrollIntoViewIfNeeded()
+    await dragOver(designer.page, designer[from]('heading'), designer[to]('submit'), 'bottom')
+    await expect(designer.page.locator(armed)).toBeVisible()
+    if (to === 'row') {
+      await expect(designer.page.locator(armed)).toHaveAttribute('data-fs-tree-row', 'submit')
+    }
+
+    await designer.page.keyboard.press('Escape')
+    await designer.page.mouse.up()
+
+    await expect(designer.page.locator('.fs-drag-label')).toHaveCount(0)
+    // A later, accepted drag, so the order is not read before a drop on release could be saved.
+    await dragOnto(designer.page, designer.row('submit'), designer.row('heading'), 'top')
+    await expect
+      .poll(() => designer.rootChildren())
+      .toEqual(['submit', ...before.filter((key) => key !== 'submit')])
+  })
+}
+
+// The keyboard route to what a drag from the canvas into a container row does.
+test('A11Y-KBD-04: Tab enters the tree on a component picked on the canvas, and Alt with an arrow moves it from there', async ({
+  designer,
+}) => {
+  await designer.node('email').click()
+  await designer.page.getByRole('tab', { name: 'Tree' }).focus()
+  await designer.page.keyboard.press('Tab')
+  await expect(designer.row('email')).toBeFocused()
+
+  await designer.page.keyboard.press('Alt+ArrowRight')
+
+  await expect.poll(() => designer.childrenOf('name')).toEqual(['firstName', 'lastName', 'email'])
+  expect(await designer.rootChildren()).not.toContain('email')
 })

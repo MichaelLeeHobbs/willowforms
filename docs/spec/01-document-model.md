@@ -29,6 +29,11 @@ interface FormDocument {
 }
 ```
 
+A root without a `children` array does not load. A node is a container only while it has one, so such a
+root would open as a form nothing can be added to. The loader refuses it rather than adding an empty
+array, because no writer in this library leaves it out, and a serializer that drops empty arrays would
+also have turned every empty container inside the form into a leaf, which filling in the root would hide.
+
 ### Language identity is a tag, never a code
 
 **Status: built.**
@@ -162,9 +167,8 @@ stating in full: an author who writes `background: url(/logo.png)` and sees the 
 otherwise find nothing in this document that says why.
 
 A single style _value_ is judged more strictly than a declaration list, by `safeStyleValue` in core.
-That one also refuses `;`, `!`, a comment, a backslash and anything that fetches, because a value on a
-prop whose editor is `color` has no use for them and `url(https://…)` on a page collecting answers is an
-exfiltration channel rather than a broken rule.
+It refuses everything a declaration list refuses, and also `;`, `!` and control characters, because a
+value on a prop whose editor is `color` has no use for them.
 
 ### events
 

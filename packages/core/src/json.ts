@@ -18,7 +18,6 @@ const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
   if (option === null || typeof option !== 'object' || Array.isArray(option)) return undefined
   if (!Object.hasOwn(option, 'value')) return undefined
 
-  // An own `value: undefined` is absent: `undefined` is not a `JsonValue`.
   const declared = (option as Record<string, JsonValue | undefined>)['value']
   return declared === undefined ? undefined : { declared }
 }
@@ -26,8 +25,6 @@ const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
 export function optionValues(options: readonly unknown[]): string[] {
   const declared = Array.from(options, declaredOf)
 
-  // Every declared spelling, so a position can be seen to collide with one that
-  // appears later in the list as well as earlier.
   const spoken = new Set<string>()
   for (const entry of declared) if (entry) spoken.add(jsonToString(entry.declared))
 
@@ -43,11 +40,6 @@ export function optionValues(options: readonly unknown[]): string[] {
       continue
     }
 
-    /*
-     * `.` because it cannot end a number's rendering, so `1.` never collides
-     * with a position, and the loop covers the case where an author declared
-     * the literal string `'0.'` as well.
-     */
     let candidate = String(index)
     while (spoken.has(candidate) || used.has(candidate)) candidate += '.'
     out[index] = candidate

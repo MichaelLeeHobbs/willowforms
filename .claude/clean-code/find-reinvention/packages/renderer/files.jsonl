@@ -1,0 +1,4 @@
+{"path":"packages/renderer/src/index.tsx","check":"describe","hash":"bab78d3bc3248bb4112750f276087434be5cf07dbd61782e76cc740f191aef92","method":"describe-1","result":"described"}
+{"path":"packages/renderer/src/index.tsx","check":"judge","hash":"bab78d3bc3248bb4112750f276087434be5cf07dbd61782e76cc740f191aef92","method":"judge-1","result":"judged"}
+{"path":"packages/renderer/src/kit-props.ts","check":"describe","hash":"3f32c1885ea617e7bda959ccb8946dc86bbb221b7b728f35439463297f236294","method":"describe-1","result":"described"}
+{"path":"packages/renderer/src/kit-props.ts","check":"judge","hash":"3f32c1885ea617e7bda959ccb8946dc86bbb221b7b728f35439463297f236294","method":"judge-1","result":"judged"}

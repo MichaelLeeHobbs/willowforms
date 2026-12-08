@@ -391,7 +391,6 @@ describe('a malformed operand', () => {
   })
 })
 
-/** `depth.test.ts` holds the table for walkers across modules; `not` and objects are here. */
 describe('a condition nested beyond any reasonable depth, through not and through objects', () => {
   const deep = (n: number): Condition => {
     let condition: Condition = { op: 'truthy', value: { kind: 'literal', value: true } }

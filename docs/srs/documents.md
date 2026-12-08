@@ -24,6 +24,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-LOAD-14 | The system shall load, unchanged, a component whose type no kit offers.                                                                | P1  | Test   | Accepted |
 | DOC-LOAD-15 | The system shall reject a document of more than 1,000,000 values with a reason that names the limit.                                   | P2  | Test   | Accepted |
 | DOC-LOAD-16 | The system shall reject a document nested more than 500 components deep.                                                               | P2  | Test   | Accepted |
+| DOC-LOAD-17 | The system shall reject a document whose root component has no list of children.                                                       | P1  | Test   | Proposed |
 
 - DOC-LOAD-01, DOC-LOAD-02, DOC-LOAD-03, DOC-LOAD-04, DOC-LOAD-05: source: docs/spec/01-document-model.md "Versioning and migration". DOC-LOAD-03 cannot be shown until a second version exists.
 - DOC-LOAD-06: source: e2e/document.spec.ts "every missing field is named at once, not one at a time"; docs/spec/10-interchange.md "Pasted JSON is untrusted input".
@@ -35,6 +36,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 - DOC-LOAD-14: source: docs/COMPATIBILITY.md "Pre-beta corrections"; test/attachment-compatibility.test.tsx.
 - DOC-LOAD-15: source: docs/spec/01-document-model.md "Versioning and migration".
 - DOC-LOAD-16: source: packages/core/src/tree.ts (`MAX_TREE_DEPTH`); docs/spec/08-validation.md "The API" states the limit for validation.
+- DOC-LOAD-17: source: discovered while fixing issue 337, where a root without a `children` array loaded and the designer could add nothing to it; docs/spec/01-document-model.md "FormDocument" ("always a container").
 
 ## Import and export (JSON)
 

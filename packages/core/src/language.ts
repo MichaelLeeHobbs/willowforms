@@ -28,7 +28,6 @@ export function isLanguage(language: unknown): language is Language {
   return true
 }
 
-/** Filtered, not rewritten: reading drops nothing from the document; only an edit writes this list back. */
 export function languagesOf(document: FormDocument): Language[] {
   return Array.isArray(document.languages) ? document.languages.filter(isLanguage) : []
 }

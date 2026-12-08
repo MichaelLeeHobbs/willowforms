@@ -19,7 +19,6 @@ import {
   validateAcross,
 } from '@willowforms/core'
 
-// A filesystem path, not a URL.
 const storePath = process.env['WILLOWFORMS_DEMO_STORE']
 const STORE = storePath ? pathToFileURL(storePath) : new URL('../forms.json', import.meta.url)
 // Refuses a malformed PORT by name; Node's own `listen` error does not say where the value came from.
@@ -33,12 +32,11 @@ const PORT = (() => {
   return port
 })()
 
-// `unknown` values: the file is hand-editable, so every value goes through `storedDocument`.
 type Store = Record<string, unknown>
 
 /**
- * Only a missing file is an empty store. A corrupt store is refused, because an empty one would
- * become the base of the next write and erase every form.
+ * Only a missing file is an empty store. A corrupt one is refused, or the next write would erase
+ * every form.
  */
 async function readStore(): Promise<Store> {
   let text: string
@@ -67,7 +65,7 @@ async function readStore(): Promise<Store> {
   }
 }
 
-// Serializes store access. A promise chain is enough because this process is the only writer.
+// In-process only: one server per store file, or writes are lost.
 let working: Promise<unknown> = Promise.resolve()
 
 /** Callers must already be inside `withStore`. */
@@ -95,21 +93,14 @@ async function withStore<T>(
     if (next) await writeStoreNow(next)
     return result
   })
-  // Chained whether it settles or throws, so one failure does not stall the rest.
   working = run.catch(() => undefined)
   return run
 }
 
-/**
- * What the store needs beyond `loadDocument`, which migrates, fills defaults and validates the
- * document itself: an id to list it under, which `validateDocument` lets be empty. Takes a loaded
- * document, so a migrated one is never refused for its old version.
- */
 function storageFaults(doc: FormDocument): StructuralError[] {
   return doc.id === '' ? [{ code: 'malformed', message: 'id must not be empty.' }] : []
 }
 
-// Every stored value, because the file is hand-editable and may predate the current version.
 function storedDocument(value: unknown): FormDocument | undefined {
   const loaded = loadDocument(value)
   if (!loaded.ok || storageFaults(loaded.document).length > 0) return undefined
@@ -160,7 +151,6 @@ async function bodyOf(c: {
   return { value: parsed }
 }
 
-// 413 for size, so a client does not retry it as a syntax error.
 function refusalOf(refused: BodyRefusal): { message: string; status: 400 | 413 } {
   if (refused === 'too-large') {
     return { message: 'Body is larger than 1 MB', status: 413 }
@@ -172,8 +162,8 @@ function refusalOf(refused: BodyRefusal): { message: string; status: 400 | 413 }
 }
 
 /**
- * Undefined when larger than `MAX_BODY`, counted in bytes as the stream arrives so nothing past
- * the cap is held. `c.req.text()` would buffer the whole body before any check.
+ * Undefined past `MAX_BODY` bytes, stopping the stream there: `c.req.text()` would buffer the
+ * whole body first.
  */
 async function textOf(c: {
   req: { text: () => Promise<string>; header: (name: string) => string | undefined; raw: Request }
@@ -259,13 +249,8 @@ app.put('/api/forms/:id', async (c) => {
   const loaded = loadDocument(body.value)
   if (!loaded.ok) return c.json({ error: 'Invalid document', errors: loaded.errors }, 422)
 
-  // The loaded document, not the body: it is what every read would make of the body anyway.
   const doc = loaded.document
 
-  /*
-   * The listing reports `doc.id` while the store is keyed by the URL id, so they must match. This
-   * also keeps out the empty id `storageFaults` refuses on read, because `:id` is never empty.
-   */
   if (doc.id !== c.req.param('id')) {
     return c.json({ error: 'The document id must match the one in the URL' }, 422)
   }
@@ -294,17 +279,12 @@ app.delete('/api/forms/:id', async (c) => {
   return c.json({ ok: true })
 })
 
-/**
- * Host context comes from the server, never from the request. Hard-coded for the demo; a real host
- * reads its session.
- */
+/** Host context comes from the server, never from the request. */
 const contextFor = (): FormContext => ({ user: { role: 'guest' } })
 
 /**
- * Re-runs the form's own rules with the same core functions the browser used, once per step scope
- * (see `docs/spec/08-validation.md`). Context or an evaluator this server cannot supply, or more
- * steps than it will list, is a 500, because otherwise the affected fields would go silently
- * unvalidated.
+ * `docs/spec/08-validation.md` "Server parity". What this server cannot check in full is a 500,
+ * because otherwise the affected fields would go silently unvalidated.
  */
 app.post('/api/forms/:id/submit', async (c) => {
   const doc = held(await readStore(), c.req.param('id'))
@@ -312,10 +292,7 @@ app.post('/api/forms/:id/submit', async (c) => {
 
   const context = contextFor()
 
-  /*
-   * Every step, taken from the document and never from the request, so a client cannot skip one.
-   * Every JSON value, not only text: a step named `2` is a step, and the browser shows it.
-   */
+  // From the document, never the request, so a client cannot skip a step.
   const steps = contextValues(doc.root, 'step')
 
   // `contextValues` stops at the cap, so a document that reaches it may name steps never checked.
@@ -368,14 +345,12 @@ app.post('/api/forms/:id/submit', async (c) => {
   const errors = validateAcross(doc.root, data, scopes)
   if (Object.keys(errors).length > 0) return c.json({ ok: false, errors }, 422)
 
-  // The projection, not the raw body: answers to fields that are now hidden stay in `data`.
   const submitted = submittedAcross(doc.root, data, scopes)
   return c.json({ ok: true, received: submitted })
 })
 
 export { app }
 
-// Under `docker stop`'s default 10 seconds, so shutdown is clean rather than a SIGKILL.
 const SHUTDOWN_GRACE = 5000
 
 export const stopper =
@@ -384,11 +359,9 @@ export const stopper =
     console.log('WillowForms demo server stopping on ' + signal)
     server.close(exit)
 
-    // Unrefed, so the timer alone never keeps the process alive.
     setTimeout(exit, SHUTDOWN_GRACE).unref()
   }
 
-// Serve only when run directly, so importing this binds no port.
 const entry = process.argv[1]
 if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
   // Loopback only: the store has no authentication.
