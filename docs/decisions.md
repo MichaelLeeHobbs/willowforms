@@ -31,7 +31,7 @@ Component `key` identifies a node. `dataKey` identifies submitted data and may r
 keyed by component identity, with row addresses for repeated scope. Host context is separate from
 submitted data and is never trusted when supplied by a request.
 
-A `key` or `dataKey` matches `KEY_PATTERN`, the JavaScript identifier subset, because `computed` expressions name keys: a hyphen would make `first-name` a subtraction with no error. The grammar leaves out `.`, `[` and `]` because row addresses such as `items[2].name` use them as separators and parse unambiguously only while no key can hold one. Widening the key grammar to any of those three characters breaks row addressing.
+A `key` or `dataKey` matches `KEY_PATTERN`, an ASCII subset of JavaScript identifiers, because `computed` expressions name keys: a hyphen would make `first-name` a subtraction with no error. The grammar leaves out `.`, `[` and `]` because row addresses such as `items[2].name` use them as separators and parse unambiguously only while no key can hold one. Widening the key grammar to any of those three characters breaks row addressing.
 
 ## Author-controlled code
 

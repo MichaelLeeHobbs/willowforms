@@ -285,11 +285,7 @@ Every operation in `core/tree.ts` returns a new tree that shares structure with 
 leaf allocates that node's ancestors and nothing else; untouched subtrees keep referential identity. An
 operation that changes nothing returns the identical tree, by reference.
 
-That last sentence is load-bearing in three places, and it was false until recently. `updateNode` and
-`removeNode` mapped over their children unconditionally, so every node came back new on every edit:
-`React.memo` could never skip a subtree, an illegal move still produced a document the undo stack
-recorded as a version, and a remove that matched nothing counted as an edit. `tree.test.ts` asserts the
-identities directly now.
+That last sentence is load-bearing in two places, and it was false until recently. `updateNode` and `removeNode` mapped over their children unconditionally, so every node came back new on every edit: an illegal move still produced a document the undo stack recorded as a version, and a remove that matched nothing counted as an edit. `tree.test.ts` asserts the identities directly now. Shared identity would also let `React.memo` skip an untouched subtree, but no component is memoised, so the renderer does not rely on it.
 
 ## One form per document
 
