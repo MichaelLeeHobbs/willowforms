@@ -210,7 +210,8 @@ anyone noticing it described an authoring hole.
 
 **Editing and preview now disagree about this, as they already disagree about events.** `FormRenderer`
 takes `revealHidden`; the canvas passes it while editing and never in preview. A revealed node carries
-`data-fs-hidden="true"`, and its children come with it, or a conditional container would still be a hole.
+`data-fs-hidden="true"`, and its children come with it, or a conditional container would still be a hole. They carry
+`data-fs-hidden="true"` too, because a person filling in the form would not see them either.
 Arranging a form means arranging every component in it, including the ones a given user will not see;
 showing what a user sees is what Preview is for.
 

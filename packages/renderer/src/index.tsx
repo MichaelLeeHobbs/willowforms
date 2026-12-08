@@ -100,8 +100,8 @@ export interface NodeAttributes {
   'data-fs-key': string
   'data-fs-type': string
   /**
-   * Set when this node's `renderWhen` says hide it but the host asked to see it
-   * anyway. Absent otherwise, so `[data-fs-hidden]` selects exactly the nodes a
+   * Set when this node's `renderWhen`, or an enclosing component's, says hide it but the host
+   * asked to see it anyway. Absent otherwise, so `[data-fs-hidden]` selects exactly the nodes a
    * person filling in the form would not be shown.
    */
   'data-fs-hidden'?: 'true'
@@ -157,6 +157,7 @@ interface RenderContext {
 
 const Ctx = createContext<RenderContext | null>(null)
 const DensityCtx = createContext<FormDensity | undefined>(undefined)
+const HiddenCtx = createContext(false)
 
 // Constants, not literals, so the memos that read them hold across renders.
 const NO_ERRORS: FormErrors = Object.freeze({})
@@ -484,6 +485,7 @@ function NodeLifecycle({
 
 function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
   const inheritedDensity = useContext(DensityCtx)
+  const enclosedHidden = useContext(HiddenCtx)
   const ctx = useRenderContext()
   const { scope, revealHidden, kit, data, errors, translations, options, onChange, dispatch } = ctx
   const row = useContext(RowCtx)
@@ -497,6 +499,7 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
   )
 
   const visible = isVisible(node, data, scoped)
+  const hidden = enclosedHidden || !visible
 
   // `data` is a new object on every answer change. `NO_DATA` means a new `data` alone does
   // not give a node whose props read none of it a new `props` object.
@@ -532,11 +535,11 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
       'data-fs-scope': scope,
       ...(density ? { 'data-fs-density': density } : {}),
       ...(row ? { 'data-fs-row': encodeRow(row.path) } : {}),
-      ...(visible ? {} : { 'data-fs-hidden': 'true' as const }),
+      ...(hidden ? { 'data-fs-hidden': 'true' as const } : {}),
       ...(isRoot && lang !== undefined ? { lang } : {}),
       ...(isRoot && dir !== undefined ? { dir } : {}),
     }),
-    [node.key, node.type, scope, visible, row, density, isRoot, lang, dir],
+    [node.key, node.type, scope, hidden, row, density, isRoot, lang, dir],
   )
 
   if (!visible && !revealHidden) return null
@@ -563,21 +566,23 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
   return (
     <NodeLifecycle nodeKey={node.key} events={events}>
       <DensityCtx.Provider value={density}>
-        <Component
-          density={density}
-          node={node}
-          props={props}
-          nodeProps={nodeProps}
-          value={valueOf(row?.values ?? data, dataKey)}
-          error={errorAt(errors, addressOf(row?.path ?? NO_ROWS, node.key))}
-          required={isRequired(node, data, scoped)}
-          itemLimits={repeats ? itemLimits(node, data, scoped) : undefined}
-          onChange={handleChange}
-          events={events}
-          navigation={ctx.navigation.get(node.key)}
-        >
-          {children}
-        </Component>
+        <HiddenCtx.Provider value={hidden}>
+          <Component
+            density={density}
+            node={node}
+            props={props}
+            nodeProps={nodeProps}
+            value={valueOf(row?.values ?? data, dataKey)}
+            error={errorAt(errors, addressOf(row?.path ?? NO_ROWS, node.key))}
+            required={isRequired(node, data, scoped)}
+            itemLimits={repeats ? itemLimits(node, data, scoped) : undefined}
+            onChange={handleChange}
+            events={events}
+            navigation={ctx.navigation.get(node.key)}
+          >
+            {children}
+          </Component>
+        </HiddenCtx.Provider>
       </DensityCtx.Provider>
     </NodeLifecycle>
   )
@@ -592,6 +597,7 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
   const { scope, onError, data, options, revealHidden } = runtime
   const row = useContext(RowCtx)
   const density = useContext(DensityCtx)
+  const enclosedHidden = useContext(HiddenCtx)
 
   return (
     <NodeBoundary
@@ -599,7 +605,10 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
       runtime={runtime}
       scope={scope}
       row={row ? encodeRow(row.path) : undefined}
-      hidden={revealHidden && !isVisible(node, data, { ...options, ...(row ? { row } : {}) })}
+      hidden={
+        revealHidden &&
+        (enclosedHidden || !isVisible(node, data, { ...options, ...(row ? { row } : {}) }))
+      }
       density={density}
       onError={onError}
     >
@@ -904,7 +913,9 @@ export function FormRenderer({
       {/* No default nonce: one this library made up would not match the host's CSP header. */}
       {sheet && <style {...(nonce === undefined ? {} : { nonce })}>{sheet}</style>}
       <DensityCtx.Provider value={undefined}>
-        <RenderNode node={document.root} />
+        <HiddenCtx.Provider value={false}>
+          <RenderNode node={document.root} />
+        </HiddenCtx.Provider>
       </DensityCtx.Provider>
     </Ctx.Provider>
   )
