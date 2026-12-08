@@ -1,6 +1,6 @@
 # Pattern census appendix: packages/renderer
 
-Commit `56c96fcc6831eda08b7a3f9764a464f2d1e2a434`, definitions `76cf3f2d866f723adbea94439b7db70a2457cc7e7602cecf1cd8c7c0f584311d`. Every count comes from the bookkeeping tool's `close`, `census`, `audit` and `owners` output.
+Commit `56c96fcc6831eda08b7a3f9764a464f2d1e2a434`, definitions `76cf3f2d866f723adbea94439b7db70a2457cc7e7602cecf1cd8c7c0f584311d`. Site, family, escape, audit and owner counts come from the bookkeeping tool's `close`, `census`, `audit` and `owners` output. The escape's line list comes from the escape reader's answer and matches the 8 reports of the fixed lint probe (`lint-probe/probe.mjs` in the work folder); the rejected items below are the reader's, each ruled by the coordinator.
 
 ## Families
 
@@ -27,7 +27,7 @@ None. No conduit was declared, and `close` found no wrapper of its own in the re
 
 Each line is a hand-written copy of the `isRecord` check, so recordguard (partial) reports the file and does not fail on it. Population: hit 1 file, read; nohit 0 files. `kit-props.ts` is opaque and outside it.
 
-The reader also listed four places that were rejected:
+The reader also listed these places, which were rejected:
 - `index.tsx:261` and `:511` (evalcode): calls of `resolveProp` and `resolveProps`. They resolve every kind of prop (static, translation, condition, computed); the evaluator call inside `resolveProp` is already a site at `:218`.
 - `index.tsx:522` and `:529` (kitprops): `handleChange` and the event handlers are the renderer's own plumbing behind a kit's `onChange` and `events` props, not a kit reading a prop.
 

@@ -57,7 +57,7 @@ The renderer implements the readers in `kit-props.ts`, which is opaque, and call
 - recordguard-2 eslint.config.js:70 (2026-12-08), recordguard-3 docs/reinvention-ledger.md:14 (2026-12-08): no percentage: the scope holds no site of the job
 - Off-pattern families: none
 
-`census` counts 1 escape for recordguard, in `index.tsx`. `isRecord` is not exported from `@willowforms/core`, so the renderer cannot call it, and `eslint.config.js:282-285` applies `SHARED_HELPERS` to the renderer, which refuses a declared `isRecord`. The renderer writes the check inline instead. The copies are counted by the lint probe (Prevention drafts), not by the census.
+`census` counts 1 escape for recordguard, in `index.tsx`. `isRecord` is not exported from `@willowforms/core`, so the renderer cannot call it, and `eslint.config.js:283-286` applies `SHARED_HELPERS` to the renderer, which refuses a declared `isRecord`. The renderer writes the check inline instead. The copies are counted by the lint probe (Prevention drafts), not by the census.
 
 ## document URLs and CSS (safeurl, partial): 1 family, 1 site, at most 3 missed (95%)
 
@@ -70,7 +70,7 @@ The one site is `styleSheetFor` in `FormRenderer` (`index.tsx:880`), whose text 
 
 ## Decision list
 
-1. The renderer cannot use the shared `isRecord`, so it writes the check by hand: 1 escape in `census`, which the lint probe resolves to 8 copies in `index.tsx`. `isRecord` is core-internal (`CLAUDE.md:79`), and the renderer's lint block refuses a local declaration of it (`eslint.config.js:282-285`), so the renderer cannot share the one helper. Default: export `isRecord` from `@willowforms/core`, replace the 8 copies, say "exported" in `CLAUDE.md:79` and the `SHARED_HELPERS` message, and add the renderer lint entry drafted below in the same change. The other choice: record the renderer's inline checks as deliberate in `docs/reinvention-ledger.md`. Related: willowforms#366 (core's own copies).
+1. The renderer cannot use the shared `isRecord`, so it writes the check by hand: 1 escape in `census`, which the lint probe resolves to 8 copies in `index.tsx`. `isRecord` is core-internal (`CLAUDE.md:79`), and the renderer's lint block refuses a local declaration of it (`eslint.config.js:283-286`), so the renderer cannot share the one helper. Default: export `isRecord` from `@willowforms/core`, replace the 8 copies, say "exported" in `CLAUDE.md:79` and the `SHARED_HELPERS` message, and add the renderer lint entry drafted below in the same change. The other choice: record the renderer's inline checks as deliberate in `docs/reinvention-ledger.md`. Related: willowforms#366 (core's own copies).
 2. safeurl-1 to -4 are stale in this scope. Default: none; the renderer emits only the stylesheet, and links, images and declarations are checked in core and the kits.
 3. The stated safeurl rules share no family, which CONVENTIONS.md calls a contradiction. Default: none needed; they cover different content (as in every earlier run).
 
@@ -79,7 +79,7 @@ The one site is `styleSheetFor` in `FormRenderer` (`index.tsx:880`), whose text 
 No family is off-pattern, so no lint entry for one is drafted. For decision 1, at its default, all in one change:
 
 - `packages/core/src/index.ts`: export `isRecord` from `./guards.js`.
-- `eslint.config.js`: a module-level entry beside `SHARED_HELPERS`, and a renderer-only block after the block at lines 282-285, which repeats `SHARED_HELPERS` because a later block replaces an earlier block's options for the same rule:
+- `eslint.config.js`: a module-level entry beside `SHARED_HELPERS`, and a renderer-only block after the block at lines 283-286, which repeats `SHARED_HELPERS` because a later block replaces an earlier block's options for the same rule:
 
 ```js
 const INLINE_RECORD_CHECK = {
