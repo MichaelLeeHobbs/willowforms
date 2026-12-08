@@ -95,7 +95,7 @@ function usable(rule: unknown): rule is ValidationRule {
   // not a finite number, and does not coerce.
   const value = (rule as { value?: unknown }).value
   if (keyOf(rule) === 'pattern') return typeof value === 'string'
-  if (isNumeric(rule as ValidationRule)) return typeof value === 'number' && Number.isFinite(value)
+  if (isNumeric(rule)) return typeof value === 'number' && Number.isFinite(value)
 
   return true
 }
