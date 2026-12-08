@@ -20,6 +20,7 @@ import {
   optionValue,
 } from '@willowforms/core'
 
+import { DraftInput } from './DraftInput.js'
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
@@ -112,59 +113,18 @@ function DataKeyField({
   onCommit: (next: string) => RenameResult
 }): ReactNode {
   const idBase = useId()
-  const [draft, setDraft] = useState(value)
-  const [committed, setCommitted] = useState(value)
-  const [error, setError] = useState('')
-
-  if (value !== committed) {
-    setCommitted(value)
-    setDraft(value)
-  }
-
-  const commit = (): void => {
-    const trimmed = draft.trim()
-    if (trimmed !== draft) setDraft(trimmed)
-    if (trimmed === value) return
-    const result = onCommit(trimmed)
-    if (!result.ok) {
-      setError(result.reason)
-      setDraft(value)
-      return
-    }
-    setError('')
-    setCommitted(trimmed)
-  }
 
   return (
     <div className="fs-prop-row">
       <label htmlFor={idBase + '-fs-prop-datakey'}>Data key</label>
-      <input
+      <DraftInput
         id={idBase + '-fs-prop-datakey'}
-        type="text"
-        value={draft}
+        value={value}
         placeholder={nodeKey}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={
-          error ? idBase + '-fs-prop-datakey-error' : idBase + '-fs-prop-datakey-hint'
-        }
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            commit()
-          }
-          if (e.key === 'Escape') {
-            setDraft(value)
-            setError('')
-          }
-        }}
+        hintId={idBase + '-fs-prop-datakey-hint'}
+        normalize={trim}
+        onCommit={onCommit}
       />
-      {error && (
-        <p id={idBase + '-fs-prop-datakey-error'} className="fs-prop-row__error" role="alert">
-          {error}
-        </p>
-      )}
       <p id={idBase + '-fs-prop-datakey-hint'} className="fs-prop-row__hint">
         {overridden
           ? 'Submitted as ' + value + ' rather than ' + nodeKey + '.'
@@ -186,60 +146,16 @@ function KeyField({
   onRename: (next: string) => RenameResult
 }): ReactNode {
   const idBase = useId()
-  const [draft, setDraft] = useState(value)
-  const [committed, setCommitted] = useState(value)
-  const [error, setError] = useState('')
-
-  if (value !== committed) {
-    setCommitted(value)
-    setDraft(value)
-    setError('')
-  }
-
-  const commit = (): void => {
-    const trimmed = draft.trim()
-    if (trimmed !== draft) setDraft(trimmed)
-    if (trimmed === value) return
-    const result = onRename(trimmed)
-    if (result.ok) {
-      setCommitted(trimmed)
-      setError('')
-      return
-    }
-    setError(result.reason)
-    setDraft(value)
-  }
 
   return (
     <div className="fs-prop-row">
       <label htmlFor={idBase + '-fs-prop-key'}>Key</label>
-      <input
-        id={idBase + '-fs-prop-key'}
-        type="text"
-        value={draft}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? idBase + '-fs-prop-key-error' : undefined}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            commit()
-          }
-          if (e.key === 'Escape') {
-            setDraft(value)
-            setError('')
-          }
-        }}
-      />
-      {error && (
-        <p id={idBase + '-fs-prop-key-error'} className="fs-prop-row__error" role="alert">
-          {error}
-        </p>
-      )}
+      <DraftInput id={idBase + '-fs-prop-key'} value={value} normalize={trim} onCommit={onRename} />
     </div>
   )
 }
+
+const trim = (text: string): string => text.trim()
 
 /** There is no translated mode, because a translation key is not a condition. */
 function VisibilityRow({

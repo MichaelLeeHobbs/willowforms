@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 import type { FieldSchema, JsonValue, ValidationKey, ValidationRule } from '@willowforms/core'
 import {
@@ -13,6 +13,7 @@ import { choicesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { DraftInput } from './DraftInput.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
 
@@ -461,44 +462,22 @@ function NumberField({
   value: number
   onCommit: (next: number) => void
 }): ReactNode {
-  const text = String(value)
-  const [draft, setDraft] = useState(text)
-  const [committed, setCommitted] = useState(text)
-
-  if (text !== committed) {
-    setCommitted(text)
-    setDraft(text)
-  }
-
-  const commit = (): void => {
-    const next = Number(draft)
-    if (draft.trim() === '' || !Number.isFinite(next)) {
-      setDraft(text)
-      return
-    }
-
-    setCommitted(String(next))
-    setDraft(String(next))
-    onCommit(next)
-  }
-
   return (
-    <input
+    <DraftInput
       id={id}
       type="number"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          commit()
-        }
-        if (e.key === 'Escape') setDraft(text)
+      value={String(value)}
+      normalize={(draft) => (isNumber(draft) ? String(Number(draft)) : draft)}
+      onCommit={(draft) => {
+        if (!isNumber(draft)) return { ok: false, reason: '' }
+        onCommit(Number(draft))
+        return { ok: true }
       }}
     />
   )
 }
+
+const isNumber = (text: string): boolean => text.trim() !== '' && Number.isFinite(Number(text))
 
 function RuleRow({
   rule,

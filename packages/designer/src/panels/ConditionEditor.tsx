@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { jsonToString } from '@willowforms/core'
 import type { Condition, JsonValue, Operand, PropValue } from '@willowforms/core'
 
+import { DraftInput } from './DraftInput.js'
 import { RemoveButton } from './RemoveButton.js'
 
 const COMPARISONS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'] as const
@@ -246,37 +246,14 @@ function LiteralField({
   value: JsonValue
   onCommit: (next: JsonValue) => void
 }): ReactNode {
-  const text = spell(value)
-  const [draft, setDraft] = useState(text)
-  const [committed, setCommitted] = useState(text)
-
-  if (text !== committed) {
-    setCommitted(text)
-    setDraft(text)
-  }
-
-  const commit = (): void => {
-    if (draft === committed) return
-    const parsed = coerce(draft)
-    const stored = spell(parsed)
-    setCommitted(stored)
-    setDraft(stored)
-    onCommit(parsed)
-  }
-
   return (
-    <input
+    <DraftInput
       id={id}
-      type="text"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          commit()
-        }
-        if (e.key === 'Escape') setDraft(text)
+      value={spell(value)}
+      normalize={(draft) => spell(coerce(draft))}
+      onCommit={(draft) => {
+        onCommit(coerce(draft))
+        return { ok: true }
       }}
     />
   )
@@ -317,45 +294,32 @@ function OptionsField({
   options: JsonValue[]
   onCommit: (next: JsonValue[]) => void
 }): ReactNode {
-  const text = options.map(spell).join('\n')
-  const [draft, setDraft] = useState(text)
-  const [committed, setCommitted] = useState(text)
-
-  if (text !== committed) {
-    setCommitted(text)
-    setDraft(text)
-  }
-
-  const commit = (): void => {
-    if (draft === committed) return
-
-    const parsed = draft
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '')
-      .map(coerce)
-
-    onCommit(parsed)
-    const stored = parsed.map(spell).join('\n')
-    setCommitted(stored)
-    setDraft(stored)
-  }
-
   return (
     <>
       <label className="fs-visually-hidden" htmlFor={id}>
         Options, one per line
       </label>
-      <textarea
+      <DraftInput
         id={id}
         rows={3}
         placeholder="One value per line"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        value={options.map(spell).join('\n')}
+        normalize={(draft) => parseLines(draft).map(spell).join('\n')}
+        onCommit={(draft) => {
+          onCommit(parseLines(draft))
+          return { ok: true }
+        }}
       />
     </>
   )
+}
+
+function parseLines(text: string): JsonValue[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+    .map(coerce)
 }
 
 export interface ConditionEditorProps {

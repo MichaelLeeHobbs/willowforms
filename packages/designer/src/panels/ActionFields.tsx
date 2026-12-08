@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { choiceItemsOf, dataKeyOf, flatten, indexKit, isRowScope } from '@willowforms/core'
 import type {
   ActionRef,
@@ -9,6 +9,9 @@ import type {
   Kit,
   PropOption,
 } from '@willowforms/core'
+
+import type { RenameResult } from '../store.js'
+import { DraftInput } from './DraftInput.js'
 
 interface Target {
   address: string
@@ -374,22 +377,8 @@ function DraftValue({
       : typeof value === 'object'
         ? JSON.stringify(value)
         : String(value)
-  const [draft, setDraft] = useState(serialized)
-  const [seen, setSeen] = useState(serialized)
-  const [error, setError] = useState('')
-  const [badInput, setBadInput] = useState(false)
-  if (seen !== serialized) {
-    setSeen(serialized)
-    setDraft(serialized)
-    setError('')
-    setBadInput(false)
-  }
-  const commit = (): void => {
-    if (badInput) {
-      setError('Enter a valid number.')
-      return
-    }
-    if (draft === serialized) return
+  const commit = (draft: string, { badInput }: { badInput: boolean }): RenameResult => {
+    if (badInput) return { ok: false, reason: 'Enter a valid number.' }
     try {
       const next: JsonValue = json
         ? (JSON.parse(draft) as JsonValue)
@@ -415,53 +404,35 @@ function DraftValue({
       )
         throw new Error(kind === 'array' ? 'Enter a JSON list.' : 'Enter a JSON object.')
       onChange(next)
-      setError('')
+      return { ok: true }
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'Enter valid JSON.')
+      return {
+        ok: false,
+        reason: problem instanceof Error ? problem.message : 'Enter valid JSON.',
+      }
     }
   }
-  const props = {
-    value: draft,
+  const shared = {
+    id,
+    value: serialized,
     'aria-label': label + (json ? ' (JSON)' : ''),
-    'aria-invalid': error ? (true as const) : undefined,
-    'aria-describedby': error ? id + '-error' : undefined,
-    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setDraft(e.target.value)
-      setBadInput(kind === 'number' && e.target.validity.badInput)
-      setError('')
-    },
-    onBlur: commit,
+    keepRefused: true,
+    onCommit: commit,
   }
   return (
     <label>
       {label}
       {json ? ' (JSON)' : ''}
       {json || kind === 'multiline' ? (
-        <textarea {...props} className={json ? 'fs-code__area' : undefined} rows={4} />
+        <DraftInput {...shared} className={json ? 'fs-code__area' : undefined} rows={4} />
       ) : (
-        <input
-          {...props}
+        <DraftInput
+          {...shared}
           type={kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text'}
           min={min}
           max={max}
           step={integer ? 1 : 'any'}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              commit()
-            }
-            if (e.key === 'Escape') {
-              setDraft(serialized)
-              setError('')
-              setBadInput(false)
-            }
-          }}
         />
-      )}
-      {error && (
-        <span id={id + '-error'} className="fs-prop-row__error" role="alert">
-          {error}
-        </span>
       )}
     </label>
   )

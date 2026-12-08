@@ -11,6 +11,7 @@ import {
 import type { Device, Kit } from '@willowforms/core'
 
 import type { DesignerApi } from '../store.js'
+import { DraftInput } from './DraftInput.js'
 import { PropRows } from './Properties.js'
 import { FriendlyStyle } from './FriendlyStyle.js'
 
@@ -162,69 +163,21 @@ function DeclarationField({
   onCommit: (next: string) => boolean
 }): ReactNode {
   const idBase = useId()
-  const [draft, setDraft] = useState(value)
-  const [committed, setCommitted] = useState(value)
-
-  const [refused, setRefused] = useState('')
-
-  if (value !== committed) {
-    setCommitted(value)
-    setDraft(value)
-
-    setRefused('')
-  }
-
-  const commit = (): void => {
-    if (draft === committed) {
-      setRefused('')
-      return
-    }
-
-    const ok = onCommit(draft)
-    if (!ok) {
-      setRefused('That value cannot be written as CSS: ' + REFUSED_TEXT)
-      return
-    }
-
-    setRefused('')
-    setCommitted(draft)
-  }
 
   return (
     <div className="fs-prop-row">
       <label htmlFor={idBase + '-fs-style-' + control.name}>{control.label}</label>
-      <div className="fs-prop-row__control">
-        <input
-          id={idBase + '-fs-style-' + control.name}
-          type="text"
-          placeholder={control.placeholder}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          aria-invalid={refused ? true : undefined}
-          aria-describedby={refused ? idBase + '-fs-style-' + control.name + '-error' : undefined}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              commit()
-            }
-            if (e.key === 'Escape') {
-              setDraft(value)
-              setRefused('')
-            }
-          }}
-        />
-      </div>
-
-      {refused && (
-        <p
-          id={idBase + '-fs-style-' + control.name + '-error'}
-          className="fs-prop-row__error"
-          role="alert"
-        >
-          {refused}
-        </p>
-      )}
+      <DraftInput
+        id={idBase + '-fs-style-' + control.name}
+        placeholder={control.placeholder}
+        value={value}
+        keepRefused
+        onCommit={(draft) =>
+          onCommit(draft)
+            ? { ok: true }
+            : { ok: false, reason: 'That value cannot be written as CSS: ' + REFUSED_TEXT }
+        }
+      />
     </div>
   )
 }

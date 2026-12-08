@@ -92,9 +92,10 @@ const SHARED_HELPERS = {
     'jsonToString',
     'childNodesOf',
     'copyText',
+    'DraftInput',
   ]),
   message:
-    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts.',
+    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx.',
 }
 
 /**

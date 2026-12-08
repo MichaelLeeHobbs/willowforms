@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { languageTag } from '@willowforms/core'
 import type { Language, PropSchema, PropValue } from '@willowforms/core'
@@ -6,7 +5,9 @@ import type { Language, PropSchema, PropValue } from '@willowforms/core'
 import { unreadableTag } from '@willowforms/core'
 
 import { nameOf } from '../language.js'
+import type { RenameResult } from '../store.js'
 import { emptyCondition } from './ConditionEditor.js'
+import { DraftInput } from './DraftInput.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { bundleFor, textFor } from './translations.js'
 
@@ -168,20 +169,8 @@ function TranslationKeyField({
   translations: Record<string, Record<string, string>>
   onRename: (next: string, carried: [string, string][]) => void
 }): ReactNode {
-  const [draft, setDraft] = useState(value)
-  const [committed, setCommitted] = useState(value)
-
-  if (value !== committed) {
-    setCommitted(value)
-    setDraft(value)
-  }
-
-  const commit = (): void => {
-    const trimmed = draft.trim()
-    if (!trimmed || trimmed === value) {
-      setDraft(value)
-      return
-    }
+  const commit = (trimmed: string): RenameResult => {
+    if (!trimmed) return { ok: false, reason: '' }
 
     const carried = languages
       .map((language): [string, string] => {
@@ -190,27 +179,18 @@ function TranslationKeyField({
       })
       .filter(([tag, text]) => text !== '' && textFor(bundleFor(translations, tag), trimmed) === '')
 
-    setCommitted(trimmed)
-    setDraft(trimmed)
     onRename(trimmed, carried)
+    return { ok: true }
   }
 
   return (
-    <input
+    <DraftInput
       id={id}
-      type="text"
       className="fs-binding__key"
       aria-label="Translation key"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          commit()
-        }
-        if (e.key === 'Escape') setDraft(value)
-      }}
+      value={value}
+      normalize={(draft) => draft.trim()}
+      onCommit={commit}
     />
   )
 }
