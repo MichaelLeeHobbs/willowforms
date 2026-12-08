@@ -71,7 +71,7 @@ const SHEETS: [name: string, sheet: Sheet][] = [
         '.fs-visually-hidden -1px',
         '.fs-panel__heading 14px',
         // One border short of 8px.
-        ':where(.fs-toolbar, .fs-panel, .fs-canvas__bar, .fs-mobile-panels) button 7px',
+        ':where(.fs-toolbar, .fs-panel, .fs-canvas__bar, .fs-mobile-panels, .fs-add-error) button 7px',
         ':where(.fs-panel) input, :where(.fs-panel) select, :where(.fs-panel) textarea, ' +
           ':where(.fs-toolbar) input, :where(.fs-toolbar, .fs-canvas__bar) select 7px',
         // One border short of 6px.

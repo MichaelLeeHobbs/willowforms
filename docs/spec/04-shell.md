@@ -207,6 +207,10 @@ it on arrival; announcing as well says everything twice.
 An identical consecutive message gets a zero-width space appended, because an unchanged live region is
 never read out and a second identical move would otherwise be silent.
 
+## A component that could not be added
+
+**Status: built.** A kit's `defaultRenderWhen` that throws stops the add ([03-components.md](03-components.md)), wherever it came from: a palette click, a starting layout, a drop, or Add a sibling on the canvas. The shell then shows one strip between the toolbar and the panes, reading "<component> could not be added: <message>", as a `role="alert"` paragraph beside a Dismiss button. It sits above the panes because three of the four ways to add are not beside the palette, and on a narrow layout the drawer closes so the strip is seen. Dismiss or the next add that succeeds clears it. The error is still rethrown on a timer, so the kit's author sees it uncaught.
+
 ## Stacking
 
 **Status: built.** The shell is a stacking context. Its overlays, the selection frame and toolbar, the drop indicator and the drag label, are above the form and stay below anything the host stacks above the shell, such as a modal. A host element that comes before the shell and has to cover it, such as a sticky header, needs a positive `z-index`. The shell's own dialogs and drawers open in the browser's top layer.

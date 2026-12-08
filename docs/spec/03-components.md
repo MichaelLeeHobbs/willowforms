@@ -435,7 +435,8 @@ The `Step` palette entry is built. Both kits ship one, and it is the first use o
 key, so two steps cannot silently share a condition and show at once. A starting value rather than a
 constraint: the Properties tab's Show when row edits it afterwards like any other `renderWhen`, deletion included.
 A `defaultRenderWhen` that throws makes `instantiate` throw, so the designer adds nothing: a Step built
-without its condition would show on every step.
+without its condition would show on every step. The designer says so in the shell
+([04-shell.md](04-shell.md#a-component-that-could-not-be-added)).
 
 The canvas supplies `context.step` and offers both its authoring switcher and the runtime controls, so
 preview shows one reachable step at a time while editing shows all of them.

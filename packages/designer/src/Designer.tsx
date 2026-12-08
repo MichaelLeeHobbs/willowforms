@@ -1,7 +1,7 @@
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
-import type { Device, FormDocument, IconName, Kit } from '@willowforms/core'
+import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
 
 import { useAnnouncement } from './announce.js'
@@ -87,17 +87,45 @@ export function Designer({
 
   const [announcement, announce] = useAnnouncement()
 
+  const [addError, setAddError] = useState<string>()
+
+  /**
+   * A kit's `defaultRenderWhen` can throw, and the add then leaves the document unchanged. The
+   * author is told in the shell; the error is rethrown on a timer so its kit's author still sees it
+   * uncaught.
+   */
+  const added = useCallback((label: string, add: () => boolean): boolean => {
+    try {
+      const done = add()
+      if (done) setAddError(undefined)
+      return done
+    } catch (error) {
+      setAddError(
+        label + ' could not be added: ' + (error instanceof Error ? error.message : String(error)),
+      )
+      setDrawer(undefined)
+      setTimeout(() => {
+        throw error
+      })
+      return false
+    }
+  }, [])
+
   const commitDrop = useCallback(
     (source: DragSource, target: DropCommit) => {
       if (source.kind === 'new') {
-        if (api.addComponent(source.def, target.parentKey, target.index)) {
+        if (
+          added(source.def.label, () =>
+            api.addComponent(source.def, target.parentKey, target.index),
+          )
+        ) {
           announce(source.def.label + ' added to ' + target.parentKey + '.')
         }
       } else if (api.moveComponent(source.key, target.parentKey, target.index)) {
         announce(source.key + ' moved into ' + target.parentKey + '.')
       }
     },
-    [api, announce],
+    [added, api, announce],
   )
 
   const selectFromCanvas = useCallback(
@@ -108,7 +136,15 @@ export function Designer({
     [api, announce],
   )
 
-  const canvasApi = useMemo(() => ({ ...api, select: selectFromCanvas }), [api, selectFromCanvas])
+  const canvasApi = useMemo(
+    () => ({
+      ...api,
+      select: selectFromCanvas,
+      addComponent: (def: ComponentDef, parentKey?: string, index?: number) =>
+        added(def.label, () => api.addComponent(def, parentKey, index)),
+    }),
+    [added, api, selectFromCanvas],
+  )
 
   const drag = useDrag(commitDrop)
 
@@ -219,6 +255,16 @@ export function Designer({
           </button>
         </nav>
       )}
+      {addError !== undefined && (
+        <div className="fs-add-error">
+          <p className="fs-add-error__text" role="alert">
+            {addError}
+          </p>
+          <button type="button" onClick={() => setAddError(undefined)}>
+            Dismiss
+          </button>
+        </div>
+      )}
       <div className="fs-body" data-fs-desktop-editing={(!narrow && !preview) || undefined}>
         {!preview && !narrow && (
           <PaneHandle
@@ -243,13 +289,13 @@ export function Designer({
             drag={drag}
             announce={announce}
             onAdd={(def) => {
-              if (api.addComponent(def, api.selectedKey)) {
+              if (added(def.label, () => api.addComponent(def, api.selectedKey))) {
                 announce(def.label + ' added.')
                 setDrawer(undefined)
               }
             }}
             onAddPreset={(preset) => {
-              if (api.addPreset(preset.id, kit, api.selectedKey)) {
+              if (added(preset.label, () => api.addPreset(preset.id, kit, api.selectedKey))) {
                 announce(preset.label + ' added.')
                 setDrawer(undefined)
               }
