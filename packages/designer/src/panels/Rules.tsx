@@ -121,14 +121,16 @@ function ruleName(rule: unknown): string {
   return shown === undefined ? name : name + ' ' + shown
 }
 
-/** Every rule whose name another shares is numbered, so no two Remove buttons read alike. */
+/** So no two Remove buttons read alike. A pasted key can already read like a number, as `x 1`. */
 function ordinals(rules: unknown[]): (number | undefined)[] {
   const names = rules.map(ruleName)
-  const seen = new Map<string, number>()
+  const taken = new Set(names)
+  const last = new Map<string, number>()
   return names.map((name) => {
     if (names.indexOf(name) === names.lastIndexOf(name)) return undefined
-    const ordinal = (seen.get(name) ?? 0) + 1
-    seen.set(name, ordinal)
+    let ordinal = (last.get(name) ?? 0) + 1
+    while (taken.has(numbered(name, ordinal))) ordinal++
+    last.set(name, ordinal)
     return ordinal
   })
 }

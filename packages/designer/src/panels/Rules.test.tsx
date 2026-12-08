@@ -116,10 +116,14 @@ function rulesOf(doc: FormDocument, key: string): ValidationRule[] {
   return doc.root.children?.find((c) => c.key === key)?.schema?.validations ?? []
 }
 
-function removeNames(container: HTMLElement): (string | null)[] {
+function rulesPanel(container: HTMLElement): HTMLElement {
   const panel = container.querySelector<HTMLElement>('.fs-rules')
   if (!panel) throw new Error('no Rules panel')
-  return within(panel)
+  return panel
+}
+
+function removeNames(container: HTMLElement): (string | null)[] {
+  return within(rulesPanel(container))
     .getAllByRole('button', { name: /^Remove / })
     .map((button) => button.getAttribute('aria-label'))
 }
@@ -532,16 +536,20 @@ describe('rules editor', () => {
       'Remove Custom expression 2 condition 1',
     ])
 
-    await user.click(screen.getByRole('button', { name: 'Remove Custom expression 2' }))
+    await user.click(
+      within(rulesPanel(view.container)).getByRole('button', {
+        name: 'Remove Custom expression 1',
+      }),
+    )
 
     expect(rulesOf(latest(), 'email')).toEqual([
-      { key: 'custom', expression: 'first', when: guard },
       { key: 'required' },
+      { key: 'custom', expression: 'second', when: guard },
     ])
     expect(removeNames(view.container)).toEqual([
+      'Remove Required',
       'Remove Custom expression',
       'Remove Custom expression condition 1',
-      'Remove Required',
     ])
   })
 
@@ -886,6 +894,11 @@ describe('a schema a paste can produce', () => {
         'two entries that are not objects',
         [null, 7],
         ['Unrecognised rule 1', 'Unrecognised rule 2'],
+      ],
+      [
+        'two of one key beside a key that already reads like the first of them',
+        [{ key: 'x' }, { key: 'x' }, { key: 'x 1' }],
+        ['Unrecognised rule x 2', 'Unrecognised rule x 3', 'Unrecognised rule x 1'],
       ],
       [
         'a pattern it cannot read beside one it can',
