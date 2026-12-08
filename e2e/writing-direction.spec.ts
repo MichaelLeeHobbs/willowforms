@@ -172,6 +172,30 @@ for (const kit of ['html', 'mui']) {
   }
 }
 
+// From another container, so the slot is translated back into the row's real children.
+test('BUILD-DND-23: a tree row dropped into a row on a right-to-left canvas lands on the side of the pointer', async ({
+  page,
+}) => {
+  await open(page, 'html')
+  await page.getByRole('tab', { name: 'Tree' }).click()
+  const end = page.locator('[data-fs-key="family"]')
+  await end.scrollIntoViewIfNeeded()
+  const start = await dragFrom(page.locator('[data-fs-tree-row="first"]'))
+  const box = await stableBox(end)
+
+  await page.mouse.move(start.x + 40, start.y + start.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 50, start.y + 12, { steps: 4 })
+  await page.mouse.move(box.x + 6, box.y + box.height / 2, { steps: 12 })
+
+  const bar = await stableBox(page.locator('.fs-drop--bar'))
+  expect(Math.abs(bar.x + bar.width / 2 - box.x), 'the bar is not at the line end').toBeLessThan(4)
+
+  await page.mouse.up()
+  await expect.poll(() => childrenOf(page, 'names')).toEqual(['given', 'family', 'first'])
+  expect(await childrenOf(page, 'pair')).toEqual(['second', 'choice'])
+})
+
 async function childrenOf(page: Page, key: string): Promise<string[]> {
   const saved = await page.evaluate(() => localStorage.getItem('willowforms.playground.document'))
   if (!saved) throw new Error('The playground has not saved a document yet.')
