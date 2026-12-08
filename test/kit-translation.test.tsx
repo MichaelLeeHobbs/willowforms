@@ -126,3 +126,48 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
     })
   },
 )
+
+/** Strings a kit takes that are data a respondent never reads as words. */
+const NOT_TEXT = ['RadioItem.value', 'DatePicker.min', 'DatePicker.max', 'Link.href']
+
+const textProps = (kit: Kit, localizable: boolean): string[] =>
+  kit.components.flatMap((def) =>
+    def.props
+      .filter(
+        (prop) =>
+          (prop.editor === 'string' || prop.editor === 'multiline') &&
+          Boolean(prop.localizable) === localizable,
+      )
+      .map((prop) => def.type + '.' + prop.name),
+  )
+
+describe.each(KITS.map(([kit]) => ({ id: kit.id, kit })))('$id text properties', ({ kit }) => {
+  it(`LOC-TRN-01: ${kit.id} marks every text property translatable`, () => {
+    expect(textProps(kit, false).filter((name) => !NOT_TEXT.includes(name))).toEqual([])
+  })
+
+  it(`${kit.id} still declares the text those checks rely on`, () => {
+    const translatable = textProps(kit, true)
+    for (const name of [
+      'TextField.label',
+      'TextField.placeholder',
+      'TextField.helperText',
+      'Select.placeholder',
+      'Heading.text',
+      'Text.text',
+      'Button.text',
+      'Link.text',
+      'Image.alt',
+      'Card.title',
+      'Alert.text',
+      'Progress.label',
+      'Breadcrumbs.label',
+      'Repeater.addText',
+      'Step.nextText',
+    ]) {
+      expect(translatable, name).toContain(name)
+    }
+    // A stale entry would excuse a property that no longer exists.
+    expect(textProps(kit, false)).toEqual(expect.arrayContaining(NOT_TEXT))
+  })
+})
