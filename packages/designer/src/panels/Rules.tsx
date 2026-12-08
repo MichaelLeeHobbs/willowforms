@@ -200,17 +200,15 @@ export function Rules({ api }: RulesProps): ReactNode {
   }
 
   /*
-   * A host's document reaches this panel even when `validateDocument` rejects it
-   * (see `store.ts`). An entry the panel cannot draw, object or not, is shown,
-   * counted and written back in place, since core fails answers under it.
+   * A host's document reaches this panel even when `validateDocument` rejects it (see `store.ts`).
+   * An entry the panel cannot draw, object or not, is written back in place, since core fails
+   * answers under it.
    */
   const stored = Array.isArray(schema.validations) ? schema.validations : []
   const write = (next: Partial<FieldSchema>): void =>
     api.setFieldSchema(node.key, { ...schema, ...next })
   const remove = (at: number): void => write({ validations: stored.filter((_, i) => i !== at) })
 
-  // Core treats an `array` schema with children as a repeater, so changing the
-  // type silently stops the rows and empties every row-scoped condition inside.
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
   // A row's components are not choices, though a Progress among them carries a `value`.
@@ -359,7 +357,6 @@ function UnrecognisedRow({
   onRemove: () => void
 }): ReactNode {
   const { known, name, shown } = unrecognisedName(rule)
-  // Core reads a guard before it looks at the rule, so a guarded one fails nothing while it is off.
   const when =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
       ? ' while it applies'
@@ -442,7 +439,6 @@ function NumberField({
   const [draft, setDraft] = useState(text)
   const [committed, setCommitted] = useState(text)
 
-  // Re-sync on outside changes: undo, redo, or the JSON dialog.
   if (text !== committed) {
     setCommitted(text)
     setDraft(text)
@@ -505,10 +501,6 @@ function RuleRow({
         <RemoveButton className="fs-rule__remove" name={label} onClick={onRemove} />
       </div>
 
-      {/*
-        Narrowed on `rule.key`, not the descriptor's `parameter`: TypeScript
-        cannot connect the two, so a string could land in a numeric `value`.
-      */}
       {isNumeric(rule) && (
         <div className="fs-prop-row">
           <label htmlFor={id + '-value'}>Value</label>

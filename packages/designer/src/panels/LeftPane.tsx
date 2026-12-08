@@ -42,8 +42,7 @@ export function LeftPane({
 
   const [query, setQuery] = useState('')
 
-  // Named for what the tabs are, not where they sit, and not the region's own
-  // name: two elements with one accessible name make every query ambiguous.
+  // Not the region's own name: two elements with one accessible name make every query ambiguous.
   return (
     <Tabs label="Palette, structure and settings" tabs={TABS} active={active} onSelect={setActive}>
       {active === 'components' && (

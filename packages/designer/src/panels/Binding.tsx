@@ -1,11 +1,3 @@
-/**
- * The binding mode picker, and the expression and translation editors.
- *
- * Which modes a property offers comes from its `PropSchema`: `computable: false` rules
- * out an expression, `localizable` allows a translation key, and `conditional` allows a
- * condition.
- */
-
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { languageTag } from '@willowforms/core'
@@ -48,7 +40,6 @@ export interface BindingModeProps {
   schema: PropSchema
   value: PropValue | undefined
   componentKey: string
-  /** A field the condition mode can start by testing. Empty means it cannot. */
   firstDataKey?: string
   /** `row` inside a repeater: a form-scope seed there is false on arrival. */
   firstDataKeyScope?: 'form' | 'row'
@@ -83,8 +74,8 @@ export function BindingMode({
           if (kind === current) return
 
           /*
-           * Exhaustive, so a new `PropValue` kind fails to compile here. Each
-           * mode starts empty: a value from one mode means nothing in another.
+           * Each mode starts empty: a value from one mode means nothing in another
+           * (docs/spec/07-bindings.md).
            */
           switch (kind) {
             case 'static':
@@ -110,8 +101,6 @@ export function BindingMode({
         }}
       >
         {modes.map((mode) => (
-          // Without a field, a condition would be seeded with an empty key that
-          // is always false.
           <option key={mode} value={mode} disabled={mode === 'condition' && !firstDataKey}>
             {MODE_LABELS[mode]}
           </option>
@@ -141,7 +130,6 @@ export function ComputedEditor({
       <textarea
         id={id}
         className="fs-binding__expression"
-        // Named, because the only label on this row points at the mode select.
         aria-label={(label ? label + ' ' : '') + 'expression'}
         aria-describedby={evaluatorNoteId(id)}
         rows={2}
@@ -212,7 +200,6 @@ function TranslationKeyField({
       id={id}
       type="text"
       className="fs-binding__key"
-      // Named, because the only label on this row points at the mode select.
       aria-label="Translation key"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
@@ -258,25 +245,17 @@ export function TranslationEditor({
 
       <ul className="fs-binding__languages">
         {languages.map((language, at) => {
-          // Bundles are keyed by BCP 47 tag, which is what the renderer looks up.
           const tag = languageTag(language)
           const text = textFor(bundleFor(translations, tag), value.key)
           const fieldId = id + '-' + String(at) + '-' + tag
           return (
             /*
-             * Position and tag: nothing dedupes `languages`, so two entries can
-             * share a tag, and the React key and the input id must stay unique.
+             * Position and tag: two `languages` entries can share a tag, and the React key and the
+             * input id must stay unique.
              */
             <li key={String(at) + ':' + tag}>
-              {/*
-                The badge sits outside the label so the field's accessible name
-                is exactly the language, not "English default".
-              */}
               <div className="fs-binding__language-head">
-                {/*
-                  The tag for a nameless language, so every control has a label
-                  (docs/accessibility.md) and matches the language list.
-                */}
+                {/* The tag for a nameless language, so every control has a label (docs/accessibility.md). */}
                 <label htmlFor={fieldId}>{nameOf(language) || tag}</label>
                 {tag === defaultLanguage && <span className="fs-binding__default">default</span>}
               </div>

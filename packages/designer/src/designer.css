@@ -38,7 +38,6 @@
   /* The same in both palettes: it is drawn over the form, which belongs to the host. */
   --fs-drop-ring: 0 0 0 1px rgb(255 255 255 / 65%), 0 0 0 2px rgb(0 0 0 / 20%);
 
-  /* Keeps the overlays' `z-index` values in here, out of the host page's stacking. */
   isolation: isolate;
   display: flex;
   flex-direction: column;
@@ -53,7 +52,6 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  /* `:where()` keeps both dark blocks at (0,1,0), so a host's `.fs-shell` overrides still win. */
   .fs-shell:where(:not([data-fs-theme='light'])) {
     --fs-bg-app: #18231f;
     --fs-bg-panel: #202e27;
@@ -116,12 +114,6 @@
   white-space: nowrap;
 }
 
-/*
- * Every chrome control gets a visible ring. The canvas keeps the kit's own.
- *
- * The last three are named individually because they sit outside a panel or a bar,
- * where they would fall back to the browser's default ring.
- */
 .fs-toolbar :focus-visible,
 .fs-panel :focus-visible,
 .fs-canvas__bar :focus-visible,
@@ -133,8 +125,8 @@
 }
 
 /*
- * Inset, because the grip is a 15px strip flush against its neighbours: a ring
- * offset outwards would be drawn underneath the pane and the canvas.
+ * Inset, because the grip is flush against its neighbours: a ring offset outwards would be drawn
+ * underneath the pane and the canvas.
  */
 .fs-pane-handle:focus-visible {
   outline-offset: -3px;
@@ -303,7 +295,6 @@
   border-radius: var(--fs-radius);
 }
 
-/* Chromium uses one grey in every theme. Firefox fades the text, older versions by `opacity`. */
 :where(.fs-panel) ::placeholder {
   color: var(--fs-text-muted);
   opacity: 1;
@@ -330,7 +321,6 @@
   gap: 6px;
 }
 
-/* Two columns this narrow cannot hold a one-word name such as Breadcrumbs in a wide font. */
 @container (width < 240px) {
   .fs-palette__items {
     grid-template-columns: 1fr;
@@ -403,7 +393,6 @@
   color: var(--fs-primary);
 }
 
-/* No shrink: a wrapping label would squash the glyph to a sliver. */
 .fs-icon {
   flex: 0 0 auto;
   color: var(--fs-text-muted);
@@ -419,7 +408,6 @@
   min-height: 24px;
 }
 
-/* Overrides the muted `.fs-icon` colour, so the glyph follows its button's hover and selection. */
 .fs-remove .fs-icon {
   color: inherit;
 }
@@ -435,7 +423,6 @@
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  /* Holds the Remove button, which would cover the next row's in a shorter one. */
   min-height: 24px;
   padding: 4px 8px;
   border-radius: var(--fs-radius);
@@ -476,7 +463,6 @@
   opacity: 1;
 }
 
-/* The margin leaves it no height of its own, so it makes no row taller, whatever the host's font. */
 .fs-tree__remove {
   margin-block: -12px;
   margin-inline-start: auto;
@@ -583,8 +569,8 @@
 }
 
 /*
- * Holds the width the label takes in bold, so choosing a tab cannot move the strip's tabs between
- * lines. The empty alternative text keeps the copy out of the tab's accessible name.
+ * Holds the label's bold width. The empty alternative text keeps the copy out of the tab's
+ * accessible name.
  */
 .fs-tabs__tab::after {
   content: attr(data-label) / '';
@@ -670,7 +656,6 @@
 .fs-dialog__errors {
   margin-block-start: 8px;
   padding: 8px;
-  /* Room for the list bullets. */
   padding-inline-start: 24px;
   color: var(--fs-danger);
   background: var(--fs-bg-well);
@@ -1058,14 +1043,12 @@
   box-shadow: var(--fs-shadow-frame);
 }
 
-/* Full-height strips: the whole pane edge is the target, not a small handle. */
 .fs-pane-handle {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  /* Fourteen pixels for the glyph and one for the divider, within border-box. */
   width: 15px;
   padding: 0;
   border: 0;
@@ -1183,9 +1166,8 @@
 }
 
 /*
- * A sanctioned reach into kit components. `scrollbar-*` inherit, so without
- * this the surface's chrome scrollbars would reach scrollable regions the kit
- * renders. It hands them back to the platform and sets nothing visual.
+ * A sanctioned reach into kit components. `scrollbar-*` inherit, so without this the surface's
+ * chrome scrollbars would reach scrollable regions the kit renders.
  */
 .fs-canvas__surface [data-fs-key] {
   scrollbar-color: auto;
@@ -1193,13 +1175,9 @@
 }
 
 /*
- * One of two rules here that reach a kit component; `designer.css.test.ts` pins both. A
- * kit may set `pointer-events: none` on a disabled control; MUI does on Button. That
- * makes the component impossible to click on the canvas and, worse, silently selects
- * its parent instead. This restores hit-testing on elements the designer itself marked,
- * while editing only, and cannot make a control interactive because the canvas cancels
- * every pointer event in the capture phase. It sets no visual property, which is the
- * part invariant 3 exists to protect.
+ * A kit may set `pointer-events: none` on a disabled control; MUI does on Button. That makes the
+ * component impossible to click on the canvas and silently selects its parent instead. Why
+ * restoring it is safe: docs/ARCHITECTURE.md, CSS isolation.
  */
 .fs-canvas__surface:not(.is-preview) [data-fs-key] {
   pointer-events: auto;
@@ -1213,10 +1191,7 @@
   z-index: 4000;
 }
 
-/*
- * No opacity: compositing drops `--fs-primary` under the 3:1 WCAG 1.4.11 asks,
- * and test/contrast.test.ts measures only tokens.
- */
+/* No opacity: compositing drops `--fs-primary` under the 3:1 WCAG 1.4.11 asks. */
 .fs-selection--hover {
   outline: 1px dashed var(--fs-primary);
   outline-offset: 2px;
@@ -1227,7 +1202,6 @@
   outline-offset: 2px;
 }
 
-/* Opts back in to pointer events: the frame it sits on has `pointer-events: none`. */
 .fs-selection__toolbar {
   position: absolute;
   inset-block-end: 100%;
@@ -1302,11 +1276,7 @@
   border-radius: var(--fs-radius);
 }
 
-/*
- * One flexible column: at 288px a second one starves the control. The binding
- * mode picker sits in the control cell, above the control. The label column's
- * width is chosen in docs/spec/06-inspector.md; --wide repeats it.
- */
+/* The label column's width is chosen in docs/spec/06-inspector.md; --wide repeats it. */
 .fs-prop-row {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
@@ -1341,7 +1311,6 @@
   color: var(--fs-text-muted);
 }
 
-/* A modified property is marked by a dot, not by colour alone. */
 .fs-prop-row.is-set label {
   color: var(--fs-text);
   font-weight: 600;
@@ -1368,7 +1337,6 @@
   color: var(--fs-text-muted);
 }
 
-/* Under the label, so setting a value neither moves nor narrows its control. */
 .fs-prop-row__clear {
   grid-column: 1;
   grid-row: 2;
@@ -1382,7 +1350,6 @@
   align-self: end;
 }
 
-/* At the top, where it sat before Reset came, in a row Reset makes taller. */
 .fs-prop-row:not(.fs-prop-row--wide):has(> .fs-prop-row__clear) > .fs-prop-row__control {
   grid-row: span 2;
   align-self: start;
@@ -1399,7 +1366,6 @@
   min-width: 0;
 }
 
-/* Fixed size: below about 28px a colour well reads as a line. */
 .fs-color__swatch {
   flex: 0 0 auto;
   inline-size: 28px;
@@ -1451,7 +1417,6 @@
   text-align: end;
 }
 
-/* Stacked: a three- or four-control comparison does not fit a row at 288px. */
 .fs-condition {
   display: flex;
   flex-direction: column;
@@ -1623,7 +1588,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A third column for Reset, on the label's line above the control. */
 .fs-prop-row--wide {
   grid-template-columns: 96px minmax(0, 1fr) auto;
 }

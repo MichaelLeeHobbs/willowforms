@@ -152,7 +152,6 @@ describe('resolveDrop', () => {
     expect(resolveDrop(column(), 900, 900)).toBeUndefined()
   })
 
-  // BAR is 2, so a bar's top is the boundary it names minus 1.
   describe('the bar it draws', () => {
     it('sits in the gap between the two children it will land between', () => {
       const target = resolveDrop(column(), 200, 55)
@@ -199,8 +198,8 @@ describe('resolveDrop', () => {
   })
 
   /**
-   * Drawn children at document indices 0, 3 and 4; the two between are hidden
-   * by a condition. Only here do a drawn slot and a document index differ.
+   * Document indices 0, 3 and 4: the two between are hidden by a condition, so a drawn slot and a
+   * document index differ.
    */
   function withHidden(): Candidate[] {
     return [
@@ -260,20 +259,11 @@ describe('resolveDrop', () => {
   })
 
   it('translates a sibling move too, then accounts for the removal', () => {
-    /*
-     * Children are `[a, h1, h2, d, e]`, h1 and h2 drawing nothing, and y=105 is
-     * between `d` and `e`. Moving `a` to each index gives:
-     *
-     *   2 -> h1, h2, a, d, e
-     *   3 -> h1, h2, d, a, e   <- where the pointer was
-     */
     const target = resolveDrop(withHidden(), 200, 105, 'a')
     expect(target?.index).toBe(3)
   })
 
   it('does not subtract for a sibling being moved forward', () => {
-    // `e` (index 4) sits after the target, so removing it shifts nothing before
-    // index 1.
     const target = resolveDrop(withHidden(), 200, 55, 'e')
 
     expect(target?.index).toBe(1)
@@ -332,11 +322,6 @@ describe('forbiddenKeys', () => {
   })
 
   it('covers a subtree measured out of document order', () => {
-    /*
-     * Children listed before their parents, as a kit may measure them. One pass would
-     * still catch these, because the dragged key seeds the set; the test below is the
-     * one a single pass fails.
-     */
     const upsideDown = [...nested()].reverse()
     expect(upsideDown.map((candidate) => candidate.key)).toEqual([
       'below',
@@ -497,7 +482,6 @@ describe('resolveTreeDrop index against moveNode', () => {
  * keyed `addressList` and holds `addresses`.
  */
 describe('a drop into the second row of a repeater', () => {
-  // Row strings match what the renderer writes into `data-fs-row`.
   const twoRows = (): Candidate[] => [
     {
       key: 'root',
@@ -612,13 +596,6 @@ describe('a drop into the second row of a repeater', () => {
 })
 
 describe('a wrapping container, which both shipped kits have', () => {
-  /*
-   * Both kits render `Grid` with `repeat(auto-fit, minmax(...))` columns, so its
-   * children wrap onto several lines. A 2x2 grid, 100 x 50 per cell:
-   *
-   *     a (0,0)      b (100,0)
-   *     c (0,50)     d (100,50)
-   */
   function grid(): Candidate[] {
     const cell = (key: string, index: number, left: number, top: number): Candidate => ({
       key,
@@ -776,11 +753,6 @@ describe('a container laid out right to left', () => {
     direction: 'rtl',
   })
 
-  /*
-   * One row, so the document's first child is on the right:
-   *
-   *     b (200..400)      a (600..800)
-   */
   const row = (): Candidate[] => [
     root(1000, 50),
     child('a', 0, 600, 0, 200),
@@ -806,12 +778,6 @@ describe('a container laid out right to left', () => {
     expect((bar?.left ?? NaN) + (bar?.width ?? NaN) / 2).toBe(edge)
   })
 
-  /*
-   * A wrapping 2x2 grid, mirrored:
-   *
-   *     b (0,0)      a (100,0)
-   *     d (0,50)     c (100,50)
-   */
   const grid = (): Candidate[] => [
     root(200, 100),
     child('a', 0, 100, 0, 100),

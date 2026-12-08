@@ -100,7 +100,6 @@ export function buildPreset(
   if (!preset) return undefined
   const definitions = indexKit(kit)
   const reserved: ComponentNode = { ...root, children: [...(root.children ?? [])] }
-  // Answer aliases also reserve names, so a new field cannot overwrite an existing answer.
   walk(root, (node) => {
     if (node.dataKey) reserved.children!.push({ key: node.dataKey, type: node.type, props: {} })
   })

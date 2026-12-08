@@ -49,7 +49,6 @@ import type { DesignerApi } from '../store.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { PreviewData } from './PreviewData.js'
 
-/** Shared, so an unvalidated canvas does not allocate a new object per render. */
 const NO_ERRORS: FormErrors = Object.freeze({})
 
 /** Without `any`: that is the base CSS layer, not a device anyone can view. */
@@ -82,14 +81,11 @@ const FRAME_WIDTH: Partial<Record<Viewport, number>> = {
   mobile: 390,
 }
 
-/** What a drag knows about the canvas, measured again when it scrolls or resizes. */
 interface Snapshot {
   dragId: number
   candidates: Candidate[]
   origin: Origin
 }
-
-// What the canvas renders and which events it swallows: docs/spec/05-canvas.md.
 
 /**
  * The selection toolbar sits inside the surface, so it is exempt from the
@@ -178,7 +174,6 @@ export function Canvas({
 
     return {
       onDuplicate: () => duplicateComponent(selectedKey),
-      // A fresh component of the same type, not a copy: copying is Duplicate's job.
       onAddSibling: () => {
         const def = indexKit(kit).get(selected.type)
         if (def) addComponent(def, parent.key, index + 1)
@@ -236,14 +231,12 @@ export function Canvas({
     setActionNote('')
   }, [api.document.root, setActionNote])
 
-  /** Reveals errors, and checks every step so the note holds for the whole form. */
   const checkAnswers = useCallback(() => {
     const scopes = steps.length ? steps.map((value) => ({ step: value })) : [context]
     const results = scopes.map((scope) =>
       validateForm(api.document.root, answers.current, { context: scope, messages }),
     )
     const count = new Set(results.flatMap((result) => Object.keys(result))).size
-    // `contextValues` stops at the cap, so the form may name steps this never checked.
     const unchecked = steps.length >= MAX_CONTEXT_VALUES
     const notes: string[] = []
     if (count > 0)
@@ -286,7 +279,7 @@ export function Canvas({
     [preview, checkAnswers, setActionNote],
   )
 
-  // Unlike an action, stays on a step that has an error: an author checks the step in front of them.
+  // Unlike an action, stays on a step that has an error: docs/spec/05-canvas.md, "Preview".
   const onValidate = useCallback(() => {
     const { invalidSteps, note } = checkAnswers()
     if (invalidSteps.length > 0 && !invalidSteps.some((value) => same(value, current)))
@@ -324,7 +317,6 @@ export function Canvas({
 
   const { snapshot, takeSnapshot, clearSnapshot } = useDragSnapshot(measureNow)
 
-  // Only scroll and resize invalidate the measurement; pointer movement reuses it.
   const dragId = dragState?.id
   useEffect(() => {
     if (dragId === undefined || preview) return
@@ -381,13 +373,11 @@ export function Canvas({
       if (consumeClick()) return
       const key = keyFromEventTarget(event.target)
       select(key)
-      // The row only places the frame; the selection is the one authored node.
       setClicked({ key, row: rowFromEventTarget(event.target) })
     },
     [consumeClick, select],
   )
 
-  // Derived during render: an effect would render twice for every pointer move.
   const dropTarget = useMemo<DropTarget | undefined>(() => {
     if (!dragState || preview || snapshot?.dragId !== dragState.id) return undefined
 
@@ -397,18 +387,16 @@ export function Canvas({
   }, [dragState, preview, snapshot])
 
   /*
-   * Measures afresh on release: the indicator's snapshot can be one event
-   * behind, and a quick flick would lose the drop.
+   * Measures afresh on release: the indicator's snapshot can be one event behind, and a quick flick
+   * would lose the drop.
    *
-   * No bounds check against the surface's client box: the canvas scrolls, so a
-   * valid drop can be released below the visible box. `resolveDrop` already
-   * answers nothing outside every container.
+   * No bounds check against the surface's client box: the canvas scrolls, so a valid drop can be
+   * released below the visible box.
    */
   const resolveRelease = useCallback(
     (clientX: number, clientY: number, draggedKey: string | undefined) => {
       if (preview) return undefined
 
-      // `-1`: an id no drag holds, because this snapshot is used once and discarded.
       const snap = measureNow(-1)
       if (!snap) return undefined
 
@@ -558,8 +546,6 @@ export function Canvas({
               onPointerDownCapture,
               onClickCapture,
               onKeyDownCapture,
-              // Measured on a drag's first move over the canvas, palette drags
-              // included; in a handler, not an effect, so render stays pure.
               onPointerMove: () => {
                 if (dragState && snapshot?.dragId !== dragState.id) takeSnapshot(dragState.id)
               },
@@ -573,7 +559,6 @@ export function Canvas({
             }
           : {})}
       >
-        {/* Designer-owned and keyless, so hit-testing and the overlay both ignore it. */}
         <div
           className="fs-canvas__frame"
           data-fs-viewport={fixedSize ? 'fixed' : viewport}
@@ -619,7 +604,6 @@ export function Canvas({
         )}
       </div>
 
-      {/* Named tab stops let keyboard users scroll long diagnostics. */}
       {preview && (
         <div id={diagnosticsId} className="fs-canvas__data" hidden={!diagnostics}>
           <section>

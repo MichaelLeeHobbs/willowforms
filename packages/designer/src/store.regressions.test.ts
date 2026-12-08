@@ -238,7 +238,6 @@ describe('language identity', () => {
       ])
     })
 
-    // The default is the tag `en-US` while the list holds the bare code `en`.
     expect(result.current.document.defaultLanguage).toBe('en-US')
   })
 
@@ -311,7 +310,6 @@ describe('where an added component lands', () => {
   })
 
   it('goes beside a leaf rather than inside it', () => {
-    // Not refused: a palette click that does nothing is a dead control.
     const { result } = renderHook(() => useDesigner(doc()))
 
     act(() => {
@@ -324,7 +322,6 @@ describe('where an added component lands', () => {
   })
 
   it('falls back to the root when the selection is not in the document', () => {
-    // A caller can hold a key the document no longer has.
     const { result } = renderHook(() => useDesigner(doc()))
 
     act(() => {
@@ -646,10 +643,6 @@ const propOf = (document: FormDocument, key: string): unknown => {
 }
 
 describe('an undo label that folded two different gestures into one slot', () => {
-  /*
-   * `Properties.tsx` sends typing, clearing and binding-mode changes through one
-   * `onChange`, so the undo label must tell them apart or one undo takes both.
-   */
   it('keeps the typed value when the binding mode changes right after', () => {
     const { result } = renderHook(() => useDesigner(doc()))
 
@@ -686,7 +679,6 @@ describe('an undo label that folded two different gestures into one slot', () =>
   })
 
   it('still folds a run of typing into one step', () => {
-    // Putting the value in the label would make every keystroke its own undo entry.
     const { result } = renderHook(() => useDesigner(doc()))
 
     act(() => {
@@ -702,7 +694,6 @@ describe('an undo label that folded two different gestures into one slot', () =>
       result.current.undo()
     })
 
-    // The fixture's `email` has no label, so one undo of the whole run lands on undefined.
     expect(propOf(result.current.document, 'email')).toBeUndefined()
   })
 
@@ -738,8 +729,6 @@ describe('invariant 4 on the half of the history a caller can see', () => {
 
     const stepped = historyOps.undo(history)
 
-    // New arrays, not the ones handed in: a `History` React already rendered
-    // from must not change underneath it.
     expect(stepped.past).not.toBe(past)
     expect(stepped.future).not.toBe(future)
     expect(past).toEqual([first])
@@ -758,7 +747,6 @@ describe('invariant 4 on the half of the history a caller can see', () => {
   })
 
   it('refuses to step off the end without touching anything', () => {
-    // Returning the same object is correct at the ends: there is nothing to move to.
     const only = doc()
     const empty = { past: [] as FormDocument[], present: only, future: [] as FormDocument[] }
 
@@ -792,10 +780,6 @@ describe('invariant 4 on the half of the history a caller can see', () => {
 })
 
 describe('a rename that moves the answer name with it', () => {
-  /*
-   * A node without a `dataKey` answers under its key, so a rename must re-point
-   * every ref to that answer or those conditions read a name nothing writes.
-   */
   const reading = (dataKey: string): FormDocument => ({
     ...doc(),
     root: {
@@ -839,8 +823,6 @@ describe('a rename that moves the answer name with it', () => {
   })
 
   it('leaves refs alone when another component still writes that answer', () => {
-    // Two writers of one answer is supported; the name still resolves through
-    // the other writer, so re-pointing would break the refs.
     const shared: FormDocument = {
       ...reading('email'),
       root: {
@@ -868,7 +850,6 @@ describe('a rename that moves the answer name with it', () => {
   })
 
   it('leaves refs alone when the node answers under an explicit data key', () => {
-    // With its own `dataKey`, the key is identity only and the answer does not move.
     const explicit: FormDocument = {
       ...reading('answers'),
       root: {
@@ -890,8 +871,7 @@ describe('a rename that moves the answer name with it', () => {
   })
 
   it('leaves refs alone when the explicit dataKey happens to equal the key', () => {
-    // An explicit `dataKey` equal to the key still pins the answer name. A host's
-    // JSON produces this shape, and so does renaming a key to its own data key;
+    // A host's JSON produces this shape, and so does renaming a key to its own data key;
     // `setDataKey` drops a value equal to the key.
     const pinned: FormDocument = {
       ...reading('email'),
@@ -914,7 +894,6 @@ describe('a rename that moves the answer name with it', () => {
   })
 
   it('leaves refs alone when the renamed node writes no answer', () => {
-    // A node with no `schema` writes no answer, so there is nothing for a ref to follow.
     const container: FormDocument = {
       ...reading('email'),
       root: {
@@ -960,7 +939,6 @@ describe('a refusal that used to be announced as a success', () => {
   }
 
   it('says no when the kit definition has no usable type', () => {
-    // An unknown `parentKey` is not a refusal: `containerFor` falls back to the root.
     const { result } = renderHook(() => useDesigner(doc()))
     const broken = { ...def, type: '' }
 
@@ -1007,8 +985,6 @@ describe('a refusal that used to be announced as a success', () => {
       landed = result.current.addComponent(def, 'root')
     })
 
-    // `replaceDocument` advances the ref, so the insert is decided against the
-    // replacement.
     expect(landed).toBe(true)
     expect(result.current.document.id).toBe('replaced')
   })
@@ -1039,8 +1015,6 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('says no when a move is illegal', () => {
-    // `moveNode` refuses to give a leaf children, and returns the identical
-    // root for it.
     const { result } = renderHook(() => useDesigner(doc()))
 
     let moved: boolean | undefined
@@ -1064,10 +1038,6 @@ describe('a refusal that used to be announced as a success', () => {
 })
 
 describe('the document a host hands in, checked once', () => {
-  /*
-   * A host using `initialDocument={form} onChange={setForm}` hands over a new
-   * object on every edit, and the hook only reads the first one.
-   */
   const broken = (): FormDocument => ({
     ...doc(),
     root: {

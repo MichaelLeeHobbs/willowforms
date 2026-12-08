@@ -22,7 +22,6 @@ const TABS: TabDef<TabId>[] = [
 export interface InspectorProps {
   api: DesignerApi
   kit: Kit
-  /** Both the breakpoint the Style tab edits and the device the canvas simulates. */
   device: Device
   onDevice: (next: Device) => void
 }

@@ -12,10 +12,6 @@ import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
 import { RemoveButton } from './RemoveButton.js'
 
-/**
- * Undefined when the node has no element, as when its kit drops `nodeProps`. A node
- * styled `display: none` measures zero.
- */
 function measure(surface: HTMLElement, key: string | undefined, row?: string): Rect | undefined {
   if (!key) return undefined
   const element = nodeElement(surface, key, row)
@@ -28,7 +24,6 @@ function samePlace(a: Rect | undefined, b: Rect | undefined): boolean {
   return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height
 }
 
-/** Keeps the previous object so a scroll that moved nothing does not re-render the layer. */
 function keepIfSame(previous: Rect | undefined, next: Rect | undefined): Rect | undefined {
   return samePlace(previous, next) ? previous : next
 }

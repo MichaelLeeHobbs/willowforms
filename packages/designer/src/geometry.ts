@@ -1,7 +1,7 @@
 /**
- * Elements are found by `data-fs-key`, which names an authored node rather than
- * an element: a repeater draws its subtree once per row, and `data-fs-row` says
- * which row. A lookup without a `row` deliberately accepts any copy.
+ * `data-fs-key` names an authored node rather than an element: a repeater draws its subtree once
+ * per row, and `data-fs-row` says which row. A lookup without a `row` deliberately accepts any
+ * copy.
  */
 
 import type { ComponentNode } from '@willowforms/core'
@@ -19,13 +19,8 @@ export interface Candidate {
   index: number
   container: boolean
   depth: number
-  /**
-   * The `data-fs-row` of this drawn copy; undefined outside every repeater.
-   * Copies in different rows share `key`, which names the authored node.
-   */
   row: string | undefined
   rect: Rect
-  /** A container's computed `direction`, which decides the side a row's first child sits on. */
   direction?: 'ltr' | 'rtl'
 }
 

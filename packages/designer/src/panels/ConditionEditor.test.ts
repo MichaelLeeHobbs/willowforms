@@ -5,8 +5,8 @@ import type { ComponentNode, PropValue } from '@willowforms/core'
 import { guardMode } from './ConditionEditor.js'
 
 describe('guardMode', () => {
-  // Every guard whose effect needs no answers. The unknown kind is one validation
-  // refuses, but a host's document reaches the panel unvalidated.
+  // The unknown kind is one validation refuses, but a host's document reaches the panel
+  // unvalidated.
   const fixed: [string, PropValue | undefined][] = [
     ['no guard', undefined],
     ['static false', { kind: 'static', value: false }],

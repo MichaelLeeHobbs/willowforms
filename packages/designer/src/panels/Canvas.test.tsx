@@ -2,13 +2,6 @@
  * @vitest-environment jsdom
  */
 
-/**
- * A minimal fake kit, not kit-mui: the designer must not depend on a component
- * library. The kit's one obligation is spreading `nodeProps` onto a root element.
- *
- * No geometry here: jsdom returns zero rectangles.
- */
-
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -23,7 +16,6 @@ import { Designer } from '../Designer.js'
 
 const staticProp = (value: string): PropValue => ({ kind: 'static', value })
 
-// Field commits: the only way to see a render whose output did not change.
 let fieldRenders = 0
 
 function Screen_({ nodeProps, children }: NodeRendererProps): ReactNode {
@@ -37,8 +29,6 @@ function Field({ nodeProps, props, value, error, onChange }: NodeRendererProps):
     fieldRenders += 1
   })
   const label = typeof props['label'] === 'string' ? props['label'] : ''
-  // A wrapper with the input nested inside it, so a click lands on a descendant
-  // of the element carrying data-fs-key rather than on the element itself.
   return (
     <div {...nodeProps}>
       <label>
@@ -48,13 +38,11 @@ function Field({ nodeProps, props, value, error, onChange }: NodeRendererProps):
           onChange={(e) => onChange(e.target.value)}
         />
       </label>
-      {/* Displaying the error is a kit obligation, so the fake does it too. */}
       <span data-testid={nodeProps['data-fs-key'] + '-error'}>{error ?? ''}</span>
     </div>
   )
 }
 
-/** Deliberately drops nodeProps, to pin down what a non-conforming kit costs. */
 function Silent({ props }: NodeRendererProps): ReactNode {
   return <div>{typeof props['label'] === 'string' ? props['label'] : ''}</div>
 }
@@ -78,11 +66,6 @@ const kit: Kit = {
       props: [{ name: 'label', label: 'Label', editor: 'string' }],
       events: [],
     },
-    /*
-     * The root's type. `measureNow` asks the kit whether a candidate is a
-     * container, so without this entry no drop could land. `root: true` keeps it
-     * out of the palette.
-     */
     {
       type: 'Screen',
       label: 'Screen',
@@ -112,8 +95,6 @@ function makeDocument(): FormDocument {
       ],
     },
     actions: {},
-    // `en-US`, as `createDocument` makes. Without a dialect, a bundle keyed by
-    // tag and one keyed by bare code would be the same string.
     languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
     defaultLanguage: 'en-US',
     translations: {},
@@ -127,7 +108,6 @@ interface Harness {
   node: (key: string) => HTMLElement
   frame: () => HTMLElement | null
   hoverFrame: () => HTMLElement | null
-  /** Keys of every component but the root, in tree order. */
   keys: () => string[]
   renders: () => number
 }
@@ -148,9 +128,8 @@ function setup(): Harness {
   const frame = (): HTMLElement | null => view.container.querySelector('.fs-selection--active')
   const hoverFrame = (): HTMLElement | null => view.container.querySelector('.fs-selection--hover')
   /*
-   * Reads the tree, and makes sure it is showing first. The canvas is not the same
-   * list: a kit that drops `nodeProps`, as `Silent` does, leaves a node with no element
-   * there.
+   * The tree, not the canvas: a kit that drops `nodeProps`, as `Silent` does, leaves a node with no
+   * element there.
    */
   const keys = (): string[] => {
     fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
@@ -169,7 +148,6 @@ describe('canvas selection', () => {
 
     expect(frame()).not.toBeNull()
     expect(frame()?.textContent).toBe('Field')
-    // The properties panel is the observable proof that the store selection moved.
     expect(screen.getByDisplayValue('Second')).toBeTruthy()
   })
 
@@ -262,7 +240,6 @@ describe('canvas selection', () => {
   })
 })
 
-/** Wiring only: drop arithmetic needs real rectangles and is tested in dnd.test.ts. */
 describe('drag and drop wiring', () => {
   it('swallows the click that ends a real drag', async () => {
     const { user, node, frame, keys } = setup()
@@ -274,17 +251,11 @@ describe('drag and drop wiring', () => {
       { target: from, keys: '[/MouseLeft]', coords: { clientX: 90, clientY: 200 } },
     ])
 
-    // jsdom rectangles are zero, so no drop resolves and nothing moves.
     expect(frame()).toBeNull()
     expect(keys()).toEqual(['first', 'second', 'quiet'])
   })
 
   it('leaves the document alone when a drag lands nowhere', async () => {
-    /*
-     * jsdom rectangles are zero, so an unchanged document proves nothing alone;
-     * this asserts the drag armed and was released. The off-canvas release
-     * itself is checked in `e2e/authoring.spec.ts`.
-     */
     const { user, view, keys } = setup()
     await user.click(screen.getByRole('tab', { name: 'Components' }))
 
@@ -363,7 +334,6 @@ describe('release handling', () => {
     const { user, node, keys } = setup()
 
     const from = node('first')
-    // Down, one move past the threshold, straight up. No frame in between.
     await user.pointer([
       { target: from, keys: '[MouseLeft>]', coords: { clientX: 10, clientY: 10 } },
       { target: from, coords: { clientX: 40, clientY: 40 } },
@@ -418,7 +388,6 @@ describe('a component a condition hides', () => {
     await user.click(element!)
 
     expect(view.container.querySelector('.fs-selection--active')).not.toBeNull()
-    // The properties panel is the observable proof that the store selection moved.
     expect(screen.getByDisplayValue('Second')).toBeTruthy()
   })
 
@@ -431,11 +400,7 @@ describe('a component a condition hides', () => {
   })
 
   describe('the preview data and error dumps', () => {
-    /*
-     * The dumps scroll (`designer.css`), so they need a tab stop. axe's
-     * `scrollable-region-focusable` is off in `test/a11y.test.tsx` for want of
-     * layout, so the attribute is asserted directly.
-     */
+    /* Asserted directly: axe's `scrollable-region-focusable` needs layout, which jsdom lacks. */
     it('are focusable, so a keyboard can scroll them', () => {
       const view = open()
       fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
@@ -576,7 +541,6 @@ describe('a document with steps', () => {
     },
   )
 
-  // The last step is past the ones Preview lists, so its required question is never checked.
   it.each([
     { requiredOn: 'the last step', first: false },
     { requiredOn: 'the first and the last step', first: true },
@@ -616,10 +580,6 @@ describe('a document with steps', () => {
   })
 })
 
-/**
- * The canvas re-renders on every pointer move of a drag; the form must not. The
- * boundary is element identity: the canvas reuses its `<FormRenderer>` element.
- */
 describe('a drag over the canvas', () => {
   it('does not re-render the components under it', async () => {
     const { user, view, renders } = setup()
@@ -656,7 +616,6 @@ describe('a drag over the canvas', () => {
   })
 
   it('still re-renders them when a canvas prop changes', async () => {
-    // Preview flips `revealHidden`, which the renderer reads.
     const { user, renders } = setup()
     const before = renders()
 
@@ -667,10 +626,6 @@ describe('a drag over the canvas', () => {
 })
 
 describe('typing into a kit component while arranging the form', () => {
-  /*
-   * Focused directly, as Tab would: a click never reaches `onKeyDownCapture`,
-   * because `onMouseDownCapture` cancels the focus the click would give.
-   */
   it('does not reach the kit input when focus is already inside it', async () => {
     const { user, node } = setup()
 
@@ -738,10 +693,6 @@ describe('a press that is not the primary button', () => {
   })
 })
 
-/**
- * `test/setup.ts` stubs `ResizeObserver` and counts its calls. The counters are
- * per process, so these assert deltas.
- */
 describe('the selection layer and the elements it watches', () => {
   it('observes the shell, surface, form root, and resizable panes as soon as it mounts', () => {
     const before = observerCount()

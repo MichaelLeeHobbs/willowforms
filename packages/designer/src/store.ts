@@ -1,9 +1,3 @@
-/**
- * Undo snapshots whole documents, which is cheap only because core tree
- * operations share structure (invariant 4). The stack is capped because an
- * unbounded history leaks memory in long sessions.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   ComponentDef,
@@ -52,7 +46,6 @@ interface History {
   past: FormDocument[]
   present: FormDocument
   future: FormDocument[]
-  /** An edit with the same label as `present` replaces it, so a run of typing is one undo step. */
   label?: string
 }
 
@@ -80,8 +73,6 @@ function undo(history: History): History {
     past: history.past.slice(0, -1),
     present: previous,
     future: [history.present, ...history.future],
-    // The restored version was not produced by the edit that is still labelled,
-    // so the next keystroke must start a new entry rather than overwrite it.
   }
 }
 
@@ -95,7 +86,6 @@ function redo(history: History): History {
   }
 }
 
-/** Why a rename was refused, so the panel can say so instead of doing nothing. */
 export type RenameResult = { ok: true } | { ok: false; reason: string }
 
 export interface DesignerApi {
@@ -106,10 +96,8 @@ export interface DesignerApi {
   canRedo: boolean
 
   select: (key: string | undefined) => void
-  /** Add a palette entry under a parent, selecting the new node. */
 
   addComponent: (def: ComponentDef, parentKey?: string, index?: number) => boolean
-  /** Insert an editable composition as one undoable action. */
   addPreset: (id: PresetId, kit: Kit, parentKey?: string) => boolean
   setProp: (key: string, name: string, value: PropValue | undefined) => void
   /**
@@ -118,23 +106,16 @@ export interface DesignerApi {
    * undo step, so an answer chosen from the list passes the data type check.
    */
   setChoices: (key: string, name: string, value: PropValue | undefined) => void
-  /**
-   * Replace a component's field schema, which is where its validation rules
-   * live. Passing undefined drops the schema entirely, which is what a
-   * component that carries no form data should have.
-   */
   setFieldSchema: (key: string, schema: FieldSchema | undefined) => void
-  /** Rename the form itself. */
   renameDocument: (name: string) => void
   /**
-   * Write one translation. An empty string removes the entry, so an untranslated
-   * key falls back to showing the key rather than an empty label.
+   * An empty string removes the entry, so an untranslated key falls back to showing the key rather
+   * than an empty label.
    */
   setTranslation: (language: string, key: string, text: string) => void
   /**
-   * Replace the language list. The default language follows if the current
-   * default is no longer in it, because a document pointing at a language it
-   * does not have renders every translation as its raw key.
+   * The default language follows if the current default is no longer in the list, because a
+   * document pointing at a language it does not have renders every translation as its raw key.
    */
   setLanguages: (languages: Language[], defaultLanguage?: string) => void
   renameKey: (key: string, nextKey: string) => RenameResult
@@ -147,50 +128,26 @@ export interface DesignerApi {
    */
   setDataKey: (key: string, dataKey: string) => RenameResult
   /**
-   * Set or clear a component's visibility condition.
-   *
-   * Separate from `setProp` because `renderWhen` is a field on the node rather
-   * than an entry in `props`. Passing undefined removes it, which is not the
-   * same as setting it to false: absent means always shown.
+   * Passing undefined removes it, which is not the same as setting it to false: absent means always
+   * shown.
    */
   setRenderWhen: (key: string, value: PropValue | undefined) => void
-  /** Replace a component's event wiring. */
   setNodeEvents: (key: string, events: ComponentNode['events']) => void
-  /** Replace the document's reusable code actions. */
   setCodeActions: (actions: Record<string, CodeAction>) => void
-  /**
-   * Set a component's CSS for one device. Empty text removes that entry, and
-   * removing the last one removes `css` entirely, so a component nobody styled
-   * carries no key rather than an empty object.
-   */
   setNodeCss: (key: string, device: Device, text: string) => void
-  /** Moves a component, and answers whether it moved. See `addComponent`. */
   moveComponent: (key: string, parentKey: string, index?: number) => boolean
-  /**
-   * Copy a component and its subtree in beside it, and select the copy.
-   *
-   * Returns the new key, or undefined when there is nothing to copy: the root
-   * has no siblings to sit among, so duplicating it is refused rather than
-   * silently doing nothing.
-   */
   duplicateComponent: (key: string) => string | undefined
   removeComponent: (key: string) => void
   replaceDocument: (next: FormDocument) => void
   /**
-   * Record every edit `run` makes as one undo step, for one author action that takes
-   * several writes. The next edit after it starts a step of its own. `run` must make
-   * its edits synchronously; a nested `batch` joins the outer one.
+   * `run` must make its edits synchronously; a nested `batch` joins the outer one
+   * (docs/spec/12-api.md#undo).
    */
   batch: (run: () => void) => void
   undo: () => void
   redo: () => void
 }
 
-/**
- * The nearest node at or above `key` that can hold children. `insertNode` refuses a
- * leaf, which would make the palette click a dead control. A container is the node with
- * a `children` array, so no kit is needed.
- */
 function containerFor(root: ComponentNode, key: string | undefined): string {
   if (key === undefined) return root.key
 
@@ -207,7 +164,6 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
 
 const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
 
-/** A host's document skips validation, and removing a node with no `props` is how it is repaired. */
 function ownProp(node: ComponentNode, name: string): PropValue | undefined {
   const props: unknown = node.props
   return props !== null && typeof props === 'object' && Object.hasOwn(props, name)
@@ -618,8 +574,6 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const trimmed = nextKey.trim()
       if (trimmed === key) return { ok: true }
 
-      // The grammar `validateDocument` applies, so the panel cannot write a key an
-      // import would refuse.
       const problem = keyProblem(trimmed)
       if (problem) return { ok: false, reason: problem }
 
@@ -809,7 +763,6 @@ export function useDesigner(initial: FormDocument): DesignerApi {
             }
             return { ...node, css: next }
           }),
-        // A run of typing is one undo entry per device; clearing the box starts a new one.
         'css:' + key + ':' + device + ':' + (text.trim() === '' ? 'cleared' : 'text'),
       )
     },
@@ -820,9 +773,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     (key: string, dataKey: string): RenameResult => {
       const trimmed = dataKey.trim()
       /*
-       * A data key names the answer in the payload, JSON Schema and refs, so
-       * `validateDocument` judges it by the key grammar. An empty value clears
-       * the override and is not checked.
+       * A data key names the answer in the payload, JSON Schema and refs, so `validateDocument`
+       * judges it by the key grammar.
        */
       if (trimmed && trimmed !== key) {
         const problem = keyProblem(trimmed)
@@ -845,8 +797,6 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   )
 
   const replaceDocument = useCallback((next: FormDocument) => {
-    // The ref too, or an edit later in this tick is decided against the
-    // document this one replaced.
     latest.current = next
     const as = batchLabel.current
     setHistory((h) => commit(h, next, as))

@@ -2,9 +2,6 @@
  * @vitest-environment jsdom
  */
 
-// jsdom gives every element a zero rectangle, so positions are tested in `e2e/`.
-// This file covers which elements are found.
-
 import { describe, expect, it } from 'vitest'
 import type { ComponentNode } from '@willowforms/core'
 
@@ -80,7 +77,6 @@ describe('measuring a canvas that repeats a node', () => {
   })
 
   it('skips an authored node the canvas is not drawing', () => {
-    // A node hidden by `renderWhen` is a row in the tree and no element here.
     const hidden: ComponentNode = {
       ...tree,
       children: [...(tree.children ?? []), { key: 'ghost', type: 'Field', props: {} }],
@@ -132,9 +128,8 @@ describe('reading a click', () => {
 
   it('answers no row when the row attribute is on a wrapper that is not the node', () => {
     /*
-     * Not widened on purpose: the renderer puts `data-fs-row` on the same element
-     * as `data-fs-key` (`renderer/index.tsx`), and accepting either placement
-     * would hide the day that contract broke.
+     * Not widened on purpose: the renderer puts `data-fs-row` on the same element as `data-fs-key`,
+     * and accepting either placement would hide a break in that contract.
      */
     const stray = [
       '<div data-fs-row="addresses[1]">',
@@ -153,15 +148,13 @@ describe('toLocal', () => {
   })
 
   it('answers zero at the origin, and negatives above and left of it', () => {
-    // A release above or left of the surface is outside it, and the callers
-    // decide that by the sign -- so it has to be a sign rather than a clamp.
+    // Callers treat a release above or left of the surface as outside it by the sign, so this must
+    // not clamp.
     expect(toLocal({ x: 10, y: 20 }, 10, 20)).toEqual([0, 0])
     expect(toLocal({ x: 10, y: 20 }, 4, 8)).toEqual([-6, -12])
   })
 
   it('carries a scrolled origin through unchanged', () => {
-    // The origin already accounts for the surface's scroll, which is why this
-    // is a subtraction and not a `getBoundingClientRect` of its own.
     expect(toLocal({ x: -120, y: -45 }, 0, 0)).toEqual([120, 45])
   })
 })
