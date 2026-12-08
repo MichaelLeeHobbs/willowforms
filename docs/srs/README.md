@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-08: Accepted CONF-OPT-09, CONF-RULE-16, CONF-RULE-17, CONF-RULE-18, CONF-RULE-19, CONF-RULE-20. "Yes, go ahead with all three"
 - 2026-12-08: Superseded DOC-SCH-06 by DOC-SCH-10, relayed by the manager session (issue 288). "Yes, accept both"
 - 2026-12-08: Accepted DOC-SCH-10, VAL-RULE-21, relayed by the manager session (issue 288). "Yes, accept both"
 - 2026-12-07: Superseded CONF-PROP-05 by CONF-PROP-25, CONF-PROP-09 by CONF-PROP-26, CONF-STYLE-08 by CONF-STYLE-17, CONF-COND-01 by CONF-COND-14, CONF-RULE-09 by CONF-RULE-15, ACT-AUTH-10 by ACT-AUTH-27, ACT-AUTH-18 by ACT-AUTH-28, ACT-AUTH-23 by ACT-AUTH-29, DOC-JSON-04 by DOC-JSON-14, HOST-DSGN-17 by HOST-DSGN-18, A11Y-SR-08 by A11Y-SR-22, A11Y-TGT-05 by A11Y-TGT-06, KIT-OBL-14 by KIT-OBL-27, KIT-CUST-05 by KIT-CUST-14, WORK-NARR-11 by WORK-NARR-12, relayed by the manager session. "Yes, accept them"
