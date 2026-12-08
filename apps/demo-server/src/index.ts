@@ -7,10 +7,17 @@ import { pathToFileURL } from 'node:url'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import type { FormContext, FormData, FormDocument, StructuralError } from '@willowforms/core'
+import type {
+  EvalOptions,
+  FormContext,
+  FormData,
+  FormDocument,
+  StructuralError,
+} from '@willowforms/core'
 import {
   MAX_CONDITION_DEPTH,
   MAX_CONTEXT_VALUES,
+  MAX_TREE_DEPTH,
   contextValues,
   evaluatorKeys,
   loadDocument,
@@ -101,16 +108,90 @@ function storageFaults(doc: FormDocument): StructuralError[] {
   return doc.id === '' ? [{ code: 'malformed', message: 'id must not be empty.' }] : []
 }
 
-function storedDocument(value: unknown): FormDocument | undefined {
+/** Host context comes from the server, never from the request. */
+const contextFor = (): FormContext => ({ user: { role: 'guest' } })
+
+type Refusal =
+  | { error: string; limit: number }
+  | { error: string; missing: string[] }
+  | { error: string; components: string[] }
+
+type Checked = { scopes: EvalOptions[]; refused?: never } | { refused: Refusal; scopes?: never }
+
+/**
+ * `docs/spec/08-validation.md` "Server parity": the scopes a submit is validated under, or why this
+ * server cannot validate the document in full. Asked when a document is taken in, so nobody fills
+ * in a form whose submit would be refused, and again on read for a store edited by hand.
+ */
+function checked(doc: FormDocument): Checked {
+  const context = contextFor()
+
+  // From the document, never the request, so a client cannot skip a step.
+  const steps = contextValues(doc.root, 'step')
+
+  // `contextValues` stops at the cap, so a document that reaches it may name steps never checked.
+  if (steps.length >= MAX_CONTEXT_VALUES) {
+    return {
+      refused: {
+        error: 'This form names more steps than this server will check',
+        limit: MAX_CONTEXT_VALUES,
+      },
+    }
+  }
+
+  const messages = doc.translations[doc.defaultLanguage]
+  const scopes = steps.length
+    ? steps.map((step) => ({ context: { ...context, step }, messages }))
+    : [{ context, messages }]
+
+  // Per scope: the server fills in `step`, so the base context alone would refuse every wizard.
+  const missing = [...new Set(scopes.flatMap((scope) => missingContext(doc.root, scope.context)))]
+  if (missing.length > 0) {
+    return { refused: { error: 'This form reads context this server does not supply', missing } }
+  }
+
+  /*
+   * No evaluator here, deliberately: a sandbox is the host's choice. Without one `isVisible` treats
+   * a `computed` rule as hidden, which would skip fields the browser validated.
+   */
+  const needsEvaluator = evaluatorKeys(doc.root)
+  if (needsEvaluator.length > 0) {
+    return {
+      refused: {
+        error: 'This form needs an expression evaluator and this server has none',
+        components: needsEvaluator,
+      },
+    }
+  }
+
+  return { scopes }
+}
+
+interface Held {
+  doc: FormDocument
+  scopes: EvalOptions[]
+}
+
+function loadedDocument(value: unknown): FormDocument | undefined {
   const loaded = loadDocument(value)
   if (!loaded.ok || storageFaults(loaded.document).length > 0) return undefined
   return loaded.document
 }
 
+function storedDocument(value: unknown): Held | undefined {
+  const doc = loadedDocument(value)
+  if (!doc) return undefined
+  const { scopes } = checked(doc)
+  return scopes && { doc, scopes }
+}
+
 // Own properties only: `store[id]` would find inherited members such as `constructor`.
-function held(store: Store, id: string): FormDocument | undefined {
-  if (!Object.hasOwn(store, id)) return undefined
-  return storedDocument(store[id])
+function ownValue(store: Store, id: string): unknown {
+  return Object.hasOwn(store, id) ? store[id] : undefined
+}
+
+function held(store: Store, id: string): Held | undefined {
+  return storedDocument(ownValue(store, id))
 }
 
 const app = new Hono()
@@ -129,6 +210,13 @@ app.use(
 
 const MAX_BODY = 1_000_000
 
+/*
+ * The deepest structure core walks: each level of the tree, and of an `and` or `or`, is two levels
+ * of JSON (an object and its list), and a few more lead from a node to its deepest condition and a
+ * literal in it. `JSON.parse` takes far deeper input than `JSON.stringify` can always write back.
+ */
+export const MAX_JSON_DEPTH = 2 * (MAX_TREE_DEPTH + MAX_CONDITION_DEPTH) + 16
+
 export type BodyRefusal = 'too-large' | 'not-json' | 'too-deep'
 
 export type BodyResult =
@@ -145,9 +233,7 @@ async function bodyOf(c: {
   } catch {
     return { refused: 'not-json' }
   }
-  // Refused past `MAX_CONDITION_DEPTH`, where core stops reading; `JSON.parse` accepts far
-  // deeper input than `JSON.stringify` can always write.
-  if (deeperThan(parsed, MAX_CONDITION_DEPTH)) return { refused: 'too-deep' }
+  if (deeperThan(parsed, MAX_JSON_DEPTH)) return { refused: 'too-deep' }
   return { value: parsed }
 }
 
@@ -227,16 +313,16 @@ app.get('/api/forms', async (c) => {
   const store = await readStore()
 
   const rows = Object.values(store).flatMap((value) => {
-    const doc = storedDocument(value)
-    return doc ? [{ id: doc.id, name: doc.name }] : []
+    const found = storedDocument(value)
+    return found ? [{ id: found.doc.id, name: found.doc.name }] : []
   })
 
   return c.json(rows)
 })
 
 app.get('/api/forms/:id', async (c) => {
-  const doc = held(await readStore(), c.req.param('id'))
-  return doc ? c.json(doc) : c.json({ error: 'Not found' }, 404)
+  const found = held(await readStore(), c.req.param('id'))
+  return found ? c.json(found.doc) : c.json({ error: 'Not found' }, 404)
 })
 
 app.put('/api/forms/:id', async (c) => {
@@ -255,6 +341,9 @@ app.put('/api/forms/:id', async (c) => {
     return c.json({ error: 'The document id must match the one in the URL' }, 422)
   }
 
+  const { refused } = checked(doc)
+  if (refused) return c.json(refused, 422)
+
   await withStore((store) => {
     // External document ids are stored as data keys, never as prototype operations.
     const next: Store = Object.assign(Object.create(null) as Store, store)
@@ -267,8 +356,9 @@ app.put('/api/forms/:id', async (c) => {
 app.delete('/api/forms/:id', async (c) => {
   const id = c.req.param('id')
 
+  // A document this server cannot validate is still deleted: deleting it is how it leaves the store.
   const found = await withStore((store) => {
-    if (!held(store, id)) return { result: false }
+    if (!loadedDocument(ownValue(store, id))) return { result: false }
 
     const next: Store = Object.assign(Object.create(null) as Store, store)
     delete next[id]
@@ -279,58 +369,10 @@ app.delete('/api/forms/:id', async (c) => {
   return c.json({ ok: true })
 })
 
-/** Host context comes from the server, never from the request. */
-const contextFor = (): FormContext => ({ user: { role: 'guest' } })
-
-/**
- * `docs/spec/08-validation.md` "Server parity". What this server cannot check in full is a 500,
- * because otherwise the affected fields would go silently unvalidated.
- */
 app.post('/api/forms/:id/submit', async (c) => {
-  const doc = held(await readStore(), c.req.param('id'))
-  if (!doc) return c.json({ error: 'Not found' }, 404)
-
-  const context = contextFor()
-
-  // From the document, never the request, so a client cannot skip a step.
-  const steps = contextValues(doc.root, 'step')
-
-  // `contextValues` stops at the cap, so a document that reaches it may name steps never checked.
-  if (steps.length >= MAX_CONTEXT_VALUES) {
-    return c.json(
-      {
-        error: 'This form names more steps than this server will check',
-        limit: MAX_CONTEXT_VALUES,
-      },
-      500,
-    )
-  }
-
-  const messages = doc.translations[doc.defaultLanguage]
-  const scopes = steps.length
-    ? steps.map((step) => ({ context: { ...context, step }, messages }))
-    : [{ context, messages }]
-
-  // Per scope: the server fills in `step`, so the base context alone would refuse every wizard.
-  const missing = [...new Set(scopes.flatMap((scope) => missingContext(doc.root, scope.context)))]
-  if (missing.length > 0) {
-    return c.json({ error: 'This form reads context this server does not supply', missing }, 500)
-  }
-
-  /*
-   * No evaluator here, deliberately: a sandbox is the host's choice. Without one `isVisible` treats
-   * a `computed` rule as hidden, which would skip fields the browser validated.
-   */
-  const needsEvaluator = evaluatorKeys(doc.root)
-  if (needsEvaluator.length > 0) {
-    return c.json(
-      {
-        error: 'This form needs an expression evaluator and this server has none',
-        components: needsEvaluator,
-      },
-      500,
-    )
-  }
+  const found = held(await readStore(), c.req.param('id'))
+  if (!found) return c.json({ error: 'Not found' }, 404)
+  const { doc, scopes } = found
 
   const body = await bodyOf(c)
   if (body.refused) {

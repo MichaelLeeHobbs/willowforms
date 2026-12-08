@@ -32,8 +32,6 @@ export function DocumentDialog({
 }: DocumentDialogProps): ReactNode {
   const ref = useRef<HTMLDialogElement>(null)
 
-  // showModal() is what makes a dialog modal; rendering the `open` attribute
-  // gives a non-modal dialog with no focus trap and no backdrop.
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
@@ -43,7 +41,6 @@ export function DocumentDialog({
 
   return (
     <dialog ref={ref} className="fs-dialog" onClose={onClose} aria-label="Form JSON">
-      {/* Mounted only while open, so its state starts fresh each time. */}
       {open && <DialogBody document={doc} onClose={onClose} onReplace={onReplace} />}
     </dialog>
   )
@@ -64,7 +61,6 @@ function DialogBody({ document: doc, onClose, onReplace }: DialogBodyProps): Rea
   const [view, setView] = useState<View>('document')
   const [draft, setDraft] = useState(documentJson)
   const [errors, setErrors] = useState<string[]>([])
-  // Keys the alert, so errors that come back unchanged are inserted, and read out, again.
   const [refusals, setRefusals] = useState(0)
   const refuse = useCallback((messages: string[]) => {
     setErrors(messages)
@@ -218,7 +214,6 @@ function DialogBody({ document: doc, onClose, onReplace }: DialogBodyProps): Rea
                   aria-describedby={idBase + '-import-hint'}
                   onChange={(e) => {
                     onFile(e.target.files?.[0])
-                    // Allow selecting the same file again after it changes on disk.
                     e.target.value = ''
                   }}
                 />

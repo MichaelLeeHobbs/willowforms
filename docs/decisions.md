@@ -11,7 +11,7 @@ alone is not a reason to weaken the contract.
 
 ## Package boundaries
 
-- Core has no React or component-library dependency and runs in Node.
+- Core has no React or component-library dependency and runs in Node and in the browser, so its source imports no Node built-in module.
 - Designer chrome has no component-library dependency.
 - Kits implement rendering and metadata without changing core or designer.
 - Designer CSS does not style kit-owned elements.

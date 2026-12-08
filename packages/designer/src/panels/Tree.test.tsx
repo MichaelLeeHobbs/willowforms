@@ -2,8 +2,6 @@
  * @vitest-environment jsdom
  */
 
-// Move arithmetic is tested in keyboard.test.ts; this file tests the wiring.
-
 import { readdirSync, readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -66,13 +64,10 @@ function makeDocument(): FormDocument {
           props: {},
           children: [{ key: 'first', type: 'Field', props: {} }],
         },
-        // Holds form data, so the Rules tab has controls to sweep.
         { key: 'footer', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
       ],
     },
     actions: {},
-    // `en-US`, as `createDocument` produces: without a dialect, a bundle keyed
-    // by tag and one keyed by bare code are the same string.
     languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
     defaultLanguage: 'en-US',
     translations: {},
@@ -147,7 +142,6 @@ describe('tree keyboard navigation', () => {
     const rows = Array.from(view.container.querySelectorAll('[data-fs-tree-row]'))
     const stops = rows.filter((r) => r.getAttribute('tabindex') === '0')
 
-    // Every row being a tab stop buries the rest of the page behind them.
     expect(stops).toHaveLength(1)
     expect((stops[0] as HTMLElement).dataset['fsTreeRow']).toBe('root')
   })
@@ -294,7 +288,6 @@ describe('moving a component from the keyboard', () => {
     await user.keyboard('{Delete}')
     await nextFrame()
 
-    // `first` went with its parent, so the row after `stack` is `footer`.
     expect(focused()).toBe('footer')
   })
 
@@ -369,7 +362,6 @@ describe('the live region', () => {
     row('footer').focus()
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
 
-    // An unchanged live region is never read out.
     expect(region()).not.toBe(first)
     expect(region().replace(new RegExp(String.fromCharCode(0x200b), 'g'), '')).toMatch(
       /footer moved up/,
@@ -457,8 +449,6 @@ describe('landmarks and names', () => {
   const controlsIn = (harness: Harness): Element[] =>
     Array.from(harness.view.container.querySelectorAll('input, select, textarea'))
 
-  // Unmounted before the state under test mounts: two designers make every
-  // `screen` query ambiguous.
   const atRestCount = (): number => {
     const harness = setup()
     const count = controlsIn(harness).length
@@ -474,8 +464,6 @@ describe('landmarks and names', () => {
 
     const controls = controlsIn(harness)
 
-    // A measured floor, not `> 0`: the toolbar renders a `<select>` in every
-    // state.
     const floor = label === 'at rest' ? 0 : atRest
     expect(
       controls.length,
@@ -494,12 +482,11 @@ describe('landmarks and names', () => {
 })
 
 /**
- * Two kinds of row, two attribute names. `data-fs-row` is a repeater coordinate on the
- * canvas (`addresses[1]`), written by the renderer and part of the public
- * `NodeAttributes`. `data-fs-tree-row` is the key of a row in this panel.
+ * `data-fs-row` is a repeater coordinate on the canvas (`addresses[1]`), written by the renderer
+ * and part of the public `NodeAttributes`. `data-fs-tree-row` is the key of a row in this panel.
  *
- * Under one name, the queries that find tree rows would also match canvas elements once
- * a document holds a repeater, and would measure a longer list without failing.
+ * Under one name, the queries that find tree rows would also match canvas elements once a document
+ * holds a repeater, and would measure a longer list without failing.
  */
 describe('the tree rows and the canvas rows are told apart', () => {
   function withRepeater(): FormDocument {
@@ -572,13 +559,8 @@ describe('the tree rows and the canvas rows are told apart', () => {
           continue
         }
         if (!/\.tsx?$/.test(entry.name)) continue
-        // Source only: tests read the attribute to assert on it.
         if (/\.test\.tsx?$/.test(entry.name)) continue
-        // Three write shapes: a JSX expression, a quoted literal, and an object
-        // key about to be spread.
         const source = readFileSync(path, 'utf8')
-        // `(?<!\[)` lets an attribute selector through: `geometry.ts` reads rows
-        // it did not write.
         const writes =
           /(?<!\[)data-fs-row\s*=\s*[{'"`]/.test(source) || /['"`]data-fs-row['"`]\s*:/.test(source)
         if (writes) offenders.push(entry.name)
@@ -601,14 +583,13 @@ describe('the tree rows and the canvas rows are told apart', () => {
 
     expect(canvas).toContain('addresses[0]')
     expect(tree).toEqual(['root', 'addressList', 'street'])
-    // The names cannot overlap: a coordinate always carries an index.
     expect(tree.filter((key) => canvas.includes(key))).toEqual([])
   })
 })
 
 /*
- * The 4px drag threshold is smaller than a trackpad right-click's wander, so an
- * armed right-press would move the component under its own context menu.
+ * The drag threshold is smaller than a trackpad right-click's wander, so an armed right-press would
+ * move the component under its own context menu.
  */
 describe('a right-press on a tree row', () => {
   it('does not arm a drag, so the tree is unchanged', () => {
@@ -731,8 +712,6 @@ describe('what a row promises the keyboard', () => {
 })
 
 describe('a keyboard move the tree refuses', () => {
-  // Driven against `Tree`, not `Designer`: a refusal through the whole builder
-  // needs a kit whose container flag disagrees with the node.
   function drawTree(onMove: (key: string, parentKey: string, index: number) => boolean): {
     user: ReturnType<typeof userEvent.setup>
     row: (key: string) => HTMLElement

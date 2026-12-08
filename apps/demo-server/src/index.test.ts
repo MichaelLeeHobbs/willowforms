@@ -4,8 +4,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ComponentNode, FormDocument, JsonValue } from '@willowforms/core'
-import { MAX_CONDITION_DEPTH, MAX_CONTEXT_VALUES } from '@willowforms/core'
+import type { ComponentNode, Condition, FormDocument, JsonValue } from '@willowforms/core'
+import { MAX_CONDITION_DEPTH, MAX_CONTEXT_VALUES, MAX_TREE_DEPTH } from '@willowforms/core'
 
 import { expectConsoleError } from '../../../test/console-errors.js'
 
@@ -49,7 +49,7 @@ const FORM: FormDocument = {
 
 await writeFile(store, JSON.stringify({ deep: FORM }), 'utf8')
 
-const { app, stopper } = await import('./index.js')
+const { MAX_JSON_DEPTH, app, stopper } = await import('./index.js')
 
 afterAll(async () => {
   await rm(directory, { recursive: true, force: true })
@@ -58,6 +58,9 @@ afterAll(async () => {
 const restore = async (): Promise<void> => {
   await writeFile(store, JSON.stringify({ deep: FORM }), 'utf8')
 }
+
+const storedIds = async (): Promise<string[]> =>
+  Object.keys(JSON.parse(await readFile(store, 'utf8')) as Record<string, unknown>)
 
 const restoreAroundEach = (): void => {
   beforeEach(restore)
@@ -91,14 +94,14 @@ describe('a body nested deeper than anything will walk', () => {
     })
   })
 
-  it('refuses at the depth the library stops reading, not at the depth V8 stops writing', async () => {
-    const tooDeep = await submit(deepBody(MAX_CONDITION_DEPTH))
+  it('refuses past the deepest document core reads, not at the depth V8 stops writing', async () => {
+    const tooDeep = await submit(deepBody(MAX_JSON_DEPTH))
     expect(tooDeep.status).toBe(400)
     expect(await tooDeep.json()).toEqual({
       error: 'JSON is nested deeper than this server will read',
     })
 
-    const deepest = await submit(deepBody(MAX_CONDITION_DEPTH - 1))
+    const deepest = await submit(deepBody(MAX_JSON_DEPTH - 1))
     expect(await deepest.json()).not.toEqual({
       error: 'JSON is nested deeper than this server will read',
     })
@@ -121,7 +124,61 @@ describe('a body nested deeper than anything will walk', () => {
   })
 })
 
+describe('a document nested as deep as core reads', () => {
+  const guard = (depth: number): Condition =>
+    depth === 0
+      ? { op: 'eq', left: { kind: 'literal', value: 1 }, right: { kind: 'literal', value: 1 } }
+      : { op: 'and', conditions: [guard(depth - 1)] }
+
+  // The leaf sits at `treeDepth` and carries the deepest condition core reads, as a rule's guard.
+  const nested = (treeDepth: number): FormDocument => {
+    let node: ComponentNode = {
+      key: 'leaf',
+      type: 'TextField',
+      props: {},
+      schema: {
+        type: 'string',
+        validations: [
+          { key: 'required', when: { kind: 'condition', condition: guard(MAX_CONDITION_DEPTH) } },
+        ],
+      },
+    }
+    for (let depth = treeDepth - 1; depth >= 1; depth -= 1) {
+      node = { key: 'box' + String(depth), type: 'Box', props: {}, children: [node] }
+    }
+    return {
+      ...FORM,
+      id: 'nested',
+      root: { key: 'root', type: 'Screen', props: {}, children: [node] },
+    }
+  }
+
+  restoreAroundEach()
+
+  it('is stored and served at the tree limit', async () => {
+    expect((await put('nested', nested(MAX_TREE_DEPTH))).status).toBe(200)
+
+    const read = await app.request('/api/forms/nested')
+    expect(read.status).toBe(200)
+    expect(await read.json()).toEqual(nested(MAX_TREE_DEPTH))
+  })
+
+  it('is refused by core, not by its JSON depth, one level past the tree limit', async () => {
+    const response = await put('nested', nested(MAX_TREE_DEPTH + 1))
+
+    expect(response.status).toBe(422)
+    const body = (await response.json()) as { errors: { message: string }[] }
+    expect(body.errors.map((e) => e.message)).toContain(
+      'root' +
+        '.children[0]'.repeat(MAX_TREE_DEPTH + 1) +
+        ' is nested deeper than this library will walk.',
+    )
+  })
+})
+
 describe('localized validation messages', () => {
+  restoreAroundEach()
+
   it('uses the document default-language bundle on submit', async () => {
     const localized: FormDocument = {
       ...FORM,
@@ -168,6 +225,8 @@ describe('two documents stored at once', () => {
 
   const save = (id: string): Promise<Response> => put(id, formNamed(id))
 
+  restoreAroundEach()
+
   it('keeps both', async () => {
     const [first, second] = await Promise.all([save('one'), save('two')])
 
@@ -202,44 +261,51 @@ describe('two documents stored at once', () => {
 })
 
 describe('a body larger than the limit', () => {
-  const oversized = (): string => '{"answers":"' + 'x'.repeat(1_100_000) + '","name":"Ada"}'
+  const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
+  const total = 64
 
-  it('is refused on the declared length, before it is read', async () => {
-    const body = oversized()
-    const response = await app.request('/api/forms/deep/submit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
-      body,
-    })
-
-    expect(response.status).toBe(413)
-  })
-
-  it('stops reading the stream rather than buffering it and then declining', async () => {
-    const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
-    const total = 64
+  // A high-water mark of 0, so a chunk is pulled only when the server reads one.
+  const submitStreamed = async (
+    headers: Record<string, string>,
+  ): Promise<{ response: Response; pulled: number }> => {
     let pulled = 0
-
-    const body = new ReadableStream<Uint8Array>({
-      pull(controller) {
-        if (pulled >= total) {
-          controller.close()
-          return
-        }
-        pulled += 1
-        controller.enqueue(chunk)
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (pulled >= total) {
+            controller.close()
+            return
+          }
+          pulled += 1
+          controller.enqueue(chunk)
+        },
       },
-    })
+      { highWaterMark: 0 },
+    )
 
     const response = await app.request(
       new Request('http://localhost/api/forms/deep/submit', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...headers },
         body,
         // Required by undici for a streaming request body.
         duplex: 'half',
       } as RequestInit & { duplex: 'half' }),
     )
+    return { response, pulled }
+  }
+
+  it('is refused on the declared length, before it is read', async () => {
+    const { response, pulled } = await submitStreamed({
+      'content-length': String(chunk.byteLength * total),
+    })
+
+    expect(response.status).toBe(413)
+    expect(pulled, 'the body was read although its declared length is over the limit').toBe(0)
+  })
+
+  it('stops reading the stream rather than buffering it and then declining', async () => {
+    const { response, pulled } = await submitStreamed({})
 
     expect(response.status).toBe(413)
     expect(pulled, 'the whole body was read before it was declined').toBeLessThan(total)
@@ -295,29 +361,24 @@ describe('a form with two steps', () => {
     },
   }
 
-  it('echoes the answers from every step, not only the first', async () => {
-    await app.request('/api/forms/wizard', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(wizard),
-    })
+  const submitToWizard = async (answers: string): Promise<Response> => {
+    expect((await put('wizard', wizard)).status, 'the form was not stored').toBe(200)
+    return await send('/api/forms/wizard/submit', 'POST', answers)
+  }
 
-    const response = await app.request('/api/forms/wizard/submit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Ada', city: 'Ely' }),
-    })
+  restoreAroundEach()
+
+  it('echoes the answers from every step, not only the first', async () => {
+    const response = await submitToWizard(JSON.stringify({ name: 'Ada', city: 'Ely' }))
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true, received: { name: 'Ada', city: 'Ely' } })
   })
 
   it('still leaves out an answer to a question the form is not asking', async () => {
-    const response = await app.request('/api/forms/wizard/submit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Ada', city: 'Ely', leftover: 'x' }),
-    })
+    const response = await submitToWizard(
+      JSON.stringify({ name: 'Ada', city: 'Ely', leftover: 'x' }),
+    )
 
     expect(await response.json()).toEqual({ ok: true, received: { name: 'Ada', city: 'Ely' } })
   })
@@ -380,14 +441,15 @@ describe('the steps a form names', () => {
   const named = (count: number): ComponentNode[] =>
     Array.from({ length: count }, (_unused, index) => step(index, 'step' + String(index)))
 
-  it('VAL-SRV-05: refuses a form naming more steps than the server lists', async () => {
-    const response = await submitTo(withSteps(named(MAX_CONTEXT_VALUES + 1)), '{}')
+  it('VAL-SRV-05: refuses on PUT a form naming more steps than the server lists', async () => {
+    const response = await put('stepped', withSteps(named(MAX_CONTEXT_VALUES + 1)))
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       error: 'This form names more steps than this server will check',
       limit: MAX_CONTEXT_VALUES,
     })
+    expect(await storedIds()).toEqual(['deep'])
   })
 
   it('VAL-SRV-05: still takes a form naming one step fewer than the limit', async () => {
@@ -682,35 +744,56 @@ describe('a form this server cannot validate in full', () => {
       },
     })
 
-  const submitTo = async (document: FormDocument): Promise<Response> => {
-    expect((await put('gated', document)).status, 'the form was not stored').toBe(200)
-    return await send('/api/forms/gated/submit', 'POST', '{"name":"Ada"}')
-  }
+  const needsEvaluator = gated({ kind: 'computed', expression: 'name === "Ada"' })
+
+  const submitGated = async (): Promise<Response> =>
+    await send('/api/forms/gated/submit', 'POST', '{"name":"Ada"}')
 
   restoreAroundEach()
 
-  it('is refused when it needs an evaluator', async () => {
-    const response = await submitTo(gated({ kind: 'computed', expression: 'name === "Ada"' }))
+  it('is refused on PUT when it needs an evaluator, and nothing is stored', async () => {
+    const response = await put('gated', needsEvaluator)
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       error: 'This form needs an expression evaluator and this server has none',
       components: ['extra'],
     })
+    expect(await storedIds()).toEqual(['deep'])
   })
 
-  it('is refused when it reads context the server does not supply', async () => {
-    const response = await submitTo(readsContext('tenant.plan'))
+  it('is refused on PUT when it reads context the server does not supply, and nothing is stored', async () => {
+    const response = await put('gated', readsContext('tenant.plan'))
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       error: 'This form reads context this server does not supply',
       missing: ['tenant.plan'],
     })
+    expect(await storedIds()).toEqual(['deep'])
   })
 
+  it.each([
+    ['needs an evaluator', needsEvaluator],
+    ['reads context the server does not supply', readsContext('tenant.plan')],
+  ])(
+    'is not served, listed or validated, but is deleted, when the store already holds one that %s',
+    async (_what, document) => {
+      await writeFile(store, JSON.stringify({ deep: FORM, gated: document }), 'utf8')
+
+      expect((await app.request('/api/forms/gated')).status).toBe(404)
+      const rows = (await (await app.request('/api/forms')).json()) as { id: string }[]
+      expect(rows.map((row) => row.id)).toEqual(['deep'])
+      expect((await submitGated()).status).toBe(404)
+
+      expect((await app.request('/api/forms/gated', { method: 'DELETE' })).status).toBe(200)
+      expect(await storedIds()).toEqual(['deep'])
+    },
+  )
+
   it('is accepted when it reads only context the server supplies', async () => {
-    expect((await submitTo(readsContext('user.role'))).status).toBe(200)
+    expect((await put('gated', readsContext('user.role'))).status).toBe(200)
+    expect((await submitGated()).status).toBe(200)
   })
 })
 

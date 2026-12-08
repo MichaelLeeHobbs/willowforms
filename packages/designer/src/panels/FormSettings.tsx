@@ -1,7 +1,4 @@
-/**
- * Removing a language deliberately leaves its translation bundle in the
- * document, so an accidental removal stays recoverable without undo.
- */
+/** Removing a language deliberately leaves its translation bundle in the document (LOC-LANG-14). */
 
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -159,7 +156,6 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
     setError('')
   }
 
-  // By position, not by tag: a document can hold one tag twice.
   const remove = (at: number): void => {
     if (languages.length === 1) return
     api.setLanguages(languages.filter((_, index) => index !== at))
@@ -197,7 +193,6 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
       )}
 
       <h3 className="fs-rules__heading">
-        {/* The count of what this panel draws, not of what the array holds. */}
         Languages <span className="fs-rules__count">{languages.length}</span>
       </h3>
 
@@ -206,8 +201,8 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
           const tag = languageTag(language)
           const isDefault = tag === doc.defaultLanguage
           return (
-            // Keyed by position and tag: a document can hold one tag twice, and
-            // a duplicated React key drops a row without a word.
+            // Keyed by position and tag: a document can hold one tag twice, and a duplicated React
+            // key can drop a row.
             <li key={String(at) + ':' + tag} className="fs-languages__item">
               <span className="fs-languages__name">
                 {nameOf(language) ? (
@@ -225,7 +220,6 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                     type="radio"
                     name="fs-default-language"
                     checked={isDefault}
-                    // Writes the `languagesOf` list, as every write here does.
                     onChange={() => api.setLanguages(languages, tag)}
                   />
                   Default

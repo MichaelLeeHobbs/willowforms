@@ -13,6 +13,7 @@ import {
   MAX_ROWS,
   NO_ROWS,
   addressOf,
+  childNodesOf,
   contextValues,
   dataKeyOf,
   encodeRow,
@@ -446,11 +447,7 @@ function Row({
 
 // Junk entries are dropped, not drawn as a fallback: without a `key` one cannot be named or selected.
 function childrenOf(node: ComponentNode): ComponentNode[] {
-  if (!Array.isArray(node.children)) return []
-  return node.children.filter(
-    (child): child is ComponentNode =>
-      Boolean(child) && typeof child === 'object' && typeof child.key === 'string',
-  )
+  return childNodesOf(node).filter((child) => typeof child.key === 'string')
 }
 
 const EVENT_NAMES: EventName[] = [

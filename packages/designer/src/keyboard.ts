@@ -1,9 +1,3 @@
-/**
- * WAI-ARIA has no pattern for rearranging by keyboard, so the structure tree
- * follows the outliner convention: arrows move focus, and the same arrows with a
- * modifier move the component.
- */
-
 import type { FlatNode } from '@willowforms/core'
 
 export type Direction = 'up' | 'down' | 'left' | 'right'
@@ -48,8 +42,6 @@ export function moveTarget(
   const row = rows[index]
   if (!row?.parentKey) return undefined
 
-  // In depth-first order one parent's children are a contiguous same-depth run.
-  // Keys can repeat, so siblings come from that run, never a `parentKey` match.
   const siblings: FlatNode[] = []
   for (let i = index; i >= 0; i -= 1) {
     const each = rows[i]
@@ -76,16 +68,12 @@ export function moveTarget(
   if (direction === 'right') {
     const previous = siblings[position - 1]
     if (!previous) return undefined
-    // `moveNode` refuses a node with no children array whatever the kit says,
-    // so both are asked.
     if (!isContainer(previous.node.type) || !Array.isArray(previous.node.children)) {
       return undefined
     }
     return { parentKey: previous.node.key, index: previous.node.children.length }
   }
 
-  // The parent is the nearest row above at one less depth. Not a `parentKey`
-  // match: keys can repeat.
   let parent: FlatNode | undefined
   for (let i = index - 1; i >= 0; i -= 1) {
     const each = rows[i]

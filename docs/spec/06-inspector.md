@@ -135,8 +135,10 @@ An unset property displays its effective value from the component definition's `
 **Status: built.** The three questions this section used to leave open are answered below, and the answers
 are what was built.
 
-Writes `node.css`, which is `Partial<Record<Device, string>>`: raw CSS text per breakpoint. Editing is
-scoped to the viewport currently simulated on the canvas, so **viewport simulation has to come first**.
+Writes `node.css`, which is `Partial<Record<Device, string>>`: raw CSS text per breakpoint. Editing
+writes the base layer, `any`, which the tab opens on, or one device, and a device is edited only while
+the canvas simulates it ([`any` is the base layer](#any-is-the-base-layer)), so **viewport simulation has
+to come first**.
 Authoring a tablet rule with no way to see a tablet is writing blind. See
 [04-shell.md](04-shell.md#the-canvas-and-the-wasted-space).
 
@@ -203,8 +205,8 @@ entirely. `FormRenderer` takes an optional `device` for that case and emits only
 Without it every device becomes its query and the viewport decides, which is what a host wants. Both
 paths come from one table in core.
 
-Choosing a device in the Style tab moves the canvas to it, and choosing a viewport in the toolbar moves
-what the Style tab edits. They are one choice made in two places, because a rule for a width you cannot
+Choosing a device in the Style tab moves the canvas to it, choosing `any` leaves the canvas where it is,
+and choosing a viewport in the toolbar moves what the Style tab edits. For a device they are one choice made in two places, because a rule for a width you cannot
 see is written blind.
 
 ## Actions

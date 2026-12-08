@@ -65,8 +65,6 @@ function makeDocument(): FormDocument {
       ],
     },
     actions: {},
-    // `en-US`, as `createDocument` ships: a dialect-free fixture hides tag and
-    // code mix-ups (write-tests skill, Trap 5).
     languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
     defaultLanguage: 'en-US',
     translations: {},
@@ -105,7 +103,6 @@ function setup(initial: FormDocument = makeDocument()): Harness {
   }
 }
 
-/** Replace the whole editor contents without typing thousands of characters. */
 async function replaceEditor(
   user: ReturnType<typeof userEvent.setup>,
   editor: HTMLTextAreaElement,
@@ -344,7 +341,6 @@ describe('the JSON dialog', () => {
   })
 
   it('clears the file input, so the same file can be imported twice', async () => {
-    // A file input fires no change event when the same file is chosen again.
     const { user, open, editor } = setup()
     await open()
 
@@ -378,7 +374,6 @@ describe('the JSON dialog', () => {
   })
 
   it('still takes a file of an ordinary size', async () => {
-    // The control: a cap that refused everything would pass the test above.
     const { user, open, editor } = setup()
     await open()
 
@@ -435,7 +430,6 @@ describe('the JSON dialog', () => {
   })
 
   it('puts one tab in the tab order and moves between them with the arrows', async () => {
-    // With a roving tabindex and no arrow keys, unselected tabs are unreachable.
     const { user, open } = setup()
     await open()
 
@@ -457,7 +451,6 @@ describe('the JSON dialog', () => {
     await user.click(screen.getByRole('tab', { name: 'JSON Schema' }))
 
     const schema = JSON.parse(
-      // The textarea, not the tabpanel: its tab also names the panel "JSON Schema".
       screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'JSON Schema' }).value,
     ) as JsonSchema
     expect(schema.type).toBe('object')
@@ -492,7 +485,6 @@ describe('the JSON dialog', () => {
     )
   })
 
-  // Scoped to the dialog: the designer shell has a live region of its own.
   const note = (): string =>
     within(screen.getByRole('dialog', { name: 'Form JSON' })).getByRole('status').textContent ?? ''
 
@@ -576,7 +568,6 @@ describe('the JSON dialog', () => {
   })
 
   it('says so when the browser offers no clipboard at all', async () => {
-    // `navigator.clipboard` is undefined on an insecure origin, such as plain HTTP.
     const { user, open } = setup()
     stubClipboard(undefined)
 
@@ -587,11 +578,6 @@ describe('the JSON dialog', () => {
   })
 })
 
-/**
- * The dialog is inside the shell, so its keys bubble to the shell's shortcuts, and the
- * shell ignores events from an open dialog. Otherwise Delete on the dialog's Apply
- * button removes the component selected behind it, and Escape clears that selection.
- */
 describe('shell shortcuts while the dialog is open', () => {
   function treeRow(key: string): HTMLElement {
     const row = globalThis.document.querySelector<HTMLElement>('[data-fs-tree-row="' + key + '"]')
@@ -642,13 +628,10 @@ describe('shell shortcuts while the dialog is open', () => {
   })
 
   it('still claims the shortcut when the dialog is closed', async () => {
-    // The control. Ignoring these keys everywhere would pass all three tests
-    // above and silently remove the shell's own shortcuts.
     const harness = setup()
     fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
     await harness.user.click(treeRow('email'))
 
-    // Dispatched on the shell, where the shortcuts are bound, not on `window`.
     const shell = globalThis.document.querySelector('.fs-shell')
     if (!shell) throw new Error('no shell')
     fireEvent.keyDown(shell, { key: 'Delete' })
@@ -657,7 +640,7 @@ describe('shell shortcuts while the dialog is open', () => {
   })
 })
 
-// No axe rule requires arrow keys on tabs, so only these tests catch their loss.
+// No axe rule requires arrow keys on tabs.
 describe('the dialog view tabs', () => {
   async function openTabs(): Promise<Harness> {
     const harness = setup()
@@ -691,7 +674,6 @@ describe('the dialog view tabs', () => {
   it('gives the selected tab a panel that exists', async () => {
     await openTabs()
 
-    // Scoped to the dialog: the left pane has tabs of its own.
     const dialog = within(screen.getByRole('dialog'))
     const selected = dialog.getByRole('tab', { selected: true })
     const panelId = selected.getAttribute('aria-controls')
@@ -702,8 +684,6 @@ describe('the dialog view tabs', () => {
   })
 
   it('still closes', async () => {
-    // The control: the close button lives beside the strip and has to survive
-    // the strip being replaced.
     const harness = await openTabs()
     await harness.user.click(screen.getByRole('button', { name: 'Close' }))
 

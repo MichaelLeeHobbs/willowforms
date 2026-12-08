@@ -139,8 +139,6 @@ describe('inspector tabs', () => {
     const selected = tabs.find((t) => t.getAttribute('aria-selected') === 'true')
     expect(selected?.textContent).toBe('Properties')
 
-    // Scoped to the inspector: the left pane is a tablist too, and its panel
-    // comes first in the DOM.
     const panel = view.container.querySelector('.fs-inspector [role="tabpanel"]')
     expect(panel?.getAttribute('aria-labelledby')).toBe(selected?.id)
     expect(selected?.getAttribute('aria-controls')).toBe(panel?.id)
@@ -149,8 +147,7 @@ describe('inspector tabs', () => {
   it('never points a tab at a panel that is not rendered', () => {
     const { view } = setup()
 
-    // axe does not flag an unresolved `aria-controls` on an unselected tab, so only
-    // this catches it.
+    // axe does not flag an unresolved `aria-controls` on an unselected tab.
     const tablist = screen.getByRole('tablist', { name: 'Component inspector' })
     for (const tab of within(tablist).getAllByRole('tab')) {
       const controls = tab.getAttribute('aria-controls')
@@ -197,8 +194,6 @@ describe('inspector tabs', () => {
   })
 
   it('leaves focus alone when the strip has nowhere to go', () => {
-    // A one-tab strip has nowhere to move focus, so it must leave the keys to the page.
-    // No strip in the designer has one tab, so this drives `Tabs` itself.
     const onSelect = vi.fn()
     render(
       <Tabs
@@ -234,7 +229,6 @@ describe('rules editor', () => {
   })
 
   it('writes "Validate while typing" onto the field it belongs to', async () => {
-    // Both ends: this tab writes the flag and `autoValidateKeys` reads it.
     const { user, selectRow, openRules, latest } = setup()
 
     await selectRow('email')
@@ -325,22 +319,18 @@ describe('rules editor', () => {
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'pattern')
     const box = screen.getByLabelText(/regular expression|Value/i)
     await user.clear(box)
-    // `fill`-style typing: userEvent reads `[` and `{` as keyboard descriptors,
-    // and a regular expression is mostly those.
+    // `fill`-style typing: userEvent reads `[` and `{` as keyboard descriptors.
     fireEvent.change(box, { target: { value: '^[A-Z]{3}$' } })
 
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'pattern', value: '^[A-Z]{3}$' }])
   })
 
   it('edits a custom rule expression, and says it needs an evaluator', async () => {
-    // The hint matters as much as the write: with no evaluator injected, a
-    // `custom` rule passes.
     const { user, selectRow, openRules, latest } = setup()
 
     await selectRow('email')
     await openRules()
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'custom')
-    // The box, not the hint beside it that also says "expression".
     const box = screen.getByRole('textbox', { name: /expression/i })
     await user.type(box, 'value.length > 2')
 
@@ -561,7 +551,6 @@ describe('rules editor', () => {
 
     const options = within(screen.getByLabelText('Add a rule')).getAllByRole('option')
     expect(options.map((o) => o.textContent)).not.toContain('Required')
-    // Custom stays available, because more than one custom rule is meaningful.
     expect(options.map((o) => o.textContent)).toContain('Custom expression')
   })
 
@@ -642,8 +631,6 @@ describe('the choices a data type refuses', () => {
   })
 })
 
-// The fixture kit has no repeater, so `withRepeater` builds one: an `array`
-// schema with children.
 describe('the data type of a component that repeats', () => {
   const withRepeater = (): FormDocument => {
     const base = makeDocument()
@@ -979,7 +966,6 @@ describe('a schema a paste can produce', () => {
       const { view } = await open([{ key: 'pattern', value: null }])
 
       expect(rows(view.container)[0]?.textContent).toMatch(/Every answer that is not empty fails/)
-      // True here: a pattern passes an empty value, readable or not.
       expect(screen.getByText(/stays valid while empty/)).toBeTruthy()
     })
 
@@ -1051,7 +1037,6 @@ describe('a schema a paste can produce', () => {
       const notes = rows(view.container).map((row) => row.querySelector('.fs-rule__note'))
       expect(notes[0]?.textContent).toMatch(/fails this rule while it applies/)
       expect(notes[1]?.textContent).toMatch(/fails this rule while it applies/)
-      // The control: the same rule unguarded says nothing of the kind.
       expect(notes[2]?.textContent).not.toMatch(/while it applies/)
     })
   })
@@ -1077,7 +1062,6 @@ describe('a schema a paste can produce', () => {
 
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'required')
 
-    // Repaired, not appended to: whatever was there was not rules.
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 })

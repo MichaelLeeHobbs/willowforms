@@ -31,16 +31,11 @@ export interface TreeProps {
 }
 
 interface Snapshot {
-  /** Which drag this was measured for. A mismatch means it is stale. */
   dragId: number
   rows: TreeRow[]
   origin: Origin
 }
 
-/**
- * A tree row covers only itself, not its children the way a canvas box does,
- * so the tree resolves drops over a flat row list with `resolveTreeDrop`.
- */
 export function Tree({
   root,
   kit,
@@ -139,9 +134,6 @@ export function Tree({
     [],
   )
 
-  // Alt with an arrow moves the component, the outliner convention: WAI-ARIA has
-  // no keyboard pattern for drag and drop.
-
   const rows = useMemo(() => flatten(root), [root])
   const defs = useMemo(() => indexKit(kit), [kit])
 
@@ -216,11 +208,6 @@ export function Tree({
         // The shell also handles Delete; without this one keypress removes the
         // component twice.
         event.stopPropagation()
-        /*
-         * Focus moves to the next row outside the removed subtree, or the
-         * previous row. Found before the removal; `flatten` is depth-first, so
-         * the subtree is the run of deeper rows that follows.
-         */
         const position = rows.findIndex((r) => r.node.key === node.key)
         const depth = rows[position]?.depth ?? 0
         const beyond = rows.findIndex((r, i) => i > position && r.depth <= depth)
@@ -234,10 +221,6 @@ export function Tree({
     [announce, defs, focusRow, focusRowSoon, onDuplicate, onMove, onRemove, onSelect, root, rows],
   )
 
-  /*
-   * Derived during render, not set from an effect. The pointer moves many times
-   * a second, and state-set-from-effect would render twice for every move.
-   */
   const target = useMemo<TreeDropTarget | undefined>(() => {
     if (!dragState || snapshot?.dragId !== dragState.id) return undefined
 
@@ -257,12 +240,10 @@ export function Tree({
    */
   const resolveRelease = useCallback(
     (clientX: number, clientY: number, draggedKey: string | undefined) => {
-      // `-1`: an id no drag holds, because this snapshot is used once and discarded.
       const snap = measureNow(-1)
       if (!snap) return undefined
 
       const x = clientX - snap.origin.x
-      // `width === 0`: a tree with no rows has no drop to claim.
       const width = Math.max(0, ...snap.rows.map((row) => row.rect.width))
       if (width === 0 || x < 0 || x > width) return undefined
 
@@ -274,8 +255,6 @@ export function Tree({
 
   useEffect(() => registerZone('tree', resolveRelease), [registerZone, resolveRelease])
 
-  // One tab stop for the whole tree, so a long form does not bury the rest of
-  // the page behind its rows.
   const tabStop =
     selectedKey && rows.some((r) => r.node.key === selectedKey) ? selectedKey : root.key
 
@@ -287,8 +266,8 @@ export function Tree({
         className="fs-tree__list"
         ref={listRef}
         onPointerMove={() => {
-          // Measured on the first move of each drag that reaches the tree,
-          // including one that started in the palette or on the canvas.
+          // Any drag that reaches the tree, including one that started in the palette or on the
+          // canvas.
           if (dragState && snapshot?.dragId !== dragState.id) takeSnapshot(dragState.id)
         }}
       >
@@ -348,8 +327,6 @@ function TreeItem({
         data-fs-tree-row={node.key}
         aria-selected={selected}
         aria-level={depth + 1}
-        // Always `true` for a parent: nothing collapses, and `keyboard.ts`
-        // relies on every child being in the flattened list.
         aria-expanded={children.length > 0 ? true : undefined}
         tabIndex={tabStop === node.key ? 0 : -1}
         className={

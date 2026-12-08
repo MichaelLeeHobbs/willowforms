@@ -19,7 +19,6 @@ const GROUP_LABELS: Record<PaletteGroup, string> = {
 
 export interface PaletteProps {
   kit: Kit
-  /** Click: adds under the current selection. */
   onAdd: (def: ComponentDef) => void
   onAddPreset?: (preset: AuthoringPreset) => void
   /** Press. The drag controller decides whether it was a click or a drag. */

@@ -54,7 +54,6 @@ function makeDocument(
     root: { key: 'root', type: 'Screen', props: {}, children: [field] },
     actions: {},
     languages,
-    // Guarded: the last describe passes malformed `languages` on purpose.
     defaultLanguage:
       Array.isArray(languages) && isLanguage(languages[0]) ? languageTag(languages[0]) : 'en',
     translations,
@@ -214,8 +213,8 @@ describe('binding editors', () => {
   })
 
   it('writes a translation per language, under the tag rather than the code', async () => {
-    // `en-US`, as `createDocument` ships: with a dialect-free language the tag
-    // and the code are the same string and a wrong bundle cannot be seen.
+    // `en-US`: with a dialect-free language the tag and the code are the same string and a wrong
+    // bundle cannot be seen.
     const { user, select, latest } = setup([
       { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
       { code: 'fr', name: 'French', bidi: 'ltr' },
@@ -255,7 +254,6 @@ describe('binding editors', () => {
     await user.type(screen.getByLabelText('English'), 'Email')
     await user.clear(screen.getByLabelText('English'))
 
-    // An absent key renders as the key itself, which shows the gap.
     expect(latest().translations['en']).toEqual({})
   })
 
@@ -390,7 +388,6 @@ describe('form settings', () => {
     ])
     await openTab('Settings')
 
-    // Scoped: the toolbar's language select also names every language.
     const pane = document.querySelector<HTMLElement>('.fs-panel--left')
     if (!pane) throw new Error('no left pane')
     const french = within(pane).getByText('French').closest('li')
@@ -409,8 +406,6 @@ describe('form settings', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove English' }))
 
-    // A document pointing at a language it no longer has renders every
-    // translation as its raw key.
     expect(latest().languages).toHaveLength(1)
     expect(latest().defaultLanguage).toBe('fr')
   })
@@ -472,7 +467,6 @@ describe('form settings', () => {
   })
 
   it('takes a numeric region, which is a tag as much as a lettered one', async () => {
-    // The control for both refusals; `es-419` is a valid tag (a UN M.49 region).
     const { user, openTab, latest } = setup()
     await openTab('Settings')
 
@@ -489,8 +483,6 @@ describe('form settings', () => {
   })
 
   it('takes Enter as Add, the way every other field here commits', async () => {
-    // Not a `<form>`, since one nested in the host's page would submit it, so
-    // Enter has to be handled by hand.
     const { user, openTab, latest } = setup()
     await openTab('Settings')
 
@@ -540,8 +532,8 @@ describe('form settings', () => {
 })
 
 describe('the translation key field', () => {
-  // `en-US`, not `en`: the copy reads its bundle by tag, and a dialect-free fixture
-  // cannot tell `languageTag(language)` from `language.code`.
+  // `en-US`, not `en`: a dialect-free fixture cannot tell `languageTag(language)` from
+  // `language.code`.
   const LANGUAGES: Language[] = [
     { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
     { code: 'fr', name: 'French', bidi: 'ltr' },
@@ -573,7 +565,6 @@ describe('the translation key field', () => {
     expect(propOf(harness.latest(), 'label')).toEqual({ kind: 'i18n', key: 'emailLabel' })
     expect(translations['en-US']?.['emailLabel']).toBe('Email')
     expect(translations['fr']?.['emailLabel']).toBe('Courriel')
-    // Another property may still use the old key.
     expect(translations['en-US']?.[before]).toBe('Email')
     expect(translations['fr']?.[before]).toBe('Courriel')
   })
@@ -699,8 +690,6 @@ describe('a document whose languages are not languages', () => {
     expect(screen.getAllByRole('checkbox', { name: 'Right to left' })).toHaveLength(1)
   })
 
-  // Driven through `Properties`: `Binding` may trust its `Language[]` prop, so
-  // the guard belongs where the list is read.
   it.each([
     ['null', [null]],
     ['not an array at all', 'de'],

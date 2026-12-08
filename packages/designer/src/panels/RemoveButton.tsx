@@ -6,7 +6,6 @@ export interface RemoveButtonProps extends Omit<
   ComponentPropsWithoutRef<'button'>,
   'aria-label' | 'children' | 'type'
 > {
-  /** What it removes, for its accessible name. */
   name: string
 }
 

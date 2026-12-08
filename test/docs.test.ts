@@ -18,6 +18,86 @@ function headings(text: string): string[] {
   )
 }
 
+const withoutComments = (text: string): string =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+
+function splitTopLevel(text: string, separator: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let from = 0
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at] ?? ''
+    if ('{([<'.includes(char)) depth += 1
+    // The `>` of an arrow `=>` closes nothing.
+    else if ('})]>'.includes(char) && text[at - 1] !== '=') depth -= 1
+    else if (char === separator && depth === 0) {
+      parts.push(text.slice(from, at))
+      from = at + 1
+    }
+  }
+  parts.push(text.slice(from))
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
+/**
+ * A type alias as names, like the interface check: per union member, its
+ * string literals (the tags) and its field names, optional ones marked `?`. A
+ * spec block may shorten a type, but not drop a member, a tag or a field. A
+ * function type keeps its parameters in order, and its return type, since
+ * position is its contract; a member that is only a named type is that name.
+ */
+function aliasShape(text: string, name: string): string[] {
+  const open = new RegExp('\\btype ' + name + '\\b[^=\\n]*=').exec(text)
+  if (!open) return []
+  const rest = text.slice(open.index + open[0].length)
+  const end = rest.search(/\n\s*\n|\n```/)
+  const body = withoutComments(end === -1 ? rest : rest.slice(0, end))
+  return splitTopLevel(body, '|')
+    .map((member) => {
+      if (member.startsWith('(')) {
+        const params = [...member.matchAll(/(\w+)\??\s*:/g)].map((match) => match[1] ?? '')
+        return '(' + params.join(' ') + ') => ' + member.slice(member.lastIndexOf('=>') + 2).trim()
+      }
+      const tags = [...member.matchAll(/'([^']*)'/g)].map((match) => match[1] ?? '').sort()
+      const fields = [...member.matchAll(/(\w+\??)\s*:/g)].map((match) => match[1] ?? '').sort()
+      if (tags.length === 0 && fields.length === 0) return member
+      return tags.join(' ') + ' / ' + fields.join(' ')
+    })
+    .sort()
+}
+
+/** Each prop an interface declares, marked `?` when it is optional. */
+function propsOf(text: string, name: string): string[] {
+  const open = text.search(new RegExp('interface ' + name + '\\b'))
+  if (open === -1) return []
+  const start = text.indexOf('{', open) + 1
+  const body = withoutComments(text.slice(start, text.indexOf('\n}', start)))
+  return [...body.matchAll(/^ {2}(?:readonly )?(\w+)(\?)?\s*:/gm)]
+    .map((match) => (match[1] ?? '') + (match[2] ?? ''))
+    .sort()
+}
+
+/** The same, read from a prop table's Prop and Required columns. */
+function propTable(text: string, heading: string): string[] {
+  const at = text.indexOf('\n' + heading + '\n')
+  if (at === -1) return []
+  const from = text.indexOf('\n| Prop', at)
+  const next = text.indexOf('\n## ', at + 1)
+  if (from === -1 || (next !== -1 && from > next)) return []
+  const end = text.slice(from + 1).search(/\n(?!\|)/)
+  const rows = text
+    .slice(from + 1, end === -1 ? undefined : from + 1 + end)
+    .split('\n')
+    .slice(2)
+  return (
+    rows
+      // A `\|` is a union inside the Type cell, not a column.
+      .map((row) => row.split(/(?<!\\)\|/).map((cell) => cell.trim()))
+      .map((cells) => (cells[1] ?? '').replace(/`/g, '') + (cells[3] === 'yes' ? '' : '?'))
+      .sort()
+  )
+}
+
 /**
  * Both directions: understating enforcement misleads a kit author, who budgets
  * against the document and meets a red build.
@@ -227,6 +307,41 @@ describe('the specification index', () => {
     expect(declared.sort()).toEqual(INTERFACES.map(([file, name]) => file + ' ' + name).sort())
   })
 
+  const ALIASES: [file: string, name: string, source: string][] = [
+    ['01-document-model.md', 'Condition', 'packages/core/src/types.ts'],
+    ['01-document-model.md', 'Operand', 'packages/core/src/types.ts'],
+    ['01-document-model.md', 'PropValue', 'packages/core/src/types.ts'],
+    ['07-bindings.md', 'PropValue', 'packages/core/src/types.ts'],
+    ['08-validation.md', 'ValidationRule', 'packages/core/src/types.ts'],
+    ['09-actions.md', 'ActionEvaluator', 'packages/core/src/actions.ts'],
+    ['09-actions.md', 'EventName', 'packages/core/src/types.ts'],
+    ['09-actions.md', 'Effect', 'packages/core/src/types.ts'],
+  ]
+  it.each(ALIASES)('%s declares the members %s has in %s', (file, name, source) => {
+    const declared = aliasShape(read(source), name)
+    expect(declared, 'no members to read, so this compared nothing').not.toEqual([])
+    expect(aliasShape(read('docs/spec/' + file), name)).toEqual(declared)
+  })
+
+  it('pins every type alias a spec page declares', () => {
+    const declared = files.flatMap((file) =>
+      [...read('docs/spec/' + file).matchAll(/^\s*(?:export )?type (\w+)\b[^=\n]*=/gm)].map(
+        (match) => file + ' ' + (match[1] ?? ''),
+      ),
+    )
+    expect(declared.sort()).toEqual(ALIASES.map(([file, name]) => file + ' ' + name).sort())
+  })
+
+  const PROP_TABLES: [heading: string, name: string, source: string][] = [
+    ['## Embedding the designer', 'DesignerProps', 'packages/designer/src/Designer.tsx'],
+    ['## Rendering a form', 'FormRendererProps', 'packages/renderer/src/index.tsx'],
+  ]
+  it.each(PROP_TABLES)('12-api.md "%s" lists the props %s has in %s', (heading, name, source) => {
+    const declared = propsOf(read(source), name)
+    expect(declared, 'no props to read, so this compared nothing').not.toEqual([])
+    expect(propTable(read('docs/spec/12-api.md'), heading)).toEqual(declared)
+  })
+
   it.each(files)('%s opens with the status the index gives it', (name) => {
     /*
      * An equality, not "no worse than": the file is the copy edited as work
@@ -304,18 +419,24 @@ describe('the specification index', () => {
 const CONTRACT_RULES = 27
 
 /**
- * And how many are driven per kit from outside the per-kit block, directly through
- * `KITS` or through a table built from it. They are obligations too: each fails a kit
+ * And how many are driven per kit from outside the per-kit block: directly through
+ * `KITS`, through a table built from it, or in a further `describe.each(KITS)` block. They are obligations too: each fails a kit
  * by name.
  *
  * The `_CASES` naming matters: a rule written as `it.each(KITS.flatMap(...))` inline
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 27
+const CONTRACT_RULES_PER_KIT = 33
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']
+
+/** Where the next top-level block starts, whether `describe(` or `describe.each(`. */
+function nextDescribe(text: string, from: number): number {
+  const found = text.slice(from).search(/\ndescribe[(.]/)
+  return found === -1 ? -1 : from + found
+}
 
 describe('the kit contract table', () => {
   it('has one row for every rule the contract suite runs', () => {
@@ -331,7 +452,7 @@ describe('the kit contract table', () => {
     // To the next top-level `describe`, not the end of the file: the describes
     // after the per-kit block are not obligations on a kit.
     const fromKits = suite.slice(suite.indexOf('describe.each(KITS)'))
-    const nextBlock = fromKits.indexOf('\ndescribe(')
+    const nextBlock = nextDescribe(fromKits, 0)
     const rules = nextBlock === -1 ? fromKits : fromKits.slice(0, nextBlock)
     const cases = [...rules.matchAll(/^\s+it(?:\.each)?\(/gm)].length
 
@@ -343,18 +464,30 @@ describe('the kit contract table', () => {
     const suite = read('test/kit-contract.test.tsx')
 
     const blockAt = suite.indexOf('describe.each(KITS)')
-    const blockEnds = suite.indexOf('\ndescribe(', blockAt)
+    const blockEnds = nextDescribe(suite, blockAt)
     let outside = suite.slice(0, blockAt) + (blockEnds === -1 ? '' : suite.slice(blockEnds))
     for (const name of NOT_OBLIGATIONS) {
       const at = outside.indexOf("describe('" + name)
       if (at === -1) continue
-      const next = outside.indexOf('\ndescribe(', at)
+      const next = nextDescribe(outside, at)
       outside = outside.slice(0, at) + (next === -1 ? '' : outside.slice(next))
+    }
+
+    // A further `describe.each(KITS)` block runs each of its cases against every
+    // kit, so each is a rule of its own.
+    let inKitBlocks = 0
+    for (let at = outside.indexOf('\ndescribe.each(KITS)'); at !== -1;) {
+      const next = nextDescribe(outside, at + 1)
+      const end = next === -1 ? outside.length : next
+      inKitBlocks += [...outside.slice(at, end).matchAll(/^\s+it(?:\.each)?\(/gm)].length
+      outside = outside.slice(0, at) + outside.slice(end)
+      at = outside.indexOf('\ndescribe.each(KITS)')
     }
 
     // `KITS` directly, or a table built from it: `LIST_CASES` and `VALUE_CASES`
     // are `KITS.flatMap(...)`, so each of their rows is a kit failing by name.
-    const cases = [...outside.matchAll(/it\.each\((?:KITS|[A-Z_]+_CASES)\)\(/g)].length
+    const cases =
+      inKitBlocks + [...outside.matchAll(/it\.each\((?:KITS|[A-Z_]+_CASES)\)\(/g)].length
     expect(cases, 'no per-kit rules were found outside the block').toBeGreaterThan(0)
     expect(
       cases,
@@ -907,3 +1040,187 @@ describe('the server parity section and the server it cites', () => {
     ).toBe(false)
   })
 })
+
+interface TraceSource {
+  path: string
+  names: string[]
+  phrases: string[]
+}
+
+const TRACE_PATH = /^(?:(?:docs|e2e|test|packages|apps|scripts|\.claude)\/[\w./-]*\w|[A-Z_]+\.md)/
+// A spec page is often named without its folder.
+const SPEC_PAGE = /^\d\d-[\w-]+\.md/
+
+/** The path a source starts with at `i`, and how many characters name it. */
+function pathAt(line: string, i: number): { path: string; length: number } | null {
+  const rest = line.slice(i)
+  const full = TRACE_PATH.exec(rest)?.[0]
+  if (full) return { path: full, length: full.length }
+  const page = SPEC_PAGE.exec(rest)?.[0]
+  return page ? { path: 'docs/spec/' + page, length: page.length } : null
+}
+
+/**
+ * A source note names a file, then quoted headings or test names, then
+ * bracketed quotes from them: `docs/spec/04-shell.md "Layout" ("Toolbar
+ * controls ... wrap")`. A quote after any other word is prose, such as `says
+ * only "bounded JSON"`, and is not read. A source may itself sit in brackets.
+ */
+function traceSources(line: string): TraceSource[] {
+  const found: TraceSource[] = []
+  let current: { source: TraceSource; depth: number } | null = null
+  let depth = 0
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i] ?? ''
+    const inside = current !== null && depth > current.depth
+    if (char === '"') {
+      const quote = quoteAt(line, i)
+      current?.source[inside ? 'phrases' : 'names'].push(quote)
+      i += quote.length + 1
+    } else if (char === '(') depth++
+    else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+      if (current && depth < current.depth) current = null
+    } else if (inside) continue
+    else if (endsSource(line, i)) current = null
+    else if (/[\s(]/.test(line[i - 1] ?? ' ')) {
+      const at = pathAt(line, i)
+      if (at) {
+        current = { source: { path: at.path, names: [], phrases: [] }, depth }
+        found.push(current.source)
+        i += at.length - 1
+      } else if (/^[A-Za-z]/.test(char) && !line.startsWith('and ', i)) current = null
+    }
+  }
+  return found
+}
+
+/** The quote opening at `start`; a `"` inside backticks does not close it. */
+function quoteAt(line: string, start: number): string {
+  let inCode = false
+  for (let i = start + 1; i < line.length; i++) {
+    if (line[i] === '`') inCode = !inCode
+    else if (line[i] === '"' && !inCode) return line.slice(start + 1, i)
+  }
+  return line.slice(start + 1)
+}
+
+const endsSource = (line: string, i: number): boolean =>
+  line[i] === ';' || (line[i] === '.' && line[i + 1] === ' ')
+
+const plain = (text: string): string =>
+  text
+    .replace(/[`*\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+
+function markdownSection(text: string, heading: string): string | null {
+  const lines = text.split(/\r?\n/)
+  const level = (line: string): number => /^(#{1,6}) /.exec(line)?.[1]?.length ?? 0
+  const start = lines.findIndex(
+    (line) => level(line) > 0 && plain(line.replace(/^#+ /, '')) === plain(heading),
+  )
+  if (start < 0) return null
+  const end = lines.findIndex(
+    (line, i) => i > start && level(line) > 0 && level(line) <= level(lines[start] ?? ''),
+  )
+  return lines.slice(start, end < 0 ? undefined : end).join('\n')
+}
+
+/**
+ * A test named in a template literal matches any value in its placeholders.
+ * A template that is nearly all placeholders, such as `${a}, ${b}`, would
+ * match any name, so it counts for nothing.
+ */
+function namedIn(source: string, name: string): boolean {
+  if (plain(source).includes(plain(name))) return true
+  return [...source.matchAll(/`([^`]*\$\{[^`]*)`/g)].some((match) => {
+    const parts = plain(match[1] ?? '').split(/\$\{[^}]*\}/)
+    if (parts.join('').replace(/[^a-z]/g, '').length < 8) return false
+    const pattern = parts
+      .map((part) => part.replace(/[.*+?^()|[\]\\{}$]/g, '\\$&').replace(/ /g, '\\s*'))
+      .join('.*')
+    return new RegExp('^' + pattern + '$').test(plain(name))
+  })
+}
+
+describe('an SRS source note', () => {
+  const notes = filesUnder('docs/srs', /\.md$/).flatMap((file) =>
+    read(file)
+      .split(/\r?\n/)
+      .flatMap((line, index) =>
+        /^- [A-Z][^:]*: source:/.test(line) ? [{ at: `${file}:${index + 1}`, line }] : [],
+      ),
+  )
+  // Product code is left out: a note quoting a comment there would fail every
+  // comment trim, which is not drift in the requirement.
+  const checked = notes.flatMap(({ at, line }) =>
+    traceSources(line)
+      .filter(({ path }) => /\.md$|\.(?:test|spec)\.tsx?$/.test(path))
+      .map((source) => ({ at, source })),
+  )
+
+  it('finds quotes to check', () => {
+    expect(notes.length).toBeGreaterThan(300)
+    const quotes = checked.reduce(
+      (sum, { source }) => sum + source.names.length + source.phrases.length,
+      0,
+    )
+    expect(quotes, 'the parser found almost nothing, so this compared nothing').toBeGreaterThan(
+      1000,
+    )
+  })
+
+  it('reports a quote its file no longer holds', () => {
+    const stale = traceSources(
+      '- X-Y-01: source: 04-shell.md "Layout" ("toolbar controls never wrap") and "Gone"; ' +
+        'e2e/layout.spec.ts "no test is called this"; prose that says "anything".',
+    ).flatMap(staleQuotes)
+
+    expect(stale).toEqual([
+      'docs/spec/04-shell.md has no heading "Gone"',
+      'docs/spec/04-shell.md "Layout", "Gone" does not say "toolbar controls never wrap"',
+      'e2e/layout.spec.ts has no "no test is called this"',
+    ])
+  })
+
+  it('quotes only headings, test names and text that still exist where it says', () => {
+    const stale = checked.flatMap(({ at, source }) =>
+      staleQuotes(source).map((problem) => `${at}: ${problem}`),
+    )
+    expect(stale).toEqual([])
+  })
+})
+
+function staleQuotes({ path, names, phrases }: TraceSource): string[] {
+  let text: string
+  try {
+    text = read(path)
+  } catch {
+    return [`${path} does not exist`]
+  }
+
+  if (!path.endsWith('.md')) {
+    return [...names, ...phrases]
+      .filter((name) => !namedIn(text, name))
+      .map((name) => `${path} has no "${name}"`)
+  }
+
+  const stale: string[] = []
+  const sections: string[] = []
+  for (const name of names) {
+    const section = markdownSection(text, name)
+    if (section === null) stale.push(`${path} has no heading "${name}"`)
+    else sections.push(section)
+  }
+  const scope = plain(sections.length > 0 ? sections.join('\n') : text)
+  for (const phrase of phrases) {
+    const parts = phrase.split(/\s*\.\.\.\s*/).filter(Boolean)
+    if (!parts.every((part) => scope.includes(plain(part)))) {
+      stale.push(`${path} "${names.join('", "')}" does not say "${phrase}"`)
+    }
+  }
+  return stale
+}

@@ -69,7 +69,6 @@ function resizeParts(handle: HTMLElement | null, controls: string): ResizeParts 
   return panel && canvas ? { panel, canvas } : undefined
 }
 
-/** Undefined while the panel has no layout. */
 function measure({ panel, canvas }: ResizeParts): Size | undefined {
   const width = panel.getBoundingClientRect().width
   if (width <= 0) return undefined
@@ -114,7 +113,6 @@ export function PanelResize({
     observer.observe(parts.canvas)
     return () => observer.disconnect()
   }, [controls])
-  // `size` trails the screen by a frame, so a resize that starts from it can repeat a step.
   const currentSize = (): Size => {
     const parts = resizeParts(ref.current, controls)
     return (parts && measure(parts)) ?? size

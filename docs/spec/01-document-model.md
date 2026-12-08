@@ -59,8 +59,8 @@ so the migration registry is empty until version `'2'` is introduced.
 
 The loader accepts JSON values only and bounds its traversal, so functions, cyclic graphs, non-finite
 numbers, and documents beyond the traversal budget are rejected before normalization is trusted. The
-budget is 1,000,000 JSON values, and exceeding it reports its own error rather than a malformed-value
-one; a default text field is about 19 values.
+budget is 1,000,000 JSON values. Exceeding it is a `malformed` error, the code a value that is not JSON
+gets, with a message that names the limit; a default text field is about 19 values.
 
 **Core owns migrations.** `loadDocument(unknown)` takes arbitrary JSON and returns either a document at
 the current version or the list of reasons it cannot be one. Every host would otherwise reimplement the
@@ -111,7 +111,8 @@ An explicit `dataKey` keeps the submitted answer name stable when the component 
 is a real pattern, and forbidding it would buy nothing: the payload has one slot for that answer either
 way. `validateDocument` holds a data key, if present, to the same
 grammar as a key: `keyProblem` decides both, so `KEY_PATTERN`, the 128-character cap and `RESERVED_KEYS`
-apply, and a failure is reported as `invalid-data-key`. See
+apply. A data key that is not text, or that `keyProblem` refuses, is reported as `invalid-data-key`; an
+empty or blank one is reported as `empty-data-key` before `keyProblem` reads it. See
 [12-api.md](12-api.md#keys) for the grammar and why it is the JavaScript identifier subset.
 
 This said it checked "nothing else about it", and [12-api.md](12-api.md) said the opposite, so the two
@@ -259,9 +260,13 @@ type PropValue =
   | { kind: 'condition'; condition: Condition }
 ```
 
-A tagged union rather than a bag discriminated by which optional field happens to be present. Every
-consumer switches on `kind` exhaustively, so adding a binding mode is a compile error at every call site
-instead of a silent fallthrough. FormEngine uses the other shape.
+A tagged union rather than a bag discriminated by which optional field happens to be present. The
+consumers that resolve every mode switch on `kind` and end in `unreadableTag`, whose `never` parameter
+makes adding a binding mode a compile error there instead of a silent fallthrough: the renderer's value
+resolver, the guard readers in validation and visibility, and the designer's binding picker. Other code
+asks about one mode, most often `kind === 'static'` to read a literal, and treats every other mode as not
+that one. The compiler does not find those, so adding a mode also means reading each `kind ===` test.
+FormEngine uses the other shape.
 
 `condition` is the fourth member and the newest. It is what `renderWhen` and a rule's `when` guard hold,
 and the reason both work with no evaluator injected: a condition is data the engine reads, not a string

@@ -17,11 +17,6 @@ function keyOf(entry: JsonValue | undefined): string | undefined {
   return typeof key === 'string' && key !== '' ? key : undefined
 }
 
-/**
- * The key each entry translates under, or none. A key an earlier entry already holds
- * counts as none: copying a breadcrumb in the JSON editor copies its key, and two
- * entries sharing one would change together.
- */
 function ownKeys(entries: readonly JsonValue[]): (string | undefined)[] {
   const seen = new Set<string>()
   return entries.map((entry) => {
@@ -43,11 +38,6 @@ export function hasLabels(value: JsonValue | undefined): value is JsonValue[] {
   )
 }
 
-/**
- * Past the highest number this list has used and past every key any bundle holds: a
- * key whose entry was removed, or that was switched off, still has text, and handing
- * it to another entry would show that text on the wrong choice.
- */
 function keyMaker(
   seed: string,
   entries: readonly JsonValue[],
@@ -154,7 +144,6 @@ export function ListLabelTranslations({
                         placeholder={label}
                         value={key ? textFor(bundleFor(translations, tag), key) : ''}
                         onChange={(event) => {
-                          // An entry added, or copied, after translating was switched on.
                           const target = key ?? keyMaker(seed, entries, translations)()
                           if (!key) {
                             onChange(

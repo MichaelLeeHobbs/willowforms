@@ -72,7 +72,7 @@ function walkJson(value: unknown, limit: number): JsonShape {
   return 'json'
 }
 
-export function isJsonValue(value: unknown): value is JsonValue {
+function isJsonValue(value: unknown): value is JsonValue {
   try {
     return jsonValue(value)
   } catch {
