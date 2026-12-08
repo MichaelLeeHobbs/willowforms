@@ -252,6 +252,11 @@ function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   )
 }
 
+// MUI draws a placeholder in the text colour at 0.42 opacity, about 2.6:1 on a light field.
+const READABLE_PLACEHOLDER = {
+  '& .MuiInputBase-input::placeholder': { color: 'text.secondary', opacity: 1 },
+} as const
+
 function TextFieldNode({
   node,
   required = isRequired(node),
@@ -270,6 +275,7 @@ function TextFieldNode({
       fullWidth
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
+      sx={READABLE_PLACEHOLDER}
       multiline={bool(props['multiline'])}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
@@ -554,6 +560,7 @@ function TextAreaNode({
       rows={num(props['rows'], 4)}
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
+      sx={READABLE_PLACEHOLDER}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
       error={Boolean(error)}

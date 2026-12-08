@@ -43,6 +43,21 @@ export function rgbToHex(rgb: string): string {
   )
 }
 
+/**
+ * The opaque colour a browser paints for `colour` at `opacity` over an opaque `behind`, for text
+ * a component library draws translucent.
+ */
+export function flatten(colour: string, opacity: number, behind: string): string {
+  const channels = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(colour)
+  if (!channels) throw new Error('Not an rgb colour: ' + colour)
+  const alpha = Number(channels[4] ?? 1) * opacity
+  const under = parseHex(rgbToHex(behind))
+  const [r, g, b] = [under.r, under.g, under.b].map((base, i) =>
+    Math.round(Number(channels[i + 1]) * alpha + base * (1 - alpha)),
+  )
+  return rgbToHex(`rgb(${String(r)}, ${String(g)}, ${String(b)})`)
+}
+
 function channel(value: number): number {
   const c = value / 255
   return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
