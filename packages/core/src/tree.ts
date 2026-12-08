@@ -35,6 +35,7 @@ export function isRowScope(node: ComponentNode): boolean {
   return node?.schema?.type === 'array' && Array.isArray(node.children)
 }
 
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function childNodesOf(node: ComponentNode): ComponentNode[] {
   if (!Array.isArray(node.children)) return []
   return node.children.filter((child): child is ComponentNode => isRecord(child))

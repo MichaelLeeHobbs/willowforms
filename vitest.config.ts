@@ -18,9 +18,16 @@ export default defineConfig({
     ],
     /*
      * Playwright owns e2e/. `test/fixtures/` holds suites meant to fail, which
-     * `console-errors.test.ts` runs through its own config.
+     * `console-errors.test.ts` runs through its own config. `eslint.config.test.ts`
+     * briefly writes a `__guardrail_fixture_*.test.ts` that holds no tests.
      */
-    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'test/fixtures/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'e2e/**',
+      'test/fixtures/**',
+      '**/__guardrail_fixture_*',
+    ],
     // Node by default, because core must keep proving it runs without a DOM.
     // Component tests opt in per file with an `@vitest-environment jsdom` docblock.
     environment: 'node',
