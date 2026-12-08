@@ -11,6 +11,7 @@ import type { FormContext, FormData, FormDocument, StructuralError } from '@will
 import {
   MAX_CONDITION_DEPTH,
   MAX_CONTEXT_VALUES,
+  MAX_TREE_DEPTH,
   contextValues,
   evaluatorKeys,
   loadDocument,
@@ -129,6 +130,13 @@ app.use(
 
 const MAX_BODY = 1_000_000
 
+/*
+ * The deepest document core reads: each level of the tree, and of an `and` or `or`, is two levels
+ * of JSON (an object and its list), and a few more lead from a node to its deepest condition and a
+ * literal in it. `JSON.parse` takes far deeper input than `JSON.stringify` can always write back.
+ */
+export const MAX_JSON_DEPTH = 2 * (MAX_TREE_DEPTH + MAX_CONDITION_DEPTH) + 16
+
 export type BodyRefusal = 'too-large' | 'not-json' | 'too-deep'
 
 export type BodyResult =
@@ -145,9 +153,7 @@ async function bodyOf(c: {
   } catch {
     return { refused: 'not-json' }
   }
-  // Refused past `MAX_CONDITION_DEPTH`, where core stops reading; `JSON.parse` accepts far
-  // deeper input than `JSON.stringify` can always write.
-  if (deeperThan(parsed, MAX_CONDITION_DEPTH)) return { refused: 'too-deep' }
+  if (deeperThan(parsed, MAX_JSON_DEPTH)) return { refused: 'too-deep' }
   return { value: parsed }
 }
 

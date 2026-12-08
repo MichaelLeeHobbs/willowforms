@@ -4,8 +4,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ComponentNode, FormDocument, JsonValue } from '@willowforms/core'
-import { MAX_CONDITION_DEPTH, MAX_CONTEXT_VALUES } from '@willowforms/core'
+import type { ComponentNode, Condition, FormDocument, JsonValue } from '@willowforms/core'
+import { MAX_CONDITION_DEPTH, MAX_CONTEXT_VALUES, MAX_TREE_DEPTH } from '@willowforms/core'
 
 import { expectConsoleError } from '../../../test/console-errors.js'
 
@@ -49,7 +49,7 @@ const FORM: FormDocument = {
 
 await writeFile(store, JSON.stringify({ deep: FORM }), 'utf8')
 
-const { app, stopper } = await import('./index.js')
+const { MAX_JSON_DEPTH, app, stopper } = await import('./index.js')
 
 afterAll(async () => {
   await rm(directory, { recursive: true, force: true })
@@ -91,14 +91,14 @@ describe('a body nested deeper than anything will walk', () => {
     })
   })
 
-  it('refuses at the depth the library stops reading, not at the depth V8 stops writing', async () => {
-    const tooDeep = await submit(deepBody(MAX_CONDITION_DEPTH))
+  it('refuses past the deepest document core reads, not at the depth V8 stops writing', async () => {
+    const tooDeep = await submit(deepBody(MAX_JSON_DEPTH))
     expect(tooDeep.status).toBe(400)
     expect(await tooDeep.json()).toEqual({
       error: 'JSON is nested deeper than this server will read',
     })
 
-    const deepest = await submit(deepBody(MAX_CONDITION_DEPTH - 1))
+    const deepest = await submit(deepBody(MAX_JSON_DEPTH - 1))
     expect(await deepest.json()).not.toEqual({
       error: 'JSON is nested deeper than this server will read',
     })
@@ -118,6 +118,56 @@ describe('a body nested deeper than anything will walk', () => {
     const response = await submit('{"answers":[]}')
 
     expect(response.status).toBe(422)
+  })
+})
+
+describe('a document nested as deep as core reads', () => {
+  const guard = (depth: number): Condition =>
+    depth === 0
+      ? { op: 'eq', left: { kind: 'literal', value: 1 }, right: { kind: 'literal', value: 1 } }
+      : { op: 'and', conditions: [guard(depth - 1)] }
+
+  // The leaf sits at `treeDepth` and carries the deepest condition core reads, as a rule's guard.
+  const nested = (treeDepth: number): FormDocument => {
+    let node: ComponentNode = {
+      key: 'leaf',
+      type: 'TextField',
+      props: {},
+      schema: {
+        type: 'string',
+        validations: [
+          { key: 'required', when: { kind: 'condition', condition: guard(MAX_CONDITION_DEPTH) } },
+        ],
+      },
+    }
+    for (let depth = treeDepth - 1; depth >= 1; depth -= 1) {
+      node = { key: 'box' + String(depth), type: 'Box', props: {}, children: [node] }
+    }
+    return {
+      ...FORM,
+      id: 'nested',
+      root: { key: 'root', type: 'Screen', props: {}, children: [node] },
+    }
+  }
+
+  restoreAroundEach()
+
+  it('is stored and served at the tree limit', async () => {
+    expect((await put('nested', nested(MAX_TREE_DEPTH))).status).toBe(200)
+
+    const read = await app.request('/api/forms/nested')
+    expect(read.status).toBe(200)
+    expect(await read.json()).toEqual(nested(MAX_TREE_DEPTH))
+  })
+
+  it('is refused by core, not by its JSON depth, one level past the tree limit', async () => {
+    const response = await put('nested', nested(MAX_TREE_DEPTH + 1))
+
+    expect(response.status).toBe(422)
+    const body = (await response.json()) as { errors: { message: string }[] }
+    expect(body.errors.map((e) => e.message).join(' ')).toContain(
+      'nested deeper than this library will walk',
+    )
   })
 })
 
