@@ -19,6 +19,8 @@ The following links use the default development port. On another deployment, kee
 | [Equipment inspection](http://localhost:5180/?example=equipment-inspection) | Inspection checks with conditional findings and follow-up details.                                                                                               |
 | [Bilingual workshop](http://localhost:5180/?example=workshop-enrollment)    | English and French labels, introductory text, and validation messages. Switch the canvas language before entering Preview.                                       |
 
+One more example is not in the gallery: [Component catalogue](http://localhost:5180/?example=catalogue) renders every component with its text properties set, including placeholders and card and alert titles. The browser accessibility test audits it, and contrast checks can use it to reach every component.
+
 ## Drafts and preview
 
 Every example has a completion button wired to the built-in `emit` action with event `submit`. Most also offer **Check answers**. Multi-page applications show these buttons on the last page; **Save character** remains available on every character-sheet page. Preview checks all declared pages, reveals errors, and explicitly reports a simulated submission when valid. No response is sent or saved. Use **Form data JSON** to inspect or copy the current answers; **Diagnostics** also shows errors. The bilingual workshop translates its buttons along with its fields.

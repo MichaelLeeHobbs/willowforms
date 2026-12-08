@@ -1,5 +1,6 @@
 import type { FormDocument } from '@willowforms/core'
 import { SAMPLE_DOCUMENT } from '../sample.js'
+import { catalogue } from './catalogue.js'
 import { characterSheet } from './character-sheet.js'
 import {
   customerFeedback,
@@ -108,3 +109,13 @@ export const EXAMPLES: ExampleForm[] = [
     document: workshopEnrollment,
   },
 ]
+
+// Reached only through `?example=catalogue`: every component with every text property set, for
+// contrast runs and `e2e/runtime-accessibility.spec.ts`. The gallery lists `EXAMPLES` alone.
+export const UNLISTED_EXAMPLES: Pick<ExampleForm, 'id' | 'title' | 'document'>[] = [
+  { id: catalogue.id, title: 'Component catalogue', document: catalogue },
+]
+
+export function exampleDocument(id: string): FormDocument | undefined {
+  return [...EXAMPLES, ...UNLISTED_EXAMPLES].find((example) => example.id === id)?.document
+}

@@ -1,41 +1,11 @@
 import axe from 'axe-core'
-import { createDocument, instantiate, prop } from '../packages/core/src/factory.js'
-import type { FormDocument } from '../packages/core/src/types.js'
-import { htmlKit } from '../packages/kit-html/src/definitions.js'
-import { expect, test, STORAGE_KEY, transitionsEnd } from './harness.js'
+import { expect, showWholeCanvas, test, transitionsEnd } from './harness.js'
 
-function catalogue(): FormDocument {
-  const document = createDocument('Accessible form', 'accessibility')
-  for (const def of htmlKit.components.filter((def) => !def.root && def.type !== 'RadioItem')) {
-    const node = instantiate(def, document.root)
-    if (!node) throw new Error('Could not create ' + def.type)
-    delete node.renderWhen
-    if (def.props.some((schema) => schema.name === 'label'))
-      node.props['label'] = prop(def.type + ' question')
-    if (def.props.some((schema) => schema.name === 'helperText'))
-      node.props['helperText'] = prop('Instructions for ' + def.type)
-    if (def.props.some((schema) => schema.name === 'options'))
-      node.props['options'] = prop([
-        { label: 'First option', value: 'first' },
-        { label: 'Second option', value: 'second' },
-      ])
-    if (def.type === 'Image') node.props['alt'] = prop('Example illustration')
-    if (def.type === 'Link') node.props['href'] = prop('#example')
-    if (def.type === 'Breadcrumbs')
-      node.props['items'] = prop([{ label: 'Forms', href: '#forms' }, { label: 'Current form' }])
-    if (def.type === 'Repeater')
-      node.children = [
-        {
-          key: 'rowAnswer',
-          type: 'TextField',
-          props: { label: prop('Repeated answer'), helperText: prop('Instructions for this row') },
-          schema: { type: 'string' },
-        },
-      ]
-    document.root.children?.push(node)
-  }
-  return document
-}
+const OPTIONAL_TEXT = [
+  'Card title',
+  'Card subtitle',
+  ...['info', 'success', 'warning', 'error'].map((severity) => severity + ' Alert title'),
+]
 
 for (const kit of ['html', 'mui']) {
   for (const theme of ['light', 'dark'] as const) {
@@ -43,14 +13,10 @@ for (const kit of ['html', 'mui']) {
       page,
     }) => {
       await page.emulateMedia({ colorScheme: theme })
-      await page.addInitScript(
-        ({ key, document, kit }) => {
-          localStorage.setItem(key, document)
-          localStorage.setItem('willowforms.playground.kit', kit)
-        },
-        { key: STORAGE_KEY, document: JSON.stringify(catalogue()), kit },
-      )
-      await page.goto('/')
+      await page.addInitScript((kit) => {
+        localStorage.setItem('willowforms.playground.kit', kit)
+      }, kit)
+      await page.goto('/?example=catalogue')
       await page.getByRole('button', { name: 'Preview', exact: true }).click()
       const form = page.locator('[data-fs-key="root"]')
       await form.getByRole('button', { name: 'Add Repeater question' }).click()
@@ -69,9 +35,14 @@ for (const kit of ['html', 'mui']) {
       await expect(form.getByRole('radiogroup', { name: 'RadioGroup question' })).toBeVisible()
       await expect(form.getByRole('img', { name: 'Example illustration' })).toBeVisible()
       await expect(form.getByRole('navigation', { name: 'Breadcrumbs question' })).toBeVisible()
+      for (const type of ['TextField', 'TextArea'])
+        await expect(form.getByPlaceholder(type + ' placeholder')).toBeVisible()
+      for (const text of OPTIONAL_TEXT)
+        await expect(form.getByText(text, { exact: true })).toBeVisible()
+      await showWholeCanvas(page)
       await transitionsEnd(page)
       await page.addScriptTag({ content: axe.source })
-      const violations = await page.evaluate(async () => {
+      const { violations, reached } = await page.evaluate(async () => {
         const result = await (window as typeof window & { axe: typeof axe }).axe.run(
           '[data-fs-key="root"]',
           {
@@ -81,12 +52,24 @@ for (const kit of ['html', 'mui']) {
             },
           },
         )
-        return result.violations.map(({ id, nodes }) => ({
-          id,
-          nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
-        }))
+        return {
+          violations: result.violations.map(({ id, nodes }) => ({
+            id,
+            nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+          })),
+          // Incomplete counts as reached: MUI's dark Paper adds a transparent gradient axe cannot
+          // resolve. Clipped text appears in none of the three lists.
+          reached: [...result.passes, ...result.violations, ...result.incomplete]
+            .filter(({ id }) => id === 'color-contrast')
+            .flatMap(({ nodes }) => nodes.map(({ html }) => html)),
+        }
       })
       expect(violations).toEqual([])
+      for (const text of OPTIONAL_TEXT)
+        expect(
+          reached.some((html) => html.includes(text)),
+          'axe never reached ' + text,
+        ).toBe(true)
     })
   }
 }

@@ -15,7 +15,7 @@ import '@willowforms/kit-html/styles.css'
 import './playground.css'
 import './palettes.css'
 import { SAMPLE_DOCUMENT } from './sample.js'
-import { EXAMPLES } from './examples/index.js'
+import { exampleDocument } from './examples/index.js'
 import { ExampleGallery } from './ExampleGallery.js'
 import { ResetExample } from './ResetExample.js'
 import { characterTheme } from './character-theme.js'
@@ -61,11 +61,11 @@ function draftKey(id: string): string {
 
 function initialExample(): string {
   const id = new URLSearchParams(window.location.search).get('example')
-  return EXAMPLES.some((example) => example.id === id) ? (id ?? '') : ''
+  return id !== null && exampleDocument(id) ? id : ''
 }
 
 function loadDraft(id: string): Draft {
-  const document = EXAMPLES.find((example) => example.id === id)?.document ?? SAMPLE_DOCUMENT
+  const document = exampleDocument(id) ?? SAMPLE_DOCUMENT
   try {
     const raw = localStorage.getItem(draftKey(id))
     if (!raw) return { id, document, error: '' }
@@ -160,9 +160,9 @@ export function App(): ReactNode {
   }, [])
 
   const resetExample = (): void => {
-    const example = EXAMPLES.find((entry) => entry.id === session.id)
-    if (!example) return
-    const next: Draft = { id: example.id, document: example.document, error: '' }
+    const document = exampleDocument(session.id)
+    if (!document) return
+    const next: Draft = { id: session.id, document, error: '' }
     drafts.current.set(next.id, next)
     latest.current = next.document
     setInitial(next.document)

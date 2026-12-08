@@ -264,7 +264,7 @@ kit author budgets against this table and meets a red build.
 
 The two rows with no attribute are still obligations, but this suite does not fail a kit that misses
 them: a label pointing at its control and a focus indicator surviving both need a browser. For the two
-shipped kits, `e2e/runtime-accessibility.spec.ts` renders each component type but the root and Radio item, in both themes, finds a
+shipped kits, `e2e/runtime-accessibility.spec.ts` loads the playground's `?example=catalogue`, which renders each component type but the root and Radio item with its text properties set, in both themes, finds a
 few controls by their accessible names and runs axe over the form, which fails a control with no
 accessible name but cannot tell whether that name is the authored label. Nothing checks a kit's focus
 indicator yet.

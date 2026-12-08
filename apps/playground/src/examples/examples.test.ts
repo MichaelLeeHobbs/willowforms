@@ -11,33 +11,39 @@ import {
 } from '@willowforms/core'
 import { htmlKit } from '@willowforms/kit-html'
 import { muiKit } from '@willowforms/kit-mui'
-import { EXAMPLES } from './index.js'
+import { EXAMPLES, UNLISTED_EXAMPLES } from './index.js'
 
 describe('playground example documents', () => {
-  it.each(EXAMPLES)('$title loads unchanged and uses components in both kits', ({ document }) => {
-    const loaded = loadDocument(JSON.parse(JSON.stringify(document)))
-    expect(loaded).toMatchObject({ ok: true })
-    expect(loaded.ok && loaded.document).toEqual(document)
-    for (const { node } of flatten(document.root)) {
-      expect(htmlKit.components.some((def) => def.type === node.type)).toBe(true)
-      expect(muiKit.components.some((def) => def.type === node.type)).toBe(true)
-    }
-    expect(evaluatorKeys(document.root)).toEqual([])
-  })
+  it.each([...EXAMPLES, ...UNLISTED_EXAMPLES])(
+    '$title loads unchanged and uses components in both kits',
+    ({ document }) => {
+      const loaded = loadDocument(JSON.parse(JSON.stringify(document)))
+      expect(loaded).toMatchObject({ ok: true })
+      expect(loaded.ok && loaded.document).toEqual(document)
+      for (const { node } of flatten(document.root)) {
+        expect(htmlKit.components.some((def) => def.type === node.type)).toBe(true)
+        expect(muiKit.components.some((def) => def.type === node.type)).toBe(true)
+      }
+      expect(evaluatorKeys(document.root)).toEqual([])
+    },
+  )
 
-  it.each(EXAMPLES)('$title has text in every language for what it translates', ({ document }) => {
-    const keys = flatten(document.root)
-      .flatMap(({ node }) => [
-        ...Object.values(node.props),
-        ...(node.schema?.validations ?? []).map((rule) => rule.message),
-      ])
-      .flatMap((value) => (typeof value === 'object' && value.kind === 'i18n' ? [value.key] : []))
+  it.each([...EXAMPLES, ...UNLISTED_EXAMPLES])(
+    '$title has text in every language for what it translates',
+    ({ document }) => {
+      const keys = flatten(document.root)
+        .flatMap(({ node }) => [
+          ...Object.values(node.props),
+          ...(node.schema?.validations ?? []).map((rule) => rule.message),
+        ])
+        .flatMap((value) => (typeof value === 'object' && value.kind === 'i18n' ? [value.key] : []))
 
-    for (const language of document.languages) {
-      const bundle = document.translations[languageTag(language)] ?? {}
-      expect(keys.filter((key) => !bundle[key])).toEqual([])
-    }
-  })
+      for (const language of document.languages) {
+        const bundle = document.translations[languageTag(language)] ?? {}
+        expect(keys.filter((key) => !bundle[key])).toEqual([])
+      }
+    },
+  )
 
   it('translates every field label and rule message in the bilingual workshop', () => {
     const { document } = EXAMPLES.find((example) => example.id === 'workshop-enrollment')!
