@@ -77,6 +77,11 @@ export const INVALID_TYPE = 'This value does not match the field type.'
 
 const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
 
+/** False for an entry `checkRule` answers with `UNREADABLE_RULE` whenever its guard passes. */
+export function isReadableRule(rule: unknown): rule is ValidationRule {
+  return isRecord(rule) && typeof rule['key'] === 'string' && KNOWN_RULES.has(rule['key'])
+}
+
 const PATTERN_SOURCE_LIMIT = 1024
 const PATTERN_INPUT_LIMIT = 4096
 /*

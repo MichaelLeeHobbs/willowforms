@@ -3,9 +3,8 @@
  * docs/ARCHITECTURE.md.
  */
 
-import { isRecord } from './guards.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, flatten, validationsOf, walk } from './tree.js'
-import { isRowScope, offersChoices } from './validation.js'
+import { isReadableRule, isRowScope, offersChoices } from './validation.js'
 import type {
   ComponentNode,
   FieldSchema,
@@ -44,10 +43,16 @@ export interface JsonSchema {
 
 const DRAFT = 'https://json-schema.org/draft/2020-12/schema'
 
-/** A host's document reaches the export ungated, so an entry need not be an object. */
-function ruleObjectsOf(node: ComponentNode): ValidationRule[] {
-  return validationsOf(node).filter(isRecord)
+/**
+ * A host's document reaches the export ungated, so an entry may be unreadable: not an
+ * object, or a key core does not know. Validation fails every answer under one, and JSON
+ * Schema has no keyword for it, so the export leaves it out and reports it.
+ */
+function readableRulesOf(node: ComponentNode): ValidationRule[] {
+  return validationsOf(node).filter(isReadableRule)
 }
+
+const UNREADABLE = 'an unreadable rule'
 
 function conditionalKeys(root: ComponentNode): Set<string> {
   const keys = new Set<string>()
@@ -62,7 +67,8 @@ function conditionalKeys(root: ComponentNode): Set<string> {
  * Every rule `toJsonSchema` drops, overwrites or writes where a validator ignores it,
  * so callers that need to know their export is lossy can ask. `rule` is the rule's
  * key, except for a component whose schema a later one sharing its data key replaces,
- * which is reported as `a schema for <dataKey>`.
+ * which is reported as `a schema for <dataKey>`, and an unreadable entry, reported as
+ * `an unreadable rule`.
  */
 export function unexportableRules(document: FormDocument): { key: string; rule: string }[] {
   const lossy: { key: string; rule: string }[] = []
@@ -75,7 +81,11 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     // `string`.
     const exported = node.schema ? baseType(node.schema.type).type : undefined
 
-    for (const rule of ruleObjectsOf(node)) {
+    for (const rule of validationsOf(node)) {
+      if (!isReadableRule(rule)) {
+        lossy.push({ key: node.key, rule: UNREADABLE })
+        continue
+      }
       if (rule.key === 'custom' || rule.key === 'matches' || rule.key === 'after') {
         lossy.push({ key: node.key, rule: rule.key })
         continue
@@ -110,7 +120,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     // `email`, `url` and `uuid` each write `format`, and a property has one, so
     // of the rules the export writes, all but the last are lost.
     if (conditional.has(node.key) || exported !== 'string') return
-    const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
+    const formats = readableRulesOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
     for (const rule of formats.slice(0, -1)) {
       lossy.push({ key: node.key, rule: rule.key })
     }
@@ -118,7 +128,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
 
   // `toJsonSchema` exports only a root repeater's rows, never its own rules.
   if (isRowScope(document.root)) {
-    for (const rule of ruleObjectsOf(document.root)) {
+    for (const rule of readableRulesOf(document.root)) {
       if (!lossy.some((l) => l.key === document.root.key && l.rule === rule.key)) {
         lossy.push({ key: document.root.key, rule: rule.key })
       }
@@ -310,7 +320,7 @@ function objectFor(
      * sometimes, and JSON Schema's `required` is unconditional. Any `renderWhen`
      * counts, even a static `true`: the export does not evaluate conditions.
      */
-    for (const rule of ruleObjectsOf(node)) {
+    for (const rule of readableRulesOf(node)) {
       if (rule.when || conditional.has(node.key)) continue
       property = withRule(property, rule)
       if (rule.key === 'required') {
