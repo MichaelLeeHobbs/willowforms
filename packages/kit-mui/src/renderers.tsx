@@ -605,6 +605,13 @@ function SwitchNode({
         control={
           <Switch
             checked={bool(value)}
+            // MUI's focus ripple takes the thumb's colour, which is white on a light page when off.
+            sx={(theme) => ({
+              '& .Mui-focusVisible .MuiSwitch-thumb': {
+                outline: `2px solid ${(theme.vars ?? theme).palette.primary.main}`,
+                outlineOffset: 2,
+              },
+            })}
             slotProps={{
               input: {
                 'aria-describedby': messageId,
