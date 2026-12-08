@@ -122,6 +122,8 @@ describe('a body nested deeper than anything will walk', () => {
 })
 
 describe('localized validation messages', () => {
+  restoreAroundEach()
+
   it('uses the document default-language bundle on submit', async () => {
     const localized: FormDocument = {
       ...FORM,
@@ -167,6 +169,8 @@ describe('two documents stored at once', () => {
   const formNamed = (id: string): FormDocument => ({ ...FORM, id, name: id })
 
   const save = (id: string): Promise<Response> => put(id, formNamed(id))
+
+  restoreAroundEach()
 
   it('keeps both', async () => {
     const [first, second] = await Promise.all([save('one'), save('two')])
@@ -302,29 +306,24 @@ describe('a form with two steps', () => {
     },
   }
 
-  it('echoes the answers from every step, not only the first', async () => {
-    await app.request('/api/forms/wizard', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(wizard),
-    })
+  const submitToWizard = async (answers: string): Promise<Response> => {
+    expect((await put('wizard', wizard)).status, 'the form was not stored').toBe(200)
+    return await send('/api/forms/wizard/submit', 'POST', answers)
+  }
 
-    const response = await app.request('/api/forms/wizard/submit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Ada', city: 'Ely' }),
-    })
+  restoreAroundEach()
+
+  it('echoes the answers from every step, not only the first', async () => {
+    const response = await submitToWizard(JSON.stringify({ name: 'Ada', city: 'Ely' }))
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true, received: { name: 'Ada', city: 'Ely' } })
   })
 
   it('still leaves out an answer to a question the form is not asking', async () => {
-    const response = await app.request('/api/forms/wizard/submit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Ada', city: 'Ely', leftover: 'x' }),
-    })
+    const response = await submitToWizard(
+      JSON.stringify({ name: 'Ada', city: 'Ely', leftover: 'x' }),
+    )
 
     expect(await response.json()).toEqual({ ok: true, received: { name: 'Ada', city: 'Ely' } })
   })
