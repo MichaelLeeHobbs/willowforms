@@ -321,6 +321,21 @@ describe('where an added component lands', () => {
     expect(group?.children?.[0]?.children).toBeUndefined()
   })
 
+  it('adds nothing and passes on the error when the kit cannot build its visibility rule', () => {
+    const { result } = renderHook(() => useDesigner(doc()))
+    const before = result.current.document
+    const broken: ComponentDef = {
+      ...field,
+      defaultRenderWhen: () => {
+        throw new Error('kit exploded')
+      },
+    }
+
+    expect(() => result.current.addComponent(broken, 'root')).toThrow('kit exploded')
+    expect(result.current.document).toBe(before)
+    expect(result.current.selectedKey).toBeUndefined()
+  })
+
   it('falls back to the root when the selection is not in the document', () => {
     const { result } = renderHook(() => useDesigner(doc()))
 

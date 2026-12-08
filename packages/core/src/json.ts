@@ -1,5 +1,6 @@
 import type { FormData, JsonValue } from './types.js'
 
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function jsonToString(value: JsonValue | undefined): string {
   if (value === undefined || value === null) return ''
   if (typeof value === 'string') return value

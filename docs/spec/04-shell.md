@@ -38,7 +38,7 @@ of adding a fractional pixel of page overflow.
 
 ### Collapsible panes
 
-**Status: built.** A grip on the inner edge of each pane collapses it, and the canvas takes the space.
+**Status: built.** A grip on the outer edge of each pane collapses it, and the canvas takes the space.
 Collapse state is per pane and is not part of the document: it is a view preference, and putting it in
 the document would mean two people editing the same form disagree about what it looks like.
 

@@ -57,8 +57,8 @@ function operand(
   }
   /*
    * An unsupplied context reads like an unanswered field, deliberately: a
-   * condition has no way to report it. `missingContext` is the boot-time check
-   * for wiring.
+   * condition has no way to report it. `missingContext` is the check for wiring,
+   * asked when a host takes a document into use.
    */
   if (value.kind === 'context') {
     if (typeof value.path !== 'string') return UNREADABLE

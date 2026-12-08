@@ -35,7 +35,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 - DOC-LOAD-13: source: docs/spec/09-actions.md "Model".
 - DOC-LOAD-14: source: docs/COMPATIBILITY.md "Pre-beta corrections"; test/attachment-compatibility.test.tsx.
 - DOC-LOAD-15: source: docs/spec/01-document-model.md "Versioning and migration".
-- DOC-LOAD-16: source: packages/core/src/tree.ts (`MAX_TREE_DEPTH`); docs/spec/08-validation.md "The API" states the limit for validation.
+- DOC-LOAD-16: source: packages/core/src/nodes.ts (`MAX_TREE_DEPTH`) and packages/core/src/tree.ts (`validateDocument`, which refuses a deeper document); docs/spec/08-validation.md "The API" states the limit for validation.
 - DOC-LOAD-17: source: discovered while fixing issue 337, where a root without a `children` array loaded and the designer could add nothing to it; docs/spec/01-document-model.md "FormDocument" ("always a container").
 
 ## Import and export (JSON)

@@ -25,7 +25,7 @@ export type DropResolver = (
   draggedKey: string | undefined,
 ) => DropCommit | undefined
 
-export interface DragState {
+interface DragState {
   id: number
   source: DragSource
   /** Client coordinates. */

@@ -105,7 +105,7 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 | LOC-DIR-06 | The system shall place text aligned to start or end at the start or end of the form's writing direction.           | P2  | Test   | Accepted |
 | LOC-DIR-07 | The system should lay out the designer's own panes and controls right to left when the host page is right to left. | P3  | Test   | Accepted |
 
-- LOC-DIR-01: source: docs/spec/07-bindings.md "Authoring" ("set writing direction"); README.md "Localization"; packages/designer/src/panels/Binding.test.tsx "turns a language right to left, and the boxes follow" and "turns it back again".
+- LOC-DIR-01: source: docs/spec/07-bindings.md "Authoring" ("set writing direction"); README.md "What works" ("Localization"); packages/designer/src/panels/Binding.test.tsx "turns a language right to left, and the boxes follow" and "turns it back again".
 - LOC-DIR-02: source: docs/spec/07-bindings.md "Authoring" ("The field carries the language's `dir`"); packages/designer/src/panels/Binding.test.tsx "marks a right-to-left language on its input".
 - LOC-DIR-03: source: docs/srs/README.md "Scope" ("left to right and right to left"); packages/core/src/types.ts (`bidi: 'ltr' | 'rtl'`, checked by `validateDocument`); docs/spec/07-bindings.md "The active language"; e2e/writing-direction.spec.ts "draws a right-to-left form right to left, in its language, on the canvas and in Preview" (both kits).
 - LOC-DIR-04: source: docs/spec/07-bindings.md "The active language" ("a form can be seen in any of its languages while it is being built"); e2e/writing-direction.spec.ts "turns the canvas left to right when it shows a left-to-right language" (both kits).

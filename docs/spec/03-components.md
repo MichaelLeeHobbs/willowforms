@@ -339,12 +339,12 @@ A step is a container with a condition on it. That is not a workaround discovere
 it is what the pieces already do, and it was checked rather than assumed. A three-`Box` document, each
 gated on the current step, run against core:
 
-|                                                        | Result                                            |
-| ------------------------------------------------------ | ------------------------------------------------- |
-| `validateForm(root, { step: 2 })`                      | exactly step 2's fields                           |
-| A condition on step 3 reading a step 1 answer          | works; `FormData` is flat                         |
-| `toJsonSchema` over the whole document                 | omits and reports rules beneath conditional steps |
-| Undo, tree operations, drag and drop, the kit contract | untouched; a step is a container                  |
+|                                                        | Result                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `validateForm(root, data, { context: { step: 2 } })`   | exactly step 2's fields                                                   |
+| A condition on step 3 reading a step 1 answer          | works; `FormData` is flat                                                 |
+| `toJsonSchema` over the whole document                 | omits rules beneath conditional steps, and `unexportableRules` names them |
+| Undo, tree operations, drag and drop, the kit contract | untouched; a step is a container                                          |
 
 `validateForm` takes a `ComponentNode`, not a document, so **per-step validation is
 `validateForm(stepNode, data)`** and costs nothing. That was one of the two open questions and it was
@@ -373,8 +373,8 @@ invisible and ships bad data.
 three-step form submitted with an answer missing from step two returns 422 naming that field, even
 though the submit arrives from step three.
 
-One consequence found by running it: the boot-time `missingContext` check has to run against the
-contexts the server will actually evaluate in, not against the bare session context. `step` is a path the
+One consequence found by running it: the `missingContext` check a host runs when it takes a document
+into use has to run against the contexts the server will actually evaluate in, not against the bare session context. `step` is a path the
 server fills in itself, once per scope, so checked against the base context every wizard is refused for a
 path that was never missing.
 
@@ -428,6 +428,8 @@ The `Step` palette entry is built. Both kits ship one, and it is the first use o
 `ComponentDef` — a visibility rule a freshly dropped instance starts with, generated from the node's own
 key, so two steps cannot silently share a condition and show at once. A starting value rather than a
 constraint: the Properties tab's Show when row edits it afterwards like any other `renderWhen`, deletion included.
+A `defaultRenderWhen` that throws makes `instantiate` throw, so the designer adds nothing: a Step built
+without its condition would show on every step.
 
 The canvas supplies `context.step` and offers both its authoring switcher and the runtime controls, so
 preview shows one reachable step at a time while editing shows all of them.

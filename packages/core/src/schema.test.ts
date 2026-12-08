@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
-import { MAX_TREE_DEPTH } from './tree.js'
+import { MAX_TREE_DEPTH } from './nodes.js'
 import type { ComponentNode, FormDocument, ValidationRule } from './types.js'
 import { UNREADABLE_RULE, validateForm } from './validation.js'
 
@@ -435,6 +435,59 @@ describe('unexportableRules', () => {
       expect(validateForm(document.root, { a: 'x' }), label).toEqual({ a: UNREADABLE_RULE })
       expect(unexportableRules(document), label).toEqual([{ key: 'a', rule: 'an unreadable rule' }])
     }
+  })
+})
+
+describe('a known rule whose parameter validation cannot use', () => {
+  it.each([
+    ['a pattern with no value', 'string', { key: 'pattern' }, 'x'],
+    ['a pattern the bounded matcher refuses', 'string', { key: 'pattern', value: '(?=a)a' }, 'a'],
+    ['a length given as a string', 'string', { key: 'minLength', value: '3' }, 'abcd'],
+    ['a length that is not finite', 'string', { key: 'maxLength', value: Infinity }, 'a'],
+    ['a bound that is NaN', 'number', { key: 'min', value: NaN }, 5],
+    ['a bound that is null', 'number', { key: 'max', value: null }, 5],
+  ] as const)('reports %s and exports no keyword for it', (_, type, rule, answer) => {
+    const document = doc([field('a', type, [rule] as unknown as ValidationRule[])])
+
+    expect(validateForm(document.root, { a: answer })).toHaveProperty('a')
+    expect(toJsonSchema(document).properties['a']).toStrictEqual({ type })
+    expect(unexportableRules(document)).toEqual([{ key: 'a', rule: rule.key }])
+  })
+
+  it('still exports and does not report the same rules with a usable parameter', () => {
+    const rules: ValidationRule[] = [
+      { key: 'pattern', value: '^a' },
+      { key: 'minLength', value: 1 },
+    ]
+    const document = doc([field('a', 'string', rules)])
+
+    expect(toJsonSchema(document).properties['a']).toEqual({
+      type: 'string',
+      pattern: '^a',
+      minLength: 1,
+    })
+    expect(unexportableRules(document)).toEqual([])
+  })
+
+  it('reports one guarded, on a hidden field, or on the wrong type once each', () => {
+    const guarded = field('guarded', 'string', [
+      { key: 'pattern', when: { kind: 'static', value: true } },
+    ] as unknown as ValidationRule[])
+    const hidden = {
+      ...field('hidden', 'string', [
+        { key: 'minLength', value: '3' },
+      ] as unknown as ValidationRule[]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+    const mistyped = field('mistyped', 'boolean', [
+      { key: 'min', value: NaN },
+    ] as unknown as ValidationRule[])
+
+    expect(unexportableRules(doc([guarded, hidden, mistyped]))).toEqual([
+      { key: 'guarded', rule: 'pattern' },
+      { key: 'hidden', rule: 'minLength' },
+      { key: 'mistyped', rule: 'min' },
+    ])
   })
 })
 
@@ -943,6 +996,16 @@ describe('a repeater at the root', () => {
 
     expect(unexportableRules({ ...document, root })).toEqual([
       { key: 'orderList', rule: 'an unreadable rule' },
+    ])
+  })
+
+  it('reports a rule with an unusable parameter on the root repeater once', () => {
+    const document = rooted()
+    const validations = [{ key: 'minItems', value: NaN }] as unknown as ValidationRule[]
+    const root: ComponentNode = { ...document.root, schema: { type: 'array', validations } }
+
+    expect(unexportableRules({ ...document, root })).toEqual([
+      { key: 'orderList', rule: 'minItems' },
     ])
   })
 })

@@ -12,6 +12,7 @@ import vitest from '@vitest/eslint-plugin'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
+import { builtinModules } from 'node:module'
 
 /**
  * Bare names: as gitignore patterns `@mui` matches `@mui/*` and `antd` does not match
@@ -19,7 +20,28 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
  */
 const COMPONENT_LIBRARIES = ['@mui', '@emotion', 'antd', '@chakra-ui', '@radix-ui']
 
+const ICON_LIBRARIES = [
+  'lucide',
+  'lucide-react',
+  'react-icons',
+  'react-feather',
+  '@heroicons',
+  '@tabler',
+  '@fortawesome',
+  '@phosphor-icons',
+  '@ant-design/icons',
+  '@iconify',
+]
+
+const ICON_MESSAGE =
+  'Invariant 2: the designer draws its own icons from the closed set in docs/spec/11-theming.md, because it imports no component library, icon libraries included.'
+
 const REACT = ['react', 'react-dom']
+
+const NODE_BUILTINS = builtinModules.filter((name) => !name.startsWith('node:'))
+
+const NODE_MESSAGE =
+  '@willowforms/core also runs in the browser, where a Node built-in module does not exist: use a Web-standard API or take what you need as an argument.'
 
 const noComponentLibrary = (why) => [{ group: COMPONENT_LIBRARIES, message: why }]
 
@@ -67,10 +89,46 @@ const SHARED_HELPERS = {
     'bundleFor',
     'textFor',
     'isReadableRule',
+    'jsonToString',
+    'childNodesOf',
+    'copyText',
   ]),
   message:
-    'Import the shared helper instead of redeclaring it: isRecord from core src/guards.ts (core-internal), expressionData and isReadableRule from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts.',
+    'Import the shared helper instead of redeclaring it: isRecord from core src/guards.ts (core-internal), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts.',
 }
+
+/**
+ * Shared by both core blocks, because the source-only block adds Node built-ins and a later
+ * flat-config block replaces an earlier block's options for the same rule.
+ *
+ * `patterns`, not `paths`: `paths` matches exactly and misses `react-dom/client`.
+ */
+const CORE_IMPORT_PATTERNS = [
+  {
+    group: REACT,
+    message:
+      'Invariant 1: @willowforms/core runs in Node. Server-side validation depends on it staying React-free.',
+  },
+  ...noComponentLibrary('Invariant 1: @willowforms/core imports no component library.'),
+]
+
+const CORE_SYNTAX = [
+  {
+    selector: dynamicImportOf(REACT),
+    message:
+      'Invariant 1: @willowforms/core runs in Node. A dynamic import of React is still an import.',
+  },
+  {
+    selector: dynamicImportOf(COMPONENT_LIBRARIES),
+    message:
+      'Invariant 1: @willowforms/core imports no component library, dynamically or otherwise.',
+  },
+  {
+    selector: OPAQUE_DYNAMIC_IMPORT,
+    message: OPAQUE_MESSAGE(1, '@willowforms/core'),
+  },
+  SHARED_HELPERS,
+]
 
 /** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
 const KIT_PROP_NAME = '[id.name=/^(str|num|bool|changed|requiredProps|fillText)$/]'
@@ -210,50 +268,35 @@ export default tseslint.config(
     // `.tsx` too: core has none yet, and the rule must hold when the first one arrives.
     files: ['packages/core/src/**/*.ts', 'packages/core/src/**/*.tsx'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          // `patterns`, not `paths`: `paths` matches exactly and misses `react-dom/client`.
-          patterns: [
-            {
-              group: REACT,
-              message:
-                'Invariant 1: @willowforms/core runs in Node. Server-side validation depends on it staying React-free.',
-            },
-            ...noComponentLibrary('Invariant 1: @willowforms/core imports no component library.'),
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: dynamicImportOf(REACT),
-          message:
-            'Invariant 1: @willowforms/core runs in Node. A dynamic import of React is still an import.',
-        },
-        {
-          selector: dynamicImportOf(COMPONENT_LIBRARIES),
-          message:
-            'Invariant 1: @willowforms/core imports no component library, dynamically or otherwise.',
-        },
-        {
-          selector: OPAQUE_DYNAMIC_IMPORT,
-          message: OPAQUE_MESSAGE(1, '@willowforms/core'),
-        },
-        SHARED_HELPERS,
-      ],
+      'no-restricted-imports': ['error', { patterns: CORE_IMPORT_PATTERNS }],
+      'no-restricted-syntax': ['error', ...CORE_SYNTAX],
     },
   },
 
   /*
    * The shared language options declare Node's globals everywhere, and core's tsconfig loads
    * Node's types for `URL`, so neither tsc nor core's unit tests, which run in Node, notice a
-   * Node global in core.
+   * Node global or built-in module in core.
    */
   {
     files: ['packages/core/src/**/*.ts', 'packages/core/src/**/*.tsx'],
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...CORE_IMPORT_PATTERNS,
+            { regex: `^(node:|(${NODE_BUILTINS.join('|')})(/|$))`, message: NODE_MESSAGE },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...CORE_SYNTAX,
+        { selector: dynamicImportOf(NODE_BUILTINS), message: NODE_MESSAGE },
+        { selector: dynamicImportUnder('node:'), message: NODE_MESSAGE },
+      ],
       'no-restricted-globals': [
         'error',
         ...[
@@ -286,6 +329,7 @@ export default tseslint.config(
               group: ['@willowforms/kit-*'],
               message: KIT_MESSAGE,
             },
+            { group: ICON_LIBRARIES, message: ICON_MESSAGE },
           ],
         },
       ],
@@ -296,6 +340,7 @@ export default tseslint.config(
           message:
             'Invariant 2: @willowforms/designer consumes ComponentDef metadata only. A dynamic import of a component library leaks the kit abstraction just as a static one does.',
         },
+        { selector: dynamicImportOf(ICON_LIBRARIES), message: ICON_MESSAGE },
         {
           selector: dynamicImportUnder('@willowforms/kit-'),
           message: KIT_MESSAGE,

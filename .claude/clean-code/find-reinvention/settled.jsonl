@@ -1,0 +1,1 @@
+{"decision":"Child entries that are not keyed nodes (G0039).","date":"2026-12-08","reason":"no rule can express it: the copy was under another name; childNodesOf now drops arrays and the renderer narrows it to keyed children (#383). Adding childNodesOf to the name guard is #357."}
