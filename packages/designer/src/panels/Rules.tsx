@@ -152,11 +152,10 @@ function messageKeyOf(rule: unknown): string | undefined {
 function messageSeed(
   nodeKey: string,
   rules: unknown[],
-  at: number,
   ruleKey: string,
   ordinal: number | undefined,
 ): string {
-  const held = new Set(rules.filter((_, i) => i !== at).map(messageKeyOf))
+  const held = new Set(rules.map(messageKeyOf))
   const base = translationKey(nodeKey, ruleKey + '_message')
   const seed = (n: number): string => (n === 1 ? base : base + '_' + String(n))
   let n = ordinal ?? 1
@@ -309,7 +308,7 @@ export function Rules({ api }: RulesProps): ReactNode {
                 onRemove={() => remove(at)}
                 dataKeys={scopes.form}
                 rowDataKeys={scopes.row}
-                messageKey={messageSeed(node.key, stored, at, rule.key, ordinal[at])}
+                messageKey={messageSeed(node.key, stored, rule.key, ordinal[at])}
                 languages={languagesOf(api.document)}
                 defaultLanguage={api.document.defaultLanguage}
                 translations={api.document.translations}
