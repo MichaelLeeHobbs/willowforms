@@ -1,8 +1,3 @@
-/*
- * Every renderer spreads `nodeProps` onto its outermost element and owns its
- * field accessibility; see docs/spec/02-kit-contract.md.
- */
-
 import { Children, createContext, createElement, useContext, useId } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { REPEATER_TEXT, STEP_TEXT, htmlKit } from './definitions.js'
@@ -60,7 +55,7 @@ function Stack({ props, nodeProps, children }: NodeRendererProps): ReactNode {
 }
 
 // `children` is already expanded: one entry per row up to the renderer's `MAX_ROWS`, or one
-// placeholder row for an empty list on the canvas. Add or remove a row by writing the whole list.
+// placeholder row for an empty list on the canvas.
 function Repeater({
   node,
   itemLimits: limits = itemLimits(node),
@@ -177,19 +172,12 @@ function isLevel(value: string): value is Level {
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   // Checked, not cast: `level` is document data, and `createElement` builds
   // whatever tag it is handed, `script` and `iframe` included.
-  // `h2` when the document names no rank, as in kit-mui: rank is the outline a
-  // screen reader navigates, so both kits must agree.
   const raw = str(props['level'], 'h2')
   const tag: Level = isLevel(raw) ? raw : 'h2'
 
-  // createElement, not a dynamic JSX tag: `react-hooks/static-components` reports one.
   return createElement(tag, { ...nodeProps, className: 'fsh-heading' }, str(props['text']))
 }
 
-/**
- * The message element renders even when empty, so `aria-describedby` never
- * points at a missing element (docs/accessibility.md).
- */
 function Field({
   id,
   label,
@@ -403,8 +391,6 @@ function SelectNode({
       >
         <option value="">{str(props['placeholder'], 'Choose…')}</option>
         {options.map((option, i) => {
-          // `optionEntry` is `optionValue`'s inverse; reading an entry any other
-          // way breaks the round trip.
           const { value: v, label } = optionEntry(option, i, options)
           return (
             <option key={String(i) + ':' + v} value={v}>
@@ -467,17 +453,11 @@ function Grid({ props, nodeProps, children }: NodeRendererProps): ReactNode {
   )
 }
 
-/**
- * Never the `background` shorthand beside the image's longhands, nor its key with
- * no value: React cannot update a style that mixes them. The shorthand alone, so
- * a gradient still paints.
- */
 function boxBackground(props: NodeRendererProps['props']): CSSProperties {
   const background = safeStyleValue(str(props['background']))
   const image = backgroundImageStyle(props)
   if (!background) return image
   if (!('backgroundImage' in image)) return { background }
-  // Not as a colour: the browser would ignore it, which leaves the last colour behind.
   if (/gradient\(|^none$/i.test(background)) return image
   return { backgroundColor: background, ...image }
 }
@@ -523,7 +503,6 @@ const TEXT_VARIANTS = ['body', 'small', 'caption'] as const
 
 function Text({ props, nodeProps }: NodeRendererProps): ReactNode {
   const variant = oneOf(props['variant'], TEXT_VARIANTS, 'body')
-  // Narrowed, not cast: `align` comes from a hand-editable document.
   const raw = props['align']
   const align = raw === 'center' || raw === 'end' ? raw : 'start'
   return (
@@ -629,8 +608,6 @@ function SwitchNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   const messageId = id + '-message'
-  // A checkbox with `role="switch"`: the native input keeps the state and
-  // keyboard behaviour.
   return (
     <div {...nodeProps} className="fsh-field">
       <label className="fsh-switch" htmlFor={id}>
@@ -745,15 +722,13 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const group = useContext(RadioGroupContext)
   const value = str(props['value'])
 
-  // Disabled outside a group: alone it has no question to answer.
   return (
     <label {...nodeProps} className="fsh-radio">
       <input
         type="radio"
         name={group?.name}
         value={value}
-        // Never checked for `''`: the palette default is `''` and so is an
-        // unanswered group's value.
+        // Never checked for `''`: an unanswered group's value is `''` too.
         checked={group ? value !== '' && group.selected === value : false}
         disabled={!group || bool(props['disabled'])}
         // Through `optionValue`, like the group's own options, so both submit
@@ -850,7 +825,6 @@ function ProgressNode({ props, nodeProps }: NodeRendererProps): ReactNode {
 function LinkNode({ props, nodeProps, events }: NodeRendererProps): ReactNode {
   const href = safeHref(props['href'])
   const blank = props['target'] === 'blank'
-  // A refused address renders as text, not as a link that does nothing.
   if (!href) {
     return (
       <span {...nodeProps} className="fsh-link is-inert">
@@ -880,7 +854,6 @@ function BreadcrumbsNode({ props, nodeProps }: NodeRendererProps): ReactNode {
     <nav {...nodeProps} aria-label={str(props['label'], 'Breadcrumb')}>
       <ol className="fsh-breadcrumbs">
         {items.map((item, i) => {
-          // A crumb is document data and can be anything, `null` included.
           const entry =
             item !== null && typeof item === 'object' && !Array.isArray(item) ? item : undefined
           const text = typeof entry?.['label'] === 'string' ? entry['label'] : String(i + 1)

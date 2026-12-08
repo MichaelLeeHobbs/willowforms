@@ -16,7 +16,6 @@ const helperText: PropSchema = {
   hint: 'Shown beneath the field when there is no error.',
 }
 
-/** The kit's own words, for a document that sets none. */
 export const REPEATER_TEXT = {
   addText: 'Add {label}',
   removeText: 'Remove',
