@@ -43,15 +43,16 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 
 ## Renderer (REND)
 
-| ID           | Requirement                                                                                                                         | Pri | Verify        | Status   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- | --- | ------------- | -------- |
-| HOST-REND-01 | The system shall apply styling written for one device by the width of the page when the host names no device.                       | P1  | Test          | Accepted |
-| HOST-REND-02 | The system shall apply the styling written for the device the host names, and no other device's styling, whatever the page's width. | P2  | Test          | Accepted |
-| HOST-REND-03 | The system shall carry the content security policy nonce the host supplies on the styling it adds to the page.                      | P1  | Test          | Accepted |
-| HOST-REND-04 | The system shall add no nonce to its styling when the host supplies none.                                                           | P2  | Test          | Accepted |
-| HOST-REND-05 | The system shall not carry one form's density into another form on the same page.                                                   | P2  | Test          | Accepted |
-| HOST-REND-06 | The system may draw the components a condition hides, marked as hidden, when the host asks for an authoring surface of its own.     | P3  | Test          | Accepted |
-| HOST-REND-07 | The system may lay out a rendered form, with its answers, for printing on paper.                                                    | P3  | Demonstration | Deferred |
+| ID           | Requirement                                                                                                                            | Pri | Verify        | Status   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------- | -------- |
+| HOST-REND-01 | The system shall apply styling written for one device by the width of the page when the host names no device.                          | P1  | Test          | Accepted |
+| HOST-REND-02 | The system shall apply the styling written for the device the host names, and no other device's styling, whatever the page's width.    | P2  | Test          | Accepted |
+| HOST-REND-03 | The system shall carry the content security policy nonce the host supplies on the styling it adds to the page.                         | P1  | Test          | Accepted |
+| HOST-REND-04 | The system shall add no nonce to its styling when the host supplies none.                                                              | P2  | Test          | Accepted |
+| HOST-REND-05 | The system shall not carry one form's density into another form on the same page.                                                      | P2  | Test          | Accepted |
+| HOST-REND-06 | The system may draw the components a condition hides, marked as hidden, when the host asks for an authoring surface of its own.        | P3  | Test          | Accepted |
+| HOST-REND-07 | The system may lay out a rendered form, with its answers, for printing on paper.                                                       | P3  | Demonstration | Deferred |
+| HOST-REND-08 | The system shall tell a host that renders forms in React roots not sharing one id counter to give each root its own identifier prefix. | P1  | Inspection    | Proposed |
 
 - HOST-REND-01, HOST-REND-02: source: docs/spec/12-api.md "Rendering a form" (`device`: "Render `css` for one device, not by media query"); docs/spec/06-inspector.md "`any` is the base layer" ("in a page it is a media query"); packages/renderer/src/renderer.test.tsx "writes it as a media query when no device is simulated", "writes the mobile rule flat when mobile is the device" and "leaves out a rule for a device that is not the one being simulated". Left to `HOST` by the note under `CONF-STYLE-01`. The designer's simulated device is `PREV-VIEW-05`.
 - HOST-REND-03: source: docs/spec/12-api.md "Rendering a form" (`nonce`; "a host serving `style-src 'self'` drops it with no error of any kind"); packages/renderer/src/renderer.test.tsx "carries the nonce a CSP host gave it onto the style element". The designer's canvas, editing and in Preview: docs/spec/12-api.md "Embedding the designer" (`nonce`); packages/designer/src/Designer.test.tsx "carries the host's nonce onto the canvas's style element, editing and in Preview"; e2e/csp.spec.ts "the canvas keeps authored styling under a nonce-based style policy".
@@ -59,6 +60,7 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 - HOST-REND-05: source: docs/spec/11-theming.md "Form density"; packages/renderer/src/density.test.tsx "inherits density through groups and repeated rows without leaking between forms". How density inherits inside one form, and the host's default where the author chose none, are `CAT-LAY-15` and `CAT-LAY-16`. How a kit keeps the host's palette at a density boundary is `KIT`.
 - HOST-REND-06: source: docs/spec/12-api.md "Rendering a form" (`revealHidden`: "Draw what `renderWhen` hides. Authoring surfaces only"); packages/renderer/src/renderer.test.tsx "revealing what a condition hides". The designer's own use of it is `BUILD-CANV-02` and `BUILD-CANV-03`; Preview never revealing is `PREV-RUN-04`.
 - HOST-REND-07: source: requested by the developer on 2026-11-25, at P3, recommended for deferral; docs/spec/05-canvas.md "Fixed canvas sizes" ("this is a layout guide, not pagination, clipping, printer margins, or print output", "Actual printing and persistent print settings remain future work"); docs/reviews/design-direction.md "Desktop character folio" (paper guides "without promising printing or automatic pagination"). Not built.
+- HOST-REND-08: source: issue 462; docs/spec/12-api.md "Rendering a form" ("Several forms in React roots that do not share one id counter need their own `identifierPrefix`"); e2e/two-roots.spec.ts "two server-rendered forms hydrated in separate roots keep labels and messages on their own controls". Accepted A11Y-FORM-09 reads as unconditional, but React's `useId` cannot keep such roots apart without the host's prefix; this row states the host's part for the owner to accept or reword.
 
 ## Theming (THM)
 

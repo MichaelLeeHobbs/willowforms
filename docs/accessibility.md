@@ -34,6 +34,7 @@ These fail the build, not a review.
 | The JSON dialog is modal, traps focus and closes on Escape                                              | `e2e/document.spec.ts`                              |
 | Conditional required state, translated help, and error recovery in both kits' repeated fields           | `test/kit-required.test.tsx`                        |
 | Translated repeater help, error recovery, and unique description IDs across two forms                   | `test/kit-descriptions.test.tsx`                    |
+| Labels and messages kept in their own form across two server-rendered roots                             | `e2e/two-roots.spec.ts`                             |
 | Both runtime catalogues in light and dark mode, browser axe checks, and repeated-field focus order      | `e2e/runtime-accessibility.spec.ts`                 |
 
 Two designer axe states use the MUI kit. A separate Chromium audit renders both complete runtime catalogues in light and dark mode, with labelled inputs, informative images, navigation, and populated repeated rows. That browser audit enables all axe rules tagged for WCAG 2.0–2.2 A/AA; it also checks repeated-field descriptions and keyboard focus order.

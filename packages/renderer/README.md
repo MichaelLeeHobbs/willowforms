@@ -32,6 +32,10 @@ export const view = (
 )
 ```
 
+## Several forms in separate server-rendered roots
+
+Give each React root its own `identifierPrefix`, the same on the server render and on `hydrateRoot` for that root. Kits tie labels, descriptions and errors to their controls with `useId`, which is unique only within the roots one copy of React numbers, so two forms a server renders separately, or two client roots from separate copies of React, otherwise share ids: the second form's label focuses the first form's input. One root, or client-only roots of one copy of React, need nothing. See [the public API](../../docs/spec/12-api.md#rendering-a-form).
+
 ## Writing a kit
 
 A renderer receives resolved props and must spread `nodeProps` onto its outermost DOM element:

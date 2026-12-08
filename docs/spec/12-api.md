@@ -101,6 +101,8 @@ import { FormRenderer } from '@willowforms/renderer'
 | `onError`        | `(error: Error, key: string) => void`         | no       | A component threw while rendering; the rest of the form stays   |
 | `nonce`          | `string`                                      | no       | CSP nonce for the per-component `<style>` element               |
 
+**Several forms in React roots that do not share one id counter need their own `identifierPrefix`.** Kits build the ids that tie a label, a description and an error to their control with React's `useId`, which is unique only within the roots one copy of React numbers. Roots a server renders separately, with one `renderToString` (or `renderToPipeableStream`, or `renderToReadableStream`) call each and one `hydrateRoot` each, number their ids from the same start, and so do client roots created by two separate copies of React. Without a prefix the second form's label focuses the first form's input and its error is announced from the first form. Give each such root a different `identifierPrefix`, the same on the server render and on `hydrateRoot` for that root, or on `createRoot` for a client-only one. The renderer's stylesheet scope keeps the forms' styling apart either way; the prefix is what keeps the ids apart. Forms in one root, or in client-only roots of one copy of React, need nothing.
+
 `nonce` is the one on that list a host cannot discover by its absence. The renderer emits one `<style>`
 element for everything `node.css` authored, and a host serving `style-src 'self'` drops it with no error
 of any kind: the element is in the DOM, the rules are in it, and none of them applies. Pass the same

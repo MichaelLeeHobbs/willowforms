@@ -18,7 +18,13 @@ import '@willowforms/kit-html/styles.css'
  *
  * Both documents use the keys `root` and `email`, and each styles one of them, so a scope the
  * two forms shared would let either stylesheet reach the other.
+ *
+ * Each root gets its own `identifierPrefix`, the same on the server and in the browser, as
+ * docs/spec/12-api.md tells a host to: without it both forms' first field takes the same id.
+ * `?ids=shared` leaves it out, so the scopes have only the stylesheet digest to keep them apart.
  */
+
+const sharedIds = new URLSearchParams(window.location.search).get('ids') === 'shared'
 
 function contactForm(
   id: string,
@@ -61,11 +67,13 @@ for (const [id, document] of [
 ] as const) {
   const container = window.document.getElementById(id)
   if (!container) throw new Error('Missing #' + id)
-  container.innerHTML = renderToString(<Standalone document={document} />)
+  const identifierPrefix = sharedIds ? '' : id + '-'
+  container.innerHTML = renderToString(<Standalone document={document} />, { identifierPrefix })
   hydrateRoot(
     container,
     <StrictMode>
       <Standalone document={document} />
     </StrictMode>,
+    { identifierPrefix },
   )
 }

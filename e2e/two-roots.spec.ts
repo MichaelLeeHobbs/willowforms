@@ -1,4 +1,5 @@
-// Whether one form's stylesheet reaches another form's elements needs a browser's cascade.
+// Whether one form's stylesheet reaches another form's elements, or one form's label focuses
+// another form's input, needs a browser.
 
 import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
@@ -23,7 +24,8 @@ test('two server-rendered forms hydrated in separate roots keep their styling ap
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.goto('/two-forms.html')
+  // Without per-root id prefixes, so the two roots' `useId` values collide as the issue saw.
+  await page.goto('/two-forms.html?ids=shared')
 
   const first = page.locator('#first-form')
   const second = page.locator('#second-form')
@@ -57,4 +59,32 @@ test('two server-rendered forms hydrated in separate roots keep their styling ap
     'rgb(4, 5, 6)',
   )
   expect(errors, 'hydration found markup the server rendered differently').toEqual([])
+})
+
+test('two server-rendered forms hydrated in separate roots keep labels and messages on their own controls', async ({
+  page,
+}) => {
+  await page.goto('/two-forms.html')
+  const first = page.locator('#first-form')
+  const second = page.locator('#second-form')
+  const firstInput = first.locator('[data-fs-key="email"] input')
+  const secondInput = second.locator('[data-fs-key="email"] input')
+  await expect.poll(() => hydrated(firstInput)).toBe(true)
+  await expect.poll(() => hydrated(secondInput)).toBe(true)
+
+  const firstId = await firstInput.getAttribute('id')
+  const secondId = await secondInput.getAttribute('id')
+  expect(firstId, 'the first input has no id, so this proves nothing').toBeTruthy()
+  expect(secondId).not.toBe(firstId)
+
+  await second.getByText('Second email').click()
+  await expect(secondInput).toBeFocused()
+
+  const described = await secondInput.getAttribute('aria-describedby')
+  expect(described, 'the second input points at no message').toBeTruthy()
+  expect(
+    await second.locator('[id="' + String(described) + '"]').count(),
+    "the second input's message is not in the second form",
+  ).toBe(1)
+  expect(await page.locator('[id="' + String(described) + '"]').count()).toBe(1)
 })
