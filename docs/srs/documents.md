@@ -63,22 +63,22 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 
 ## Schema export (SCH)
 
-| ID         | Requirement                                                                                                    | Pri | Verify | Status   |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| DOC-SCH-01 | The system shall produce a JSON Schema of a form's submitted data.                                             | P2  | Test   | Accepted |
-| DOC-SCH-02 | The system shall leave layout out of the schema.                                                               | P2  | Test   | Accepted |
-| DOC-SCH-03 | The system shall describe a repeated group as a list of rows in the schema.                                    | P2  | Test   | Accepted |
-| DOC-SCH-04 | The system shall name each rule the schema does not carry, and the question it was on.                         | P1  | Test   | Accepted |
-| DOC-SCH-05 | The system shall not make a rule that applies only sometimes unconditional in the schema.                      | P1  | Test   | Accepted |
-| DOC-SCH-06 | The system shall require a required yes/no question to be true in the schema, where the rule is unconditional. | P2  | Test   | Accepted |
-| DOC-SCH-07 | The system shall not claim an encoding for a file answer in the schema.                                        | P2  | Test   | Accepted |
-| DOC-SCH-08 | The system shall report each answer name that several components share.                                        | P2  | Test   | Accepted |
-| DOC-SCH-09 | The system shall show an author the list of rules the schema does not carry.                                   | P2  | Test   | Accepted |
-| DOC-SCH-10 | The system shall require a required yes/no box to be true in the schema, where the rule is unconditional.      | P2  | Test   | Proposed |
+| ID         | Requirement                                                                                                    | Pri | Verify | Status                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | --- | ------ | ------------------------ |
+| DOC-SCH-01 | The system shall produce a JSON Schema of a form's submitted data.                                             | P2  | Test   | Accepted                 |
+| DOC-SCH-02 | The system shall leave layout out of the schema.                                                               | P2  | Test   | Accepted                 |
+| DOC-SCH-03 | The system shall describe a repeated group as a list of rows in the schema.                                    | P2  | Test   | Accepted                 |
+| DOC-SCH-04 | The system shall name each rule the schema does not carry, and the question it was on.                         | P1  | Test   | Accepted                 |
+| DOC-SCH-05 | The system shall not make a rule that applies only sometimes unconditional in the schema.                      | P1  | Test   | Accepted                 |
+| DOC-SCH-06 | The system shall require a required yes/no question to be true in the schema, where the rule is unconditional. | P2  | Test   | Superseded by DOC-SCH-10 |
+| DOC-SCH-07 | The system shall not claim an encoding for a file answer in the schema.                                        | P2  | Test   | Accepted                 |
+| DOC-SCH-08 | The system shall report each answer name that several components share.                                        | P2  | Test   | Accepted                 |
+| DOC-SCH-09 | The system shall show an author the list of rules the schema does not carry.                                   | P2  | Test   | Accepted                 |
+| DOC-SCH-10 | The system shall require a required yes/no box to be true in the schema, where the rule is unconditional.      | P2  | Test   | Accepted                 |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".
-- DOC-SCH-10: source: discovered while fixing issue 288, where a required Yes/No choice exported with `const: true` refused the answer No; docs/spec/10-interchange.md "What it cannot carry". Proposed to supersede DOC-SCH-06, which requires every required yes/no question to be true; the export then matches VAL-RULE-04 and VAL-RULE-21.
+- DOC-SCH-10: source: discovered while fixing issue 288, where a required Yes/No choice exported with `const: true` refused the answer No; docs/spec/10-interchange.md "What it cannot carry". Supersedes DOC-SCH-06, which required every required yes/no question to be true, so the export matches VAL-RULE-04 and VAL-RULE-21.
 
 ## Handing over (SAVE)
 
