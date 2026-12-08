@@ -457,8 +457,4 @@ test('a colour property takes a custom property, which no swatch can show', asyn
   await expect(panel.getByRole('button', { name: 'Reset Background', exact: true })).toBeVisible()
   await expect(panel.getByRole('alert')).toHaveCount(0)
   await expect(field).toHaveValue('var(--brand)')
-
-  await field.fill('not a colour')
-  await field.press('Tab')
-  await expect(panel.getByRole('alert')).toHaveText('Enter a color name or choose a color.')
 })

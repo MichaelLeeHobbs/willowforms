@@ -1,5 +1,7 @@
 /** @vitest-environment jsdom */
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { RenameResult } from '../store.js'
@@ -51,10 +53,28 @@ describe('a draft text box', () => {
   })
 
   it('commits the normalized draft and shows it', () => {
-    const { box, onCommit } = draw({ normalize: (text) => text.trim() })
+    const onCommit = vi.fn()
+    function Saved(): ReactNode {
+      const [value, setValue] = useState('saved')
+      return (
+        <DraftInput
+          id="box"
+          aria-label="Box"
+          value={value}
+          normalize={(text) => text.trim()}
+          onCommit={(next) => {
+            onCommit(next)
+            setValue(next)
+            return { ok: true }
+          }}
+        />
+      )
+    }
+    render(<Saved />)
+    const box: HTMLInputElement = screen.getByLabelText('Box')
     fireEvent.change(box, { target: { value: '  typed  ' } })
     fireEvent.blur(box)
-    expect(onCommit).toHaveBeenCalledWith('typed', { badInput: false })
+    expect(onCommit).toHaveBeenCalledWith('typed')
     expect(box.value).toBe('typed')
   })
 
@@ -92,6 +112,31 @@ describe('a draft text box', () => {
     fireEvent.change(box, { target: { value: 'typed again' } })
 
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('reports a number box the browser cannot read, even when the saved value is empty', () => {
+    const { box, onCommit } = draw({
+      type: 'number',
+      value: '',
+      keepRefused: true,
+      onCommit: (_draft, { badInput }) =>
+        badInput ? { ok: false, reason: 'Enter a valid number.' } : { ok: true },
+    })
+    fireEvent.change(box, { target: { value: '1' } })
+    // A number box holding "-" reports its value as '' and flags badInput.
+    Object.defineProperty(box, 'validity', { value: { badInput: true } })
+    fireEvent.change(box, { target: { value: '' } })
+    fireEvent.blur(box)
+
+    expect(onCommit).toHaveBeenCalledWith('', { badInput: true })
+    expect(screen.getByRole('alert').textContent).toBe('Enter a valid number.')
+  })
+
+  it('shows what the document holds when a commit leaves the value as it was', () => {
+    const { box } = draw()
+    fireEvent.change(box, { target: { value: '' } })
+    fireEvent.blur(box)
+    expect(box.value).toBe('saved')
   })
 
   it('describes the box by its hint until there is an error', () => {

@@ -65,13 +65,16 @@ export function DraftInput({
     }
     const next = normalize ? normalize(draft) : draft
     if (next !== draft) setDraft(next)
-    if (next === value) {
+    if (next === value && !badInput) {
       setError('')
       return
     }
     const result = onCommit(next, { badInput })
     if (result.ok) {
       setError('')
+      // Resyncs on the next render when the document holds something other than what was
+      // committed, such as a cleared data key that falls back to the component key.
+      setSeen(next)
       return
     }
     setError(result.reason)

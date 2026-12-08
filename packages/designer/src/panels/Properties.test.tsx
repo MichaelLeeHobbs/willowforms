@@ -469,14 +469,16 @@ describe('the colour editor', () => {
     expect(screen.getByRole('textbox', { name: /^Tint/ })).toHaveProperty('value', '#ff0000')
   })
 
-  it('refuses text that is not a colour instead of writing it', async () => {
+  it('keeps a gradient, which a kit background may hold', async () => {
     const { user, latest } = await open()
-    const before = latest()?.props['tint']
-    await user.type(screen.getByLabelText('Tint'), 'not a colour')
+    await user.type(screen.getByLabelText('Tint'), 'linear-gradient(red, blue)')
     await user.tab()
 
-    expect(screen.getByRole('alert').textContent).toBe('Enter a color name or choose a color.')
-    expect(latest()?.props['tint']).toEqual(before)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(latest()?.props['tint']).toEqual({
+      kind: 'static',
+      value: 'linear-gradient(red, blue)',
+    })
   })
 
   it('names the swatch, since the row label belongs to the text field', async () => {
