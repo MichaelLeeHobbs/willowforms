@@ -1,0 +1,2 @@
+{"symbol":"packages/core/src/validation.ts#isUrl","job":"safeurl","terminal":"safeHref"}
+{"symbol":"packages/core/src/visibility.ts#runs","job":"evalcode","terminal":"host-evaluator"}
