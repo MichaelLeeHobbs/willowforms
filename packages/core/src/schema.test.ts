@@ -190,7 +190,23 @@ describe('toJsonSchema', () => {
     expect(exported.required).toEqual(['consent'])
   })
 
-  describe('lets a required yes/no choice be answered No, where only the box must be true', () => {
+  it.each(['Checkbox', 'Switch'])('DOC-SCH-10: requires a required %s to be true', (type) => {
+    const box: ComponentNode = {
+      key: 'consent',
+      type,
+      props: { label: { kind: 'static', value: 'I agree' } },
+      schema: { type: 'boolean', validations: [{ key: 'required' }] },
+    }
+    const exported = toJsonSchema(doc([box]))
+    expect(exported.properties['consent']).toEqual({
+      type: 'boolean',
+      const: true,
+      title: 'I agree',
+    })
+    expect(exported.required).toEqual(['consent'])
+  })
+
+  describe('DOC-SCH-11: lets a required yes/no choice be answered No, where only the box must be true', () => {
     const yesNo = [
       { label: 'Yes', value: true },
       { label: 'No', value: false },

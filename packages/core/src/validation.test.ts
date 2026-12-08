@@ -104,7 +104,7 @@ describe('required', () => {
       ['options', options],
       ['Radio items', items],
       ['computed options', computed],
-    ])('accepts No from a field whose %s offer it', (_, field) => {
+    ])('VAL-RULE-21: accepts No from a field whose %s offer it', (_, field) => {
       expect(validateForm(form(field), { agree: false })).toEqual({})
     })
 
@@ -115,7 +115,7 @@ describe('required', () => {
       expect(validateForm(form(field), {})).toEqual({ agree: DEFAULT_MESSAGES.required })
     })
 
-    it('rejects an unchecked box, which offers no choices', () => {
+    it('VAL-RULE-04: rejects an unchecked box, which offers no choices', () => {
       expect(validateForm(form(box), { agree: false })).toEqual({
         agree: DEFAULT_MESSAGES.required,
       })
