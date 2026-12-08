@@ -50,4 +50,5 @@ test('the HTML kit draws each alert severity as a visible icon in the stripe col
     expect(each.stroke, severity).toBe(each.stripe)
   }
   expect(new Set(drawn.map((each) => each.stripe)).size, 'stripe colours').toBe(4)
-  expect(new Set(drawn.map((each) => each.shape)).size, 'icon shapes').toBe(4)})
+  expect(new Set(drawn.map((each) => each.shape)).size, 'icon shapes').toBe(4)
+})
