@@ -23,7 +23,8 @@ import {
   validateForm,
 } from './validation.js'
 import { createDocument } from './factory.js'
-import { MAX_TREE_DEPTH, findNode, findParent, moveNode, validateDocument } from './tree.js'
+import { MAX_TREE_DEPTH } from './nodes.js'
+import { findNode, findParent, moveNode, validateDocument } from './tree.js'
 import type { ComponentNode, FormData, FormDocument, JsonValue } from './types.js'
 import type { Evaluator } from './validation.js'
 

@@ -45,7 +45,7 @@ export function nodeElement(surface: HTMLElement, key: string, row?: string): HT
   return surface.querySelector<HTMLElement>(selector)
 }
 
-export function nodeElements(surface: HTMLElement, key: string): HTMLElement[] {
+function nodeElements(surface: HTMLElement, key: string): HTMLElement[] {
   return [...surface.querySelectorAll<HTMLElement>(`[data-fs-key="${CSS.escape(key)}"]`)]
 }
 

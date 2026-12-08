@@ -160,8 +160,9 @@ text then shown is not known to be in that language.
 ## Why a tagged union
 
 The alternative, one bag of fields where the presence of `expression` means "this is computed", is what
-FormEngine uses. A tagged union means every consumer switches on `kind` exhaustively, so adding a fifth
-mode is a compile error at every call site rather than a silent fallthrough at some of them.
+FormEngine uses. A tagged union lets a consumer switch on `kind` exhaustively, so adding a fifth mode is a
+compile error at each such switch rather than a silent fallthrough. Which consumers do, and which only ask
+about one mode, is in [01-document-model.md](01-document-model.md#propvalue).
 
 It also makes "which mode is this in" a question with an answer, which is what lets the panel show one
 picker instead of inferring intent from which fields happen to be filled in.

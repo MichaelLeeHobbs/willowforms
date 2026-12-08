@@ -1074,8 +1074,14 @@
   display: flex;
 }
 
-.fs-pane-handle__glyph.is-flipped {
+/* `is-flipped` points the chevron to the inline start, which is the right in a right-to-left host. */
+.fs-pane-handle__glyph.is-flipped,
+.fs-pane-handle__glyph:dir(rtl) {
   transform: rotate(180deg);
+}
+
+.fs-pane-handle__glyph.is-flipped:dir(rtl) {
+  transform: none;
 }
 
 .fs-toolbar__field {

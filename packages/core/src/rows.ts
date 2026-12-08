@@ -8,7 +8,7 @@
 
 import { MAX_CONDITION_DEPTH } from './condition.js'
 import { keyProblem } from './keys.js'
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './tree.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './nodes.js'
 import type { ComponentNode, Condition, FormData, JsonValue } from './types.js'
 
 /** `key` is the repeater's data key, not its node key: `applyChange` dereferences it as data. */

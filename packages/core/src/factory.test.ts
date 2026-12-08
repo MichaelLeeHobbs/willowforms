@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { instantiate } from './factory.js'
 import { groupKit, indexKit } from './kit.js'
-import { isRowScope } from './tree.js'
+import { isRowScope } from './nodes.js'
 import type { ComponentDef, Kit } from './kit.js'
 import type { ComponentNode } from './types.js'
 
@@ -56,7 +56,7 @@ describe('a component definition a kit got wrong', () => {
     expect(def.defaultProps['fillWidth']).toBe(false)
   })
 
-  it('instantiates without a condition when defaultRenderWhen throws', () => {
+  it('hands a throw from defaultRenderWhen to the caller instead of building a node without it', () => {
     const def: ComponentDef = {
       ...base,
       defaultRenderWhen: () => {
@@ -64,9 +64,7 @@ describe('a component definition a kit got wrong', () => {
       },
     }
 
-    const node = made(def, root)
-    expect(node.key).toBe('field')
-    expect(node.renderWhen).toBeUndefined()
+    expect(() => instantiate(def, root)).toThrow('kit exploded')
   })
 
   it('still takes a condition a kit really supplies', () => {

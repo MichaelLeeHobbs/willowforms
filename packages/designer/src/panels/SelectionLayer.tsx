@@ -49,7 +49,7 @@ export interface SelectionLayerProps {
   actions?: SelectionActions
 }
 
-export interface SelectionActions {
+interface SelectionActions {
   onDuplicate: () => void
   onAddSibling: () => void
   onRemove: () => void

@@ -80,7 +80,7 @@ Repeated rows and step navigation belong to `FLOW`. How labels, errors and focus
 - FILL-RES-01: source: docs/spec/12-api.md "Rendering a form" (`onError`).
 - FILL-RES-02: source: packages/renderer/src/renderer.test.tsx "says so where the component would have been". A test is the only source.
 - FILL-RES-03: source: docs/spec/12-api.md "Rendering a form" (`onError`).
-- FILL-RES-04: source: packages/renderer/src/renderer.test.tsx "a boundary after the cause has gone", "the node boundary letting go" and "a host that sets state on every failure report". Tests are the only source.
+- FILL-RES-04: source: docs/spec/12-api.md "Rendering a form" ("A component that threw is drawn again only once something it draws from changes"); packages/renderer/src/renderer.test.tsx "a boundary after the cause has gone", "the node boundary letting go" and "a host that sets state on every failure report".
 - FILL-RES-05: source: issue #241; packages/renderer/src/renderer.test.tsx "a host that sets state on every failure report".
 - FILL-RES-06: source: docs/spec/12-api.md "A type the kit does not have".
 - FILL-RES-07: source: docs/spec/12-api.md "A type the kit does not have".
