@@ -475,19 +475,37 @@ fieldset.fsh-field {
 }
 
 /*
- * Severity is a border colour, never the text colour, so alerts keep body-text
- * contrast and colour is not their only signal.
+ * Severity is the stripe's colour and the icon's shape, never the text colour,
+ * so alerts keep body-text contrast and colour is not their only signal.
  */
 .fsh-alert {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
   border: 1px solid var(--fsh-border);
   border-inline-start: 4px solid var(--fsh-muted);
   border-radius: var(--fsh-radius);
   color: var(--fsh-text);
   background: var(--fsh-surface);
+  min-width: 0;
+}
+
+.fsh-alert__icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsh-alert__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -499,16 +517,32 @@ fieldset.fsh-field {
   border-inline-start-color: var(--fsh-accent);
 }
 
+.fsh-alert--info > .fsh-alert__icon {
+  color: var(--fsh-accent);
+}
+
 .fsh-alert--success {
   border-inline-start-color: var(--fsh-success);
+}
+
+.fsh-alert--success > .fsh-alert__icon {
+  color: var(--fsh-success);
 }
 
 .fsh-alert--warning {
   border-inline-start-color: var(--fsh-warning);
 }
 
+.fsh-alert--warning > .fsh-alert__icon {
+  color: var(--fsh-warning);
+}
+
 .fsh-alert--error {
   border-inline-start-color: var(--fsh-danger);
+}
+
+.fsh-alert--error > .fsh-alert__icon {
+  color: var(--fsh-danger);
 }
 
 .fsh-progress {
