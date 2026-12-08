@@ -1,13 +1,15 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { FieldSchema, ValidationKey, ValidationRule } from '@willowforms/core'
+import type { FieldSchema, JsonValue, ValidationKey, ValidationRule } from '@willowforms/core'
 import {
   DEFAULT_MESSAGES,
   isReadableRule,
   keyScopesFor,
   languagesOf,
+  matchesFieldType,
   patternProblem,
 } from '@willowforms/core'
+import { choicesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
@@ -138,6 +140,37 @@ function numbered(name: string, ordinal: number | undefined): string {
   return ordinal === undefined ? name : name + ' ' + String(ordinal)
 }
 
+// The options editor's own names for a value's type, in its order.
+const KINDS = ['text', 'number', 'yes/no', 'JSON']
+const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes/no' }
+
+const kindOf = (value: JsonValue): string => KIND_NAMES[typeof value] ?? 'JSON'
+
+function shown(value: JsonValue): string {
+  if (typeof value === 'string') return '“' + value + '”'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  return JSON.stringify(value)
+}
+
+function listed(words: string[]): string {
+  return words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1)
+}
+
+/** Each choice it names fails core's type check on submit, so its respondent is stuck. */
+function refusedChoicesNote(
+  type: FieldSchema['type'],
+  choices: JsonValue[] | undefined,
+): string | undefined {
+  const refused = [...new Set(choices?.filter((c) => !matchesFieldType(type, c)).map(shown))]
+  if (!choices || refused.length === 0) return undefined
+  const present = new Set(choices.map(kindOf))
+  const kinds = KINDS.filter((kind) => present.has(kind))
+  const mix =
+    kinds.length > 1 ? `The choices mix ${listed(kinds)}, so no data type accepts them all. ` : ''
+  const who = refused.length > 1 ? 'one' : 'it'
+  return `${mix}The ${type} data type refuses ${listed(refused)}: anyone who picks ${who} cannot submit the form.`
+}
+
 export function Rules({ api }: RulesProps): ReactNode {
   const idBase = useId()
   const node = api.selectedNode
@@ -173,6 +206,14 @@ export function Rules({ api }: RulesProps): ReactNode {
   // type silently stops the rows and empties every row-scoped condition inside.
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
+  const refusedNote = refusedChoicesNote(schema.type, choicesOf(node))
+  const typeNotes =
+    [
+      repeats ? idBase + '-fs-field-type-note' : '',
+      refusedNote ? idBase + '-fs-field-type-refused' : '',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
 
   // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
@@ -189,7 +230,7 @@ export function Rules({ api }: RulesProps): ReactNode {
           id={idBase + '-fs-field-type'}
           value={schema.type}
           onChange={(e) => write({ type: e.target.value as FieldSchema['type'] })}
-          aria-describedby={repeats ? idBase + '-fs-field-type-note' : undefined}
+          aria-describedby={typeNotes}
         >
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -202,6 +243,11 @@ export function Rules({ api }: RulesProps): ReactNode {
             This component repeats its contents once per row because it holds a list. Changing the
             type away from <code>array</code> stops that, and any condition inside that reads
             &ldquo;this row&rdquo; will read nothing.
+          </p>
+        )}
+        {refusedNote && (
+          <p id={idBase + '-fs-field-type-refused'} className="fs-prop-row__hint">
+            {refusedNote}
           </p>
         )}
       </div>

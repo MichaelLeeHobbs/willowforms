@@ -177,7 +177,7 @@ function asNumber(value: JsonValue | undefined): number {
   return typeof value === 'number' ? value : Number(value)
 }
 
-function matchesFieldType(type: FieldSchema['type'], value: JsonValue | undefined): boolean {
+export function matchesFieldType(type: FieldSchema['type'], value: JsonValue | undefined): boolean {
   if (isEmpty(value)) return true
 
   switch (type) {
