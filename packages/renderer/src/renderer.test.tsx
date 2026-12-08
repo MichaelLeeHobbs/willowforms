@@ -2274,8 +2274,8 @@ describe('children that are not nodes', () => {
 
     expect(screen.getByLabelText('first')).toBeTruthy()
     expect(screen.getByLabelText('second')).toBeTruthy()
-    expect(screen.queryByLabelText('nested')).toBeNull()
-    expect(screen.queryByLabelText('keyless')).toBeNull()
+    expect(container.querySelectorAll('input')).toHaveLength(2)
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(container.querySelector('[data-fs-failed]'), 'a boundary caught something').toBeNull()
   })
 })
