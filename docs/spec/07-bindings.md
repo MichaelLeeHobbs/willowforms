@@ -81,7 +81,9 @@ translations: Record<string, Record<string, string>> // 'en-US' -> 'email_label'
 ### Keys
 
 Seeded as `componentKey_propName` — `email_label`, `submit_text` — by `translationKey()`. The author can
-change it, which is what makes two components able to share one string.
+change it, which is what makes two components able to share one string. Changing a property's key copies
+the old key's text to the new key in each language where the new key has none, and leaves the old key's
+text in place, because another property may still use it.
 
 Translation keys are stable text identities. Renaming a component does not rewrite them or their bundles:
 the seeded `componentKey_propName` form is a convention for new bindings, not ownership. This preserves

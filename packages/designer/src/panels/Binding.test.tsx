@@ -44,6 +44,7 @@ const kit: Kit = {
 
 function makeDocument(
   languages: Language[] = [{ code: 'en', name: 'English', bidi: 'ltr' }],
+  translations: FormDocument['translations'] = {},
 ): FormDocument {
   const field: ComponentNode = { key: 'email', type: 'Field', props: {} }
   return {
@@ -56,7 +57,7 @@ function makeDocument(
     // Guarded: the last describe passes malformed `languages` on purpose.
     defaultLanguage:
       Array.isArray(languages) && isLanguage(languages[0]) ? languageTag(languages[0]) : 'en',
-    translations: {},
+    translations,
     settings: {},
   }
 }
@@ -68,9 +69,9 @@ interface Harness {
   openTab: (name: string) => Promise<void>
 }
 
-function setup(languages?: Language[]): Harness {
+function setup(languages?: Language[], translations?: FormDocument['translations']): Harness {
   const user = userEvent.setup()
-  let current = makeDocument(languages)
+  let current = makeDocument(languages, translations)
   const view = render(
     <Designer
       initialDocument={current}
@@ -525,15 +526,16 @@ describe('form settings', () => {
 })
 
 describe('the translation key field', () => {
-  it('carries the text with the key', async () => {
-    // `en-US`, not `en`: the carry reads its bundle by tag, and a dialect-free fixture
-    // cannot tell `languageTag(language)` from `language.code`.
-    const { user, select, latest } = setup([
-      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
-      { code: 'fr', name: 'French', bidi: 'ltr' },
-    ])
-    await select()
+  // `en-US`, not `en`: the copy reads its bundle by tag, and a dialect-free fixture
+  // cannot tell `languageTag(language)` from `language.code`.
+  const LANGUAGES: Language[] = [
+    { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+    { code: 'fr', name: 'French', bidi: 'ltr' },
+  ]
 
+  async function renameAfterTranslating(harness: Harness): Promise<string> {
+    const { user, select, latest } = harness
+    await select()
     await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
     await user.type(screen.getByLabelText('English'), 'Email')
     await user.type(screen.getByLabelText('French'), 'Courriel')
@@ -546,12 +548,29 @@ describe('the translation key field', () => {
     await user.clear(box)
     await user.type(box, 'emailLabel')
     await user.tab()
+    return before
+  }
 
-    expect(latest().translations['en-US']?.['emailLabel']).toBe('Email')
-    expect(latest().translations['fr']?.['emailLabel']).toBe('Courriel')
+  it('LOC-TRN-09: copies the text to the new key and leaves the old key its own', async () => {
+    const harness = setup(LANGUAGES)
+    const before = await renameAfterTranslating(harness)
+    const { translations } = harness.latest()
 
-    expect(latest().translations['en-US']).not.toHaveProperty(before)
-    expect(latest().translations['fr']).not.toHaveProperty(before)
+    expect(propOf(harness.latest(), 'label')).toEqual({ kind: 'i18n', key: 'emailLabel' })
+    expect(translations['en-US']?.['emailLabel']).toBe('Email')
+    expect(translations['fr']?.['emailLabel']).toBe('Courriel')
+    // Another property may still use the old key.
+    expect(translations['en-US']?.[before]).toBe('Email')
+    expect(translations['fr']?.[before]).toBe('Courriel')
+  })
+
+  it('LOC-TRN-09: keeps the text the new key already holds', async () => {
+    const harness = setup(LANGUAGES, { 'en-US': { emailLabel: 'Email address' } })
+    await renameAfterTranslating(harness)
+    const { translations } = harness.latest()
+
+    expect(translations['en-US']?.['emailLabel']).toBe('Email address')
+    expect(translations['fr']?.['emailLabel']).toBe('Courriel')
   })
 
   it('shows what is being typed rather than re-deriving it', async () => {

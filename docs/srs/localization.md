@@ -83,7 +83,7 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 - LOC-TRN-05: source: packages/designer/src/panels/Binding.tsx (`TranslationEditor`); packages/designer/src/panels/Binding.test.tsx "writes a translation per language, under the tag rather than the code". The code and a test are the only source.
 - LOC-TRN-06: source: docs/spec/07-bindings.md "Keys"; packages/designer/src/panels/Binding.test.tsx "seeds a translation binding with the conventional key".
 - LOC-TRN-07, LOC-TRN-08: source: docs/spec/07-bindings.md "Keys" ("which is what makes two components able to share one string").
-- LOC-TRN-09: source: packages/designer/src/panels/Binding.test.tsx "carries the text with the key". A test is the only source. Reworded before acceptance: the code moves the text and deletes the old key's, which empties every other property still using that key, and overwrites text the new key holds.
+- LOC-TRN-09: source: docs/spec/07-bindings.md "Keys". Reworded before acceptance from a move to a copy, because a move empties every other property still using the old key and overwrites text the new key holds. Tested by packages/designer/src/panels/Binding.test.tsx "LOC-TRN-09".
 - LOC-TRN-10: source: docs/spec/07-bindings.md "Keys" ("Renaming a component does not rewrite them or their bundles").
 - LOC-TRN-11: source: docs/spec/01-document-model.md "Language identity is a tag, never a code"; packages/designer/src/panels/Binding.test.tsx "writes a translation per language, under the tag rather than the code".
 - LOC-TRN-12: source: docs/spec/07-bindings.md "A missing translation renders its key"; packages/designer/src/panels/Binding.test.tsx "drops a translation rather than storing an empty string".
