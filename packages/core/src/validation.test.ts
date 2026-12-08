@@ -57,8 +57,8 @@ describe('required', () => {
 })
 
 describe('every non-required rule passes on an empty value', () => {
-  // The `maxLength`, `max` and `custom` rows pass on empty even without the
-  // empty guard; they pin invariant 5 as a contract.
+  // The `maxLength` and `custom` rows pass on empty even without the empty
+  // guard; they pin invariant 5 as a contract.
   const rules: ValidationRule[] = [
     { key: 'email' },
     { key: 'url' },

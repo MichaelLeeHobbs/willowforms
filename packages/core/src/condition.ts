@@ -56,8 +56,9 @@ function operand(
     return valueOf(data, value.dataKey)
   }
   /*
-   * An unsupplied context reads like a missing key, deliberately: core cannot
-   * tell the two apart. `contextKeys` is the boot-time check for wiring.
+   * An unsupplied context reads like an unanswered field, deliberately: a
+   * condition has no way to report it. `missingContext` is the boot-time check
+   * for wiring.
    */
   if (value.kind === 'context') {
     if (typeof value.path !== 'string') return UNREADABLE

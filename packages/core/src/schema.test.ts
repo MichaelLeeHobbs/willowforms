@@ -211,7 +211,8 @@ describe('toJsonSchema', () => {
 
   it('exports a document whose props are not an object at all', () => {
     // `props` is required by the type, so only an unvalidated document reaches this.
-    // Without the guard in `titleOf`, `toJsonSchema` throws on it.
+    // `Object.hasOwn(null, …)` throws, so `null` needs the guard in `titleOf`; the
+    // other shapes check that no title comes out.
     for (const props of [null, 'nope', 42, ['label']]) {
       const node = { ...field('email', 'string'), props } as unknown as ComponentNode
       const schema = toJsonSchema(doc([node]))
@@ -262,7 +263,7 @@ describe('unexportableRules', () => {
     expect(unexportableRules(doc([field('email', 'string', [{ key: 'email' }])]))).toEqual([])
   })
 
-  it('reports the second of two format rules, which the export silently drops', () => {
+  it('reports the first of two format rules, which the second overwrites', () => {
     // `email`, `url` and `uuid` all write `format`, and a property has one, so only the
     // last is exported. The rule reported is the earlier one, which is discarded.
     const document = doc([field('id', 'string', [{ key: 'email' }, { key: 'uuid' }])])
@@ -296,6 +297,92 @@ describe('unexportableRules', () => {
       field('b', 'string', [{ key: 'required' }]),
     ])
     expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'custom' }])
+  })
+
+  it('counts only the format rules the export writes, so a guarded one overwrites nothing', () => {
+    const document = doc([
+      field('site', 'string', [
+        { key: 'email' },
+        { key: 'url', when: { kind: 'computed', expression: 'data.web === true' } },
+      ]),
+    ])
+
+    expect(toJsonSchema(document).properties['site']?.format).toBe('email')
+    expect(unexportableRules(document)).toEqual([{ key: 'site', rule: 'url' }])
+  })
+
+  it('reports a format rule on a number, which JSON Schema ignores, and does not export it', () => {
+    const document = doc([field('n', 'number', [{ key: 'email' }])])
+
+    expect(toJsonSchema(document).properties['n']?.format).toBeUndefined()
+    expect(unexportableRules(document)).toEqual([{ key: 'n', rule: 'email' }])
+  })
+
+  it('reports two format rules on a hidden field once each, as hidden', () => {
+    const hidden = {
+      ...field('id', 'string', [{ key: 'email' }, { key: 'uuid' }]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+
+    expect(unexportableRules(doc([hidden]))).toEqual([
+      { key: 'id', rule: 'email' },
+      { key: 'id', rule: 'uuid' },
+    ])
+  })
+
+  it('reports a pattern on a number, which JSON Schema ignores, and does not export it', () => {
+    const document = doc([field('age', 'number', [{ key: 'pattern', value: '^[0-9]+$' }])])
+
+    expect(toJsonSchema(document).properties['age']?.pattern).toBeUndefined()
+    expect(unexportableRules(document)).toEqual([{ key: 'age', rule: 'pattern' }])
+  })
+})
+
+describe('unexportableRules and a shared data key', () => {
+  it('reports the earlier component, whose schema the later one replaces', () => {
+    const a = { ...field('personalEmail', 'string', [{ key: 'email' }]), dataKey: 'email' }
+    const b = { ...field('workEmail', 'string', [{ key: 'url' }]), dataKey: 'email' }
+    const document = doc([a, b])
+
+    expect(toJsonSchema(document).properties['email']?.format).toBe('uri')
+    expect(unexportableRules(document)).toEqual([
+      { key: 'personalEmail', rule: 'a schema for email' },
+    ])
+  })
+
+  it('reports nothing when a row field and a form field share a name, since a row is its own object', () => {
+    const document = doc([
+      field('street', 'string'),
+      {
+        key: 'addressList',
+        dataKey: 'addresses',
+        type: 'Repeater',
+        props: {},
+        schema: { type: 'array', validations: [] },
+        children: [{ ...field('lineOne', 'string'), dataKey: 'street' }],
+      },
+    ])
+
+    expect(Object.keys(toJsonSchema(document).properties)).toEqual(['street', 'addresses'])
+    expect(unexportableRules(document)).toEqual([])
+  })
+
+  it('reports two fields in one row sharing a name, since they share the row object', () => {
+    const document = doc([
+      {
+        key: 'addressList',
+        dataKey: 'addresses',
+        type: 'Repeater',
+        props: {},
+        schema: { type: 'array', validations: [] },
+        children: [
+          { ...field('lineOne', 'string'), dataKey: 'street' },
+          { ...field('lineTwo', 'string'), dataKey: 'street' },
+        ],
+      },
+    ])
+
+    expect(unexportableRules(document)).toEqual([{ key: 'lineOne', rule: 'a schema for street' }])
   })
 })
 
@@ -738,6 +825,22 @@ describe('a repeater at the root', () => {
   it('names the array by the data key, not the component key', () => {
     expect(Object.keys(toJsonSchema(rooted()).properties)).not.toContain('orderList')
   })
+
+  it("reports the root repeater's own rules, which the export leaves out", () => {
+    const document = rooted()
+    const root: ComponentNode = {
+      ...document.root,
+      schema: { type: 'array', validations: [{ key: 'required' }, { key: 'minItems', value: 1 }] },
+    }
+    const ruled = { ...document, root }
+
+    expect(toJsonSchema(ruled).properties['orders']?.minItems).toBeUndefined()
+    expect(toJsonSchema(ruled).required).toBeUndefined()
+    expect(unexportableRules(ruled)).toEqual([
+      { key: 'orderList', rule: 'required' },
+      { key: 'orderList', rule: 'minItems' },
+    ])
+  })
 })
 
 const documentOf = (root: ComponentNode): FormDocument => ({ ...doc([]), root })
@@ -786,10 +889,12 @@ describe('the two branches the deep test never took', () => {
 
   it('does not overflow on a chain of schema-carrying nodes', () => {
     expect(() => toJsonSchema(documentOf(schemaChain(DEEP)))).not.toThrow()
+    expect(() => unexportableRules(documentOf(schemaChain(DEEP)))).not.toThrow()
   })
 
   it('does not overflow on nested repeaters', () => {
     expect(() => toJsonSchema(documentOf(repeaterChain(DEEP)))).not.toThrow()
+    expect(() => unexportableRules(documentOf(repeaterChain(DEEP)))).not.toThrow()
   })
 
   it('still exports a document nobody would call deep', () => {
@@ -816,6 +921,7 @@ describe('the two branches the deep test never took', () => {
     const rootless = { ...documentOf({ key: 'x', type: 'Screen', props: {} }), root: undefined }
 
     expect(() => toJsonSchema(rootless as unknown as FormDocument)).not.toThrow()
+    expect(() => unexportableRules(rootless as unknown as FormDocument)).not.toThrow()
   })
 })
 

@@ -50,7 +50,8 @@ const px = (value: number): string => String(value) + 'px'
 const GAP = 16
 
 // MUI wires `aria-describedby` only when the field has an `id` and helper text, so an empty
-// helper becomes a non-breaking space.
+// helper becomes a non-breaking space. The line also holds the space an error will take, so
+// the form does not jump when one appears.
 const message = (error: string | undefined, helper: string): string => error ?? (helper || ' ')
 
 const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
@@ -136,8 +137,8 @@ function StackNode({ props, nodeProps, children }: NodeRendererProps): ReactNode
   )
 }
 
-// `children` is already expanded, one entry per row. Add or remove a row by writing the whole
-// list.
+// `children` is already expanded: one entry per row up to the renderer's `MAX_ROWS`, or one
+// placeholder row for an empty list on the canvas. Add or remove a row by writing the whole list.
 function RepeaterNode({
   node,
   itemLimits: limits = itemLimits(node),
@@ -719,6 +720,7 @@ function DatePickerNode({
   events,
 }: NodeRendererProps): ReactNode {
   const id = useId()
+  // A native date input: MUI's DatePicker needs `@mui/x-date-pickers` and a date library.
   return (
     <TextField
       {...nodeProps}

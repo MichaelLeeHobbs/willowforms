@@ -118,14 +118,18 @@ than leaving the loss unmentioned. Losses include:
   for numbers, and `minLength`/`maxLength` need something with a length. `min` on a string or `minLength`
   on a boolean exports to a keyword every validator ignores, so it is dropped and reported rather than
   written down where it would look enforced. Asked on the exported type, not the declared one: `date` and
-  `file` are declared as themselves and export as `string`.
+  `file` are declared as themselves and export as `string`. `pattern` and `format` apply only to strings,
+  so `pattern`, `email`, `url` or `uuid` on any other exported type is dropped and reported the same way.
+- **The rules on a repeater that is the document's root.** The export writes only the schema of its rows,
+  not the list's own rules, so each of those is reported.
 - **Two format rules on one field.** `email`, `url` and `uuid` each write `format`, and a property has
   one. A field carrying two exported only the last, silently, while the dialog called the export
   lossless. Which of two formats an answer really has is not a question the exporter can answer, so all
   but the last are reported.
 - **Two components sharing a `dataKey`.** Deliberate and documented -- two fields behind opposite guards
-  writing one answer -- but a JSON Schema property is one property, so the last node visited wins and the
-  first's type, format and constraints are discarded. Reported rather than resolved, for the same reason.
+  writing one answer -- but a JSON Schema property is one property, so in each object the last node visited
+  wins and every earlier one's type, format and constraints are discarded. A repeater's rows are an object
+  of their own. Reported rather than resolved, for the same reason.
 
 An unguarded required boolean exports with `const: true` as well as membership in `required`, so an unchecked consent field is rejected. Rules guarded by `when` or by visibility on the component or any ancestor are omitted and reported as lossy; exporting them unconditionally would reject answers that runtime validation accepts.
 
