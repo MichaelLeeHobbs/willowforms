@@ -515,7 +515,12 @@ describe('rules editor', () => {
     await selectRow('email')
     await openRules()
 
-    expect(screen.getByText(/passes rather than throwing/)).toBeTruthy()
+    const note = screen
+      .getByRole('textbox', { name: 'Expression' })
+      .getAttribute('aria-describedby')
+    const text = window.document.getElementById(note ?? '')?.textContent
+    expect(text).toMatch(/no evaluator/)
+    expect(text).toMatch(/passes rather than throwing/)
   })
 
   it('edits the field data type', async () => {

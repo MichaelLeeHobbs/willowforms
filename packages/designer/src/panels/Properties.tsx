@@ -326,6 +326,7 @@ function VisibilityRow({
             id={idBase + '-fs-prop-renderwhen'}
             label="Show when"
             value={value}
+            withoutEvaluator="it resolves to nothing, which hides the component."
             onChange={onChange}
           />
         )}
@@ -466,7 +467,13 @@ function PropRow({
         {reset}
         <div className="fs-prop-row__control">
           {mode}
-          <ComputedEditor id={id} label={schema.label} value={value} onChange={onChange} />
+          <ComputedEditor
+            id={id}
+            label={schema.label}
+            value={value}
+            withoutEvaluator="it resolves to nothing rather than throwing, so the component still renders."
+            onChange={onChange}
+          />
         </div>
       </div>
     )

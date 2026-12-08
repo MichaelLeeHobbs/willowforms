@@ -165,6 +165,20 @@ describe('binding editors', () => {
     expect(propOf(latest(), 'label')).toEqual({ kind: 'computed', expression: 'data.name' })
   })
 
+  it('CONF-PROP-13: describes an expression box with what happens without an evaluator', async () => {
+    const { user, select } = setup()
+    await select()
+
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'computed')
+
+    const note = screen
+      .getByRole('textbox', { name: 'Label expression' })
+      .getAttribute('aria-describedby')
+    const text = window.document.getElementById(note ?? '')?.textContent
+    expect(text).toMatch(/no evaluator/)
+    expect(text).toMatch(/resolves to nothing rather than throwing/)
+  })
+
   it('seeds a translation binding with the conventional key', async () => {
     const { user, select, latest } = setup()
     await select()

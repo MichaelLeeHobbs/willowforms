@@ -693,6 +693,20 @@ describe('the visibility row', () => {
     expect(harness.latest()?.renderWhen).toEqual({ kind: 'computed', expression: '' })
   })
 
+  it('describes the expression box with what no evaluator does to visibility', async () => {
+    const harness = await withSibling()
+
+    await harness.user.selectOptions(screen.getByLabelText('Show when'), 'computed')
+
+    const note = screen
+      .getByRole('textbox', { name: 'Show when expression' })
+      .getAttribute('aria-describedby')
+    const text = window.document.getElementById(note ?? '')?.textContent
+    expect(text).toMatch(/no evaluator/)
+    expect(text).toMatch(/hides the component/)
+    expect(text).not.toMatch(/still renders/)
+  })
+
   it('refuses a condition when there is no other field to test', async () => {
     const harness = setup(pair())
     await harness.select()

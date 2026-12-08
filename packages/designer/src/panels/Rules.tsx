@@ -5,6 +5,7 @@ import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@wi
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
@@ -396,10 +397,15 @@ function RuleRow({
           <label htmlFor={id + '-expression'}>Expression</label>
           <textarea
             id={id + '-expression'}
+            aria-describedby={evaluatorNoteId(id + '-expression')}
             rows={2}
             placeholder={def?.hint}
             value={rule.expression}
             onChange={(e) => onChange({ ...rule, expression: e.target.value })}
+          />
+          <EvaluatorNote
+            fieldId={id + '-expression'}
+            withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
           />
         </div>
       )}
@@ -457,13 +463,6 @@ function RuleRow({
         rowDataKeys={rowDataKeys}
         onChange={onChange}
       />
-
-      {rule.key === 'custom' && (
-        <p className="fs-rule__note">
-          Runs through the evaluator the host injects. With none injected this rule passes rather
-          than throwing, so it will never fail a form on its own.
-        </p>
-      )}
     </li>
   )
 }
