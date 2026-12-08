@@ -142,6 +142,9 @@ describe.each(
     ['--fs-control-border', '--fs-bg-field', AA_LARGE],
     ['--fs-primary', '--fs-bg-field', AA_LARGE],
     ['--fs-primary', '--fs-bg-selected', AA_LARGE],
+    // The active tab's label is drawn in the primary colour.
+    ['--fs-primary', '--fs-bg-panel', AA_TEXT],
+    ['--fs-primary', '--fs-bg-hover', AA_TEXT],
     ['--fs-text-selected', '--fs-bg-selected', AA_TEXT],
     ['--fs-primary-text', '--fs-primary-hover', AA_TEXT],
   ] as const)('state token %s on %s clears its contrast requirement', (fg, bg, minimum) => {
