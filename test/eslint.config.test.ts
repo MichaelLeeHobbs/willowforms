@@ -262,7 +262,7 @@ const CASES: Case[] = [
     path: fixture('renderer', 'renderer_child_nodes_copy', 'ts'),
     code: 'export function childNodesOf(v: { children?: unknown[] }): unknown[] {\n  return v.children ?? []\n}\n',
     rule: 'no-restricted-syntax',
-    says: 'childNodesOf from @willowforms/core',
+    says: 'childNodesOf and jsonToString from @willowforms/core',
   },
   {
     what: 'the designer redeclaring the clipboard writer',
