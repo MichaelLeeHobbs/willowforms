@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
+import { STORAGE_KEY, expect, test } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit} names an alert's severity to a screen reader without drawing the word`, async ({
@@ -14,11 +14,11 @@ for (const kit of ['html', 'mui']) {
       },
     ]
     await page.addInitScript(
-      ({ json, kitId }) => {
-        localStorage.setItem('willowforms.playground.document', json)
+      ({ key, json, kitId }) => {
+        localStorage.setItem(key, json)
         localStorage.setItem('willowforms.playground.kit', kitId)
       },
-      { json: JSON.stringify(document), kitId: kit },
+      { key: STORAGE_KEY, json: JSON.stringify(document), kitId: kit },
     )
     await page.goto('/')
     await page.getByRole('button', { name: 'Preview', exact: true }).click()

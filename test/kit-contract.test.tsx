@@ -1004,10 +1004,15 @@ describe('a document value a kit puts somewhere structural', () => {
   it.each(KITS)('$name names an Alert severity in the words the document sets', ({ renderers }) => {
     const element = draw(
       renderers,
-      nodeWith('Alert', { text: 'Doors open at nine', severity: 'warning', severityText: 'Avis' }),
+      nodeWith('Alert', {
+        title: 'Doors',
+        text: 'Doors open at nine',
+        severity: 'warning',
+        severityText: 'Avis',
+      }),
     )
 
-    expect(element.textContent).toBe('AvisDoors open at nine')
+    expect(element.textContent).toBe('AvisDoorsDoors open at nine')
   })
 
   it.each(KITS)('$name draws each Alert severity with a glyph of its own', ({ renderers }) => {

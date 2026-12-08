@@ -643,7 +643,7 @@ export const muiKit: Kit = {
           label: 'Severity name',
           editor: 'string',
           localizable: true,
-          hint: 'What a screen reader says before the alert. Empty says Information, Success, Warning or Error, by severity.',
+          hint: 'What a screen reader says before the alert. Empty says Information, Success, Warning or Error, by severity. A word you set stays when the severity changes.',
         },
       ],
       events: [],
