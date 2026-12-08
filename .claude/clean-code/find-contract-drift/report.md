@@ -1,6 +1,6 @@
 # Contract drift audit: willow-forms
 
-**No drift found, for the second run running.** The 15 groups of duplicated shapes are the same 15 families as last time. Three cells the tool could not resolve were refuted by the compiler, and every rename candidate was judged not a rename. The run passed its checks and all seven canaries.
+**No drift found, for the second run running.** The 15 groups of duplicated shapes are the same 15 families as last time. Three cells the tool could not resolve were refuted by the compiler, and every rename candidate was judged not a rename. The run passed its checks.
 
 Settled-decision check (R12): the last run's decision list was empty and there is no `settled.jsonl`, so nothing is open or unrecorded.
 
@@ -15,7 +15,7 @@ Cells: 0 breaking, 0 disagree, 3 unresolved, 0 latent, 0 loose
 Unresolved causes: local: 3 cells, all refuted by a type check; no fix needed
 Evidence: 0 confirmed, 3 refuted, 0 blocked (sample 0, documented-default 0)
 Spend: $3.73 of $6.00 cap (estimated from tokens)
-Canaries: 7 of 7 as expected   PASS
+Canaries: 7 of 7 as expected   PASS   (planted in the work folder, run in a separate pass with the real rows; evidence basis typecheck against Hono c.json output)
 Network off during proof: no (the platform cannot switch it off for one process; the harness opened no socket: Hono's app.request runs in process)
 Since last run: 0 verdicts reused, 0 accepts reopened
 ```
@@ -27,11 +27,10 @@ How the run was set up, and its limits:
 - **What is a spec shape:** the TypeScript fences in tracked Markdown files outside `.claude/`, and the two `| Prop | Type | Required |` tables in `docs/spec/12-api.md` (own count pattern `^\|\s*Prop\s*\|\s*Type\s*\|\s*Required\s*\|`). In Markdown files the TypeScript count patterns run only on fence lines. Prose and other tables are not parsed.
 - **Unions:** a union of object types is one shape, and a field is required when every variant requires it. A union holding every JSON kind (`JsonValue`) maps to `any`; `ReactNode` and a union of a string with an object (`string | PropValue`) stay `unknown`, which is where the three unresolved cells come from.
 - **Exclusions differ from last run's counts** (derived 8 and tests 27 then, derived 1 and tests 34 now) because this run counts every candidate inside a test file as `tests` before any other reason, and treats aliases of maps or enums (`Partial<Record<...>>`, `Readonly<Record<...>>`, `Exclude<Device, 'any'>`) as not shapes rather than as derived shapes. The one derived shape is `NumericRule` (`Extract<ValidationRule, ...>`, `packages/designer/src/panels/Rules.tsx:300`).
-- **Parser fixes during the run.** The first canary pass gave canary 4 an extra `TYPE` UNRESOLVED cell because the parser did not substitute a generic alias's arguments (`Nullable<string>`). The parser now substitutes them, and resolves indexed access on a named shape (`FieldSchema['type']`), which turned `ComponentDef.dataType` from `unknown` into the same enum on both sides and removed a fourth unresolved cell. Both passes were rerun; the canary expectations were written before the first pass and did not change.
+- **Parser fixed mid-run.** The first pass showed the parser did not substitute a generic alias's arguments (`Nullable<string>`). It now does, and it resolves indexed access on a named shape (`FieldSchema['type']`), which turned `ComponentDef.dataType` from `unknown` into the same enum on both sides and removed a fourth unresolved cell. Every pass was rerun with the fixed parser; the canary expectations were written before the first pass and did not change.
 - **Wire:** one HTTP producer, the demo server. Two bindings to a declared shape (`GET /api/forms/{}` produces and `PUT /api/forms/{}` consumes core's `FormDocument`), with no hand-written client copy, so no group is directional. The other routes send inline objects or `FormData`, a map alias.
-- **Config:** one stated row, `unknown_enum` `fail` for `path:packages/core/src/tree.ts` (`tree.ts:724`, `loadDocument` refuses a value outside its list). No serializer naming, inclusion, unknown-property or date setting is stated anywhere, so every field's wire name is its declared name with note `naming_unknown`.
+- **Config:** one stated row, `unknown_enum` `fail` scoped to `shape:packages/core/src/types.ts:125:FormDocument`, citing `tree.ts:724`: `inspectDocument`'s `oneOf` reports a value outside its list as malformed, reached from `loadDocument` through `validateDocument`, which is how the server reads a `PUT` body. It changes no cell: the tool reads `unknown_enum` only for a server-side consumer in a directional group, and core's `FormDocument` is shared and only in a peer group. No serializer naming, inclusion, unknown-property or date setting is stated anywhere, so every field's wire name is its declared name with note `naming_unknown`.
 - **Judge words:** `NOT_A_DIFFERENCE` and `NOT_RENAME` are this run's additions to the brief, as last run. Calibration (two `SAME_CONTRACT` pairs, one `PROJECTION`, one `DIFFERENT` entity, and one `NOT_A_DIFFERENCE` cell) ran twice with fresh judges; both runs matched the settled answers on the first try.
-- **Canaries:** planted in the work folder under `apps/demo-server/src/` and `apps/playground/src/`, run in a separate pass with the real rows so none touched the real groups or counts. Consumers have no validator library, so the evidence basis is `typecheck` against the producer's output through the installed Hono `c.json`. The judge gave canary 4 (a hand copy of `FormDocument`) the member verdict `DIFFERENT` (`layer`) while judging its cell REAL, as expected; the expectation did not name a member verdict.
 
 ## Decision list
 
