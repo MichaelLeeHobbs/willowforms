@@ -1,10 +1,10 @@
 # Find-reinvention appendix: packages/renderer
 
-Run at commit 56c96fc. Canary rows are left out of every list below, and the canary's column is removed from the one table that held it (G0003). Table cells are the judge's predictions (`table` lines in `judgments.jsonl`), not run output; run output is in the report.
+Run at commit 56c96fc. Canary rows are left out of every list below. Table cells are the judge's predictions (`table` lines in `judgments.jsonl`), not run output; run output is in the report.
 
 ## Judged groups
 
-Every line of `judged.jsonl` in file order: 6 lines, less 2 that hold one real function once canary rows are left out. A job marked "counted" is one of the counted jobs.
+Every line of `judged.jsonl` in file order: 4 lines. A job marked "counted" is one of the counted jobs.
 
 ### G0002 (group): component tree -> boolean
 
