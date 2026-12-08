@@ -18,6 +18,76 @@ function headings(text: string): string[] {
   )
 }
 
+const withoutComments = (text: string): string =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+
+/** Splits at `separator` where no bracket of any kind is open. */
+function splitTopLevel(text: string, separator: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let from = 0
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at] ?? ''
+    if ('{([<'.includes(char)) depth += 1
+    else if ('})]>'.includes(char) && text[at - 1] !== '=') depth -= 1
+    else if (char === separator && depth === 0) {
+      parts.push(text.slice(from, at))
+      from = at + 1
+    }
+  }
+  parts.push(text.slice(from))
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
+/**
+ * A type alias as names only, like the interface check: per union member, its
+ * string literals (the tags) and its field or parameter names. A spec block
+ * may shorten a type, but not drop a member, a tag or a field.
+ */
+function aliasShape(text: string, name: string): string[] {
+  const open = new RegExp('\\btype ' + name + '\\b[^=\\n]*=').exec(text)
+  if (!open) return []
+  const rest = text.slice(open.index + open[0].length)
+  const end = rest.search(/\n\s*\n|\n```/)
+  const body = withoutComments(end === -1 ? rest : rest.slice(0, end))
+  return splitTopLevel(body, '|')
+    .map((member) => {
+      const tags = [...member.matchAll(/'([^']*)'/g)].map((match) => match[1] ?? '').sort()
+      const fields = [...member.matchAll(/(\w+)\??\s*:/g)].map((match) => match[1] ?? '').sort()
+      return tags.join(' ') + ' / ' + fields.join(' ')
+    })
+    .sort()
+}
+
+/** Each prop an interface declares, marked `?` when it is optional. */
+function propsOf(text: string, name: string): string[] {
+  const open = text.search(new RegExp('interface ' + name + '\\b'))
+  if (open === -1) return []
+  const start = text.indexOf('{', open) + 1
+  const body = withoutComments(text.slice(start, text.indexOf('\n}', start)))
+  return [...body.matchAll(/^ {2}(?:readonly )?(\w+)(\?)?\s*:/gm)]
+    .map((match) => (match[1] ?? '') + (match[2] ?? ''))
+    .sort()
+}
+
+/** The same, read from a prop table's Prop and Required columns. */
+function propTable(text: string, heading: string): string[] {
+  const at = text.indexOf('\n' + heading + '\n')
+  if (at === -1) return []
+  const from = text.indexOf('\n| Prop', at)
+  const next = text.indexOf('\n## ', at + 1)
+  if (from === -1 || (next !== -1 && from > next)) return []
+  const end = text.slice(from + 1).search(/\n(?!\|)/)
+  const rows = text
+    .slice(from + 1, end === -1 ? undefined : from + 1 + end)
+    .split('\n')
+    .slice(2)
+  return rows
+    .map((row) => row.split('|').map((cell) => cell.trim()))
+    .map((cells) => (cells[1] ?? '').replace(/`/g, '') + (cells[3] === 'yes' ? '' : '?'))
+    .sort()
+}
+
 /**
  * Both directions: understating enforcement misleads a kit author, who budgets
  * against the document and meets a red build.
@@ -225,6 +295,41 @@ describe('the specification index', () => {
       ),
     )
     expect(declared.sort()).toEqual(INTERFACES.map(([file, name]) => file + ' ' + name).sort())
+  })
+
+  const ALIASES: [file: string, name: string, source: string][] = [
+    ['01-document-model.md', 'Condition', 'packages/core/src/types.ts'],
+    ['01-document-model.md', 'Operand', 'packages/core/src/types.ts'],
+    ['01-document-model.md', 'PropValue', 'packages/core/src/types.ts'],
+    ['07-bindings.md', 'PropValue', 'packages/core/src/types.ts'],
+    ['08-validation.md', 'ValidationRule', 'packages/core/src/types.ts'],
+    ['09-actions.md', 'ActionEvaluator', 'packages/core/src/actions.ts'],
+    ['09-actions.md', 'EventName', 'packages/core/src/types.ts'],
+    ['09-actions.md', 'Effect', 'packages/core/src/types.ts'],
+  ]
+  it.each(ALIASES)('%s declares the members %s has in %s', (file, name, source) => {
+    const declared = aliasShape(read(source), name)
+    expect(declared, 'no members to read, so this compared nothing').not.toEqual([])
+    expect(aliasShape(read('docs/spec/' + file), name)).toEqual(declared)
+  })
+
+  it('pins every type alias a spec page declares', () => {
+    const declared = files.flatMap((file) =>
+      [...read('docs/spec/' + file).matchAll(/^\s*(?:export )?type (\w+)\b[^=\n]*=/gm)].map(
+        (match) => file + ' ' + (match[1] ?? ''),
+      ),
+    )
+    expect(declared.sort()).toEqual(ALIASES.map(([file, name]) => file + ' ' + name).sort())
+  })
+
+  const PROP_TABLES: [heading: string, name: string, source: string][] = [
+    ['## Embedding the designer', 'DesignerProps', 'packages/designer/src/Designer.tsx'],
+    ['## Rendering a form', 'FormRendererProps', 'packages/renderer/src/index.tsx'],
+  ]
+  it.each(PROP_TABLES)('12-api.md "%s" lists the props %s has in %s', (heading, name, source) => {
+    const declared = propsOf(read(source), name)
+    expect(declared, 'no props to read, so this compared nothing').not.toEqual([])
+    expect(propTable(read('docs/spec/12-api.md'), heading)).toEqual(declared)
   })
 
   it.each(files)('%s opens with the status the index gives it', (name) => {
