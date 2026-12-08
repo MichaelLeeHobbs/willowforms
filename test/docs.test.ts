@@ -304,15 +304,15 @@ describe('the specification index', () => {
 const CONTRACT_RULES = 27
 
 /**
- * And how many are driven per kit from outside the per-kit block, directly through
- * `KITS` or through a table built from it. They are obligations too: each fails a kit
+ * And how many are driven per kit from outside the per-kit block: directly through
+ * `KITS`, through a table built from it, or in a further `describe.each(KITS)` block. They are obligations too: each fails a kit
  * by name.
  *
  * The `_CASES` naming matters: a rule written as `it.each(KITS.flatMap(...))` inline
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 26
+const CONTRACT_RULES_PER_KIT = 32
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']
@@ -352,9 +352,21 @@ describe('the kit contract table', () => {
       outside = outside.slice(0, at) + (next === -1 ? '' : outside.slice(next))
     }
 
+    // A further `describe.each(KITS)` block runs each of its cases against every
+    // kit, so each is a rule of its own.
+    let inKitBlocks = 0
+    for (let at = outside.indexOf('\ndescribe.each(KITS)'); at !== -1;) {
+      const next = outside.slice(at + 1).search(/\ndescribe[(.]/)
+      const end = next === -1 ? outside.length : at + 1 + next
+      inKitBlocks += [...outside.slice(at, end).matchAll(/^\s+it(?:\.each)?\(/gm)].length
+      outside = outside.slice(0, at) + outside.slice(end)
+      at = outside.indexOf('\ndescribe.each(KITS)')
+    }
+
     // `KITS` directly, or a table built from it: `LIST_CASES` and `VALUE_CASES`
     // are `KITS.flatMap(...)`, so each of their rows is a kit failing by name.
-    const cases = [...outside.matchAll(/it\.each\((?:KITS|[A-Z_]+_CASES)\)\(/g)].length
+    const cases =
+      inKitBlocks + [...outside.matchAll(/it\.each\((?:KITS|[A-Z_]+_CASES)\)\(/g)].length
     expect(cases, 'no per-kit rules were found outside the block').toBeGreaterThan(0)
     expect(
       cases,

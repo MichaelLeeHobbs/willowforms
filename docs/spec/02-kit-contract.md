@@ -142,36 +142,42 @@ met a suite naming rules that did not exist on paper. Both counts are checked ag
 
 ### And the rules driven per kit from outside that block
 
-The same reference-kit suite drives these fixtures outside the per-kit block. Component-specific cases apply when a kit implements the named component or equivalent behavior.
+The same reference-kit suite drives these fixtures outside the per-kit block, some through tables of cases built from the kits and some in further blocks that run every case against each kit (editable repeaters, step navigation and action events). Component-specific cases apply when a kit implements the named component or equivalent behavior.
 
-| Rule                                                                         | Why                                                                              |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| A failing control is marked invalid                                          | A control that looks wrong and does not say so is announced as fine              |
-| A required control is marked required                                        | WCAG 3.3.2, and the first anybody heard of it was a rejected submit              |
-| An unrequired control is left unmarked                                       | Marking everything required would satisfy the rule above                         |
-| A data-bound control hands back what the person entered                      | A kit that drew every control and dropped every keystroke passed everything else |
-| Every data-bound control has a driver in the rule above                      | A control with no driver is one that rule skips in silence                       |
-| A `Text` variant adds no classes of its own                                  | A document's string interpolated into a class name is a document styling the app |
-| Two declared variants still render differently                               | Narrowing to nothing would satisfy the rule above                                |
-| An unrecognised `Alert` severity still carries a role                        | A typo in a severity drew the banner and announced nothing                       |
-| An `Alert` that really is an error still announces itself                    | A kit that announced nothing would satisfy the rule above                        |
-| An `Image` src carries no arbitrary scheme                                   | `javascript:` in a document is a document that runs code                         |
-| An image with an ordinary address still renders                              | Refusing every address would satisfy the rule above                              |
-| A Button or Link cleared to empty text still draws a built-in name           | A control with no text has no name                                               |
-| A component whose options a document got wrong still renders                 | An option list is a document's list, and a document is data                      |
-| Every icon the kit declares draws a glyph                                    | A palette entry with a blank square reads as a broken build                      |
-| A heading whose document names no rank renders at the same rank in both kits | The rank is the outline a screen reader navigates by, not a size                 |
-| A control holding a value that is not a string still shows it                | `String(value)` answered `''` for a number, so a stored answer rendered as blank |
-| A select still shows an option it can read                                   | Dropping every entry would satisfy the rule above                                |
-| A select holding a number shows the option the data names                    | `str` answers `''` for a number, so a stored answer rendered as nothing          |
-| A select shows nothing when the data names no option                         | Showing the first option would satisfy the rule above                            |
-| A field puts the seam on one element, not on a wrapper around it             | Two DOM shapes in one kit is two shapes for anything keyed off `data-fs-key`     |
-| `Breadcrumbs` declares the landmark name its renderer reads                  | A property no kit declares has no editor and no translation                      |
-| A breadcrumb landmark is named from the document                             | The English word on a component whose every other string is translatable         |
-| A breadcrumb landmark still falls back when the document says nothing        | Reading the property must not cost the default                                   |
-| A `RadioItem` outside a `RadioGroup` is disabled                             | Alone it has no question to answer, and a checked one submits nothing            |
-| A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                |
-| A `RadioItem` inside a disabled `RadioGroup` is disabled                     | An item that sets its own state can drop the one its group passes down           |
+| Rule                                                                         | Why                                                                                      |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| A failing control is marked invalid                                          | A control that looks wrong and does not say so is announced as fine                      |
+| A required control is marked required                                        | WCAG 3.3.2, and the first anybody heard of it was a rejected submit                      |
+| An unrequired control is left unmarked                                       | Marking everything required would satisfy the rule above                                 |
+| A data-bound control hands back what the person entered                      | A kit that drew every control and dropped every keystroke passed everything else         |
+| Every data-bound control has a driver in the rule above                      | A control with no driver is one that rule skips in silence                               |
+| A `Text` variant adds no classes of its own                                  | A document's string interpolated into a class name is a document styling the app         |
+| Two declared variants still render differently                               | Narrowing to nothing would satisfy the rule above                                        |
+| An unrecognised `Alert` severity still carries a role                        | A typo in a severity drew the banner and announced nothing                               |
+| An `Alert` that really is an error still announces itself                    | A kit that announced nothing would satisfy the rule above                                |
+| An `Image` src carries no arbitrary scheme                                   | `javascript:` in a document is a document that runs code                                 |
+| An image with an ordinary address still renders                              | Refusing every address would satisfy the rule above                                      |
+| A Button or Link cleared to empty text still draws a built-in name           | A control with no text has no name                                                       |
+| A component whose options a document got wrong still renders                 | An option list is a document's list, and a document is data                              |
+| Every icon the kit declares draws a glyph                                    | A palette entry with a blank square reads as a broken build                              |
+| A heading whose document names no rank renders at the same rank in both kits | The rank is the outline a screen reader navigates by, not a size                         |
+| A control holding a value that is not a string still shows it                | `String(value)` answered `''` for a number, so a stored answer rendered as blank         |
+| A select still shows an option it can read                                   | Dropping every entry would satisfy the rule above                                        |
+| A select holding a number shows the option the data names                    | `str` answers `''` for a number, so a stored answer rendered as nothing                  |
+| A select shows nothing when the data names no option                         | Showing the first option would satisfy the rule above                                    |
+| A field puts the seam on one element, not on a wrapper around it             | Two DOM shapes in one kit is two shapes for anything keyed off `data-fs-key`             |
+| `Breadcrumbs` declares the landmark name its renderer reads                  | A property no kit declares has no editor and no translation                              |
+| A breadcrumb landmark is named from the document                             | The English word on a component whose every other string is translatable                 |
+| A breadcrumb landmark still falls back when the document says nothing        | Reading the property must not cost the default                                           |
+| A `RadioItem` outside a `RadioGroup` is disabled                             | Alone it has no question to answer, and a checked one submits nothing                    |
+| A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                        |
+| A `RadioItem` inside a disabled `RadioGroup` is disabled                     | An item that sets its own state can drop the one its group passes down                   |
+| A `Repeater` adds and removes rows without crossing its authored bounds      | A row past `maxItems` is an answer validation refuses after the person typed it          |
+| Steps count shared content once and move only through reachable pages        | A position that counts a skipped branch tells the person they are somewhere they are not |
+| A `Button` click dispatches its actions once, as one batch                   | The host acts on the batch; a second dispatch runs every effect twice                    |
+| A field event fires once, beside the ordinary data change                    | An event in place of the change loses the answer; one fired twice runs its effects twice |
+| A control that declares `onFocus` or `onBlur` raises it                      | A declared event that never fires is an author's action that silently does nothing       |
+| A code action runs only through the evaluator the host supplies              | The host owns author code; a kit that ran it itself would bypass the sandbox             |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two
