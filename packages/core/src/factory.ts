@@ -48,16 +48,7 @@ export function instantiate(def: ComponentDef, root: ComponentNode): ComponentNo
   if (def.container) node.children = []
   if (def.dataBound) node.schema = { type: def.dataType ?? 'string', validations: [] }
 
-  // A kit supplies this function: one that throws yields a component with no condition rather
-  // than taking the designer down on drop.
-  if (def.defaultRenderWhen) {
-    try {
-      node.renderWhen = def.defaultRenderWhen(node.key)
-    } catch {
-      // Reported by nothing here: core has no logger and the caller sees a
-      // component that rendered. A condition that cannot be built is not one.
-    }
-  }
+  if (def.defaultRenderWhen) node.renderWhen = def.defaultRenderWhen(node.key)
 
   return node
 }
