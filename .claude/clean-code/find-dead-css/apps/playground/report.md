@@ -11,17 +11,17 @@ Verdicts: DEAD 0  KEEP 16  SEEN 423  UNDECIDABLE 13  UNPROVEN 0
 Delete list: 0 rules, 0 trims, 0 whole files   Proof: CONFIRMED (0 removals expected)
 Outside use: unknown, sheets marked foreign (designer.css and kit-html.css ship in published packages; no outside consumer searched)
 Canaries: 3 of 3 as planted, guard aborted   PASS
-Exact-only files: 4 approved under the coordinator's brief, not yet shown to the owner (.claude/skills/write-tests/SKILL.md, docs/ARCHITECTURE.md, docs/COMPATIBILITY.md, packages/designer/src/designer.css.test.ts)
-Prefix probes: 127 of 137 none; 21 of 232 class tokens have a prefix the app may build   PASS
+Exact-only files: 0 approved; 4 proposed (.claude/skills/write-tests/SKILL.md, docs/ARCHITECTURE.md, docs/COMPATIBILITY.md, packages/designer/src/designer.css.test.ts)
+Prefix probes: 16 of 137 none; 193 of 232 class tokens have a prefix the app may build   PASS
 Hosts reached: localhost:5180 only   Spend: about $10 (estimated from tokens); no cap set by the coordinator (R8 asks for one)
 Last run: 2026-11-25 DEAD 0, delete list 0 rules (scope ".", catalog .claude/clean-code/find-dead-css/)
 ```
 
 DEAD means "never appeared in the reached cells of this crawl, and unreferenced". It holds for the crawled browser (Chromium), role (visitor), seeds and locale, not for every user.
 
-The zero was fixed before the crawl, as last time. `refs` over all 242 required tokens of the inventory found 229 exact, 13 fragment and 0 none, both with the 4 exact-only files and without them; DEAD needs a token with no reference. The crawl moved members from KEEP and UNPROVEN fragment to SEEN. The 4 exact-only files therefore change no verdict in this run; they matter for the next run, because without them prose in `.claude/skills/write-tests/SKILL.md:211` (`fs-`), `docs/COMPATIBILITY.md:32` (`fsh-`), `docs/ARCHITECTURE.md:114` and `packages/designer/src/designer.css.test.ts:165` (`fs-`) counts as a fragment of nearly every `fs-*` and `fsh-*` name, made-up ones included.
+The zero was fixed before the crawl, as last time. `refs` over all 242 required tokens of the inventory found 229 exact, 13 fragment and 0 none, both without exact-only files (the run's corpus) and with the 4 proposed ones; DEAD needs a token with no reference. The crawl moved members from KEEP and UNPROVEN fragment to SEEN, and `classify` gave the same verdicts either way. No file is exact-only in this run, because the owner has not approved any. That leaves the probes weak: prose in `.claude/skills/write-tests/SKILL.md:211` (`fs-`) and `docs/COMPATIBILITY.md:32` (`fsh-`) counts as a fragment of 193 of the 232 class tokens, made-up ones included, so an unused name with one of those prefixes would come out UNPROVEN, never DEAD. With the 4 proposed files exact-only, the probes give 127 of 137 none and 21 of 232 tokens.
 
-The corpus still counts tests and docs for exact names. Three KEEP members rest on a test alone: `is-drop-before`, `is-drop-after` and `is-drop-inside` are named in full only in `e2e/tree-drag.spec.ts`. With only product source and the built JavaScript, `refs` over the 14 unseen tokens gives 11 exact and 3 fragment (`is-drop-`, built by `packages/designer/src/panels/Tree.tsx` as `' is-drop-' + drop`), 0 none.
+The corpus still counts tests and docs for exact names. Three tokens, in five KEEP members, rest on a test alone: `is-drop-before`, `is-drop-after` and `is-drop-inside` (`packages/designer/src/designer.css:985`, `:986`, `:994`, `:998`, `:1002`) are named in full only in `e2e/tree-drag.spec.ts`. With only product source and the built JavaScript, `refs` over the 14 unseen tokens gives 11 exact and 3 fragment (`is-drop-`, built by `packages/designer/src/panels/Tree.tsx` as `' is-drop-' + drop`), 0 none.
 
 ## How this run relates to the last
 
@@ -33,9 +33,15 @@ What changed: the stylesheets grew from 377 to 391 rules and 436 to 452 members 
 
 Empty. The proof rebuilt the playground from a fresh work-folder copy of the four stylesheets at the pinned commit, with nothing removed, and compared 452 members before and after: 438 keys, 0 removed, 0 problems. With nothing to remove, that shows only that the rebuild is reproducible. There is no spot-check sample for the same reason.
 
+## Unused in the known consumers
+
+`@willowforms/designer` and `@willowforms/kit-html` are published packages, so for their stylesheets this list, not a delete list, is the deliverable. Consumers searched: none outside this repo (the playground crawl and this repo's tracked files only).
+
+Empty: no member of `designer.css` or `kit-html.css` has an unreferenced token.
+
 ## Blocked cells
 
-None. The three cells blocked last run were reached: `inspect-options-add` now clicks "+ Add option" (the button's real name, the one plan change), and `steps-html` and `steps-mui` reached step navigation with a `steps` seed whose two Steps carry a `renderWhen` step condition.
+None. The three cells blocked last run were reached: `inspect-options-add` now clicks "+ Add option" (the button's real name; this one plan change is not yet approved, see Decisions), and `steps-html` and `steps-mui` reached step navigation with a `steps` seed whose two Steps carry a `renderWhen` step condition.
 
 ## UNPROVEN
 
@@ -53,21 +59,21 @@ None.
 
 ## Prefixes the app may build
 
-From the last probe run, each prefix whose probe came back `fragment`, with the class tokens that start with it:
+From the last probe run (no exact-only files), grouped by the place that matched first in path order, with the class tokens that start with a matching prefix:
 
-| Prefix | Tokens | Place |
+| Matched as | Tokens | Place |
 | --- | --- | --- |
-| `fs-panel--` | 2 | built JavaScript (`packages/designer`) |
-| `fs-pane-handle--` | 2 | built JavaScript (`packages/designer`) |
+| `fs-` | 135 | `.claude/skills/write-tests/SKILL.md:211`, prose (proposed exact-only) |
+| `fsh-` | 54 | `docs/COMPATIBILITY.md:32`, prose (proposed exact-only) |
 | `is-drop-` | 3 | built JavaScript, from `packages/designer/src/panels/Tree.tsx` |
 | `fsh-alert--` | 4 | built JavaScript (`packages/kit-html`) |
 | `fsh-button--` | 3 | built JavaScript (`packages/kit-html`) |
 | `fsh-card--` | 2 | built JavaScript (`packages/kit-html`) |
 | `fsh-radios--` | 2 | built JavaScript (`packages/kit-html`) |
 | `fsh-text--` | 2 | built JavaScript (`packages/kit-html`) |
-| `pg-example-`, `pg-example--` | 1 | `apps/playground/src/ExampleGallery.tsx:91` |
+| `pg-example-` | 1 | `apps/playground/src/ExampleGallery.tsx:91` |
 
-All are product code that builds modifier names from a prop value, so these are real.
+Groups overlap, so the counts sum to more than 193. Only the two prose rows are not product code; the rest build modifier names from a prop value. With the proposed files exact-only, `docs/ARCHITECTURE.md:114` and `packages/designer/src/designer.css.test.ts:165` surface next, and after them only the product rows remain (plus `fs-panel--` and `fs-pane-handle--`, 2 tokens each, in the built JavaScript).
 
 ## Out of scope
 
@@ -82,9 +88,10 @@ All are product code that builds modifier names from a prop value, so these are 
 
 ## Decisions for the owner
 
-1. Approve or strike the 4 exact-only files. Each holds prose or a test that names a class prefix (`fs-`, `fsh-`) and is read by no app, site or build step; the coordinator's brief let the run use them before the owner saw them. No verdict in this run depends on them.
-2. Outside use. `@willowforms/designer` and `@willowforms/kit-html` publish their stylesheets, so their rules were passed as foreign and can never be DEAD here; with no unreferenced token, no verdict changed. Say whether outside consumers exist to search, or whether the last run's answer "none" still holds.
-3. Set a spend cap for the next run (R8).
+1. Approve or strike the 4 proposed exact-only files: `.claude/skills/write-tests/SKILL.md`, `docs/ARCHITECTURE.md`, `docs/COMPATIBILITY.md`, `packages/designer/src/designer.css.test.ts`. Each holds prose or a test that names a class prefix (`fs-`, `fsh-`) and is read by no app, site or build step. They are not used in this run, and no verdict depends on them; approving them lets the next run find a dead `fs-*` or `fsh-*` name.
+2. Approve the plan change: `inspect-options-add` clicks "+ Add option" instead of "Add option" (PLAN.md "On a re-run": fix the step and re-approve). The crawl ran with the changed step, and the plan hash in the run record's `comparable` and in `history.jsonl` is of the plan holding this unapproved step.
+3. Outside use. `@willowforms/designer` and `@willowforms/kit-html` publish their stylesheets, so their rules were passed as foreign and can never be DEAD here; with no unreferenced token, no verdict changed. Say whether outside consumers exist to search, or whether the last run's answer "none" still holds.
+4. Set a spend cap for the next run (R8).
 
 ## How this run was set up
 
@@ -97,6 +104,7 @@ All are product code that builds modifier names from a prop value, so these are 
 - Guard: the canary POST was aborted by the method rule and the third-party GET by the host rule (twice, because the pre-page script also runs on `about:blank`). The dev server's hot-reload WebSocket was refused 286 times; no cell needed it. No other request was aborted, and no request left `localhost:5180`.
 - Canaries: the three canary rows were first planted on `designer.css`. Once that sheet was passed as foreign, the dead canary read `UNPROVEN:foreign`, as the tool should, so the rows were moved to `apps/playground/src/playground.css`, which every cell loads and nothing outside uses; the final `classify` passed 3 of 3.
 - Every document was in standards mode, so `classify` ran with `--fold-case no`.
-- Plan: 11 routes, 143 cells, 353 steps, one `allow` ("Reset example" opens its confirmation), 0 problems. SHA-256 of `plan.jsonl`: `fe0380c39a47952deede59528ef404b6986cd0cdf98c1b7f854430451123f10e`; of `exact-only.txt`: `eea9b1134878401b7aabb3cb39f02756494b8cbad443aced30872f340602f6cd`.
+- Plan: 11 routes, 143 cells, 353 steps, one `allow` ("Reset example" opens its confirmation), 0 problems. SHA-256 of `plan.jsonl`: `fe0380c39a47952deede59528ef404b6986cd0cdf98c1b7f854430451123f10e`; of the empty `exact-only.txt`: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+- After review: a first version of this report used the 4 proposed files as exact-only under the coordinator's brief. That is not the owner's approval, so `refs` and `classify` were run again over the corpus without them: the same 14 exact, 1 fragment (canary) and 1 none (canary) for the unseen tokens, and identical `classify` output.
 - What this test cannot find: a selector whose names all exist but never meet on the elements it needs, attribute values, element names, pseudo-class states, and names inside `:where`, `:is`, `:not` and `:has`.
 - Steps were not independent: one agent ran every step in one context.
