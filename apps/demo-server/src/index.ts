@@ -172,17 +172,26 @@ interface Held {
   scopes: EvalOptions[]
 }
 
-function storedDocument(value: unknown): Held | undefined {
+function loadedDocument(value: unknown): FormDocument | undefined {
   const loaded = loadDocument(value)
   if (!loaded.ok || storageFaults(loaded.document).length > 0) return undefined
-  const { scopes } = checked(loaded.document)
-  return scopes && { doc: loaded.document, scopes }
+  return loaded.document
+}
+
+function storedDocument(value: unknown): Held | undefined {
+  const doc = loadedDocument(value)
+  if (!doc) return undefined
+  const { scopes } = checked(doc)
+  return scopes && { doc, scopes }
 }
 
 // Own properties only: `store[id]` would find inherited members such as `constructor`.
+function ownValue(store: Store, id: string): unknown {
+  return Object.hasOwn(store, id) ? store[id] : undefined
+}
+
 function held(store: Store, id: string): Held | undefined {
-  if (!Object.hasOwn(store, id)) return undefined
-  return storedDocument(store[id])
+  return storedDocument(ownValue(store, id))
 }
 
 const app = new Hono()
@@ -347,8 +356,9 @@ app.put('/api/forms/:id', async (c) => {
 app.delete('/api/forms/:id', async (c) => {
   const id = c.req.param('id')
 
+  // A document this server cannot validate is still deleted: deleting it is how it leaves the store.
   const found = await withStore((store) => {
-    if (!held(store, id)) return { result: false }
+    if (!loadedDocument(ownValue(store, id))) return { result: false }
 
     const next: Store = Object.assign(Object.create(null) as Store, store)
     delete next[id]

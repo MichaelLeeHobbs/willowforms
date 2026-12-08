@@ -777,7 +777,7 @@ describe('a form this server cannot validate in full', () => {
     ['needs an evaluator', needsEvaluator],
     ['reads context the server does not supply', readsContext('tenant.plan')],
   ])(
-    'is not served, listed or validated when the store already holds one that %s',
+    'is not served, listed or validated, but is deleted, when the store already holds one that %s',
     async (_what, document) => {
       await writeFile(store, JSON.stringify({ deep: FORM, gated: document }), 'utf8')
 
@@ -785,6 +785,9 @@ describe('a form this server cannot validate in full', () => {
       const rows = (await (await app.request('/api/forms')).json()) as { id: string }[]
       expect(rows.map((row) => row.id)).toEqual(['deep'])
       expect((await submitGated()).status).toBe(404)
+
+      expect((await app.request('/api/forms/gated', { method: 'DELETE' })).status).toBe(200)
+      expect(await storedIds()).toEqual(['deep'])
     },
   )
 

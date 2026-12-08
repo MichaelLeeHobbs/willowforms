@@ -45,8 +45,8 @@ function fromPropValue(value: PropValue | undefined, out: Set<string>): void {
 export function contextKeys(root: ComponentNode): Set<string> {
   const keys = new Set<string>()
 
-  // A host calls this at startup, before anything has refused the document, so it must
-  // not throw.
+  // A host calls this when it takes a document into use, before anything has refused the
+  // document, so it must not throw.
   const visit = (node: ComponentNode, depth = 0): void => {
     if (depth > MAX_TREE_DEPTH) return
     if (!node || typeof node !== 'object') return
@@ -70,8 +70,8 @@ export function contextKeys(root: ComponentNode): Set<string> {
 }
 
 /**
- * Keys of the nodes that cannot be evaluated without a sandbox. Ask once at startup; total,
- * because nothing has refused the document by then.
+ * Keys of the nodes that cannot be evaluated without a sandbox. Ask once per document, when it
+ * is taken into use; total, because nothing has refused the document by then.
  *
  * Without an evaluator a `computed` `renderWhen`, for one, takes its node and its whole
  * subtree out of `validateForm`: a host that injects one only in the browser has a server
@@ -109,7 +109,8 @@ export function evaluatorKeys(root: ComponentNode): string[] {
 }
 
 /**
- * Call once at startup and accept only an empty result: every path in it is a rule that
+ * Call once per document, when it is taken into use, and accept only an empty result: every
+ * path in it is a rule that
  * will quietly not apply. A path is missing when it cannot be read at all, not when it
  * holds a falsy value.
  */
@@ -171,7 +172,7 @@ export function contextValues(root: ComponentNode, path: string): JsonValue[] {
     visit(shape['condition'] as Condition | undefined, depth + 1)
   }
 
-  // Called at a host's startup like `contextKeys`, so it must not throw either.
+  // Called when a document is taken into use, like `contextKeys`, so it must not throw either.
   const walkNode = (node: ComponentNode, depth = 0): void => {
     if (!node || typeof node !== 'object') return
     if (depth > MAX_TREE_DEPTH) return
