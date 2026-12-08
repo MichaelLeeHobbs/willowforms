@@ -26,6 +26,8 @@
   --fsh-font-size-xl: 20px;
   --fsh-font-size-2xl: 24px;
   --fsh-font-size-3xl: 32px;
+  /* Resolved here, so an author's `--fsh-muted` on a Box does not reach it. */
+  --fsh-surface-muted: var(--fsh-muted);
 
   display: flex;
   flex-direction: column;
@@ -162,6 +164,13 @@
 .fsh-field__label {
   font-size: var(--fsh-font-size-sm);
   font-weight: 600;
+}
+
+/* They paint their own surface, so their secondary text keeps the palette's muted colour. */
+.fsh-input,
+.fsh-card,
+.fsh-alert {
+  --fsh-muted: var(--fsh-surface-muted);
 }
 
 .fsh-input {

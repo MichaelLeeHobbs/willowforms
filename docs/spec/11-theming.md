@@ -106,14 +106,14 @@ On `.fsh-screen`:
 `--fsh-accent-text`, `--fsh-danger`, `--fsh-success`, `--fsh-warning`, `--fsh-shadow`, `--fsh-radius`,
 `--fsh-font`, `--fsh-font-size`, `--fsh-font-size-sm`, `--fsh-font-size-xs`, `--fsh-font-size-2xs`,
 `--fsh-font-size-lg`, `--fsh-font-size-xl`, `--fsh-font-size-2xl`, `--fsh-font-size-3xl`,
-`--fsh-scrollbar-thumb`.
+`--fsh-scrollbar-thumb`, `--fsh-surface-muted`.
 
 Both lists are checked against the stylesheets by `test/docs.test.ts`. A token a host cannot find here is
 a token they cannot override, which is the whole mechanism this section describes -- and three of the kit's
 were missing, so an alert's success and warning accents and every shadow stayed on the default palette
 however thoroughly a host restyled the rest.
 
-`.fsh-screen` sets the text colour once. Headings, text, and the labels of radios and switches inherit it, so a colour an author sets on a Box reaches all of them. Only a component that draws its own background, an input, a card or an alert, sets `--fsh-text` again, so an author's light colour on a dark Box does not land on a light card. Secondary text, such as a caption or helper text, keeps `--fsh-muted`, because that is the colour the contrast suite measures; an author who darkens a Box overrides `--fsh-muted` on it too (issue 491).
+`.fsh-screen` sets the text colour once. Headings, text, and the labels of radios and switches inherit it, so a colour an author sets on a Box reaches all of them. Only a component that draws its own background, an input, a card or an alert, sets `--fsh-text` again, so an author's light colour on a dark Box does not land on a light card. Secondary text, such as a caption or helper text, keeps `--fsh-muted`, because that is the colour the contrast suite measures; an author who darkens a Box overrides `--fsh-muted` on it too, in the Box's CSS, for example `color: #fff; --fsh-muted: #c9ced6` (issue 491). An input, a card and an alert set `--fsh-muted` back to `--fsh-surface-muted`, which `.fsh-screen` takes from `--fsh-muted` before any Box can change it, so their placeholders, subtitles and captions keep the palette's muted colour on their own surface. A host that restyles the palette overrides `--fsh-muted` on `.fsh-screen`, and `--fsh-surface-muted` follows it.
 
 ## Type and spacing scales
 
