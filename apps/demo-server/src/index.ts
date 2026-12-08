@@ -131,7 +131,7 @@ app.use(
 const MAX_BODY = 1_000_000
 
 /*
- * The deepest document core reads: each level of the tree, and of an `and` or `or`, is two levels
+ * The deepest structure core walks: each level of the tree, and of an `and` or `or`, is two levels
  * of JSON (an object and its list), and a few more lead from a node to its deepest condition and a
  * literal in it. `JSON.parse` takes far deeper input than `JSON.stringify` can always write back.
  */

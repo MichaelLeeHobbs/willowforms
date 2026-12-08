@@ -165,8 +165,10 @@ describe('a document nested as deep as core reads', () => {
 
     expect(response.status).toBe(422)
     const body = (await response.json()) as { errors: { message: string }[] }
-    expect(body.errors.map((e) => e.message).join(' ')).toContain(
-      'nested deeper than this library will walk',
+    expect(body.errors.map((e) => e.message)).toContain(
+      'root' +
+        '.children[0]'.repeat(MAX_TREE_DEPTH + 1) +
+        ' is nested deeper than this library will walk.',
     )
   })
 })
