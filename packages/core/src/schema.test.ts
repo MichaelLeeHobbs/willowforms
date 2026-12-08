@@ -190,24 +190,41 @@ describe('toJsonSchema', () => {
     expect(exported.required).toEqual(['consent'])
   })
 
-  it('lets a required yes/no choice be answered No, where only the box must be true', () => {
-    const choice: ComponentNode = {
-      key: 'agree',
-      type: 'RadioGroup',
-      props: {
-        options: {
-          kind: 'static',
-          value: [
-            { label: 'Yes', value: true },
-            { label: 'No', value: false },
-          ],
+  describe('lets a required yes/no choice be answered No, where only the box must be true', () => {
+    const yesNo = [
+      { label: 'Yes', value: true },
+      { label: 'No', value: false },
+    ]
+    const schema = { type: 'boolean', validations: [{ key: 'required' }] } as const
+    it.each<[string, ComponentNode]>([
+      [
+        'options',
+        {
+          key: 'agree',
+          type: 'RadioGroup',
+          props: { options: { kind: 'static', value: yesNo } },
+          schema: { ...schema, validations: [...schema.validations] },
         },
-      },
-      schema: { type: 'boolean', validations: [{ key: 'required' }] },
-    }
-    const exported = toJsonSchema(doc([choice]))
-    expect(exported.properties['agree']).toEqual({ type: 'boolean' })
-    expect(exported.required).toEqual(['agree'])
+      ],
+      [
+        'Radio items',
+        {
+          key: 'agree',
+          type: 'RadioGroup',
+          props: {},
+          schema: { ...schema, validations: [...schema.validations] },
+          children: yesNo.map((choice, index) => ({
+            key: 'item' + String(index),
+            type: 'RadioItem',
+            props: { value: { kind: 'static', value: choice.value } },
+          })),
+        },
+      ],
+    ])('through its %s', (_, choice) => {
+      const exported = toJsonSchema(doc([choice]))
+      expect(exported.properties['agree']).toEqual({ type: 'boolean' })
+      expect(exported.required).toEqual(['agree'])
+    })
   })
 
   it('titles a property from its static label', () => {

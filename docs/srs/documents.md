@@ -74,9 +74,11 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-SCH-07 | The system shall not claim an encoding for a file answer in the schema.                                        | P2  | Test   | Accepted |
 | DOC-SCH-08 | The system shall report each answer name that several components share.                                        | P2  | Test   | Accepted |
 | DOC-SCH-09 | The system shall show an author the list of rules the schema does not carry.                                   | P2  | Test   | Accepted |
+| DOC-SCH-10 | The system shall require a required yes/no box to be true in the schema, where the rule is unconditional.      | P2  | Test   | Proposed |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".
+- DOC-SCH-10: source: discovered while fixing issue 288, where a required Yes/No choice exported with `const: true` refused the answer No; docs/spec/10-interchange.md "What it cannot carry". Proposed to supersede DOC-SCH-06, which requires every required yes/no question to be true; the export then matches VAL-RULE-04 and VAL-RULE-21.
 
 ## Handing over (SAVE)
 

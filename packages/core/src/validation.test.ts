@@ -76,7 +76,7 @@ describe('required', () => {
     const items: ComponentNode = {
       key: 'agree',
       type: 'RadioGroup',
-      props: { options: { kind: 'static', value: [] } },
+      props: {},
       schema: required,
       children: yesNo.map((choice, index) => ({
         key: 'item' + String(index),

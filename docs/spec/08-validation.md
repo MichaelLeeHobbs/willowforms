@@ -95,8 +95,10 @@ The box is the component, not the value. A field that offers choices -- an `opti
 kind, or children carrying a `value`, as a `RadioGroup`'s `RadioItem`s do -- asks a question that `false`
 can answer: a required Select or Radio group whose choices are Yes (`true`) and No (`false`) accepts No.
 Only a field that offers no choices, a `Checkbox` or `Switch` or a custom kit's equivalent, reads `false`
-as unchecked. `validateField` and `validateForm` have the component and decide this way; `applyRule` has
-only the rule and the value, so it reads `false` as an unchecked box.
+as unchecked. The choices must be on the node itself: core reads the document, not the kit, so options a
+kit supplies only through `defaultProps` are invisible to it. `validateField` and `validateForm` have the
+component and decide this way; `applyRule` has only the rule and the value, so it reads `false` as an
+unchecked box.
 
 ### Field schemas enforce value types
 
@@ -213,7 +215,9 @@ silently drops every `custom` rule and every computed guard -- which is a requir
 becoming optional, on the server.
 
 `validateForm` returns the first failing message per component, not every failure. Showing one problem at
-a time per field is what a form does; the full list is available by calling `applyRule` directly.
+a time per field is what a form does; the full list is available by calling `applyRule` directly, except
+that `applyRule` refuses `false` under `required` on a field that offers choices, where `validateField`
+accepts it as No.
 
 **A repeater with more rows than `MAX_ROWS` (5000) is refused whole.** The row count comes out of the
 submitted body rather than from the client -- asking the browser how many rows there are would let a
