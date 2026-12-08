@@ -55,8 +55,8 @@ For the other props, the package exports the readers both in-repo kits use: `str
 
 That puts `data-fs-key`, `data-fs-type` and `data-fs-scope` in the output. The scope is what keeps two
 forms on one page apart, `02-kit-contract.md` calls it load-bearing, and `test/kit-contract.test.tsx`
-enforces it per kit. The designer's canvas selection is built on it,
-and it doubles as a stable selector for end-to-end tests against a live form. A kit that drops it still
+enforces it per kit. The designer's canvas selection is built on `data-fs-key`,
+which doubles as a stable selector for end-to-end tests against a live form. The scope changes when the form's styling does, so do not select by it. A kit that drops it still
 draws its components, but they cannot be selected in the designer and the document's per-component CSS no longer reaches them.
 
 ## Computed bindings

@@ -815,8 +815,8 @@ describe('a document value a kit puts somewhere structural', () => {
   }
 
   /**
-   * `data-fs-scope` is a `useId` value, so it and every `id` and `aria-*` built
-   * from it differ between two renders of the same component.
+   * `data-fs-scope` starts with a `useId` value, so it and every `id` and `aria-*`
+   * built from `useId` differ between two renders of the same component.
    */
   function withoutScope(element: HTMLElement): string {
     const scope = element.getAttribute('data-fs-scope')

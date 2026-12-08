@@ -56,6 +56,8 @@ import type {
   PropValue,
 } from '@willowforms/core'
 
+import { sha256Hex } from './digest.js'
+
 export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
 
 export type FormDensity = 'comfortable' | 'compact'
@@ -767,16 +769,6 @@ export interface FormRendererProps {
   onChange: (address: string, value: JsonValue) => void
 }
 
-// 32-bit FNV-1a.
-function fingerprint(text: string): string {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i)
-    hash = Math.imul(hash, 0x01000193)
-  }
-  return (hash >>> 0).toString(36)
-}
-
 export function FormRenderer({
   document,
   kit,
@@ -814,23 +806,22 @@ export function FormRenderer({
   const lang = shown ? languageTag(shown) : undefined
   const dir = shown?.bidi
 
-  // One stylesheet, not a `style` attribute per node: a kit owns its components' `style`.
   const root: unknown = document.root
   const rooted =
     Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
 
   /*
    * The same on the server and the client, which a counter or a random string would not be.
-   * `useId` is unique only within one React root: two roots rendered separately on a server
-   * both start at the same id. The fingerprint separates them, and two forms it cannot
-   * separate have identical stylesheets, so neither changes how the other looks.
+   * `useId` repeats across React roots: two a server renders separately both start at the
+   * same id. The digest of the stylesheet separates them unless the two stylesheets are the
+   * same text, and it is cryptographic so that a hostile document cannot match another's.
    */
   const instance = useId()
-  const unscoped = useMemo(
-    () => (rooted ? styleSheetFor(document.root, { device }) : ''),
+  const digest = useMemo(
+    () => sha256Hex(rooted ? styleSheetFor(document.root, { device }) : '').slice(0, 32),
     [rooted, document.root, device],
   )
-  const scope = instance + fingerprint(unscoped)
+  const scope = instance + digest
 
   const options = useMemo<EvalOptions>(() => ({ evaluate, context }), [evaluate, context])
   const nodeNavigation = useMemo(
@@ -911,6 +902,7 @@ export function FormRenderer({
     ],
   )
 
+  // One stylesheet, not a `style` attribute per node: a kit owns its components' `style`.
   const sheet = useMemo(
     () => (rooted ? styleSheetFor(document.root, { device, scope }) : ''),
     [rooted, document.root, device, scope],

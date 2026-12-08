@@ -12,8 +12,9 @@ import '@willowforms/kit-html/styles.css'
 /*
  * A host page that server-renders two forms independently and hydrates each in its own root,
  * as two widgets on one page would be. Rendered here rather than on a server so the bundle the
- * browser suite serves holds both halves. Client-only roots would not show the problem: React
- * numbers their ids from one counter, but a server numbers them by position in each tree.
+ * browser suite serves holds both halves. Client-only roots sharing one copy of React would not
+ * show the problem: it numbers their ids from one counter, but a server numbers them by position
+ * in each tree.
  *
  * Both documents use the keys `root` and `email`, and each styles one of them, so a scope the
  * two forms shared would let either stylesheet reach the other.
