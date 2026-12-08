@@ -63,11 +63,11 @@ describe('a server host that puts Material UI in a cascade layer', () => {
     expect(page(arabic)).toMatch(/data-emotion="muirtl[^"]*">@layer muis*{/)
   })
 
-  it("leaves a later page's host-direction styles under the host's own class names", () => {
+  it("leaves a later page's host-direction styles under the host's own selectors", () => {
     page(arabic)
     const later = page(english)
 
-    expect(later).toContain('.mui-')
+    expect(later, 'the later page drew no layered host styles').toContain('@layer mui')
     expect(later).not.toContain('muirtl')
   })
 })
