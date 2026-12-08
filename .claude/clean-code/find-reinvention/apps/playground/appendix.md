@@ -4,7 +4,7 @@ Run at commit 56c96fc. Canary rows are left out of every list and table below. T
 
 ## Judged groups
 
-Every line of `judged.jsonl` in file order: 13 lines less G0007, which holds one function once canary rows are left out; 12 remain (6 groups, 6 residuals). A job marked "counted" is one of the 7 counted jobs. Table cells longer than 240 characters are cut, marked with an ellipsis.
+Every line of `judged.jsonl` in file order: 12 lines (6 groups, 6 residuals). A job marked "counted" is one of the 7 counted jobs. Table cells longer than 240 characters are cut, marked with an ellipsis.
 
 ### G0001 (group, counted): field label -> record
 
