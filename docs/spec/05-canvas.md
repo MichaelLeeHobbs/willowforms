@@ -196,7 +196,7 @@ component they expressed it on.
 The mechanism was three shipped decisions meeting, each defensible alone:
 
 1. The canvas renders through the same `FormRenderer` in edit mode as in preview, with the same `data`,
-   which starts empty and stays empty.
+   which Preview changes and editing is not meant to.
 2. While editing, a click is a selection gesture, so pointer events are swallowed in the capture phase
    before the kit's components see them. The author cannot type into a field to satisfy a condition.
 3. `isVisible` returned false, so the node was absent from the DOM. `measureTree` skips what did not

@@ -71,7 +71,6 @@ export function Tabs<Id extends string>({
           type="button"
           role="tab"
           aria-selected={active === tab.id}
-          // Only the active panel exists, so only the active tab may name one.
           {...(active === tab.id ? { 'aria-controls': panelId(tab.id) } : {})}
           tabIndex={active === tab.id ? 0 : -1}
           className={'fs-tabs__tab' + (active === tab.id ? ' is-active' : '')}
@@ -96,7 +95,6 @@ export function Tabs<Id extends string>({
         </div>
       )}
 
-      {/* No `tabIndex`: every panel has focusable content, so a panel tab stop would be empty. */}
       <div
         id={panelId(active)}
         role="tabpanel"

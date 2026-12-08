@@ -2259,7 +2259,14 @@ describe('a document with no root', () => {
 
 describe('children that are not nodes', () => {
   it('costs the junk entry and nothing else', () => {
-    const withJunk = documentOf([field('first'), null as unknown as ComponentNode, field('second')])
+    const { key: _, ...keyless } = field('keyless')
+    const withJunk = documentOf([
+      field('first'),
+      null as unknown as ComponentNode,
+      [field('nested')] as unknown as ComponentNode,
+      keyless as ComponentNode,
+      field('second'),
+    ])
 
     const { container } = render(
       <FormRenderer document={withJunk} kit={kit} data={{}} onChange={() => undefined} />,
@@ -2267,6 +2274,8 @@ describe('children that are not nodes', () => {
 
     expect(screen.getByLabelText('first')).toBeTruthy()
     expect(screen.getByLabelText('second')).toBeTruthy()
+    expect(container.querySelectorAll('input')).toHaveLength(2)
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(container.querySelector('[data-fs-failed]'), 'a boundary caught something').toBeNull()
   })
 })

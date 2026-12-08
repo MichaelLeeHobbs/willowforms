@@ -104,8 +104,6 @@ function fieldLayout(
 }
 
 function Screen({ props, nodeProps, children }: NodeRendererProps): ReactNode {
-  // Children need spacing of their own: MUI's outlined label sits on the border
-  // and collides with the next field when siblings are flush against each other.
   return (
     <Box
       {...nodeProps}
@@ -243,8 +241,6 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
 
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   const LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
-  // `h2` when the document names no rank, as in kit-html: rank is the outline a
-  // screen reader navigates, so both kits must agree.
   const asked = str(props['level'], 'h2')
   const level: Variant = (LEVELS as readonly string[]).includes(asked) ? (asked as Variant) : 'h2'
   return (
@@ -264,8 +260,6 @@ function TextFieldNode({
   onChange,
   events,
 }: NodeRendererProps): ReactNode {
-  // MUI derives the helper text's id, and the input's aria-describedby, from
-  // this one. Without it there is no description at all.
   const id = useId()
   return (
     <TextField
@@ -339,8 +333,6 @@ function CheckboxNode({
             slotProps={{
               input: {
                 'aria-describedby': messageId,
-                // On the input, which is what a screen reader announces;
-                // `FormControl error` only colours the label.
                 ...(error ? { 'aria-invalid': true } : {}),
                 ...requiredProps(required),
               },
@@ -391,8 +383,6 @@ function SelectNode({
       {}
       <MenuItem value="">{str(props['placeholder'], 'Choose…')}</MenuItem>
       {options.map((option, i) => {
-        // `optionEntry` is `optionValue`'s inverse; reading an entry any other
-        // way breaks the round trip.
         const { value: v, label } = optionEntry(option, i, options)
         return (
           <MenuItem key={String(i) + ':' + v} value={v}>
@@ -448,7 +438,6 @@ function Grid({ props, nodeProps, children }: NodeRendererProps): ReactNode {
         minWidth: fill ? 0 : undefined,
         overflowWrap: fill ? 'anywhere' : undefined,
         '& > *': fill ? { minWidth: 0 } : undefined,
-        // Missing fillWidth keeps the sizing of saved documents, in pixels.
         maxWidth: !fill && columns > 0 ? px(columns * (minWidth + gap)) : undefined,
       }}
     >
@@ -502,7 +491,6 @@ function TextNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const variant = raw === 'small' ? 'body2' : raw === 'caption' ? 'caption' : 'body1'
 
   const rawAlign = props['align']
-  // Logical values, not Typography's `align`: it offers only physical sides.
   const align = rawAlign === 'center' || rawAlign === 'end' ? rawAlign : 'start'
   return (
     <Typography {...nodeProps} variant={variant} sx={{ textAlign: align }}>
@@ -608,8 +596,6 @@ function SwitchNode({
         control={
           <Switch
             checked={bool(value)}
-            // `slotProps.input`: on MUI 7 this control drops input attributes
-            // passed any other way.
             slotProps={{
               input: {
                 'aria-describedby': messageId,
@@ -667,8 +653,7 @@ function RadioGroupNode({
           const { value: v, label } = optionEntry(option, i, options)
           return (
             <FormControlLabel
-              // Position first, so two options sharing a value are still two
-              // keys.
+              // Index in the key: two options may declare the same value.
               key={String(i) + ':' + v}
               value={v}
               control={<Radio />}
@@ -694,9 +679,8 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
       <FormControlLabel
         value={value}
         checked={group ? value !== '' && group.value === value : false}
-        // Disabled outside a group: alone it has no question to answer. Inside
-        // one, omitted unless the document sets it: an explicit
-        // `disabled={false}` stops MUI inheriting a disabled RadioGroup.
+        // Inside a group, set only when the document sets it: an explicit `disabled={false}`
+        // overrides the disabled state MUI inherits from the group.
         {...(!group
           ? { disabled: true }
           : props['disabled'] === undefined
@@ -787,7 +771,6 @@ function ProgressNode({ props, nodeProps }: NodeRendererProps): ReactNode {
 function LinkNode({ props, nodeProps, events }: NodeRendererProps): ReactNode {
   const href = safeHref(props['href'])
   const blank = props['target'] === 'blank'
-  // A refused address renders as text, not as a link that does nothing.
   if (!href) {
     return (
       <Typography {...nodeProps} component="span">
@@ -816,12 +799,11 @@ function BreadcrumbsNode({ props, nodeProps }: NodeRendererProps): ReactNode {
     <Breadcrumbs
       {...nodeProps}
       aria-label={str(props['label'], 'Breadcrumb')}
-      // Never collapsed: MUI's collapse button is named in English whatever the form's
-      // language, and the HTML kit draws every crumb.
+      // Never collapsed (docs/spec/03-components.md, Breadcrumbs): MUI names its collapse
+      // button in English.
       maxItems={Math.max(items.length, 1)}
     >
       {items.map((item, i) => {
-        // A crumb is document data and can be anything, `null` included.
         const entry =
           item !== null && typeof item === 'object' && !Array.isArray(item) ? item : undefined
         const text = typeof entry?.['label'] === 'string' ? entry['label'] : String(i + 1)

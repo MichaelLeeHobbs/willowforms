@@ -96,7 +96,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 
 - CAT-INP-01: source: docs/spec/03-components.md "Inputs"; test/kit-contract.test.tsx "offers the same component types".
 - CAT-INP-02, CAT-INP-03, CAT-INP-04: source: docs/spec/03-components.md "Inputs" (the Data type column); docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A data-bound control hands back what the person entered").
-- CAT-INP-05: source: docs/spec/03-components.md "Inputs" (`date`); packages/kit-html/src/definitions.ts ("ISO date" in the earliest and latest hints). The answer's text form comes from the code; no document states it.
+- CAT-INP-05: source: docs/spec/03-components.md "Inputs" (`date`); packages/kit-html/src/definitions.ts ("ISO date" in the earliest and latest hints); docs/spec/10-interchange.md "JSON Schema export" (`date` maps to "`string` with `format: date`").
 - CAT-INP-06: source: packages/kit-html/src/renderers.tsx and packages/kit-mui/src/renderers.tsx (`NumberField`, `DatePicker` report `null` for an empty input). The code is the only source. That an empty answer passes every rule but required is `VAL-RULE-02` and `VAL-RULE-05`.
 - CAT-INP-07: source: docs/spec/03-components.md "Inputs" (`min`, `max`). Decided 2026-11-25: this row is the picker only; enforcing the bounds is VAL-RULE-19.
 - CAT-INP-08: source: docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A control holding a value that is not a string still shows it"); test/kit-contract.test.tsx "a control holding a value that is not a string".
@@ -131,7 +131,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 - CAT-CHO-06, CAT-CHO-07: source: docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A select holding a number shows the option the data names" and "A select shows nothing when the data names no option").
 - CAT-CHO-08: source: packages/kit-mui/src/renderers.test.tsx "has nothing checked when no item carries a value" and "has nothing checked when the items do carry values". Tests are the only source.
 - CAT-CHO-09: source: docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A component whose options a document got wrong still renders" and "A select still shows an option it can read").
-- CAT-CHO-10: source: packages/kit-html/src/renderers.tsx (`RadioItemNode`, "Disabled outside a group"). Decided 2026-11-25: an item outside a group is disabled. Tested by test/kit-contract.test.tsx "a Radio item".
+- CAT-CHO-10: source: packages/kit-html/src/renderers.tsx (`RadioItemNode`, disabled when no group holds it). Decided 2026-11-25: an item outside a group is disabled. Tested by test/kit-contract.test.tsx "a Radio item".
 - CAT-CHO-11: source: docs/spec/03-components.md "Selection" (`boolean` data type). That a required one must be on is `VAL-RULE-04`.
 - CAT-CHO-12: source: docs/spec/02-kit-contract.md "Writing your own kit" ("`bool` (only `true` is on)").
 

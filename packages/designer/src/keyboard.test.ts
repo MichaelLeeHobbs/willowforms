@@ -99,7 +99,6 @@ describe('moveTarget', () => {
   })
 
   it('moves right into the container above it, at the end', () => {
-    // `footer` sits after `stack`, which already holds two children.
     expect(moveTarget(rows(), 'footer', 'right', isContainer)).toEqual({
       parentKey: 'stack',
       index: 2,
@@ -116,7 +115,6 @@ describe('moveTarget', () => {
   })
 
   it('moves left out to the grandparent, just after the parent', () => {
-    // `first` leaves `stack`, which is root's child 1, so it lands at root 2.
     expect(moveTarget(rows(), 'first', 'left', isContainer)).toEqual({
       parentKey: 'root',
       index: 2,
@@ -169,15 +167,12 @@ describe('moveTarget when two parents share a key', () => {
   const isContainer = (type: string): boolean => type === 'Stack' || type === 'Screen'
 
   it('moves out to the grandparent past the right parent, not the first namesake', () => {
-    // The second stack sits at index 1 of the root, so a child moving out of it
-    // lands at index 2.
     const rows = flatten(twoStacks())
 
     expect(moveTarget(rows, 'c', 'left', isContainer)).toEqual({ parentKey: 'root', index: 2 })
   })
 
   it('still moves out of the first namesake correctly', () => {
-    // The first stack is at index 0, so its children move out to index 1.
     const rows = flatten(twoStacks())
 
     expect(moveTarget(rows, 'a', 'left', isContainer)).toEqual({ parentKey: 'root', index: 1 })
@@ -188,11 +183,7 @@ describe('moveTarget when two parents share a key', () => {
       key: 'root',
       type: 'Screen',
       props: {},
-      children: [
-        // The kit calls Stack a container; this one has no children array.
-        { key: 'hollow', type: 'Stack', props: {} },
-        leaf('after'),
-      ],
+      children: [{ key: 'hollow', type: 'Stack', props: {} }, leaf('after')],
     }
 
     expect(moveTarget(flatten(hollow), 'after', 'right', isContainer)).toBeUndefined()
@@ -219,10 +210,8 @@ describe('moveTarget when two parents share a key', () => {
   it('counts a position among this parent children, not every namesake parent', () => {
     const rows = flatten(twoStacks())
 
-    // `d` is the last child of the second stack, so it cannot move down.
     expect(moveTarget(rows, 'd', 'down', isContainer)).toBeUndefined()
 
-    // And `c` is the first, so it cannot move up.
     expect(moveTarget(rows, 'c', 'up', isContainer)).toBeUndefined()
   })
 

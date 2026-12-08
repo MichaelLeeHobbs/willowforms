@@ -125,7 +125,6 @@ describe('translating the labels in a list', () => {
     expect(keysOf(latest(), 'options')).toEqual(['colour_options_1', 'colour_options_2'])
 
     const red = screen.getByRole('group', { name: '1. Red' })
-    // The label is the default language's text, so English has no field of its own.
     expect(within(red).queryByLabelText('English')).toBeNull()
     await user.type(within(red).getByLabelText('French'), 'Rouge')
     expect(latest().translations['fr-CA']).toEqual({ colour_options_1: 'Rouge' })
@@ -141,7 +140,6 @@ describe('translating the labels in a list', () => {
         { label: 'Red', value: 'red', labelKey: 'colour_options_2' },
         { label: 'Blue', value: 'blue' },
       ],
-      // Left by a choice that was removed, or by switching translating off.
       translations: { 'fr-CA': { colour_options_3: 'Vert' } },
     })
 

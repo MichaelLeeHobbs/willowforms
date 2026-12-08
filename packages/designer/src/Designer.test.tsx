@@ -2,11 +2,6 @@
  * @vitest-environment jsdom
  */
 
-/**
- * Theme, canvas language and pane layout are view state: none of them may
- * change the document.
- */
-
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -225,9 +220,8 @@ describe('the canvas language control', () => {
 })
 
 /**
- * `onChange` is held in a ref, out of the effect's dependencies: hosts pass
- * inline arrows, and re-emitting on each host render loops when the host stores
- * what it is given.
+ * Hosts pass inline arrows, and re-emitting on each host render loops when the host stores what it
+ * is given.
  */
 describe('emitting the document to the host', () => {
   const mounted = (): { emit: ReturnType<typeof vi.fn>; rerender: () => void } => {
@@ -461,8 +455,7 @@ describe('collapsing a pane', () => {
   })
 
   it('names the pane it controls, in both states', async () => {
-    // aria-expanded without aria-controls says something is expanded, not what. Checked
-    // by id because axe skips an unresolved `aria-controls` on a collapsed control.
+    // Checked by id because axe skips an unresolved `aria-controls` on a collapsed control.
     const { user, shell } = setup()
 
     for (const side of ['left', 'right'] as const) {
@@ -525,8 +518,6 @@ describe('shell shortcuts and a target they cannot read', () => {
     const before = keys(harness)
     expect(before, 'the fixture has no email row, so this proves nothing').toContain('email')
 
-    // An SVG element: an `Element` but not an `HTMLElement`, which is the shape
-    // `Icon` puts on screen throughout the chrome.
     const svg = harness.shell.querySelector('svg')
     expect(svg, 'the chrome renders no SVG, so this fixture is wrong').not.toBeNull()
 
@@ -536,7 +527,6 @@ describe('shell shortcuts and a target they cannot read', () => {
   })
 
   it('still deletes on Backspace from the shell itself', async () => {
-    // In the shell or a tree row, Backspace can only mean "remove the selection".
     const harness = setup()
     await selectEmail(harness)
 

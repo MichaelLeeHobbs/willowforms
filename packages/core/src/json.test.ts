@@ -299,8 +299,9 @@ describe('valueOf', () => {
     expect(valueOf({ toString: 'typed by a person' }, 'toString')).toBe('typed by a person')
   })
 
-  it('does not walk into a polluted prototype from a request body', () => {
-    const body = JSON.parse('{"__proto__":{"role":"admin"}}') as Record<string, never>
+  it('does not read a key the data only inherits from a polluted prototype', () => {
+    const body = Object.create({ role: 'admin' }) as Record<string, never>
+    expect(body.role).toBe('admin')
     expect(valueOf(body, 'role')).toBeUndefined()
   })
 })

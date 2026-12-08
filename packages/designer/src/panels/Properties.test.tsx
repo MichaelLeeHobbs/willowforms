@@ -55,7 +55,6 @@ const kit: Kit = {
         { name: 'script', label: 'Script', editor: 'code' },
         { name: 'notes', label: 'Notes', editor: 'multiline' },
         { name: 'locked', label: 'Locked', editor: 'boolean', conditional: true },
-        // Declared values that are not strings, which neither shipped kit has.
         {
           name: 'weight',
           label: 'Weight',
@@ -79,7 +78,6 @@ const kit: Kit = {
       props: [],
       events: [],
     },
-    // A repeater (`dataType: 'array'`), so a condition can be authored in a row.
     {
       type: 'List',
       label: 'List',
@@ -202,8 +200,7 @@ describe('the key field', () => {
     await user.type(keyBox(), 'email{Enter}')
     expect(node('email')).toBeDefined()
 
-    // The toolbar button, not the shortcut: the shortcut deliberately does not
-    // fire while a text field has focus, and focus is in this one.
+    // The toolbar button: the shortcut deliberately does not fire while a text field has focus.
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(node('emailField'), 'the undo did not take the rename back').toBeDefined()
@@ -315,8 +312,8 @@ describe('the data key field', () => {
     expect(input).toHaveProperty('value', 'emailField')
     expect(input.getAttribute('placeholder')).toBe('emailField')
 
-    // Displaying the key must not write it: an override that merely repeats the
-    // key is a second name to keep in step, and it would survive a rename.
+    // Displaying the key must not write it: an override that repeats the key would survive a
+    // rename.
     expect(latest()?.dataKey).toBeUndefined()
   })
 
@@ -355,7 +352,6 @@ describe('the data key field', () => {
   })
 
   it('removes the override when it is set back to the component key', async () => {
-    // Storing a copy of the key is a second thing to keep in step for no gain.
     const { user, select, latest } = setup({ ...dataField(), dataKey: 'email' })
     await select()
 
@@ -450,7 +446,6 @@ describe('the colour editor', () => {
     fireEvent.change(screen.getByLabelText('Pick a colour'), { target: { value: '#ff0000' } })
 
     expect(latest()?.props['tint']).toEqual({ kind: 'static', value: '#ff0000' })
-    // By role: once set, the label gains a visually hidden "(modified)".
     expect(screen.getByRole('textbox', { name: /^Tint/ })).toHaveProperty('value', '#ff0000')
   })
 
@@ -481,7 +476,6 @@ describe('the icon editor', () => {
     const preview = document.querySelector('.fs-icon-picker__preview')
     expect(preview?.querySelector('svg')).toBeNull()
 
-    // The exact label: /Glyph/ also matches the binding mode picker.
     await harness.user.selectOptions(screen.getByLabelText('Glyph (modified)'), 'text')
     expect(document.querySelector('.fs-icon-picker__preview svg')).not.toBeNull()
   })
@@ -519,7 +513,6 @@ describe('the multiline editor', () => {
 })
 
 describe('the visibility row', () => {
-  /** The component under test. `withSibling` adds a second field for it to test. */
   const pair = (): ComponentNode => ({
     key: 'website',
     type: 'Field',
@@ -568,8 +561,6 @@ describe('the visibility row', () => {
   const morphTo = async (harness: Harness, ops: string[]): Promise<void> => {
     await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
     for (const op of ops) {
-      // The outermost picker is first in the DOM; a group draws one more per
-      // inner condition (Trap 4 in the write-tests skill).
       const pickers = screen.getAllByLabelText('Comparison')
       const outer = pickers[0]
       if (!outer) throw new Error('no operator picker')
@@ -804,9 +795,6 @@ describe('the visibility row', () => {
   })
 
   it('shows a stored context operand as one, rather than as a blank value', async () => {
-    // The kind select falls back to its first option when handed something it
-    // does not recognise, so a document read wrongly here looks like a field
-    // test that quietly changed what it tests.
     const harness = setup(
       {
         key: 'website',
@@ -839,7 +827,6 @@ describe('the visibility row', () => {
 })
 
 describe('the condition binding mode', () => {
-  // No shipped kit opts into `conditional: true`, so this is its only coverage.
   const field = (): ComponentNode => ({
     key: 'website',
     type: 'Field',
@@ -860,8 +847,6 @@ describe('the condition binding mode', () => {
 
     await harness.user.selectOptions(screen.getByLabelText('Locked binding'), 'condition')
 
-    // Seeded with the component's own field, which a property, unlike
-    // `renderWhen`, may test.
     expect(harness.latest()?.props['locked']).toEqual({
       kind: 'condition',
       condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'website' } },
@@ -913,8 +898,6 @@ describe('a literal the plain grammar cannot spell', () => {
   })
 
   it('lets a quoted string be authored as a string', async () => {
-    // Unquoted `true` and `18` parse as boolean and number, so JSON quoting is
-    // how to write the word.
     const harness = await open('x')
     const box = screen.getByDisplayValue('x')
     await harness.user.clear(box)
@@ -946,8 +929,6 @@ describe('the condition editor survives a hand-edited document', () => {
     type: 'Field',
     props: {},
     schema: { type: 'string', validations: [] },
-    // Cast at the boundary: the point of the test is a shape the type forbids
-    // and a hand-edited document can still hold.
     renderWhen: { kind: 'condition', condition } as PropValue,
   })
 
@@ -1061,8 +1042,6 @@ describe('membership options', () => {
 })
 
 describe('removing a nested condition', () => {
-  // Nested rows are keyed by index, so removing the first hands its mounted
-  // subtree, and any draft it holds, to the second.
   const twoLists = (): ComponentNode => ({
     key: 'website',
     type: 'Field',
@@ -1081,10 +1060,6 @@ describe('removing a nested condition', () => {
   })
 
   it('adds a row when Add condition is clicked', async () => {
-    // Counted by remove buttons: a new row is an `eq` comparison, which has no
-    // options box.
-    // A sibling, so there is a field to seed the new clause with: the node's
-    // own field is excluded.
     const harness = setup(twoLists(), [
       { key: 'other', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
     ])
@@ -1179,7 +1154,6 @@ describe('removing a nested condition', () => {
     const names = screen
       .getAllByRole('button', { name: /^Remove Show when condition/ })
       .map((button) => button.getAttribute('aria-label'))
-    // The `not` takes no number of its own, so the group inside it numbers under the `not`.
     expect(names).toEqual([
       'Remove Show when condition 1',
       'Remove Show when condition 1.1',
@@ -1296,12 +1270,10 @@ describe('a condition authored inside a row', () => {
       Array.from(group.querySelectorAll('option')).map((option) => option.value),
     ])
 
-    // `email` is absent from the row group: a component cannot test its own
-    // field, whichever scope the field is in.
     expect(groups).toEqual([
       ['This row', ['row:kind', 'row:note']],
-      // Document order, and the repeater's own key is a top-level answer: it
-      // holds the list, which `is empty` is a fair thing to test.
+      // The repeater's own key is a top-level answer: it holds the list, which `is empty` is a fair
+      // thing to test.
       ['This form', ['form:contacts', 'form:fullName']],
     ])
   })
@@ -1319,10 +1291,6 @@ describe('a condition authored inside a row', () => {
   })
 })
 
-/**
- * The options box parses lossily (it trims, drops blanks and reads numeric text
- * as numbers), so a blur with no edit must not commit.
- */
 describe('moving focus through a membership condition', () => {
   const stored = (options: unknown[]): ComponentNode => ({
     key: 'website',
@@ -1437,10 +1405,6 @@ describe('the data key field and undo', () => {
   })
 })
 
-/**
- * A number must be spelled the way JavaScript prints it: `01234` prints as
- * `1234`, so it stays text.
- */
 describe('typing a literal into a condition', () => {
   const listy = (): ComponentNode => ({
     key: 'website',
@@ -1487,8 +1451,6 @@ describe('typing a literal into a condition', () => {
     ['a decimal', '1.5', 1.5],
     ['zero', '0', 0],
   ])('still reads %s as a number', async (_what, typed, expected) => {
-    // Ordering refuses to compare a string with a number, so `is at least 18`
-    // needs a numeric literal.
     const harness = setup(listy())
     await harness.select()
 
@@ -1514,8 +1476,6 @@ describe('typing a literal into a condition', () => {
 })
 
 describe('the select editor and a value that is not a string', () => {
-  // By id: the label gains "(modified)" once set, and a loose pattern also
-  // matches the binding mode select on the same row (Trap 4).
   const weightSelect = (): HTMLSelectElement => {
     const element = document.querySelector('[id$="fs-prop-weight"]')
     if (!(element instanceof HTMLSelectElement)) throw new Error('no Weight select')
@@ -1567,10 +1527,6 @@ describe('the select editor and a value that is not a string', () => {
   })
 })
 
-/**
- * Consecutive edits sharing a coalescing label replace the top undo entry:
- * right for typing, wrong for changing what kind of rule this is.
- */
 describe('a visibility condition and the undo stack', () => {
   const sibling = (): ComponentNode => ({
     key: 'other',
@@ -1603,8 +1559,6 @@ describe('a visibility condition and the undo stack', () => {
   })
 
   it('still folds a run of typing into one entry rather than one per keystroke', async () => {
-    // One undo also takes the mode change, because that edit is the entry the
-    // typing folds into.
     const { user, latest, select } = setup(
       { key: 'field', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
       [sibling()],
@@ -1756,11 +1710,6 @@ describe('the Rules tab and a pattern nobody can run', () => {
     await select()
     await user.click(screen.getByRole('tab', { name: 'Rules' }))
 
-    /*
-     * By id suffix, not by label text. The row's label is the rule's own hint,
-     * which differs per rule key, and a loose pattern matches the `<label>`
-     * element as well as the input it names.
-     */
     const field = document.querySelector('input[id$="-value"]')
     if (!(field instanceof HTMLInputElement)) throw new Error('no pattern field')
     await user.clear(field)
@@ -1824,8 +1773,6 @@ describe('moving the selection from one component to another', () => {
     await selectKey('email')
     await selectKey('phone')
 
-    // The row's Remove button, which does not select the row: selecting `email`
-    // to delete it would unmount the panel and the stale draft under test.
     await user.click(screen.getByRole('button', { name: 'Remove email' }))
     expect(node('email'), 'the fixture did not actually remove email').toBeUndefined()
 
@@ -1854,10 +1801,8 @@ describe('moving the selection from one component to another', () => {
   })
 
   /*
-   * Reads every textbox rather than naming editors: each carries its own
-   * `if (value !== committed)` guard, so a new one without it must fail here.
-   * Keying the panel on `api.selectedKey` is the wrong fix: a rename keeps the
-   * selection, so the Key field would unmount mid-rename and lose focus.
+   * Reads every textbox rather than naming editors, so a new editor without an `if (value !==
+   * committed)` guard fails here.
    */
   it('leaves no editor in the panel showing the previous selection value', async () => {
     // Types nothing: a missing guard shows the old value without interaction,
@@ -1888,8 +1833,6 @@ describe('moving the selection from one component to another', () => {
 })
 
 describe('the number editor, which the fixture kit declares and nothing drove', () => {
-  // By role: "Padding" and "Padding binding" labels defeat a name lookup, and
-  // `getByRole` throws rather than picking if a second number editor appears.
   const numberBox = (): HTMLInputElement => {
     const box = screen.getByRole('spinbutton')
     if (!(box instanceof HTMLInputElement)) {

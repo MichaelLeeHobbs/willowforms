@@ -9,8 +9,6 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useDrag } from './drag.js'
 import type { DragSource, DropCommit, DropResolver } from './drag.js'
 
-// Both default to pointer 0 so one gesture keeps one id: `useDrag` ignores
-// events from a pointer that did not start the drag.
 const press = (x: number, y: number, pointerId = 0): ReactPointerEvent =>
   ({ clientX: x, clientY: y, pointerId }) as ReactPointerEvent
 
@@ -78,11 +76,6 @@ describe('the drop zone handshake', () => {
   })
 
   it('asks the zones in registration order, and stops at the first answer', async () => {
-    /*
-     * Two zones that both answer, so the commit names which was asked first, and the
-     * call counts show the other was not asked. In the product the canvas and the tree
-     * cannot both be under the pointer (docs/spec/05-canvas.md).
-     */
     const commitWith = async (zones: [string, DropResolver][]): Promise<DropCommit | undefined> => {
       const onCommit = vi.fn()
       const { result } = renderHook(() => useDrag(onCommit))
@@ -238,10 +231,6 @@ describe('the drop zone handshake', () => {
   })
 })
 
-/**
- * After Escape the button is still down, and the browser sends a `click` when
- * it comes up, which on the canvas would select the component being dragged.
- */
 describe('a drag abandoned with Escape', () => {
   it('commits nothing and swallows the click the release would produce', async () => {
     const onCommit = vi.fn<(source: DragSource, target: DropCommit) => void>()
@@ -565,8 +554,6 @@ describe('a drag abandoned by losing the window', () => {
   })
 })
 
-// Zones are code the controller does not own, so a throw must not leave the
-// drag stuck.
 describe('a zone that throws on release', () => {
   it('ends the gesture rather than staying stuck', async () => {
     const { result } = renderHook(() => useDrag(() => undefined))

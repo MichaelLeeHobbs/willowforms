@@ -19,7 +19,6 @@ const helperText: PropSchema = {
   hint: 'Shown beneath the field when there is no error.',
 }
 
-/** The kit's own words, for a document that sets none. */
 export const REPEATER_TEXT = {
   addText: 'Add {label}',
   removeText: 'Remove',
@@ -304,7 +303,6 @@ export const muiKit: Kit = {
           right: { kind: 'literal', value: key },
         },
       }),
-      // Pixels, not MUI spacing units, like Screen, Stack and Grid.
       defaultProps: { ...backgroundImageDefaults, density: 'inherit', gap: 16, ...STEP_TEXT },
       props: [
         ...backgroundImageProps,

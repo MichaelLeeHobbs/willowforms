@@ -34,7 +34,6 @@ export function ImageSource({
   const edited = draft.trim() !== value.trim()
   const embedded = /^data:/i.test(value) && !edited
   const source = safeImageSource(value)
-  // The last two are about the stored address, so they go while another is being typed.
   const problem =
     error ||
     (edited
@@ -69,7 +68,6 @@ export function ImageSource({
           setDraft(event.target.value)
           setError('')
         }}
-        // Only an edit, and not one already refused: its error would be read out again.
         onBlur={() => {
           if (edited && !error) commit()
         }}
