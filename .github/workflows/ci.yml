@@ -73,7 +73,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # Fails when the guard tests stop killing mutants: stryker.config.mjs sets the floor.
+  # The score floor is `thresholds.break` in stryker.config.mjs.
   mutation:
     runs-on: ubuntu-latest
     timeout-minutes: 15

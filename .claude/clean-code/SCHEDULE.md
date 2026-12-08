@@ -1,6 +1,6 @@
 # Upkeep schedule
 
-Run only the entries that are due. Most of a pass's cost on this repo went on re-checking scopes nobody changed and restating decisions nobody settled (#506).
+Run only the entries that are due; a scope nobody changed since its last run is not due.
 
 | When | Entries |
 |---|---|

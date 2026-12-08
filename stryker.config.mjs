@@ -12,10 +12,12 @@ export default {
     'packages/core/src/background.ts',
     'apps/demo-server/src/index.ts',
   ],
+  // A module-level mutant reruns every test, which multiplies the run time.
   ignoreStatic: true,
   /*
-   * `break` is today's score, so one more surviving mutant fails CI. Raise it when a test kills
-   * survivors; mark a mutant no test can kill with `// Stryker disable next-line <mutator>: <reason>`.
+   * `break` sits just under the measured score, so one more surviving mutant fails CI. Raise it when a
+   * test kills survivors; mark a mutant no test can kill with
+   * `// Stryker disable next-line <mutator>: <reason>`.
    */
   thresholds: { high: 90, low: 80, break: 78.9 },
   reporters: ['clear-text', 'progress', 'json', 'html'],

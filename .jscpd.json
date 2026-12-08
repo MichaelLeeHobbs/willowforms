@@ -4,7 +4,9 @@
     "**/node_modules/**",
     "**/*.tsbuildinfo",
     "coverage/**",
-    "test/fixtures/**"
+    "test/fixtures/**",
+    "**/package.json",
+    "**/tsconfig*.json"
   ],
   "reporters": ["console"]
 }

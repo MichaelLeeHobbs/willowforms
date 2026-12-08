@@ -270,7 +270,15 @@ const REACT_RULES = erroring(
 export default tseslint.config(
   {
     // `pnpm test:coverage` writes generated `.js` files that the type-aware block rejects.
-    ignores: ['**/dist/**', '**/node_modules/**', '**/*.tsbuildinfo', 'docs/**', 'coverage/**'],
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/*.tsbuildinfo',
+      'docs/**',
+      'coverage/**',
+      '.stryker-tmp/**',
+      'reports/**',
+    ],
   },
 
   js.configs.recommended,
