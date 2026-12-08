@@ -111,8 +111,8 @@ An explicit `dataKey` keeps the submitted answer name stable when the component 
 is a real pattern, and forbidding it would buy nothing: the payload has one slot for that answer either
 way. `validateDocument` holds a data key, if present, to the same
 grammar as a key: `keyProblem` decides both, so `KEY_PATTERN`, the 128-character cap and `RESERVED_KEYS`
-apply. An empty or blank data key is reported as `empty-data-key`, and any other failure, including a
-data key that is not text, as `invalid-data-key`. See
+apply. A data key that is not text, or that `keyProblem` refuses, is reported as `invalid-data-key`; an
+empty or blank one is reported as `empty-data-key` before `keyProblem` reads it. See
 [12-api.md](12-api.md#keys) for the grammar and why it is the JavaScript identifier subset.
 
 This said it checked "nothing else about it", and [12-api.md](12-api.md) said the opposite, so the two

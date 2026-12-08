@@ -206,7 +206,7 @@ Without it every device becomes its query and the viewport decides, which is wha
 paths come from one table in core.
 
 Choosing a device in the Style tab moves the canvas to it, choosing `any` leaves the canvas where it is,
-and choosing a viewport in the toolbar moves what the Style tab edits. They are one choice made in two places, because a rule for a width you cannot
+and choosing a viewport in the toolbar moves what the Style tab edits. For a device they are one choice made in two places, because a rule for a width you cannot
 see is written blind.
 
 ## Actions
