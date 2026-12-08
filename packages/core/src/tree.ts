@@ -3,6 +3,7 @@ import { BUILTIN_ACTION_NAMES } from './actions.js'
 import { isRecord } from './guards.js'
 import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
 import { languageTag } from './language.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf } from './nodes.js'
 import { rowScopeProblems } from './rows.js'
 import type {
   ActionRef,
@@ -29,16 +30,6 @@ export function walk(
     for (const child of n.children) visit(child, n, depth + 1)
   }
   visit(node, undefined, 0)
-}
-
-export function isRowScope(node: ComponentNode): boolean {
-  return node?.schema?.type === 'array' && Array.isArray(node.children)
-}
-
-// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
-export function childNodesOf(node: ComponentNode): ComponentNode[] {
-  if (!Array.isArray(node.children)) return []
-  return node.children.filter((child): child is ComponentNode => isRecord(child))
 }
 
 export function findNode(root: ComponentNode, key: string, depth = 0): ComponentNode | undefined {
@@ -406,16 +397,6 @@ export function moveNode(
   return insertNode(removeNode(root, key), newParentKey, node, index)
 }
 
-/** Form data is keyed by this, never by `node.key`. */
-export function dataKeyOf(node: ComponentNode): string {
-  return node.dataKey ?? node.key
-}
-
-export function validationsOf(node: ComponentNode): ValidationRule[] {
-  const rules = node.schema?.validations
-  return Array.isArray(rules) ? rules : []
-}
-
 export interface StructuralError {
   code:
     | 'duplicate-key'
@@ -558,9 +539,6 @@ const ACTION_REF_TYPES: ReadonlySet<string> = new Set(ACTION_REF_TYPE_LIST)
 const BUILTIN_ACTIONS: ReadonlySet<string> = new Set(BUILTIN_ACTION_NAMES)
 const BIDI: ReadonlySet<string> = new Set(BIDI_LIST)
 const ROW_SCOPES: ReadonlySet<string> = new Set(ROW_SCOPE_LIST)
-
-/** How deep a document this gate will walk before refusing it. */
-export const MAX_TREE_DEPTH = 500
 
 function inspectDocument(doc: unknown): StructuralError[] {
   const errors: StructuralError[] = []

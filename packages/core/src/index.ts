@@ -47,7 +47,7 @@ export {
 
 export { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
 
-export { MAX_TREE_DEPTH, childNodesOf, validationsOf } from './tree.js'
+export { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, validationsOf } from './nodes.js'
 
 export { unreadableTag } from './exhaustive.js'
 
@@ -101,7 +101,6 @@ export type { FlatNode, StructuralError } from './tree.js'
 export {
   flatten,
   collectKeys,
-  dataKeyOf,
   duplicateNode,
   findNode,
   findParent,

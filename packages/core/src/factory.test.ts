@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { instantiate } from './factory.js'
 import { groupKit, indexKit } from './kit.js'
-import { isRowScope } from './tree.js'
+import { isRowScope } from './nodes.js'
 import type { ComponentDef, Kit } from './kit.js'
 import type { ComponentNode } from './types.js'
 

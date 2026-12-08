@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
-import { MAX_TREE_DEPTH } from './tree.js'
+import { MAX_TREE_DEPTH } from './nodes.js'
 import type { ComponentNode, FormDocument, ValidationRule } from './types.js'
 import { UNREADABLE_RULE, validateForm } from './validation.js'
 

@@ -1,6 +1,6 @@
 import { MAX_CONDITION_DEPTH, same } from './condition.js'
 import { readPath } from './json.js'
-import { MAX_TREE_DEPTH, validationsOf } from './tree.js'
+import { MAX_TREE_DEPTH, validationsOf } from './nodes.js'
 import type {
   ComponentNode,
   Condition,

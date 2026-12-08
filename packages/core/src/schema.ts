@@ -3,7 +3,8 @@
  * docs/ARCHITECTURE.md.
  */
 
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, flatten, validationsOf, walk } from './tree.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, validationsOf } from './nodes.js'
+import { flatten, walk } from './tree.js'
 import { hasUsableParameter, isReadableRule, isRowScope, offersChoices } from './validation.js'
 import type {
   ComponentNode,

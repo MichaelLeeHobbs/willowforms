@@ -11,14 +11,8 @@ import { evaluateCondition, same } from './condition.js'
 import { isEmpty, jsonToString, safeHref, valueOf } from './json.js'
 import { NO_ROWS, addressOf, expressionData, pushRow, rowContext, rowsOf } from './rows.js'
 import type { RowContext } from './rows.js'
-import {
-  MAX_TREE_DEPTH,
-  childNodesOf,
-  dataKeyOf,
-  flatten,
-  isRowScope,
-  validationsOf,
-} from './tree.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './nodes.js'
+import { flatten } from './tree.js'
 import { unreadableTag } from './exhaustive.js'
 import { isRecord } from './guards.js'
 import { isVisible } from './visibility.js'
