@@ -1,0 +1,1 @@
+{"skill":"asset-garden","scope":".","at":"2026-12-08T13:58:21Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"pass","degraded":"build","metric":"unused_confirmed","value":0,"comparable":"mode=degraded;passes=icons+near+size","report":".claude/clean-code/asset-garden/report.md"}

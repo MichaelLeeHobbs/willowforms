@@ -1,0 +1,153 @@
+{"value":"CSS declaration draft","domain":"D0001"}
+{"value":"CSS property name","domain":"D0001"}
+{"value":"CSS property values","domain":"D0001"}
+{"value":"JSON literal value","domain":"D0002"}
+{"value":"JSON text","domain":"D0002"}
+{"value":"JSON value","domain":"D0002"}
+{"value":"action name","domain":"D0012"}
+{"value":"action parameter changes","domain":"D0012"}
+{"value":"action parameter name","domain":"D0012"}
+{"value":"active drag identifier","domain":"D0017"}
+{"value":"active resize drag","domain":"D0017"}
+{"value":"announcement message","domain":"D0003"}
+{"value":"arbitrary string payload","domain":"D0003"}
+{"value":"available data keys","domain":"D0007"}
+{"value":"canvas size setting","domain":"D0004"}
+{"value":"child layout rectangles","domain":"D0015"}
+{"value":"choice option list","domain":"D0011"}
+{"value":"click suppression flag","domain":"D0005"}
+{"value":"click suppression flags","domain":"D0005"}
+{"value":"client point","domain":"D0015"}
+{"value":"code action collection","domain":"D0012"}
+{"value":"color text","domain":"D0001"}
+{"value":"component choice options","domain":"D0011"}
+{"value":"component data references","domain":"D0007"}
+{"value":"component definition","domain":"D0008"}
+{"value":"component event references","domain":"D0012"}
+{"value":"component key","domain":"D0006"}
+{"value":"component key draft","domain":"D0006"}
+{"value":"component kit","domain":"D0008"}
+{"value":"component move","domain":"D0017"}
+{"value":"component node","domain":"D0008"}
+{"value":"component node key","domain":"D0006"}
+{"value":"component node property","domain":"D0009"}
+{"value":"component property name","domain":"D0009"}
+{"value":"component property value","domain":"D0009"}
+{"value":"component tree","domain":"D0008"}
+{"value":"component tree node","domain":"D0008"}
+{"value":"condition operand","domain":"D0013"}
+{"value":"data key","domain":"D0007"}
+{"value":"data key draft","domain":"D0007"}
+{"value":"data key list","domain":"D0007"}
+{"value":"designer editing context","domain":"D0020"}
+{"value":"device CSS text","domain":"D0001"}
+{"value":"document mutation function","domain":"D0019"}
+{"value":"document name","domain":"D0010"}
+{"value":"drag drop placement","domain":"D0017"}
+{"value":"drag identifier","domain":"D0017"}
+{"value":"drag source","domain":"D0017"}
+{"value":"drag state","domain":"D0017"}
+{"value":"dragged node key","domain":"D0006"}
+{"value":"drawn element","domain":"D0018"}
+{"value":"drop commit callback","domain":"D0019"}
+{"value":"drop slot position","domain":"D0017"}
+{"value":"drop zone resolver","domain":"D0019"}
+{"value":"edit callback","domain":"D0019"}
+{"value":"edited form document","domain":"D0010"}
+{"value":"element rectangle","domain":"D0015"}
+{"value":"encoded field reference","domain":"D0007"}
+{"value":"error messages","domain":"D0003"}
+{"value":"event action list","domain":"D0012"}
+{"value":"event action wiring","domain":"D0012"}
+{"value":"event name","domain":"D0012"}
+{"value":"event target","domain":"D0018"}
+{"value":"field data key","domain":"D0007"}
+{"value":"field id","domain":"D0006"}
+{"value":"field schema changes","domain":"D0008"}
+{"value":"field validation schema","domain":"D0013"}
+{"value":"field value draft","domain":"D0003"}
+{"value":"file text content","domain":"D0003"}
+{"value":"focus or visibility loss","domain":"D0016"}
+{"value":"form answers","domain":"D0010"}
+{"value":"form condition","domain":"D0013"}
+{"value":"form document","domain":"D0010"}
+{"value":"form document JSON","domain":"D0010"}
+{"value":"form name","domain":"D0010"}
+{"value":"guard property binding","domain":"D0013"}
+{"value":"image address","domain":"D0003"}
+{"value":"initial form document","domain":"D0010"}
+{"value":"interacted DOM node","domain":"D0018"}
+{"value":"keyboard event","domain":"D0016"}
+{"value":"language code","domain":"D0014"}
+{"value":"language list","domain":"D0014"}
+{"value":"language list position","domain":"D0014"}
+{"value":"language name","domain":"D0014"}
+{"value":"language translation table","domain":"D0014"}
+{"value":"list entries","domain":"D0011"}
+{"value":"list entry","domain":"D0011"}
+{"value":"measurement function","domain":"D0019"}
+{"value":"new component key","domain":"D0006"}
+{"value":"none","domain":"D0021"}
+{"value":"option entries","domain":"D0011"}
+{"value":"option list text","domain":"D0011"}
+{"value":"panel and canvas","domain":"D0018"}
+{"value":"panel layout measurement","domain":"D0015"}
+{"value":"panel side","domain":"D0020"}
+{"value":"panel width","domain":"D0004"}
+{"value":"parameter JSON draft","domain":"D0002"}
+{"value":"parameter JSON text","domain":"D0002"}
+{"value":"parameter value","domain":"D0012"}
+{"value":"pending drag","domain":"D0017"}
+{"value":"pointer cancel event","domain":"D0016"}
+{"value":"pointer event","domain":"D0016"}
+{"value":"pointer horizontal position","domain":"D0015"}
+{"value":"pointer movement","domain":"D0016"}
+{"value":"pointer position","domain":"D0015"}
+{"value":"pointer press","domain":"D0016"}
+{"value":"pointer release","domain":"D0016"}
+{"value":"pointer release position","domain":"D0015"}
+{"value":"pointer vertical position","domain":"D0015"}
+{"value":"possible list","domain":"D0011"}
+{"value":"preset component recipe","domain":"D0008"}
+{"value":"preset identifier","domain":"D0006"}
+{"value":"previous and next rectangles","domain":"D0015"}
+{"value":"property schema","domain":"D0008"}
+{"value":"property value","domain":"D0009"}
+{"value":"property value binding","domain":"D0009"}
+{"value":"rectangle and point","domain":"D0015"}
+{"value":"repeated child rectangles","domain":"D0015"}
+{"value":"replacement form document","domain":"D0010"}
+{"value":"resize handle element","domain":"D0018"}
+{"value":"root component node","domain":"D0008"}
+{"value":"rule guard condition","domain":"D0013"}
+{"value":"rule list position","domain":"D0013"}
+{"value":"scoped data key","domain":"D0007"}
+{"value":"screen rectangle","domain":"D0015"}
+{"value":"selected and hovered keys","domain":"D0020"}
+{"value":"shell element width","domain":"D0004"}
+{"value":"size draft text","domain":"D0004"}
+{"value":"stored drag snapshot","domain":"D0017"}
+{"value":"stored panel widths","domain":"D0020"}
+{"value":"stored validation rule","domain":"D0013"}
+{"value":"submitted data key","domain":"D0007"}
+{"value":"surface element","domain":"D0018"}
+{"value":"tab identifier","domain":"D0006"}
+{"value":"theme choice","domain":"D0020"}
+{"value":"translation key","domain":"D0014"}
+{"value":"translation key draft","domain":"D0014"}
+{"value":"translation key seed","domain":"D0014"}
+{"value":"translation text","domain":"D0014"}
+{"value":"tree node key","domain":"D0006"}
+{"value":"two screen rectangles","domain":"D0015"}
+{"value":"typed dimension value","domain":"D0004"}
+{"value":"typed literal text","domain":"D0002"}
+{"value":"typed number draft","domain":"D0004"}
+{"value":"typed value text","domain":"D0003"}
+{"value":"undo history state","domain":"D0020"}
+{"value":"validation message setting","domain":"D0013"}
+{"value":"validation rule","domain":"D0013"}
+{"value":"validation rule key","domain":"D0013"}
+{"value":"viewport width","domain":"D0004"}
+{"value":"visibility condition","domain":"D0013"}
+{"value":"visibility condition value","domain":"D0013"}
+{"value":"visual line groups","domain":"D0015"}

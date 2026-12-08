@@ -1,0 +1,1 @@
+{"skill":"theme-parity","scope":"packages/kit-mui","at":"2026-12-08T15:04:00Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"fail","degraded":false,"metric":"clusters","value":1,"comparable":"mode=full;level=AA;screens=cf7b26e0da54;themes=dark+light","report":".claude/clean-code/theme-parity/packages/kit-mui/report.md"}
