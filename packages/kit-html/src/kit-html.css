@@ -316,6 +316,7 @@
   gap: 12px;
   padding: 16px;
   border-radius: var(--fsh-radius);
+  color: var(--fsh-text);
   background: var(--fsh-surface);
   min-width: 0;
 }
@@ -347,7 +348,6 @@
 
 .fsh-text {
   margin: 0;
-  color: var(--fsh-text);
 }
 
 .fsh-text--small {
@@ -409,7 +409,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--fsh-text);
 }
 
 /* The input stays the hit and focus target: transparent, never hidden. */
@@ -417,7 +416,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--fsh-text);
 }
 
 .fsh-switch__input {
