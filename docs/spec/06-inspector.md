@@ -15,6 +15,8 @@ editor.
 | Actions    | Built  | The selected component's `events`              |
 | Rules      | Built  | The selected component's `schema.validations`  |
 
+At the pane's 240px minimum the four tabs do not fit on one line, so the strip wraps onto a second, as every tab strip does when it runs out of room. A strip that overflowed would scroll the pane sideways, cutting off a tab or, once Rules is chosen, the start of every label.
+
 A third tab used to hold form settings. It has moved to the left pane, because it belongs to the document
 rather than the selection. See [04-shell.md](04-shell.md#tabbed-left-pane).
 
@@ -107,11 +109,11 @@ control that reads as an empty box is worse than one that is obviously absent.
 
 Booleans use the same vertical arrangement, so every row reads the same way.
 
-A property bound to an expression, a translation or a condition takes the whole width, with its label and Reset on the line above, because those editors need more room than the control's column gives, and a group of conditions indents. Show when, and a rule's Message and Apply when, do the same while their editor is open. The reason a Key, Data key, Pattern or Advanced CSS value was refused takes a line of its own under the row, so it cannot narrow the field it is about.
+A property bound to an expression, a translation or a condition takes the whole width, with its label and Reset on the line above, because those editors need more room than the control's column gives, and a group of conditions indents. Show when, and a rule's Message and Apply when, do the same while their editor is open. Reset comes before the editor in the markup too, so Tab reaches it in the order it is drawn; an options or image row does the same. A condition inside a group has its Remove button beside the last line of its head rather than beside everything it holds, so each level of a group narrows the fields below it by its indent alone, and Remove is reached before the conditions it would remove with it. Each such Remove is named by what the condition guards and its place in the outline, such as Remove Required condition 1.2, so no two in one panel share a name and a group's Remove is told apart from its first condition's; a `not` takes no number, and what it holds numbers under it. Two levels deep at the narrowest pane, every comparison and source select is still as wide as its longest option. The reason a Key, Data key, Pattern or Advanced CSS value was refused takes a line of its own under the row, so it cannot narrow the field it is about.
 
 ### Choice options
 
-Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
+Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and the field's data type follows them ([03-components.md](03-components.md#selection)). Unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
 
 ### The JSON editor is controlled
 
@@ -233,7 +235,10 @@ Two things the panel says out loud, because both are otherwise invisible:
 A component that holds no form data says so instead of showing an empty rule list.
 
 Each rule has an **Apply when** editor for always, never, structured conditions, or a host-evaluated
-expression. Structured conditions use the same closed editor as component visibility.
+expression. Structured conditions use the same closed editor as component visibility. It reads a guard
+as Show when reads `renderWhen`: a static falsy reads as Never, and a static truthy or a translation
+key, which the rule always applies under, is named "Always (unrecognised guard)" so choosing Always
+clears it.
 
 ## Additional properties
 

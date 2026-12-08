@@ -3,6 +3,7 @@
  * docs/ARCHITECTURE.md.
  */
 
+import { isRecord } from './guards.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, flatten, validationsOf, walk } from './tree.js'
 import { isRowScope } from './validation.js'
 import type {
@@ -43,6 +44,11 @@ export interface JsonSchema {
 
 const DRAFT = 'https://json-schema.org/draft/2020-12/schema'
 
+/** A host's document reaches the export ungated, so an entry need not be an object. */
+function ruleObjectsOf(node: ComponentNode): ValidationRule[] {
+  return validationsOf(node).filter(isRecord)
+}
+
 function conditionalKeys(root: ComponentNode): Set<string> {
   const keys = new Set<string>()
   for (const { node, parentKey } of flatten(root)) {
@@ -67,7 +73,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
   const claimed = new Set<string>()
 
   walk(document.root, (node) => {
-    for (const rule of validationsOf(node)) {
+    for (const rule of ruleObjectsOf(node)) {
       if (rule.key === 'custom' || rule.key === 'matches' || rule.key === 'after') {
         lossy.push({ key: node.key, rule: rule.key })
         continue
@@ -99,7 +105,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
 
     // `email`, `url` and `uuid` each write `format`, and a property has one, so
     // all but the last are lost.
-    const formats = validationsOf(node).filter((rule) => FORMAT_RULES.has(rule.key))
+    const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key))
     for (const rule of formats.slice(0, -1)) {
       lossy.push({ key: node.key, rule: rule.key })
     }
@@ -264,7 +270,7 @@ function objectFor(
      * sometimes, and JSON Schema's `required` is unconditional. Any `renderWhen`
      * counts, even a static `true`: the export does not evaluate conditions.
      */
-    for (const rule of validationsOf(node)) {
+    for (const rule of ruleObjectsOf(node)) {
       if (rule.when || conditional.has(node.key)) continue
       property = withRule(property, rule)
       if (rule.key === 'required') {

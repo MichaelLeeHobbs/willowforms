@@ -25,6 +25,8 @@ export interface Candidate {
    */
   row: string | undefined
   rect: Rect
+  /** A container's computed `direction`, which decides the side a row's first child sits on. */
+  direction?: 'ltr' | 'rtl'
 }
 
 export function keyFromEventTarget(target: EventTarget | null): string | undefined {
@@ -100,15 +102,19 @@ export function measureTree(
     const elements = nodeElements(surface, node.key)
     if (elements.length === 0) return
 
+    const container = isContainer(node.type)
     for (const element of elements) {
       out.push({
         key: node.key,
         parentKey,
         index,
-        container: isContainer(node.type),
+        container,
         depth,
         row: element.dataset['fsRow'],
         rect: measureIn(surface, element),
+        ...(container
+          ? { direction: getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr' }
+          : {}),
       })
     }
 

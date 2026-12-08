@@ -18,11 +18,14 @@ import {
   encodeRow,
   evaluateCondition,
   expressionData,
+  findLanguage,
   isRowScope,
   isRequired,
   itemLimits,
   isVisible,
   keyProblem,
+  languageTag,
+  languagesOf,
   pushRow,
   rowContext,
   readPath,
@@ -49,10 +52,11 @@ import type {
   Effect,
   EventName,
   JsonValue,
+  Language,
   PropValue,
 } from '@willowforms/core'
 
-export { bool, changed, num, requiredProps, str } from './kit-props.js'
+export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
 
 export type FormDensity = 'comfortable' | 'compact'
 
@@ -110,10 +114,21 @@ export interface NodeAttributes {
    * has to land on one.
    */
   'data-fs-row'?: string
+  /**
+   * On the root only, from the language the form is shown in, so a right-to-left form lays
+   * out right to left whatever the page's direction. Absent for a language the document
+   * does not list.
+   */
+  dir?: Language['bidi']
+  lang?: string
 }
 
 export type NodeRenderer = ComponentType<NodeRendererProps>
 
+/**
+ * Keep `renderers` one object across renders: a new one retries every failed component, and
+ * if `onError` sets state that retry repeats without end.
+ */
 export interface RendererKit {
   id: string
   renderers: Record<string, NodeRenderer>
@@ -123,6 +138,9 @@ export interface RendererKit {
 
 interface RenderContext {
   scope: string
+  root: ComponentNode
+  lang: string | undefined
+  dir: Language['bidi'] | undefined
   revealHidden: boolean
   kit: RendererKit
   data: FormData
@@ -138,13 +156,13 @@ interface RenderContext {
 const Ctx = createContext<RenderContext | null>(null)
 const DensityCtx = createContext<FormDensity | undefined>(undefined)
 
-// All but `NO_DATA` reach the context, so their identity must hold across renders:
-// `NodeBoundary` retries a failed node when the context changes, and a fresh literal can
-// loop if the host sets state in `onError`.
+// Constants, not literals, so the memos that read them hold across renders.
 const NO_ERRORS: FormErrors = Object.freeze({})
 const NO_TRANSLATIONS: Record<string, string> = Object.freeze({})
 const NO_NAVIGATION: ReadonlyMap<string, NodeNavigation> = new Map()
 const NO_DATA: FormData = Object.freeze({})
+/** The renderer's own notices are English whatever language the form is shown in. */
+const NOTICE_LANGUAGE = { lang: 'en', dir: 'ltr' } as const
 
 /**
  * Unknown kinds count as reading `data`: the other guess resolves a prop against an empty
@@ -207,6 +225,27 @@ export function resolveProp(
   }
 }
 
+/**
+ * An entry of a list prop (choices, breadcrumb items) names its translation in `labelKey`, and
+ * kits read `label`, so the translation replaces it here. An entry whose key the bundle lacks
+ * keeps its own `label`: a raw key among the choices is worse than the authored word.
+ */
+function translateLabels(value: JsonValue, translations: Record<string, string>): JsonValue {
+  if (!Array.isArray(value)) return value
+
+  let translated = false
+  const entries = value.map((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry
+    const key = Object.hasOwn(entry, 'labelKey') ? entry['labelKey'] : undefined
+    if (typeof key !== 'string' || !Object.hasOwn(translations, key)) return entry
+    const text = translations[key]
+    if (text === undefined) return entry
+    translated = true
+    return { ...entry, label: text }
+  })
+  return translated ? entries : value
+}
+
 function resolveProps(
   node: ComponentNode,
   translations: Record<string, string>,
@@ -219,7 +258,7 @@ function resolveProps(
     node.props && typeof node.props === 'object' && !Array.isArray(node.props) ? node.props : {}
 
   for (const [name, value] of Object.entries(props)) {
-    out[name] = resolveProp(value, translations, data, options)
+    out[name] = translateLabels(resolveProp(value, translations, data, options), translations)
   }
   return out
 }
@@ -232,6 +271,7 @@ function MissingType({ node, nodeProps, error }: NodeRendererProps): ReactNode {
   return (
     <div
       {...nodeProps}
+      {...NOTICE_LANGUAGE}
       role="alert"
       style={{ padding: 8, border: '1px dashed currentColor', opacity: 0.7 }}
     >
@@ -250,20 +290,84 @@ interface NodeBoundaryProps {
 
   row: string | undefined
   hidden: boolean
+  density: FormDensity | undefined
   onError: ((error: Error, key: string) => void) | undefined
   children: ReactNode
 }
 
+/**
+ * What drawing a node reads, compared by content: a host that writes a prop inline passes a
+ * new object every render, and one that sets state in `onError` would then retry a node that
+ * always throws forever. Callbacks the renderer only calls on an event are left out; the
+ * kit's renderers and `evaluate` run while drawing, so they count by identity.
+ */
+interface DrawInputs {
+  signature: string
+  renderers: RendererKit['renderers']
+  fallback: NodeRenderer | undefined
+  data: FormData
+  errors: FormErrors
+  translations: Record<string, string>
+  context: FormContext | undefined
+  evaluate: Evaluator | undefined
+  navigation: NodeNavigation | undefined
+  revealHidden: boolean
+  density: FormDensity | undefined
+}
+
+function drawInputsOf(props: NodeBoundaryProps): DrawInputs {
+  const { node, runtime } = props
+  return {
+    signature: signatureOf(node),
+    renderers: runtime.kit.renderers,
+    fallback: runtime.kit.fallback,
+    data: runtime.data,
+    errors: runtime.errors,
+    translations: runtime.translations,
+    context: runtime.options.context,
+    evaluate: runtime.options.evaluate,
+    navigation: runtime.navigation.get(node.key),
+    revealHidden: runtime.revealHidden,
+    density: props.density,
+  }
+}
+
+// Only a computed binding calls `evaluate`. A substring match can only overcount, which
+// costs a retry, never a missed one.
+function callsEvaluate(signature: string): boolean {
+  return signature === '' || signature.includes('"computed"')
+}
+
+function sameNavigation(a: NodeNavigation | undefined, b: NodeNavigation | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.position === b.position && !a.back === !b.back && !a.next === !b.next
+}
+
+function sameDrawInputs(a: DrawInputs, b: DrawInputs): boolean {
+  return (
+    a.signature === b.signature &&
+    a.renderers === b.renderers &&
+    a.fallback === b.fallback &&
+    (a.evaluate === b.evaluate || !callsEvaluate(a.signature)) &&
+    a.revealHidden === b.revealHidden &&
+    a.density === b.density &&
+    sameNavigation(a.navigation, b.navigation) &&
+    same(a.data, b.data) &&
+    same(a.errors, b.errors) &&
+    same(a.translations, b.translations) &&
+    same(a.context, b.context)
+  )
+}
+
 type BoundaryState = {
   failed: boolean
-  signature: string | null
-  runtime: RenderContext | null
+  inputs: DrawInputs | null
 }
 
 class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
-  // `signature` stays `null` until the render after a throw records it:
+  // `inputs` stays `null` until the render after a throw records it:
   // `getDerivedStateFromError` has no props to compute it from.
-  override state: BoundaryState = { failed: false, signature: null, runtime: null }
+  override state: BoundaryState = { failed: false, inputs: null }
 
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true }
@@ -275,12 +379,16 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
   ): BoundaryState | null {
     if (!state.failed) return null
 
-    const signature = signatureOf(props.node)
-    if (state.signature === null) {
-      return { failed: true, signature, runtime: props.runtime }
+    let inputs: DrawInputs
+    try {
+      inputs = drawInputsOf(props)
+    } catch {
+      // A kit's own getters can throw, and this runs outside the boundary.
+      return null
     }
-    if (signature === state.signature && props.runtime === state.runtime) return null
-    return { failed: false, signature: null, runtime: null }
+    if (state.inputs === null) return { failed: true, inputs }
+    if (sameDrawInputs(inputs, state.inputs)) return null
+    return { failed: false, inputs: null }
   }
 
   override componentDidCatch(error: Error, _info: ErrorInfo): void {
@@ -304,6 +412,7 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
          * prove a kit rendered; an assertion that one did must check this too.
          */
         data-fs-failed=""
+        {...NOTICE_LANGUAGE}
         style={{ padding: 8, border: '1px dashed currentColor', opacity: 0.7 }}
       >
         <code>{this.props.node.type}</code> (key <code>{this.props.node.key}</code>) could not be
@@ -384,6 +493,8 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
   const ctx = useRenderContext()
   const { scope, revealHidden, kit, data, errors, translations, options, onChange, dispatch } = ctx
   const row = useContext(RowCtx)
+  const isRoot = node === ctx.root
+  const { lang, dir } = ctx
 
   // Row included, or the renderer and validateForm disagree about what is on screen.
   const scoped = useMemo<EvalOptions>(
@@ -428,8 +539,10 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
       ...(density ? { 'data-fs-density': density } : {}),
       ...(row ? { 'data-fs-row': encodeRow(row.path) } : {}),
       ...(visible ? {} : { 'data-fs-hidden': 'true' as const }),
+      ...(isRoot && lang !== undefined ? { lang } : {}),
+      ...(isRoot && dir !== undefined ? { dir } : {}),
     }),
-    [node.key, node.type, scope, visible, row, density],
+    [node.key, node.type, scope, visible, row, density, isRoot, lang, dir],
   )
 
   if (!visible && !revealHidden) return null
@@ -484,6 +597,7 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
   const runtime = useRenderContext()
   const { scope, onError, data, options, revealHidden } = runtime
   const row = useContext(RowCtx)
+  const density = useContext(DensityCtx)
 
   return (
     <NodeBoundary
@@ -492,6 +606,7 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
       scope={scope}
       row={row ? encodeRow(row.path) : undefined}
       hidden={revealHidden && !isVisible(node, data, { ...options, ...(row ? { row } : {}) })}
+      density={density}
       onError={onError}
     >
       <RenderNodeBody node={node} />
@@ -593,7 +708,11 @@ export interface FormRendererProps {
   language?: string
 
   revealHidden?: boolean
-  /** Sandbox for computed bindings. Omit to render computed props as null. */
+  /**
+   * Sandbox for computed bindings. Omit to render computed props as null. Pass the same
+   * function every render: a new one retries a failed component with a computed binding,
+   * and if `onError` sets state that retry repeats without end.
+   */
   evaluate?: Evaluator
   /**
    * For a canvas that simulates a device by sizing a frame. Omit on a real page, or the
@@ -664,6 +783,10 @@ export function FormRenderer({
     return strings
   }, [document.translations, document.defaultLanguage, language])
 
+  const shown = findLanguage(languagesOf(document), language ?? document.defaultLanguage)
+  const lang = shown ? languageTag(shown) : undefined
+  const dir = shown?.bidi
+
   // Stable across renders, unique per instance, and the same on the server and
   // the client, which a counter or a random string would not be.
   const scope = useId()
@@ -714,6 +837,9 @@ export function FormRenderer({
   const ctx = useMemo<RenderContext>(
     () => ({
       scope,
+      root: document.root,
+      lang,
+      dir,
       revealHidden,
       kit,
       data,
@@ -727,6 +853,9 @@ export function FormRenderer({
     }),
     [
       scope,
+      document.root,
+      lang,
+      dir,
       revealHidden,
       kit,
       data,
@@ -752,7 +881,7 @@ export function FormRenderer({
 
   if (!rooted) {
     return (
-      <div role="alert" data-fs-scope={scope} data-fs-failed="">
+      <div role="alert" data-fs-scope={scope} data-fs-failed="" {...NOTICE_LANGUAGE}>
         This form has no root component.
       </div>
     )

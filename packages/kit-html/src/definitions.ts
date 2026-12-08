@@ -16,6 +16,45 @@ const helperText: PropSchema = {
   hint: 'Shown beneath the field when there is no error.',
 }
 
+/** The kit's own words, for a document that sets none. */
+export const REPEATER_TEXT = {
+  addText: 'Add {label}',
+  removeText: 'Remove',
+  removeName: 'Remove {label} item {number}',
+}
+
+export const STEP_TEXT = { backText: 'Back', nextText: 'Next', positionText: 'Step {number}' }
+
+const repeaterText: PropSchema[] = [
+  {
+    name: 'addText',
+    label: 'Add button',
+    editor: 'string',
+    localizable: true,
+    hint: "{label} is replaced by the repeater's label.",
+  },
+  { name: 'removeText', label: 'Remove button', editor: 'string', localizable: true },
+  {
+    name: 'removeName',
+    label: 'Remove button name',
+    editor: 'string',
+    localizable: true,
+    hint: "What a screen reader calls each Remove button. {label} is replaced by the repeater's label and {number} by the item's position.",
+  },
+]
+
+const stepText: PropSchema[] = [
+  { name: 'backText', label: 'Back button', editor: 'string', localizable: true },
+  { name: 'nextText', label: 'Next button', editor: 'string', localizable: true },
+  {
+    name: 'positionText',
+    label: 'Position',
+    editor: 'string',
+    localizable: true,
+    hint: "{number} is replaced by the step's position among the steps the respondent can reach.",
+  },
+]
+
 const disabled: PropSchema = {
   name: 'disabled',
   label: 'Disabled',
@@ -262,11 +301,12 @@ export const htmlKit: Kit = {
           right: { kind: 'literal', value: key },
         },
       }),
-      defaultProps: { ...backgroundImageDefaults, density: 'inherit', gap: 16 },
+      defaultProps: { ...backgroundImageDefaults, density: 'inherit', gap: 16, ...STEP_TEXT },
       props: [
         ...backgroundImageProps,
         density,
         { name: 'gap', label: 'Gap', editor: 'number', section: 'style' },
+        ...stepText,
       ],
       events: [],
     },
@@ -284,12 +324,14 @@ export const htmlKit: Kit = {
         label: 'Items',
         helperText: '',
         gap: 16,
+        ...REPEATER_TEXT,
       },
       props: [
         density,
         ...backgroundImageProps,
         label,
         helperText,
+        ...repeaterText,
         { name: 'gap', label: 'Gap', editor: 'number', section: 'style' },
       ],
       events: [],

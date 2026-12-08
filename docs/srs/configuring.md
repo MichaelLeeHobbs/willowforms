@@ -45,7 +45,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-PROP-08: source: packages/designer/src/panels/Properties.tsx (`JsonEditor` shows the parse error). The code is the only source.
 - CONF-PROP-09, CONF-PROP-10, CONF-PROP-11: source: docs/spec/07-bindings.md "Which modes a property offers"; packages/designer/src/panels/Binding.test.tsx "modesFor". The spec also says a property with only one mode shows no picker (Binding.test.tsx "hides the mode picker for a property with only one mode"); no row is written for that. Only a test fixture opts a property into conditions (Properties.test.tsx "the condition binding mode": "No shipped kit opts into `conditional: true`").
 - CONF-PROP-12: source: docs/spec/07-bindings.md "Switching modes discards the value"; docs/spec/01-document-model.md "PropValue"; packages/designer/src/panels/Binding.test.tsx "does not carry a value across a mode change".
-- CONF-PROP-13: source: docs/spec/07-bindings.md "Computed" ("The panel says so next to the editor"). The same editor serves Show when's expression (CONF-COND-01). Rendering nothing without an evaluator is e2e/authoring.spec.ts "a computed property renders nothing rather than throwing".
+- CONF-PROP-13: source: docs/spec/07-bindings.md "Computed" ("The panel says so next to the editor"). The same editor serves Show when's expression (CONF-COND-14). Tested by packages/designer/src/panels/Binding.test.tsx "CONF-PROP-13: describes an expression box with what happens without an evaluator" and, for Show when, packages/designer/src/panels/Properties.test.tsx "describes the expression box with what no evaluator does to visibility". Rendering nothing without an evaluator is e2e/authoring.spec.ts "a computed property renders nothing rather than throwing".
 - CONF-PROP-14, CONF-PROP-15, CONF-PROP-16: source: docs/spec/06-inspector.md "Modified markers"; e2e/layout.spec.ts "resetting Screen max width shows the effective kit default". The same section says explicit empty text and null override the default; no separate row is written for that.
 - CONF-PROP-17: source: docs/spec/06-inspector.md "The JSON editor is controlled"; packages/designer/src/panels/Properties.test.tsx "moving the selection from one component to another".
 - CONF-PROP-18: source: packages/designer/src/panels/Properties.test.tsx "the data key field and undo"; packages/designer/src/panels/Rules.test.tsx "a rule number and undo". Tests are the only source. What an undo step holds is `BUILD-UNDO`.
@@ -57,21 +57,23 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 
 ## Choices (OPT)
 
-| ID          | Requirement                                                                                                                        | Pri | Verify | Status   |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| CONF-OPT-01 | The system shall let an author edit the choices of a Select or a Radio group as rows of a label and a value, without writing JSON. | P1  | Test   | Accepted |
-| CONF-OPT-02 | The system shall add a choice with a label and with a value that no other choice in the list has.                                  | P1  | Test   | Accepted |
-| CONF-OPT-03 | The system shall let an author remove any choice.                                                                                  | P1  | Test   | Accepted |
-| CONF-OPT-04 | The system shall let an author move a choice up or down one place.                                                                 | P1  | Test   | Accepted |
-| CONF-OPT-05 | The system shall sort the choices by label, A to Z or Z to A, and save them in the sorted order.                                   | P2  | Test   | Accepted |
-| CONF-OPT-06 | The system shall let an author give a choice's value as text, a number, yes or no, or empty, and save it with that JSON type.      | P1  | Test   | Accepted |
-| CONF-OPT-07 | The system shall keep a choice's other fields when the author edits its label or value.                                            | P2  | Test   | Accepted |
-| CONF-OPT-08 | The system shall keep the expression editor for choices that are bound to an expression.                                           | P2  | Test   | Accepted |
+| ID          | Requirement                                                                                                                             | Pri | Verify | Status   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
+| CONF-OPT-01 | The system shall let an author edit the choices of a Select or a Radio group as rows of a label and a value, without writing JSON.      | P1  | Test   | Accepted |
+| CONF-OPT-02 | The system shall add a choice with a label and with a value that no other choice in the list has.                                       | P1  | Test   | Accepted |
+| CONF-OPT-03 | The system shall let an author remove any choice.                                                                                       | P1  | Test   | Accepted |
+| CONF-OPT-04 | The system shall let an author move a choice up or down one place.                                                                      | P1  | Test   | Accepted |
+| CONF-OPT-05 | The system shall sort the choices by label, A to Z or Z to A, and save them in the sorted order.                                        | P2  | Test   | Accepted |
+| CONF-OPT-06 | The system shall let an author give a choice's value as text, a number, yes or no, or empty, and save it with that JSON type.           | P1  | Test   | Accepted |
+| CONF-OPT-07 | The system shall keep a choice's other fields when the author edits its label or value.                                                 | P2  | Test   | Accepted |
+| CONF-OPT-08 | The system shall keep the expression editor for choices that are bound to an expression.                                                | P2  | Test   | Accepted |
+| CONF-OPT-09 | The system shall set a text, number or yes/no field's data type to the type all its non-empty choices share when the author edits them. | P1  | Test   | Proposed |
 
 - CONF-OPT-01, CONF-OPT-03, CONF-OPT-04, CONF-OPT-05, CONF-OPT-06: source: docs/spec/06-inspector.md "Choice options"; e2e/options-editor.spec.ts "authors choice labels, typed values, and order without JSON". That edits after a sort return the order picker to manual is in the same section; no row is written for it.
 - CONF-OPT-02: source: packages/designer/src/panels/OptionsEditor.tsx (Add option makes `optionN`, extended until no choice holds it). The code is the only source.
 - CONF-OPT-07: source: docs/spec/06-inspector.md "Choice options" ("unrelated option fields are preserved"); packages/designer/src/panels/OptionsEditor.test.tsx "preserves distinct JSON types and extra fields when their displayed values collide".
 - CONF-OPT-08: source: docs/spec/06-inspector.md "Choice options" ("Computed bindings retain their expression editor").
+- CONF-OPT-09: source: issue 256, where numeric choices on a `string` field failed VAL-RULE-06 while CONF-OPT-06 and FILL-ANS-07 required the number; docs/spec/03-components.md "Selection"; test/choice-data-type.test.tsx. A Radio group's choices include its Radio items, and a field with no choices returns to text (both in the same spec section). Adding, removing, moving or changing the value of a Radio item is editing the choices (issue 289). It unblocks the deferred CAT-CHO-02 and CAT-CHO-04.
 
 ## Conditions (COND)
 
@@ -196,7 +198,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-RULE-07, CONF-RULE-08: source: docs/spec/06-inspector.md "Rules" ("a message that falls back to the built-in default"); docs/spec/07-bindings.md "Validation messages"; packages/designer/src/panels/Rules.test.tsx "drops the message key rather than storing an empty string" and "authors a translated validation message". The translation fields themselves are `LOC-TRN-03`.
 - CONF-RULE-09: source: docs/spec/06-inspector.md "Rules" ("Each rule has an **Apply when** editor"); packages/designer/src/panels/Rules.test.tsx "authors a structured guard for a rule" and "authors and removes an expression guard". What a guard does is `VAL-WHEN-03`.
 - CONF-RULE-10, CONF-RULE-11: source: docs/spec/06-inspector.md "Rules" ("Two things the panel says out loud"); packages/designer/src/panels/Rules.test.tsx "warns that rules other than required pass on an empty value" and "says a custom rule cannot fail without an injected evaluator".
-- CONF-RULE-12: source: docs/spec/07-bindings.md "Computed" (the expression contract covers "a rule's `when` guard", and "The panel says so next to the editor"); `VAL-WHEN-08` is the behaviour the author is not told about. Not built: packages/designer/src/panels/Rules.tsx `RuleGuard` shows the expression box with no note. Not built yet.
+- CONF-RULE-12: source: docs/spec/07-bindings.md "Computed" (the expression contract covers "a rule's `when` guard", and "The panel says so next to the editor"); `VAL-WHEN-08` is the behaviour the author is told about. Tested by packages/designer/src/panels/Rules.test.tsx "CONF-RULE-12: says beside an expression guard that no evaluator skips the rule".
 - CONF-RULE-13: source: docs/spec/06-inspector.md "Rules" ("a remove button"); packages/designer/src/panels/Rules.test.tsx "removes a rule".
-- CONF-RULE-14: source: packages/designer/src/panels/Rules.test.tsx "leaves a rule it cannot draw in the document", which covers only opening the tab. packages/designer/src/panels/Rules.tsx writes the filtered list on every add or edit, so this row is not met. The code does not meet it yet (issue 258).
+- CONF-RULE-14: source: packages/designer/src/panels/Rules.test.tsx "leaves a rule it cannot draw in the document" and the "a write beside rules the panel cannot draw" cases, which edit, remove and add a rule beside them. Why it matters is `VAL-RULE-17`. An entry that is not an object is not a rule, and the panel drops it on a write, as it does a `validations` that is not a list.
 - CONF-RULE-15: source: independent review of PR 273 on 2026-12-07. Replaces CONF-RULE-09, which contradicts HOST-DSGN-10.

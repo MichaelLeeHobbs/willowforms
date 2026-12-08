@@ -669,6 +669,29 @@ describe('the exported schema and a document that is data', () => {
     expect(list.properties['tags']).toHaveProperty('minItems', 3)
   })
 
+  it('exports and reports the rules beside an entry that is not an object', () => {
+    const document = withField({
+      key: 'email',
+      type: 'TextField',
+      props: {},
+      schema: {
+        type: 'string',
+        validations: [
+          null,
+          7,
+          { key: 'required' },
+          { key: 'email' },
+          { key: 'url', when: { kind: 'static', value: true } },
+        ] as unknown as ValidationRule[],
+      },
+    })
+
+    const schema = toJsonSchema(document)
+    expect(schema.required).toEqual(['email'])
+    expect(schema.properties['email']).toHaveProperty('format', 'email')
+    expect(unexportableRules(document)).toContainEqual({ key: 'email', rule: 'url' })
+  })
+
   it('does not overflow on a document nested deeper than the gate walks', () => {
     let node: ComponentNode = { key: 'leaf', type: 'Box', props: {} }
     for (let i = 0; i < 50_000; i += 1) {

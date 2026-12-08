@@ -693,6 +693,20 @@ describe('the visibility row', () => {
     expect(harness.latest()?.renderWhen).toEqual({ kind: 'computed', expression: '' })
   })
 
+  it('describes the expression box with what no evaluator does to visibility', async () => {
+    const harness = await withSibling()
+
+    await harness.user.selectOptions(screen.getByLabelText('Show when'), 'computed')
+
+    const note = screen
+      .getByRole('textbox', { name: 'Show when expression' })
+      .getAttribute('aria-describedby')
+    const text = window.document.getElementById(note ?? '')?.textContent
+    expect(text).toMatch(/no evaluator/)
+    expect(text).toMatch(/hides the component/)
+    expect(text).not.toMatch(/still renders/)
+  })
+
   it('refuses a condition when there is no other field to test', async () => {
     const harness = setup(pair())
     await harness.select()
@@ -1076,11 +1090,11 @@ describe('removing a nested condition', () => {
     ])
     await harness.select()
 
-    expect(screen.getAllByRole('button', { name: /^Remove condition/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Remove Show when condition/ })).toHaveLength(2)
 
     await harness.user.click(screen.getByRole('button', { name: 'Add condition' }))
 
-    expect(screen.getAllByRole('button', { name: /^Remove condition/ })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Remove Show when condition/ })).toHaveLength(3)
 
     const held = harness.latest()?.renderWhen
     const condition = held?.kind === 'condition' ? held.condition : undefined
@@ -1113,7 +1127,7 @@ describe('removing a nested condition', () => {
     const boxes = screen.getAllByLabelText('Options, one per line')
     expect(boxes.map((b) => (b as HTMLTextAreaElement).value)).toEqual(['first', 'second'])
 
-    await harness.user.click(screen.getByRole('button', { name: 'Remove condition 1' }))
+    await harness.user.click(screen.getByRole('button', { name: 'Remove Show when condition 1' }))
 
     const remaining = screen.getAllByLabelText('Options, one per line')
     expect(remaining).toHaveLength(1)
@@ -1130,10 +1144,54 @@ describe('removing a nested condition', () => {
 
     expect(boxes[0]).toHaveProperty('value', 'typed-but-not-committed')
 
-    await harness.user.click(screen.getByRole('button', { name: 'Remove condition 1' }))
+    await harness.user.click(screen.getByRole('button', { name: 'Remove Show when condition 1' }))
 
     const remaining = screen.getAllByLabelText('Options, one per line')
     expect(remaining[0]).toHaveProperty('value', 'second')
+  })
+
+  it("names a group's Remove apart from the Remove of each condition inside it", async () => {
+    const age = { kind: 'ref', dataKey: 'age' } as const
+    const harness = setup({
+      ...twoLists(),
+      renderWhen: {
+        kind: 'condition',
+        condition: {
+          op: 'and',
+          conditions: [
+            {
+              op: 'not',
+              condition: {
+                op: 'or',
+                conditions: [
+                  { op: 'notEmpty', value: age },
+                  { op: 'in', value: age, options: ['inner'] },
+                ],
+              },
+            },
+            { op: 'in', value: age, options: ['outer'] },
+          ],
+        },
+      },
+    })
+    await harness.select()
+
+    const names = screen
+      .getAllByRole('button', { name: /^Remove Show when condition/ })
+      .map((button) => button.getAttribute('aria-label'))
+    // The `not` takes no number of its own, so the group inside it numbers under the `not`.
+    expect(names).toEqual([
+      'Remove Show when condition 1',
+      'Remove Show when condition 1.1',
+      'Remove Show when condition 1.2',
+      'Remove Show when condition 2',
+    ])
+
+    await harness.user.click(screen.getByRole('button', { name: 'Remove Show when condition 1.2' }))
+
+    const boxes = screen.getAllByLabelText('Options, one per line')
+    expect(boxes.map((b) => (b as HTMLTextAreaElement).value)).toEqual(['outer'])
+    expect(screen.getByRole('button', { name: 'Remove Show when condition 1' })).toBeTruthy()
   })
 })
 

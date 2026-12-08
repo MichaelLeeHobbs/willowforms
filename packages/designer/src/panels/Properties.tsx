@@ -10,14 +10,21 @@ import type {
   PropSchema,
   PropValue,
 } from '@willowforms/core'
-import { dataKeyOf, indexKit, jsonToString, keyScopesFor, optionValue } from '@willowforms/core'
+import {
+  dataKeyOf,
+  indexKit,
+  jsonToString,
+  keyScopesFor,
+  languagesOf,
+  optionValue,
+} from '@willowforms/core'
 
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
-import { languagesOf } from '../language.js'
-import { BindingMode, ComputedEditor, TranslationEditor } from './Binding.js'
-import { ConditionEditor, emptyCondition } from './ConditionEditor.js'
+import { BindingMode, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
+import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
+import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
 export interface PropertiesProps {
@@ -47,7 +54,6 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
     <section className="fs-properties">
       <h2 className="fs-panel__heading">{def?.label ?? node.type}</h2>
 
-      {}
       <KeyField value={node.key} onRename={(next) => api.renameKey(node.key, next)} />
 
       {/* A layout component submits nothing, so a data key there has no effect. */}
@@ -265,21 +271,7 @@ function VisibilityRow({
    * its own option: shown as Always, choosing Always would fire no change and
    * the stray value could not be cleared.
    */
-  const stray =
-    value !== undefined &&
-    value.kind !== 'computed' &&
-    value.kind !== 'condition' &&
-    !(value.kind === 'static' && !value.value)
-
-  const mode = stray
-    ? 'other'
-    : value?.kind === 'computed'
-      ? 'computed'
-      : value?.kind === 'condition'
-        ? 'condition'
-        : value?.kind === 'static' && !value.value
-          ? 'never'
-          : 'always'
+  const mode = guardMode(value)
 
   return (
     <div
@@ -311,7 +303,7 @@ function VisibilityRow({
         >
           <option value="always">Always</option>
           <option value="never">Never</option>
-          {stray && <option value="other">Always (unrecognised rule)</option>}
+          {mode === 'other' && <option value="other">Always (unrecognised rule)</option>}
           {/* A condition naming no field is false and would hide the component for good. */}
           <option value="condition" disabled={testable === 0}>
             A condition
@@ -322,6 +314,7 @@ function VisibilityRow({
         {value?.kind === 'condition' && (
           <ConditionEditor
             id={idBase + '-fs-prop-renderwhen'}
+            subject="Show when"
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -334,6 +327,7 @@ function VisibilityRow({
             id={idBase + '-fs-prop-renderwhen'}
             label="Show when"
             value={value}
+            withoutEvaluator="it resolves to nothing, which hides the component."
             onChange={onChange}
           />
         )}
@@ -381,8 +375,15 @@ export function PropRows({
           languages={languagesOf(api.document)}
           defaultLanguage={api.document.defaultLanguage}
           translations={api.document.translations}
-          onChange={(next) => api.setProp(node.key, schema.name, next)}
+          onChange={(next) =>
+            (schema.editor === 'options' ? api.setChoices : api.setProp)(
+              node.key,
+              schema.name,
+              next,
+            )
+          }
           onTranslate={api.setTranslation}
+          batch={api.batch}
         />
       ))}
     </>
@@ -425,6 +426,7 @@ interface PropRowProps {
   translations: Record<string, Record<string, string>>
   onChange: (value: PropValue | undefined) => void
   onTranslate: (language: string, key: string, text: string) => void
+  batch: (run: () => void) => void
 }
 
 function PropRow({
@@ -439,6 +441,7 @@ function PropRow({
   translations,
   onChange,
   onTranslate,
+  batch,
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
@@ -455,16 +458,24 @@ function PropRow({
       onChange={onChange}
     />
   )
+  const reset = <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
 
+  // A wide row draws Reset on the label's line, above its control, so Reset comes first.
   if (value?.kind === 'computed') {
     return (
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
         <label htmlFor={id}>{schema.label}</label>
+        {reset}
         <div className="fs-prop-row__control">
           {mode}
-          <ComputedEditor id={id} label={schema.label} value={value} onChange={onChange} />
+          <ComputedEditor
+            id={id}
+            label={schema.label}
+            value={value}
+            withoutEvaluator="it resolves to nothing rather than throwing, so the component still renders."
+            onChange={onChange}
+          />
         </div>
-        <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
       </div>
     )
   }
@@ -473,6 +484,7 @@ function PropRow({
     return (
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
         <label htmlFor={id}>{schema.label}</label>
+        {reset}
         <div className="fs-prop-row__control">
           {mode}
           <TranslationEditor
@@ -483,9 +495,9 @@ function PropRow({
             translations={translations}
             onChange={onChange}
             onTranslate={onTranslate}
+            batch={batch}
           />
         </div>
-        <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
       </div>
     )
   }
@@ -495,31 +507,29 @@ function PropRow({
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
         {/* Not a label: the condition editor's controls carry their own. */}
         <span className="fs-prop-row__caption">{schema.label}</span>
+        {reset}
         <div className="fs-prop-row__control">
           {mode}
           <ConditionEditor
             id={id}
+            subject={schema.label}
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
             onChange={(condition) => onChange({ kind: 'condition', condition })}
           />
         </div>
-        <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
       </div>
     )
   }
 
   const raw = value?.kind === 'static' ? value.value : defaultValue
+  const labels =
+    (schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) ? raw : undefined
+  const wide = schema.editor === 'options' || schema.editor === 'image' || labels !== undefined
 
   return (
-    <div
-      className={
-        'fs-prop-row' +
-        (isSet ? ' is-set' : '') +
-        (schema.editor === 'options' || schema.editor === 'image' ? ' fs-prop-row--wide' : '')
-      }
-    >
+    <div className={'fs-prop-row' + (isSet ? ' is-set' : '') + (wide ? ' fs-prop-row--wide' : '')}>
       <label htmlFor={id}>
         {schema.label}
         {isSet && (
@@ -530,6 +540,7 @@ function PropRow({
           </>
         )}
       </label>
+      {isSet && wide && reset}
 
       <div className="fs-prop-row__control">
         {mode}
@@ -600,9 +611,22 @@ function PropRow({
             onChange={(e) => set(e.target.value)}
           />
         )}
+        {labels && (
+          <ListLabelTranslations
+            id={id + '-labels'}
+            name={schema.label}
+            seed={translationKey(componentKey, schema.name)}
+            entries={labels}
+            languages={languages}
+            defaultLanguage={defaultLanguage}
+            translations={translations}
+            onChange={set}
+            onTranslate={onTranslate}
+          />
+        )}
       </div>
 
-      {isSet && <ClearButton label={schema.label} onClear={() => onChange(undefined)} />}
+      {isSet && !wide && reset}
       {schema.hint && <p className="fs-prop-row__hint">{schema.hint}</p>}
     </div>
   )

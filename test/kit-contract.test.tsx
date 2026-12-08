@@ -4,7 +4,7 @@
 
 /** The kit contract. A new kit is added to KITS below and nothing else. */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps, ReactElement } from 'react'
 import { useState } from 'react'
 import { applyChange, prop } from '@willowforms/core'
@@ -1842,6 +1842,51 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
     expect(onEffects).toHaveBeenCalledOnce()
   })
 
+  const focusable = kit.components.filter((def) =>
+    def.events.some((event) => event === 'onFocus' || event === 'onBlur'),
+  )
+
+  it.each(focusable.map((def) => [def.type, def] as const))(
+    'ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares',
+    (_type, def) => {
+      const declared = (['onFocus', 'onBlur'] as const).filter((event) =>
+        def.events.includes(event),
+      )
+      const onEffects = vi.fn()
+      const node: ComponentNode = {
+        ...made(def, { key: 'r', type: 'r', props: {} }),
+        key: 'target',
+        events: Object.fromEntries(
+          declared.map((event) => [
+            event,
+            [{ type: 'builtin', name: 'announce', params: { message: event } }],
+          ]),
+        ),
+      }
+      const { container } = render(
+        <FormUnderTest
+          document={documentOf(node)}
+          kit={renderers}
+          data={{}}
+          onChange={() => undefined}
+          onEffects={onEffects}
+        />,
+      )
+      const field = container.querySelector<HTMLElement>(
+        '[data-fs-key="target"] :is(input, textarea, select)',
+      )
+      if (!field) throw new Error(def.type + ' rendered no form control')
+
+      const raised = (): string[] =>
+        onEffects.mock.calls.map(([, context]) => (context as { event: string }).event)
+
+      act(() => field.focus())
+      expect(raised()).toEqual(declared.filter((event) => event === 'onFocus'))
+      act(() => field.blur())
+      expect(raised()).toEqual(declared)
+    },
+  )
+
   it('runs code actions only through the supplied action evaluator', () => {
     if (!requires(kit, 'Button')) return
     const evaluateAction = vi.fn((): JsonValue => [{ kind: 'announce', message: 'Prepared' }])
@@ -1922,5 +1967,62 @@ describe('a breadcrumb landmark in the form language', () => {
   it.each(KITS)('$name falls back when the document says nothing', ({ renderers }) => {
     const root = emptyRoot()
     expect(landmarkIn(renderers, crumbs(undefined), root)).toBe('Breadcrumb')
+  })
+})
+
+describe('a Radio item', () => {
+  const item = (key: string): ComponentNode => ({
+    key,
+    type: 'RadioItem',
+    props: { value: prop('yes'), label: prop('Yes') },
+  })
+
+  const radioIn = (renderers: RendererKit, root: ComponentNode): HTMLInputElement => {
+    const { container } = render(
+      <FormUnderTest
+        document={documentOf(root)}
+        kit={renderers}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    const radio = container.querySelector<HTMLInputElement>(
+      '[data-fs-key="lonely"] input[type="radio"]',
+    )
+    if (!radio) throw new Error('no radio was drawn for the item')
+    return radio
+  }
+
+  const group = (disabled: boolean): ComponentNode => ({
+    key: 'answer',
+    type: 'RadioGroup',
+    props: { label: prop('Agree?'), ...(disabled ? { disabled: prop(true) } : {}) },
+    schema: { type: 'string', validations: [] },
+    children: [item('lonely')],
+  })
+
+  it.each(KITS)('CAT-CHO-10: $name disables one outside a group', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioItem')) return
+    const radio = radioIn(renderers, {
+      key: 'layout',
+      type: 'Stack',
+      props: {},
+      children: [item('lonely')],
+    })
+
+    expect(radio.matches(':disabled')).toBe(true)
+    fireEvent.click(radio)
+    expect(radio.checked).toBe(false)
+  })
+
+  it.each(KITS)('CAT-CHO-10: $name leaves one inside a group enabled', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioGroup')) return
+    expect(radioIn(renderers, group(false)).matches(':disabled')).toBe(false)
+  })
+
+  it.each(KITS)('$name disables one inside a disabled group', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioGroup')) return
+    // `:disabled`, not `.disabled`: a disabled `<fieldset>` disables what it holds.
+    expect(radioIn(renderers, group(true)).matches(':disabled')).toBe(true)
   })
 })

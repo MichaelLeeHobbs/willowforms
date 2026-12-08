@@ -1,7 +1,6 @@
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import { findLanguage, languageTag } from '@willowforms/core'
-import { languagesOf } from './language.js'
+import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
 import type { Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
 
@@ -53,6 +52,11 @@ export interface DesignerProps {
   theme?: DesignerTheme
   /** Reports a colour-mode choice made in the toolbar. */
   onThemeChange?: (theme: DesignerTheme) => void
+  /**
+   * The canvas draws authored `css` from one `<style>` element, which a `style-src` without
+   * `'unsafe-inline'` drops silently. Pass the nonce the page's policy names.
+   */
+  nonce?: string
 }
 
 /**
@@ -73,6 +77,7 @@ export function Designer({
   onSave,
   theme: controlledTheme,
   onThemeChange,
+  nonce,
 }: DesignerProps): ReactNode {
   const idBase = useId()
   const api = useDesigner(initialDocument)
@@ -302,6 +307,7 @@ export function Designer({
             preview={preview}
             onPreview={setPreview}
             {...(activeLanguage ? { language: activeLanguage } : {})}
+            {...(nonce === undefined ? {} : { nonce })}
           />
         </main>
 

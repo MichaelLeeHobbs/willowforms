@@ -40,6 +40,10 @@ import {
   flatten,
   walk,
   isRowScope,
+  isEmpty,
+  jsonToString,
+  optionEntry,
+  optionValue,
 } from '@willowforms/core'
 
 export const MAX_HISTORY = 100
@@ -109,6 +113,12 @@ export interface DesignerApi {
   addPreset: (id: PresetId, kit: Kit, parentKey?: string) => boolean
   setProp: (key: string, name: string, value: PropValue | undefined) => void
   /**
+   * `setProp` for a list of choices. When every non-empty choice reports the same
+   * text, number or yes/no type, the field's data type becomes that type in the same
+   * undo step, so an answer chosen from the list passes the data type check.
+   */
+  setChoices: (key: string, name: string, value: PropValue | undefined) => void
+  /**
    * Replace a component's field schema, which is where its validation rules
    * live. Passing undefined drops the schema entirely, which is what a
    * component that carries no form data should have.
@@ -166,6 +176,12 @@ export interface DesignerApi {
   duplicateComponent: (key: string) => string | undefined
   removeComponent: (key: string) => void
   replaceDocument: (next: FormDocument) => void
+  /**
+   * Record every edit `run` makes as one undo step, for one author action that takes
+   * several writes. The next edit after it starts a step of its own. `run` must make
+   * its edits synchronously; a nested `batch` joins the outer one.
+   */
+  batch: (run: () => void) => void
   undo: () => void
   redo: () => void
 }
@@ -187,6 +203,64 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
     node = parent
   }
   return node.key
+}
+
+const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
+
+/** A host's document skips validation, and removing a node with no `props` is how it is repaired. */
+function ownProp(node: ComponentNode, name: string): PropValue | undefined {
+  const props: unknown = node.props
+  return props !== null && typeof props === 'object' && Object.hasOwn(props, name)
+    ? (props as Record<string, PropValue | undefined>)[name]
+    : undefined
+}
+
+/**
+ * The one JSON type every non-empty choice reports, read as the kits read it: the
+ * options, then any child carrying a `value` (a Radio group's Radio items), which
+ * the kits submit through `optionValue` as well. With no choice at all, `string`,
+ * the type a kit submits for a choice that declares no value.
+ */
+function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'] | undefined {
+  if (!Array.isArray(options)) return undefined
+  const items = (node.children ?? []).flatMap((child) => {
+    const value = ownProp(child, 'value')
+    return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
+  })
+  const types = new Set(
+    options
+      .map((option, index) => optionValue(options, optionEntry(option, index, options).value))
+      .concat(items)
+      .filter((value) => !isEmpty(value))
+      .map((value) => typeof value as FieldSchema['type']),
+  )
+  if (types.size === 0) return 'string'
+  const [only] = types
+  return types.size === 1 && only && SCALAR_TYPES.has(only) ? only : undefined
+}
+
+function choiceSchema(node: ComponentNode, options: JsonValue): FieldSchema | undefined {
+  const type = choiceType(node, options)
+  return node.schema && type && SCALAR_TYPES.has(node.schema.type)
+    ? { ...node.schema, type }
+    : node.schema
+}
+
+const carriesChoice = (node: ComponentNode | undefined): boolean =>
+  node !== undefined && ownProp(node, 'value') !== undefined
+
+/** Absent `options` are none: Reset deletes the property, and the kits render it as `[]`. */
+function withChoiceType(doc: FormDocument, key: string | undefined): FormDocument {
+  if (key === undefined) return doc
+  return withRoot(
+    doc,
+    updateNode(doc.root, key, (node) => {
+      const options = ownProp(node, 'options')
+      if (options !== undefined && options.kind !== 'static') return node
+      const schema = choiceSchema(node, options?.value ?? [])
+      return schema && schema.type !== node.schema?.type ? { ...node, schema } : node
+    }),
+  )
 }
 
 /**
@@ -264,15 +338,21 @@ function repointNodeData(
       ? {
           schema: {
             ...node.schema,
-            validations: node.schema.validations.map((rule) => ({
-              ...rule,
-              ...((rule.key === 'matches' || rule.key === 'after') &&
-              rule.field === from &&
-              (rule.scope ?? 'form') === scope
-                ? { field: to }
-                : {}),
-              ...(rule.when ? { when: binding(rule.when) } : {}),
-            })),
+            // A host's document is ungated. An entry that is not a rule object is kept: core
+            // fails every answer under it, so dropping it would loosen the form.
+            validations: node.schema.validations.map((rule) =>
+              typeof rule === 'object' && rule !== null && !Array.isArray(rule)
+                ? {
+                    ...rule,
+                    ...((rule.key === 'matches' || rule.key === 'after') &&
+                    rule.field === from &&
+                    (rule.scope ?? 'form') === scope
+                      ? { field: to }
+                      : {}),
+                    ...(rule.when ? { when: binding(rule.when) } : {}),
+                  }
+                : rule,
+            ),
           },
         }
       : {}),
@@ -324,13 +404,30 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     latest.current = history.present
   }, [history.present])
 
+  // A label no edit outside the batch carries, so `commit` folds the batch's edits into
+  // one entry and the edit after it starts a new one.
+  const batchLabel = useRef<string | undefined>(undefined)
+  const batches = useRef(0)
+
   const commitDecided = useCallback((doc: FormDocument, next: FormDocument, label?: string) => {
     if (doc !== latest.current) {
       throw new Error('a document was decided against a stale read of the store')
     }
 
     latest.current = next
-    setHistory((h) => commit(h, next, label))
+    const as = batchLabel.current ?? label
+    setHistory((h) => commit(h, next, as))
+  }, [])
+
+  const batch = useCallback((run: () => void) => {
+    if (batchLabel.current !== undefined) return run()
+    batches.current += 1
+    batchLabel.current = 'batch:' + String(batches.current)
+    try {
+      run()
+    } finally {
+      batchLabel.current = undefined
+    }
   }, [])
 
   /**
@@ -353,11 +450,13 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const node = instantiate(def, doc.root)
       if (!node) return false
 
-      const root = insertNode(doc.root, containerFor(doc.root, parentKey), node, index)
+      const container = containerFor(doc.root, parentKey)
+      const root = insertNode(doc.root, container, node, index)
 
       if (root === doc.root) return false
 
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(doc, carriesChoice(node) ? withChoiceType(next, container) : next)
       setSelectedKey(node.key)
       return true
     },
@@ -378,21 +477,45 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     [commitDecided],
   )
 
-  const setProp = useCallback(
-    (key: string, name: string, value: PropValue | undefined) => {
+  const writeProp = useCallback(
+    (
+      key: string,
+      name: string,
+      value: PropValue | undefined,
+      schemaFor: (node: ComponentNode) => FieldSchema | undefined = (node) => node.schema,
+    ) => {
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (doc) => {
+          const written = writeNode(doc, key, (node) => {
             const props = { ...node.props }
             if (value === undefined) delete props[name]
             else props[name] = value
-            return { ...node, props }
-          }),
+            const schema = schemaFor(node)
+            return { ...node, props, ...(schema ? { schema } : {}) }
+          })
+          return name === 'value' && written !== doc
+            ? withChoiceType(written, findParent(written.root, key)?.key)
+            : written
+        },
 
         'prop:' + key + ':' + name + ':' + bindingKind(value),
       )
     },
     [apply],
+  )
+
+  const setProp = useCallback(
+    (key: string, name: string, value: PropValue | undefined) => writeProp(key, name, value),
+    [writeProp],
+  )
+
+  const setChoices = useCallback(
+    (key: string, name: string, value: PropValue | undefined) =>
+      writeProp(key, name, value, (node) => {
+        if (value === undefined) return choiceSchema(node, [])
+        return value.kind === 'static' ? choiceSchema(node, value.value) : node.schema
+      }),
+    [writeProp],
   )
 
   const setFieldSchema = useCallback(
@@ -416,7 +539,9 @@ export function useDesigner(initial: FormDocument): DesignerApi {
           ':' +
           String(schema?.autoValidate) +
           ':' +
-          (schema?.validations ?? []).map((rule) => rule.key).join(','),
+          (Array.isArray(schema?.validations) ? schema.validations : [])
+            .map((rule: { key?: unknown } | null) => rule?.key)
+            .join(','),
       )
     },
     [apply],
@@ -542,7 +667,13 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
       if (root === doc.root) return false
 
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(
+        doc,
+        carriesChoice(findNode(doc.root, key))
+          ? withChoiceType(withChoiceType(next, findParent(doc.root, key)?.key), parentKey)
+          : next,
+      )
       return true
     },
     [commitDecided],
@@ -552,7 +683,11 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     (key: string) => {
       apply((doc) => {
         const root = removeNode(doc.root, key)
-        return root === doc.root ? doc : { ...doc, root }
+        if (root === doc.root) return doc
+        const next = { ...doc, root }
+        return carriesChoice(findNode(doc.root, key))
+          ? withChoiceType(next, findParent(doc.root, key)?.key)
+          : next
       })
       setSelectedKey((current) => (current === key ? undefined : current))
     },
@@ -576,7 +711,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
       if (root === doc.root) return undefined
 
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(doc, carriesChoice(copy) ? withChoiceType(next, parent.key) : next)
       setSelectedKey(copy.key)
       return copy.key
     },
@@ -694,7 +830,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     // The ref too, or an edit later in this tick is decided against the
     // document this one replaced.
     latest.current = next
-    setHistory((h) => commit(h, next))
+    const as = batchLabel.current
+    setHistory((h) => commit(h, next, as))
     setSelectedKey(undefined)
   }, [])
 
@@ -733,6 +870,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       addComponent,
       addPreset,
       setProp,
+      setChoices,
       setFieldSchema,
       renameDocument,
       setTranslation,
@@ -747,6 +885,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       duplicateComponent,
       removeComponent,
       replaceDocument,
+      batch,
       undo: undoNow,
       redo: redoNow,
     }),
@@ -758,6 +897,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       addComponent,
       addPreset,
       setProp,
+      setChoices,
       setFieldSchema,
       renameDocument,
       setTranslation,
@@ -772,6 +912,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       duplicateComponent,
       removeComponent,
       replaceDocument,
+      batch,
       undoNow,
       redoNow,
     ],

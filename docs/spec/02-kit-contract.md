@@ -50,6 +50,10 @@ document because the same document rendered twice has the same problem. A key is
 and nowhere else, so two forms on one page both have a `root` and usually an `email`. Per-component CSS
 is selected by key, so a kit that drops it lets the first form's styling reach into the second.
 
+The root's `nodeProps` also carry `lang` and `dir` for the language the form is shown in (see
+[07-bindings.md](07-bindings.md#the-active-language)), so the same spread is what lays a right-to-left form
+out right to left. No kit sets either itself.
+
 The attributes ship at runtime too, not only in the designer, which gives anyone writing an end-to-end
 test against a live form a stable selector for free.
 
@@ -79,7 +83,10 @@ interface NodeRendererProps {
 
 `props` arrives resolved. A renderer never sees a `PropValue`, never resolves a translation, and never
 evaluates an expression — that happens once, in the renderer, for every kit. A renderer that reached for
-`node.props` directly would be reimplementing that badly.
+`node.props` directly would be reimplementing that badly. That includes the labels inside a list: an
+entry carrying `labelKey` arrives with its `label` already in the form's language (see
+[Labels inside a list](07-bindings.md#labels-inside-a-list)), so a kit must not use `labelKey` for
+anything else.
 
 `required` is supplied by `FormRenderer` using the same guard evaluation as validation, including conditional rules in repeated rows. Kits apply it to the actual control or radiogroup. It is optional for compatibility with hosts that invoke kit components directly; without it, kits can only establish unconditional required rules from the node.
 
@@ -158,6 +165,9 @@ The same reference-kit suite drives these fixtures outside the per-kit block. Co
 | `Breadcrumbs` declares the landmark name its renderer reads                  | A property no kit declares has no editor and no translation                      |
 | A breadcrumb landmark is named from the document                             | The English word on a component whose every other string is translatable         |
 | A breadcrumb landmark still falls back when the document says nothing        | Reading the property must not cost the default                                   |
+| A `RadioItem` outside a `RadioGroup` is disabled                             | Alone it has no question to answer, and a checked one submits nothing            |
+| A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                |
+| A `RadioItem` inside a disabled `RadioGroup` is disabled                     | An item that sets its own state can drop the one its group passes down           |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two
@@ -250,7 +260,7 @@ definitions and CSS, with no dependencies beyond React.
 2. Spread `nodeProps` in every renderer.
 3. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
 
-`@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `requiredProps` (`aria-required` for a required field) and `changed` (report a value to `onChange`, then to the node's `onChange` event). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
+`@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `requiredProps` (`aria-required` for a required field), `changed` (report a value to `onChange`, then to the node's `onChange` event) and `fillText` (replace `{name}` placeholders in a document's text, leaving unknown ones as written). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
 
 Matching another kit's component `type` strings is optional. This repository does it so a document
 authored against one kit renders against the other, and the playground can switch between them at

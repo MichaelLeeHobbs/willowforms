@@ -15,6 +15,7 @@ import type {
   Kit,
 } from '@willowforms/core'
 import {
+  MAX_CONTEXT_VALUES,
   applyChange,
   addressOf,
   autoValidateKeys,
@@ -66,6 +67,7 @@ export interface CanvasProps {
   fixedSize?: { width: number; height: number }
   /** Language tag the canvas renders in. Omitted means the document's default. */
   language?: string
+  nonce?: string
 }
 
 /**
@@ -109,6 +111,7 @@ export function Canvas({
   viewport,
   fixedSize,
   language,
+  nonce,
   preview,
   onPreview,
 }: CanvasProps): ReactNode {
@@ -240,14 +243,20 @@ export function Canvas({
       validateForm(api.document.root, answers.current, { context: scope, messages }),
     )
     const count = new Set(results.flatMap((result) => Object.keys(result))).size
+    // `contextValues` stops at the cap, so the form may name steps this never checked.
+    const unchecked = steps.length >= MAX_CONTEXT_VALUES
+    const notes: string[] = []
+    if (count > 0)
+      notes.push(`Check ${count} ${count === 1 ? 'field' : 'fields'} before submitting.`)
+    if (unchecked)
+      notes.push(
+        `Preview checks at most ${MAX_CONTEXT_VALUES} steps and this form names at least that many, so it cannot say every answer is valid.`,
+      )
     setValidated(true)
     return {
-      valid: count === 0,
+      valid: count === 0 && !unchecked,
       invalidSteps: steps.filter((_, i) => Object.keys(results[i] ?? NO_ERRORS).length > 0),
-      note:
-        count === 0
-          ? 'All answers are valid.'
-          : `Check ${count} ${count === 1 ? 'field' : 'fields'} before submitting.`,
+      note: notes.length ? notes.join(' ') : 'All answers are valid.',
     }
   }, [steps, context, api.document.root, messages])
 
@@ -438,9 +447,11 @@ export function Canvas({
         {...(preview ? { onEffects, onActionError } : {})}
         {...(language ? { language } : {})}
         device={viewport}
+        {...(nonce === undefined ? {} : { nonce })}
       />
     ),
     [
+      nonce,
       api.document,
       rendererKit,
       data,

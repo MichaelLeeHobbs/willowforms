@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Keep equal to `minimumReleaseAge` in pnpm-workspace.yaml, which refuses a younger version.
+    cooldown:
+      default-days: 3
     groups:
       development-dependencies:
         applies-to: version-updates

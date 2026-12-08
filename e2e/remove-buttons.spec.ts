@@ -115,7 +115,7 @@ test('every button that removes something draws the trash icon, and × only clos
 
   await select('age')
   await tab('Rules')
-  await expectAll(panel, ['Remove Required', 'Remove condition 1'])
+  await expectAll(panel, ['Remove Required', 'Remove Required condition 1'])
 
   await select('trigger')
   await tab('Actions')

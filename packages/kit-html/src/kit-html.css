@@ -355,13 +355,13 @@
 
 .fsh-card__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: max(var(--fsh-font-size-lg), var(--fsh-font-size));
 }
 
 .fsh-card__subtitle {
   margin: 0;
   color: var(--fsh-muted);
-  font-size: 0.875rem;
+  font-size: var(--fsh-font-size-sm);
 }
 
 .fsh-text {
@@ -370,12 +370,12 @@
 }
 
 .fsh-text--small {
-  font-size: 0.875rem;
+  font-size: var(--fsh-font-size-sm);
 }
 
 .fsh-text--caption {
   color: var(--fsh-muted);
-  font-size: 0.8125rem;
+  font-size: var(--fsh-font-size-xs);
 }
 
 .fsh-divider {

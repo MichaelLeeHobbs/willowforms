@@ -1,12 +1,11 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FieldSchema, ValidationKey, ValidationRule } from '@willowforms/core'
-import { DEFAULT_MESSAGES, keyScopesFor, patternProblem } from '@willowforms/core'
-
-import { languagesOf } from '../language.js'
+import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@willowforms/core'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
-import { ConditionEditor, emptyCondition } from './ConditionEditor.js'
+import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
@@ -114,9 +113,17 @@ export function Rules({ api }: RulesProps): ReactNode {
     )
   }
 
-  // Guarded: a host's document reaches this panel even when `validateDocument`
-  // rejects it (see `store.ts`).
-  const rules = (Array.isArray(schema.validations) ? schema.validations : []).filter(usable)
+  /*
+   * A host's document reaches this panel even when `validateDocument` rejects it
+   * (see `store.ts`). A rule the panel cannot draw is written back in place, since
+   * core fails every answer under it (`UNREADABLE_RULE`). An entry that is not an
+   * object is not a rule, so a write drops it, as it replaces a list that is not one.
+   */
+  const stored = (Array.isArray(schema.validations) ? schema.validations : []).filter(
+    (rule: unknown) => typeof rule === 'object' && rule !== null,
+  )
+  const drawn = stored.flatMap((rule, at) => (usable(rule) ? [{ rule, at }] : []))
+  const rules = drawn.map((d) => d.rule)
   const write = (next: Partial<FieldSchema>): void =>
     api.setFieldSchema(node.key, { ...schema, ...next })
 
@@ -172,15 +179,15 @@ export function Rules({ api }: RulesProps): ReactNode {
         <p className="fs-empty">No rules yet. This field accepts any value.</p>
       ) : (
         <ul className="fs-rules__list">
-          {rules.map((rule, index) => (
+          {drawn.map(({ rule, at }, index) => (
             <RuleRow
               key={rule.key + ':' + String(index)}
               rule={rule}
               index={index}
               onChange={(next) =>
-                write({ validations: rules.map((r, i) => (i === index ? next : r)) })
+                write({ validations: stored.map((r, i) => (i === at ? next : r)) })
               }
-              onRemove={() => write({ validations: rules.filter((_, i) => i !== index) })}
+              onRemove={() => write({ validations: stored.filter((_, i) => i !== at) })}
               dataKeys={scopes.form}
               rowDataKeys={scopes.row}
               nodeKey={node.key}
@@ -188,6 +195,7 @@ export function Rules({ api }: RulesProps): ReactNode {
               defaultLanguage={api.document.defaultLanguage}
               translations={api.document.translations}
               onTranslate={api.setTranslation}
+              batch={api.batch}
             />
           ))}
         </ul>
@@ -215,13 +223,13 @@ export function Rules({ api }: RulesProps): ReactNode {
               const formField = scopes.form[0] ?? ''
               write({
                 validations: [
-                  ...rules,
+                  ...stored,
                   rowField ? { key, field: rowField, scope: 'row' } : { key, field: formField },
                 ],
               })
               return
             }
-            write({ validations: [...rules, makeRule(key)] })
+            write({ validations: [...stored, makeRule(key)] })
           }}
         >
           <option value="">Add a rule…</option>
@@ -264,6 +272,7 @@ interface RuleRowProps {
   defaultLanguage: string
   translations: Record<string, Record<string, string>>
   onTranslate: (language: string, key: string, text: string) => void
+  batch: (run: () => void) => void
 }
 
 /**
@@ -331,6 +340,7 @@ function RuleRow({
   defaultLanguage,
   translations,
   onTranslate,
+  batch,
 }: RuleRowProps): ReactNode {
   const idBase = useId()
   const def = BY_KEY.get(rule.key)
@@ -387,10 +397,15 @@ function RuleRow({
           <label htmlFor={id + '-expression'}>Expression</label>
           <textarea
             id={id + '-expression'}
+            aria-describedby={evaluatorNoteId(id + '-expression')}
             rows={2}
             placeholder={def?.hint}
             value={rule.expression}
             onChange={(e) => onChange({ ...rule, expression: e.target.value })}
+          />
+          <EvaluatorNote
+            fieldId={id + '-expression'}
+            withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
           />
         </div>
       )}
@@ -436,23 +451,18 @@ function RuleRow({
         defaultLanguage={defaultLanguage}
         translations={translations}
         onTranslate={onTranslate}
+        batch={batch}
         onChange={onChange}
       />
 
       <RuleGuard
         id={id + '-when'}
+        label={label}
         rule={rule}
         dataKeys={dataKeys}
         rowDataKeys={rowDataKeys}
         onChange={onChange}
       />
-
-      {rule.key === 'custom' && (
-        <p className="fs-rule__note">
-          Runs through the evaluator the host injects. With none injected this rule passes rather
-          than throwing, so it will never fail a form on its own.
-        </p>
-      )}
     </li>
   )
 }
@@ -465,10 +475,17 @@ function RuleMessage({
   defaultLanguage,
   translations,
   onTranslate,
+  batch,
   onChange,
 }: Pick<
   RuleRowProps,
-  'nodeKey' | 'languages' | 'defaultLanguage' | 'translations' | 'onTranslate' | 'onChange'
+  | 'nodeKey'
+  | 'languages'
+  | 'defaultLanguage'
+  | 'translations'
+  | 'onTranslate'
+  | 'batch'
+  | 'onChange'
 > & {
   id: string
   rule: ValidationRule
@@ -547,6 +564,7 @@ function RuleMessage({
             translations={translations}
             onChange={setMessage}
             onTranslate={onTranslate}
+            batch={batch}
           />
         )}
       </div>
@@ -556,26 +574,21 @@ function RuleMessage({
 
 function RuleGuard({
   id,
+  label,
   rule,
   dataKeys,
   rowDataKeys,
   onChange,
 }: {
   id: string
+  label: string
   rule: ValidationRule
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
   onChange: (rule: ValidationRule) => void
 }): ReactNode {
   const when = rule.when
-  const mode =
-    when === undefined
-      ? 'always'
-      : when.kind === 'static' && when.value === false
-        ? 'never'
-        : when.kind === 'condition' || when.kind === 'computed'
-          ? when.kind
-          : 'other'
+  const mode = guardMode(when)
 
   const setWhen = (next: ValidationRule['when']): void => {
     if (next !== undefined) {
@@ -616,12 +629,13 @@ function RuleGuard({
             A condition
           </option>
           <option value="computed">An expression</option>
-          {mode === 'other' && <option value="other">Unrecognised guard</option>}
+          {mode === 'other' && <option value="other">Always (unrecognised guard)</option>}
         </select>
 
         {when?.kind === 'condition' && (
           <ConditionEditor
             id={id + '-condition'}
+            subject={label}
             value={when.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -630,12 +644,20 @@ function RuleGuard({
         )}
 
         {when?.kind === 'computed' && (
-          <textarea
-            aria-label="Guard expression"
-            rows={2}
-            value={when.expression}
-            onChange={(event) => setWhen({ kind: 'computed', expression: event.target.value })}
-          />
+          <>
+            <textarea
+              id={id + '-computed'}
+              aria-label="Guard expression"
+              aria-describedby={evaluatorNoteId(id + '-computed')}
+              rows={2}
+              value={when.expression}
+              onChange={(event) => setWhen({ kind: 'computed', expression: event.target.value })}
+            />
+            <EvaluatorNote
+              fieldId={id + '-computed'}
+              withoutEvaluator="the rule is skipped, so it never fails a form."
+            />
+          </>
         )}
       </div>
     </div>

@@ -25,8 +25,8 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 
 - ACT-EVT-01: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "raises a field event once alongside its ordinary data change". Reporting the answer itself is FILL-ANS-01.
 - ACT-EVT-02: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "dispatches a button click as a validated effect batch". That a Button never submits a page form is CAT-INP-14.
-- ACT-EVT-03: source: docs/spec/03-components.md "Events" ("Focus and blur support is intentionally limited to the listed components").
-- ACT-EVT-04: source: docs/spec/03-components.md "Events". Not built for TextArea: both kits declare the event on TextArea, but packages/kit-html/src/renderers.tsx `TextAreaNode` and packages/kit-mui/src/renderers.tsx `TextAreaNode` call only the blur handler, so a focus action on a TextArea never runs. test/docs.test.ts "the events table" checks the declarations, not that the event is raised.
+- ACT-EVT-03: source: docs/spec/03-components.md "Events" ("Focus and blur support is intentionally limited to the listed components"); test/kit-contract.test.tsx "ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares".
+- ACT-EVT-04: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares", which drives every component a kit declares a focus or blur event on.
 - ACT-EVT-05: source: docs/spec/03-components.md "Events" ("lifecycle events belong to `Screen`"); packages/renderer/src/renderer.test.tsx "dispatches onMount after the node is mounted".
 - ACT-EVT-06: source: docs/spec/03-components.md "Events"; packages/renderer/src/renderer.test.tsx "dispatches onUnmount with the latest configured handler", which also shows the actions bound at removal time are the ones that run.
 - ACT-EVT-07: source: docs/spec/03-components.md "Events" ("Both shipped kits declare the lists below"); test/docs.test.ts "the two kits declare the same events for the same component". It may overlap `KIT` switching rows.

@@ -81,18 +81,20 @@ uses it.
 
 ### Layout
 
-| Component  | Status | Container | Properties                                                  |
-| ---------- | ------ | --------- | ----------------------------------------------------------- |
-| `Screen`   | Built  | yes       | `maxWidth`, `gap`                                           |
-| `Step`     | Built  | yes       | `gap`; ships with a `renderWhen` on `context.step`          |
-| `Stack`    | Built  | yes       | `direction`, `gap`                                          |
-| `Grid`     | Built  | yes       | `columns`, `gap`, `minColumnWidth`, `fillWidth`             |
-| `Box`      | Built  | yes       | `padding`, `background`, `radius`                           |
-| `Card`     | Built  | yes       | `title`, `subtitle`, `variant`                              |
-| `Repeater` | Built  | yes       | `label`, `helperText`, `gap`; its value is the list of rows |
+| Component  | Status | Container | Properties                                                                                         |
+| ---------- | ------ | --------- | -------------------------------------------------------------------------------------------------- |
+| `Screen`   | Built  | yes       | `maxWidth`, `gap`                                                                                  |
+| `Step`     | Built  | yes       | `gap`, `backText`, `nextText`, `positionText`; ships with a `renderWhen` on `context.step`         |
+| `Stack`    | Built  | yes       | `direction`, `gap`                                                                                 |
+| `Grid`     | Built  | yes       | `columns`, `gap`, `minColumnWidth`, `fillWidth`                                                    |
+| `Box`      | Built  | yes       | `padding`, `background`, `radius`                                                                  |
+| `Card`     | Built  | yes       | `title`, `subtitle`, `variant`                                                                     |
+| `Repeater` | Built  | yes       | `label`, `helperText`, `addText`, `removeText`, `removeName`, `gap`; its value is the list of rows |
 
 `Screen` is the root and is never in the palette. `Grid` is specified as intrinsic columns rather than a
 twelve-column system: a form author thinks "two side by side", not "six of twelve".
+
+The words the kits draw around a repeater and a step are properties like any other text, so a translator can translate them: `addText` (default `Add {label}`), `removeText` (`Remove`), `removeName`, the accessible name of each Remove button (`Remove {label} item {number}`), `backText` (`Back`), `nextText` (`Next`) and `positionText` (`Step {number}`). `{label}` is replaced by the repeater's label, or its data key when the label is empty, and `{number}` by the one-based position; a placeholder with no value stays as written. A document that sets none of them gets those defaults.
 
 All seven layout components expose `backgroundImage`, `backgroundFit`, `backgroundPosition`, and `backgroundOverlay` on Style. The [image controls](06-inspector.md#image-sources-and-decorative-backgrounds) define their source and rendering policy.
 
@@ -118,6 +120,8 @@ no index is ever authored. See [Repeated scope](#repeated-scope).
 | `Text`    | Built  | no         | `text`, `variant`, `align`             |
 | `Divider` | Built  | no         | `orientation`                          |
 | `Image`   | Built  | no         | `src`, `alt`, `fit`, `width`, `height` |
+
+`Text.align` is `start`, `center` or `end` of the line in the form's writing direction, so a right-to-left form aligns `start` to the right.
 
 Image width and height are pixels. Zero width means full width; zero height keeps intrinsic proportions. An explicit height makes Cover, Contain, and Fill useful. Sources allow http/https, relative paths, and bounded embedded raster images; linked SVGs render in an image context.
 
@@ -167,12 +171,32 @@ The host decides where and how bytes are stored, how access is authorized, which
 | `RadioItem`  | Built  | no        | `label`, `value`, `disabled`                                |
 | `Switch`     | Built  | `boolean` | `label`, `helperText`, `disabled`                           |
 
-`options` is a `json` editor taking `{ label, value }[]`. Option values keep their type: a numeric value
-stays a number, and choosing that option submits the number. An earlier version replaced any non-string
-value with its array index, so selecting the first option submitted `"0"` whatever it said.
+`options` uses the `options` editor and takes `{ label, value }[]`. Option values keep their type: a
+numeric value stays a number, and choosing that option submits the number. An earlier version replaced
+any non-string value with its array index, so selecting the first option submitted `"0"` whatever it said.
+
+The `string` data type above is where a new `Select` or `RadioGroup` starts. The data type follows the
+choices whenever an author edits the options in the Inspector, or adds, removes, moves or changes the
+value of one of a group's `RadioItem`s, in the same undo step, so a chosen number passes the
+[type check](08-validation.md#field-schemas-enforce-value-types) and the exported JSON Schema.
+The choices are the options and, for a `RadioGroup`, its `RadioItem` children, each read as the value it
+submits; empty values do not count. Resetting the options removes them, which the kits render as no
+options, so it counts as an options edit and leaves the items as the only choices.
+
+- Every choice of one type, text, number or yes/no: the data type becomes that type.
+- No choices: the data type becomes `string`, the type a `RadioItem` added later submits.
+- Choices of mixed types: the data type is left as it is.
+- A data type other than `string`, `number` or `boolean`, chosen on the Rules tab: left as it is.
+
+A `string`, `number` or `boolean` chosen on the Rules tab is replaced at the next options edit when the
+choices share another type, because no choice could pass it. Any component whose property uses the
+`options` editor gets the same treatment when that property is edited, including one from a custom kit.
+A child's edit re-reads only a property named `options`, because the designer's store has no kit to ask
+which property holds the choices.
 
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
-its own layout. Both kits render the simple case from `options`.
+its own layout. Both kits render the simple case from `options`. A `RadioItem` outside a `RadioGroup` is
+disabled and never checked: alone it has no question to answer.
 
 A required `Checkbox` or `Switch` must be checked. See
 [08-validation.md](08-validation.md#the-rule-catalogue).
@@ -193,6 +217,8 @@ rather than being two components, because they are one idea with two shapes.
 | ------------- | ------ | ------------------------ |
 | `Link`        | Built  | `text`, `href`, `target` |
 | `Breadcrumbs` | Built  | `items`, `label`         |
+
+Both kits draw every crumb in `items`. A trail is never collapsed behind a button, because a component library names that button in its own language rather than the form's.
 
 ## Events
 

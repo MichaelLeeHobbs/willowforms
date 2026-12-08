@@ -5,8 +5,8 @@
 
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { languagesOf, nameOf } from '../language.js'
-import { indexKit, keyProblem, languageTag, prop } from '@willowforms/core'
+import { nameOf } from '../language.js'
+import { indexKit, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
 import type { CodeAction, JsonValue, Kit, Language } from '@willowforms/core'
 
 import { useAnnouncement } from '../announce.js'

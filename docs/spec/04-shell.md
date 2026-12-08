@@ -22,7 +22,7 @@ Three panes under a toolbar. **Status: built.** The diagram describes the curren
 └────────────┴────────────────────────────────────┴────────────────┘
 ```
 
-The left pane has Components, Tree, and Settings tabs. The inspector has Properties, Style, Actions, and Rules tabs. Toolbar controls wrap when space is limited, long form names truncate, and scrolling stays within the designer's panes and canvas.
+The left pane has Components, Tree, and Settings tabs. The inspector has Properties, Style, Actions, and Rules tabs. Toolbar controls and a pane's tabs wrap when space is limited, a tab holding the width its label takes in bold so that choosing it moves no tab, the palette lists components in one column where two would not hold their names, long form names truncate, and scrolling stays within the designer's panes and canvas.
 
 Both side panes start at `--fs-panel-width` (288px). Each desktop pane can be resized independently between 240px and 560px using the divider beside the canvas. The canvas retains at least 320px; panels temporarily shrink when necessary without overwriting the user's preferred widths. Narrow layouts continue to use drawers.
 

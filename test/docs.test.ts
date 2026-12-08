@@ -312,7 +312,7 @@ const CONTRACT_RULES = 27
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 23
+const CONTRACT_RULES_PER_KIT = 26
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']
@@ -864,7 +864,7 @@ describe('the server parity section and the server it cites', () => {
     const names = imported()
 
     expect(names.size).toBeGreaterThan(3)
-    expect([...names]).toContain('validateDocument')
+    expect([...names]).toContain('loadDocument')
   })
 
   const PER_SCOPE = ['validateAcross', 'submittedAcross', 'contextValues', 'missingContext']

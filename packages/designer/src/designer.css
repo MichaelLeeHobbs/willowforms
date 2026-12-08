@@ -320,10 +320,21 @@
   color: var(--fs-text-muted);
 }
 
+.fs-palette {
+  container-type: inline-size;
+}
+
 .fs-palette__items {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+}
+
+/* Two columns this narrow cannot hold a one-word name such as Breadcrumbs in a wide font. */
+@container (width < 240px) {
+  .fs-palette__items {
+    grid-template-columns: 1fr;
+  }
 }
 
 .fs-palette__presets {
@@ -542,7 +553,8 @@
 
 .fs-tabs {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 0 4px;
   border-block-end: 1px solid var(--fs-border);
 }
 
@@ -565,6 +577,19 @@
   border: none;
   border-block-end: 2px solid transparent;
   cursor: pointer;
+}
+
+/*
+ * Holds the width the label takes in bold, so choosing a tab cannot move the strip's tabs between
+ * lines. The empty alternative text keeps the copy out of the tab's accessible name.
+ */
+.fs-tabs__tab::after {
+  content: attr(data-label) / '';
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
 }
 
 .fs-tabs__tab:hover {
@@ -864,7 +889,6 @@
   border-color: var(--fs-border);
 }
 
-.fs-rule__note,
 .fs-rules__note {
   margin: 8px 0 0;
   font-size: var(--fs-font-size-sm);
@@ -933,7 +957,7 @@
 
 .fs-drop--bar {
   background: var(--fs-accent);
-  border-radius: 2px;
+  border-radius: var(--fs-radius-sm);
 
   box-shadow: var(--fs-drop-ring);
 }
@@ -1296,6 +1320,11 @@
   min-width: 0;
 }
 
+.fs-prop-row > input[type='checkbox'] {
+  justify-self: start;
+  width: auto;
+}
+
 .fs-prop-row__control input[type='checkbox'] {
   align-self: start;
   width: auto;
@@ -1427,10 +1456,23 @@
   min-width: 0;
 }
 
+/*
+ * Remove sits beside the head rather than beside the whole condition, so a nested group does not
+ * narrow every level below it by Remove's width.
+ */
 .fs-condition__head {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+
+.fs-condition__head > * {
+  grid-column: 1;
+}
+
+.fs-condition__head > .fs-condition__remove {
+  grid-column: 2;
+  align-self: end;
 }
 
 .fs-condition__operand {
@@ -1453,23 +1495,11 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-inline-start: 8px;
   padding-inline-start: 8px;
   border-inline-start: 2px solid var(--fs-border);
 }
 
-.fs-condition__row {
-  display: flex;
-  align-items: start;
-  gap: 4px;
-}
-
-.fs-condition__row > .fs-condition {
-  flex: 1 1 auto;
-}
-
 .fs-condition__remove {
-  flex: 0 0 auto;
   padding: 0;
 }
 
@@ -1608,7 +1638,7 @@
   margin: 4px 0;
   padding: 10px;
   border: 1px solid var(--fs-border);
-  border-radius: 4px;
+  border-radius: var(--fs-radius-sm);
 }
 .fs-options-editor__row legend {
   padding: 0 4px;
@@ -1633,7 +1663,7 @@
   padding: 8px;
   min-height: 80px;
   border: 1px solid var(--fs-border);
-  border-radius: 4px;
+  border-radius: var(--fs-radius-sm);
   background: var(--fs-bg-well);
 }
 .fs-image-source__preview img {

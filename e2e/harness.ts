@@ -1,5 +1,6 @@
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import type { Language } from '../packages/core/src/index.js'
 
 export const STORAGE_KEY = 'willowforms.playground.document'
 
@@ -34,7 +35,7 @@ export interface Designer {
 /** Only the parts these tests read. */
 interface FormDocumentShape {
   name: string
-  languages: { code: string; region?: string; name: string }[]
+  languages: Language[]
   defaultLanguage: string
   translations: Record<string, Record<string, string>>
   root: { key: string; type: string; children?: NodeShape[] }

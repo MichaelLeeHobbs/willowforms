@@ -4,8 +4,14 @@ import { createDocument, prop } from '../packages/core/src/index.js'
 import type { Condition } from '../packages/core/src/index.js'
 import { STORAGE_KEY, expect, test } from './harness.js'
 
-// Tall, so the panel never scrolls and no scrollbar takes width from a row.
+// Tall, so the panel never scrolls and no scrollbar takes width from a row, except where a test says.
 test.use({ viewport: { width: 1280, height: 2000 } })
+
+const LAYOUTS = [
+  { name: 'a tall window', height: 2000, narrowest: false },
+  { name: 'a window short enough that the panel scrolls', height: 720, narrowest: false },
+  { name: 'the narrowest pane in that window', height: 720, narrowest: true },
+] as const
 
 const panelOf = (page: Page): Locator =>
   page.getByRole('complementary', { name: 'Component properties' })
@@ -14,7 +20,8 @@ const LONG_KEY = 'an_answer_whose_key_is_longer_than_one_line_of_the_panel_is_wi
 
 const ANSWERED: Condition = { op: 'notEmpty', value: { kind: 'ref', dataKey: 'age' } }
 
-async function open(page: Page): Promise<void> {
+async function open(page: Page, layout: (typeof LAYOUTS)[number] = LAYOUTS[0]): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: layout.height })
   const doc = createDocument('Rows', 'rows')
   doc.languages.push({ code: 'fr', name: 'French', bidi: 'ltr' })
   doc.translations['fr'] = {}
@@ -37,6 +44,19 @@ async function open(page: Page): Promise<void> {
     { key: 'trail', type: 'Breadcrumbs', props: { items: prop([]) } },
     { key: 'box', type: 'Box', props: {}, children: [] },
     {
+      key: 'pick',
+      type: 'Select',
+      props: { options: prop([{ label: 'One', value: 'one' }]) },
+      schema: { type: 'string' },
+    },
+    {
+      key: 'picture',
+      type: 'Image',
+      props: {
+        src: prop('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),
+      },
+    },
+    {
       // No shipped property offers a condition, but a document can hold one.
       key: 'bound',
       type: 'TextField',
@@ -56,9 +76,21 @@ async function open(page: Page): Promise<void> {
     { key: STORAGE_KEY, text: JSON.stringify(doc) },
   )
   await page.goto('/')
+  if (layout.narrowest) {
+    await page.getByRole('separator', { name: 'Resize Component properties' }).press('Home')
+    await expect(page.locator('aside.fs-panel--right')).toHaveCSS('width', '240px')
+  }
   await page.getByRole('tab', { name: 'Tree', exact: true }).click()
   await select(page, 'age')
 }
+
+/** Whether the panel, or the tab panel inside it, has more to show than fits. */
+const scrolls = (page: Page): Promise<boolean> =>
+  panelOf(page).evaluate((aside) =>
+    [aside, ...aside.querySelectorAll('[role="tabpanel"]')].some(
+      (each) => each.scrollHeight > each.clientHeight,
+    ),
+  )
 
 const select = (page: Page, key: string): Promise<void> =>
   page.locator(`[data-fs-tree-row="${key}"]`).click()
@@ -112,13 +144,35 @@ async function expectOpens(
   expect(await collisions(box), choice).toEqual([])
 }
 
-/** Two levels of conditions, each of which indents, still leave fields that can be read. */
+/**
+ * Each select narrower than its own widest option, measured by a copy that sizes itself to that
+ * option, padding and arrow included.
+ */
+const clipped = (fields: Locator): Promise<string[]> =>
+  fields.evaluateAll((all) =>
+    all.flatMap((field) => {
+      const copy = field.cloneNode(true) as HTMLElement
+      copy.style.cssText = 'position: absolute; visibility: hidden; width: max-content'
+      field.after(copy)
+      const [needs, has] = [copy.offsetWidth, (field as HTMLElement).offsetWidth]
+      copy.remove()
+      if (needs === 0) throw new Error(field.id + ' measured nothing')
+      return needs > has ? [`${field.id} needs ${String(needs)}px, has ${String(has)}px`] : []
+    }),
+  )
+
+/**
+ * Two levels of conditions, each of which indents, still leave every label a comparison or a
+ * source can show readable. A field's name is the author's and can be longer than any width.
+ */
 async function expectReadable(box: Locator): Promise<void> {
-  await expect(box.getByLabel('Comparison', { exact: true })).toHaveCount(3)
+  const comparisons = box.getByLabel('Comparison', { exact: true })
+  await expect(comparisons).toHaveCount(3)
+  const sources = box.getByLabel(/ source$/)
+  expect(await sources.count()).toBeGreaterThan(0)
   expect(await collisions(box)).toEqual([])
-  for (const field of await box.locator('select, input').all()) {
-    expect(await widthOf(field)).toBeGreaterThan(140)
-  }
+  expect(await clipped(comparisons)).toEqual([])
+  expect(await clipped(sources)).toEqual([])
 }
 
 async function nest(box: Locator): Promise<void> {
@@ -126,54 +180,117 @@ async function nest(box: Locator): Promise<void> {
   await box.getByLabel('Comparison', { exact: true }).nth(1).selectOption('or')
 }
 
-test('a picker in a rule and the editor it opens each take the whole row', async ({ page }) => {
-  await open(page)
-  await page.getByRole('tab', { name: 'Rules', exact: true }).click()
-  const rule = panelOf(page).getByRole('listitem').filter({ hasText: 'Required' }).first()
+for (const layout of LAYOUTS) {
+  test(`in ${layout.name}, a picker in a rule and the editor it opens each take the whole row`, async ({
+    page,
+  }) => {
+    await open(page, layout)
+    await page.getByRole('tab', { name: 'Rules', exact: true }).click()
+    const rule = panelOf(page).getByRole('listitem').filter({ hasText: 'Required' }).first()
 
-  for (const row of [
-    ['Message', 'custom', 'Custom message'],
-    ['Message', 'i18n', 'Translation key'],
-    ['Message', 'i18n', 'French'],
-    ['Apply when', 'computed', 'Guard expression'],
-    ['Apply when', 'condition', 'Comparison'],
-  ] as const) {
-    await expectOpens(rule, row)
-  }
-  await nest(rule)
-  await expectReadable(rule)
-})
+    for (const row of [
+      ['Message', 'custom', 'Custom message'],
+      ['Message', 'i18n', 'Translation key'],
+      ['Message', 'i18n', 'French'],
+      ['Apply when', 'computed', 'Guard expression'],
+      ['Apply when', 'condition', 'Comparison'],
+    ] as const) {
+      await expectOpens(rule, row)
+    }
+    await nest(rule)
+    await expectReadable(rule)
+    expect(await scrolls(page)).toBe(layout.height < 2000)
+  })
 
-test('a bound property, and Show when, each take the whole row', async ({ page }) => {
+  test(`in ${layout.name}, a bound property, and Show when, each take the whole row`, async ({
+    page,
+  }) => {
+    await open(page, layout)
+    const rowOf = (label: string): Locator =>
+      panelOf(page)
+        .locator('.fs-prop-row')
+        .filter({ has: page.getByLabel(label, { exact: true }) })
+
+    const bound = rowOf('Label binding')
+    const caption = bound.locator('> label, > .fs-prop-row__caption')
+    // Past the 96px label column and the gap after it: on the label's line, not in a column of its own.
+    const spans = 96 + 8
+    for (const row of [
+      ['Label binding', 'i18n', 'Translation key'],
+      ['Label binding', 'i18n', 'French'],
+      ['Label binding', 'computed', 'Label expression'],
+    ] as const) {
+      await expectOpens(bound, row)
+      const reset = bound.getByRole('button', { name: 'Reset Label', exact: true })
+      expect(await gap(reset, bound.getByLabel('Label binding', { exact: true }))).toBeGreaterThan(
+        4,
+      )
+      expect(await widthOf(caption)).toBeGreaterThan(spans)
+    }
+
+    const show = rowOf('Show when')
+    await expectOpens(show, ['Show when', 'computed', 'Show when expression'])
+    await expectOpens(show, ['Show when', 'condition', 'Comparison'])
+    await nest(show)
+    await expectReadable(show)
+    expect(await scrolls(page)).toBe(layout.height < 2000)
+
+    await select(page, 'bound')
+    await expectReadable(bound)
+    expect(await widthOf(caption)).toBeGreaterThan(spans)
+  })
+}
+
+test('Reset is reached where it is drawn: first in a wide row, after the field in any other', async ({
+  page,
+}) => {
   await open(page)
+  const panel = panelOf(page)
+  const resetOf = (label: string, within: Page | Locator = panel): Locator =>
+    within.getByRole('button', { name: 'Reset ' + label, exact: true })
   const rowOf = (label: string): Locator =>
-    panelOf(page)
-      .locator('.fs-prop-row')
-      .filter({ has: page.getByLabel(label, { exact: true }) })
+    panel.locator('.fs-prop-row').filter({ has: resetOf(label, page) })
 
-  const bound = rowOf('Label binding')
-  const caption = bound.locator('> label, > .fs-prop-row__caption')
-  for (const row of [
-    ['Label binding', 'i18n', 'Translation key'],
-    ['Label binding', 'i18n', 'French'],
-    ['Label binding', 'computed', 'Label expression'],
-  ] as const) {
-    await expectOpens(bound, row)
-    // On the label's line, and not in a column of its own.
-    const reset = bound.getByRole('button', { name: 'Reset Label', exact: true })
-    expect(await gap(reset, bound.getByLabel('Label binding', { exact: true }))).toBeGreaterThan(4)
-    expect(await widthOf(caption)).toBeGreaterThan(150)
+  const expectFirst = async (label: string): Promise<void> => {
+    const [row, reset] = [rowOf(label), resetOf(label)]
+    await expect(row).toHaveClass(/fs-prop-row--wide/)
+    const drawn = await row.evaluate((each, name) => {
+      const own = [...each.querySelectorAll('button, select, input, textarea')]
+      const first = own.find((one) => one.getAttribute('aria-label') === name)!
+      const bottom = first.getBoundingClientRect().bottom
+      return own.filter((one) => one !== first && one.getBoundingClientRect().top < bottom).length
+    }, 'Reset ' + label)
+    expect(drawn, label + ': a control drawn beside or above Reset').toBe(0)
+
+    await reset.focus()
+    await page.keyboard.press('Shift+Tab')
+    expect(await row.evaluate((each) => each.contains(document.activeElement)), label).toBe(false)
+    await page.keyboard.press('Tab')
+    await expect(reset).toBeFocused()
   }
 
-  const show = rowOf('Show when')
-  await expectOpens(show, ['Show when', 'computed', 'Show when expression'])
-  await expectOpens(show, ['Show when', 'condition', 'Comparison'])
-  await nest(show)
-  await expectReadable(show)
-
+  const label = panel.getByLabel('Label binding', { exact: true })
+  for (const mode of ['i18n', 'computed']) {
+    await label.selectOption(mode)
+    await expectFirst('Label')
+  }
   await select(page, 'bound')
-  await expectReadable(bound)
-  expect(await widthOf(caption)).toBeGreaterThan(150)
+  await expectFirst('Label')
+  // Beside the head of the group it removes, and so reached before the conditions inside it.
+  await panel.getByRole('button', { name: 'Remove Label condition 1', exact: true }).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(panel.getByLabel('Comparison', { exact: true }).nth(1)).toBeFocused()
+  await select(page, 'pick')
+  await expectFirst('Options')
+  await select(page, 'picture')
+  await expectFirst('Source')
+
+  await select(page, 'age')
+  const placeholder = panel.getByRole('textbox', { name: /^Placeholder/ })
+  await placeholder.fill('x')
+  await resetOf('Placeholder').focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(placeholder).toBeFocused()
 })
 
 test('setting a property leaves its field where it was and as wide, with Reset under the label', async ({
