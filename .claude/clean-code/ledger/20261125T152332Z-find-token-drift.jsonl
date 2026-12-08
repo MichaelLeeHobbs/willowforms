@@ -1,0 +1,1 @@
+{"skill":"find-token-drift","scope":".","at":"2026-11-25T15:23:32Z","commit":"96c28958bdb1187fa8f144d9a108fa7fb45ffdd0","check":"pass","degraded":false,"metric":"drifted_values","value":10,"comparable":"mode=full;root=16;syntaxes=css,embedded-css,inline-style,media-string,mui-sx,mui-theme,svg","report":".claude/clean-code/find-token-drift/report.md"}

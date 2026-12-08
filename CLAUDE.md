@@ -64,6 +64,7 @@ through package exports and are verified independently.
 - Unit tests live beside source. Cross-package contract tests live in `test/`; browser tests live in
   `e2e/`.
 - Read `.claude/skills/write-tests/SKILL.md` before writing or changing tests.
+- Wherever the upkeep skill reads or appends `ledger.jsonl`, use the folder `.claude/clean-code/ledger/` instead: GitHub's merge ignores `merge=union`, so one shared file made audit PRs conflict. Each run record is its own file, `<at without - and :>-<skill>.jsonl`, adding `-<scope with / as ->` after the skill unless the scope is `.`, holding one line that ends in a newline. `cat .claude/clean-code/ledger/*.jsonl` is the ledger, oldest first, and a record's line number is its position there.
 - Prefer focused changes with one product outcome. Update implementation, specification status, tests, and
   public examples together.
 - Comments explain a current contract, invariant, or non-obvious constraint. Review history, prior

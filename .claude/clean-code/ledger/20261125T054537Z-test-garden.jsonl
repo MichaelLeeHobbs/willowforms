@@ -1,0 +1,1 @@
+{"skill":"test-garden","scope":".","at":"2026-11-25T05:45:37Z","commit":"5d2d6dd3f9c6212cf8bb85280d41d0ba5ef988ed","check":"pass","degraded":"ci-history","metric":"flaky","value":null,"comparable":"mode=degraded;rung=b;runner=local-win32;window_days=14","report":".claude/clean-code/test-garden/report.md"}
