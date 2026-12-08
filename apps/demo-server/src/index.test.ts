@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentNode, FormDocument, JsonValue } from '@willowforms/core'
-import { MAX_CONTEXT_VALUES } from '@willowforms/core'
+import { MAX_CONDITION_DEPTH, MAX_CONTEXT_VALUES } from '@willowforms/core'
 
 import { expectConsoleError } from '../../../test/console-errors.js'
 
@@ -93,8 +93,17 @@ describe('a body nested deeper than anything will walk', () => {
   })
 
   it('refuses at the depth the library stops reading, not at the depth V8 stops writing', async () => {
-    // 12 KB, far under the size cap, yet deep enough that `JSON.stringify` throws.
-    expect((await submit(deepBody(6_000))).status).toBe(400)
+    // The body object is level 0, so `deepBody(n)` holds its `1` at level n + 1.
+    const tooDeep = await submit(deepBody(MAX_CONDITION_DEPTH))
+    expect(tooDeep.status).toBe(400)
+    expect(await tooDeep.json()).toEqual({
+      error: 'JSON is nested deeper than this server will read',
+    })
+
+    const deepest = await submit(deepBody(MAX_CONDITION_DEPTH - 1))
+    expect(await deepest.json()).not.toEqual({
+      error: 'JSON is nested deeper than this server will read',
+    })
   })
 
   it('still takes a body a form would actually send', async () => {

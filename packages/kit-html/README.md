@@ -26,14 +26,14 @@ It ships the same 26 component types as `@willowforms/kit-mui`, so a document au
 renders against the other. Nothing in the kit contract requires that; it is a courtesy this repo keeps
 so swapping kits is a one-line change in the host.
 
-One property is not shared. `Button.variant` is `solid`, `outline` or `plain` here and `contained`,
-`outlined` or `text` in `@willowforms/kit-mui`, so a button authored in one kit falls back to the other
-kit's default variant rather than carrying its appearance across. Every other property means the same
+One property's values differ. `Button.variant` is `solid`, `outline` or `plain` here and `contained`,
+`outlined` or `text` in `@willowforms/kit-mui`; each kit accepts the other's names, so a button keeps its
+filled, outlined or text-only emphasis across kits. Every other property means the same
 thing in both, and `test/kit-contract.test.tsx` fails if a second one diverges without being named.
 
 ## Accessibility is the kit's job
 
-Each field owns a real `<label for>`, errors are announced through `aria-describedby` with
+Each field is named by a real `<label for>`, and a radio group by its `<fieldset>`'s `<legend>`; errors are announced through `aria-describedby` with
 `role="alert"`, an invalid field carries `aria-invalid`, and every interactive element has a visible
 focus ring. The renderer cannot supply any of that: it knows nothing about the markup a kit produces.
 
@@ -53,8 +53,8 @@ Light is the base. Dark is a token swap under both `prefers-color-scheme` and an
 
 ## Writing your own kit
 
-Copy this package. The contract is two exports and one obligation: every renderer spreads `nodeProps`
-onto its outermost DOM element, which is what the designer's canvas selection and drop targeting are
-built on.
+Copy this package. Export a `Kit` and a `RendererKit` sharing an `id`, and have every renderer spread
+`nodeProps` onto its outermost DOM element, which is what the designer's canvas selection and drop
+targeting are built on. [The kit contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/02-kit-contract.md#rules-every-kit-must-satisfy) lists the integration and accessibility rules a kit must also meet.
 
 MIT.

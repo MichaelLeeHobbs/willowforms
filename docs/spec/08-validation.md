@@ -218,7 +218,7 @@ number the engine uses.
 
 There are **three** refusals a repeater can report, not two. The third is `NOT_A_LIST`, recorded when a
 repeater's submitted value is a non-null value that is not an array. It is exported alongside the other
-two and was documented nowhere. Its docblock records why it exists: reading such a body as "no rows"
+two and was documented nowhere. It exists because reading such a body as "no rows"
 meant the rules inside the repeater never ran, so `"addresses": "nope"` turned every required field
 inside it optional, on the server, with nothing to see.
 
@@ -324,8 +324,7 @@ Five things in that are load-bearing and each has its own silent failure:
 - **A list as long as `MAX_CONTEXT_VALUES` is refused.** `contextValues` stops collecting at that
   cap, so a document that reaches it may name steps the list does not hold, and those steps would go
   unchecked.
-- **`submittedAcross`, not `submittedData`.** Its own docblock records what the projection did before it
-  existed: the demo server validated across all scopes and then projected under `scopes[0]`, so every
+- **`submittedAcross`, not `submittedData`.** Before it existed, the demo server validated across all scopes and then projected under `scopes[0]`, so every
   answer given on step two onwards was dropped from the payload. A form that validated a required field
   and then submitted without it.
 - **`missingContext` runs per scope, not against the bare session context.** `step` is a path the server

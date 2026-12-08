@@ -391,7 +391,7 @@ describe('a malformed operand', () => {
   })
 })
 
-/** `depth.test.ts` holds the depth table over every walker; add new branches there. */
+/** `depth.test.ts` holds the table for walkers across modules; `not` and objects are here. */
 describe('a condition nested beyond any reasonable depth, through not and through objects', () => {
   const deep = (n: number): Condition => {
     let condition: Condition = { op: 'truthy', value: { kind: 'literal', value: true } }
@@ -412,7 +412,8 @@ describe('a condition nested beyond any reasonable depth, through not and throug
   })
 
   it('does not throw comparing values nested through lists', () => {
-    // Both sides nest together: `same` returns early on a length mismatch.
+    // Both sides nest together: `same` stops at the first level where the shapes
+    // differ, so a shallow side never reaches the bound.
     const nest = (n: number): JsonValue => {
       let value: JsonValue = [1]
       for (let i = 0; i < n; i += 1) value = [value]
@@ -456,7 +457,7 @@ describe('a condition nested beyond any reasonable depth, through not and throug
         {
           op: 'eq',
           left: { kind: 'literal', value: nest(50_000) },
-          right: { kind: 'literal', value: 1 },
+          right: { kind: 'literal', value: nest(50_000) },
         },
         {},
       ),

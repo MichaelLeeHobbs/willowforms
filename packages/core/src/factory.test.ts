@@ -105,24 +105,16 @@ describe('the prototype-pollution defence the restructure was for', () => {
   }
   const root: ComponentNode = { key: 'root', type: 'Screen', props: {}, children: [] }
 
-  it('does not run the prototype setter for a defaultProps key of __proto__', () => {
-    const def = {
-      ...base,
-      defaultProps: { __proto__: { polluted: true } },
-    } as unknown as ComponentDef
+  it('gives the props no prototype from a defaultProps key of __proto__', () => {
+    // Parsed, as a kit loaded from JSON is: a literal's `__proto__` sets the
+    // literal's prototype and leaves no own key to copy.
+    const defaultProps = JSON.parse('{"__proto__": {"polluted": true}}') as object
+    expect(Object.hasOwn(defaultProps, '__proto__'), 'the fixture lost its key').toBe(true)
 
-    const node = made(def, root)
+    const node = made({ ...base, defaultProps } as unknown as ComponentDef, root)
 
-    /*
-     * Asserted against the props object, not against `{}`: assigning `__proto__`
-     * on an object literal sets that object's prototype and never writes to
-     * `Object.prototype`.
-     */
-    expect(
-      (node.props as Record<string, unknown>)['polluted'],
-      'the props object inherited a value from a defaultProps __proto__ key',
-    ).toBeUndefined()
     expect(Object.getPrototypeOf(node.props)).toBe(Object.prototype)
+    expect('kind' in node.props, 'the props inherit from the wrapped default').toBe(false)
   })
 
   it.each(['__proto__', 'constructor', 'prototype'])(

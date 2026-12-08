@@ -195,6 +195,33 @@ describe('the Style tab', () => {
     expect(harness.latest()?.css?.any ?? '').not.toContain('}')
   })
 
+  it.each([
+    ['color: red }', 'braces'],
+    ['color: <b', '<'],
+    ['@import x', '@'],
+    ['color: \\72 ed', 'backslashes'],
+    ['color: red /* x', '/* and */'],
+    ['color: red */', '/* and */'],
+    ["content: 'x", 'unclosed quotes'],
+    ['background: url(https://example.com/x)', 'url()'],
+    ['background: image-set(x 1x)', 'image-set()'],
+    ['background: -moz-element(#x)', 'element()'],
+    ['background: cross-fade(a, b)', 'cross-fade()'],
+  ])('refuses %s and names %s as the reason', async (typed, reason) => {
+    const harness = setup(field())
+    await harness.openStyle()
+
+    const raw = screen.getByLabelText('CSS')
+    await harness.user.type(raw, typed)
+    await harness.user.tab()
+
+    const hint = document.getElementById(raw.getAttribute('aria-describedby') ?? '')
+    expect(raw).toHaveProperty('ariaInvalid', 'true')
+    expect(hint?.getAttribute('role')).toBe('alert')
+    expect(hint?.textContent).toContain(reason)
+    expect(harness.latest()?.css?.any ?? '').toBe('')
+  })
+
   it('drops the refusal when the value moves underneath it', async () => {
     // Commit first: a refusal writes nothing, so without an earlier commit Undo
     // has nothing to step back over and `value` never moves.
@@ -472,6 +499,19 @@ describe('a brace typed into a structured control', () => {
 
     expect(screen.getByRole('alert').textContent).toMatch(/cannot be written as CSS/i)
     expect(screen.getByLabelText('Radius')).toHaveProperty('value', '6px}')
+  })
+
+  it('names a fetching function as the reason, not a character the value lacks', async () => {
+    const harness = setup(field())
+    await harness.openStyle()
+
+    const background = screen.getByLabelText('Background')
+    await harness.user.type(background, 'url(https://example.com/a.png)')
+    await harness.user.tab()
+
+    const error = document.getElementById(background.getAttribute('aria-describedby') ?? '')
+    expect(error?.textContent).toContain('url()')
+    expect(harness.latest()?.css?.any ?? '').not.toContain('url(')
   })
 
   it('clears the refusal once the value is corrected', async () => {

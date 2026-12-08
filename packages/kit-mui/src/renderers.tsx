@@ -50,7 +50,8 @@ const px = (value: number): string => String(value) + 'px'
 const GAP = 16
 
 // MUI wires `aria-describedby` only when the field has an `id` and helper text, so an empty
-// helper becomes a non-breaking space.
+// helper becomes a non-breaking space. The line also holds the space an error will take, so
+// the form does not jump when one appears.
 const message = (error: string | undefined, helper: string): string => error ?? (helper || ' ')
 
 const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
@@ -136,8 +137,8 @@ function StackNode({ props, nodeProps, children }: NodeRendererProps): ReactNode
   )
 }
 
-// `children` is already expanded, one entry per row. Add or remove a row by writing the whole
-// list.
+// `children` is already expanded: one entry per row up to the renderer's `MAX_ROWS`, or one
+// placeholder row for an empty list on the canvas. Add or remove a row by writing the whole list.
 function RepeaterNode({
   node,
   itemLimits: limits = itemLimits(node),
@@ -243,8 +244,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   const LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
   // `h2` when the document names no rank, as in kit-html: rank is the outline a
-  // screen reader navigates, so both kits must agree. The palette's `h5` for a
-  // new heading is a separate choice about size.
+  // screen reader navigates, so both kits must agree.
   const asked = str(props['level'], 'h2')
   const level: Variant = (LEVELS as readonly string[]).includes(asked) ? (asked as Variant) : 'h2'
   return (
@@ -720,6 +720,7 @@ function DatePickerNode({
   events,
 }: NodeRendererProps): ReactNode {
   const id = useId()
+  // A native date input: MUI's DatePicker needs `@mui/x-date-pickers` and a date library.
   return (
     <TextField
       {...nodeProps}

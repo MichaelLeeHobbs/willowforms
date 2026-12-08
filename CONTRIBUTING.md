@@ -6,7 +6,7 @@ behaviour. Improve an ambiguous contract before implementing it; do not weaken i
 Keep changes focused on one outcome. Update implementation, tests, status text, and public examples
 together. Tests should assert observable behaviour and fail when that behaviour is removed.
 
-Before opening a pull request, run:
+Before opening a pull request, run the commands below. The browser suites need `pnpm exec playwright install chromium` once.
 
 ```bash
 pnpm format:check

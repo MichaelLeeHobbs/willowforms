@@ -26,7 +26,8 @@ Clicking the canvas outside the root clears the selection. Escape does the same.
 
 ### A click is a selection gesture, not an interaction
 
-While editing, pointer events are cancelled in the capture phase before the kit's components see them.
+While editing, the canvas handles `mousedown`, `pointerdown`, `click` and non-navigational `keydown` in
+the capture phase, before the kit's components see them.
 Selecting a field never focuses it, toggles a checkbox, or opens a select.
 
 Both halves of that are needed and they do different jobs:
@@ -53,7 +54,9 @@ Preview mode hands the form back its own events untouched.
 MUI sets `pointer-events: none` on a disabled Button, and a kit may do the same on any disabled control.
 Without this, that component cannot be clicked and the click silently selects its parent instead, which
 is worse than nothing happening. It restores hit-testing only, only while editing, and only on elements
-the designer marked. It sets no visual property, which is the bar any future exception has to clear.
+the designer marked. It makes no appearance decision: it restores a default that a kit or the canvas
+took away. That is the bar any future exception has to clear; the only other one is the scrollbar reset
+in [11-theming.md](11-theming.md#scrollbars).
 
 ### Selection toolbar
 

@@ -38,10 +38,11 @@ never sees a `PropValue` — see [02-kit-contract.md](02-kit-contract.md).
 - `static` is always offered.
 - `computed` unless the schema sets `computable: false`.
 - `i18n` only when the schema sets `localizable: true`.
+- `condition` only when the schema sets `conditional: true`.
 
 `localizable` is opt-in because most properties are not user-facing copy. A gap, a colour, or a direction
 has nothing to translate, and offering a translation key there is noise that makes the real cases harder
-to find. Kits mark labels, placeholders, helper text, headings and button copy.
+to find. Kits mark labels, placeholders, helper text, headings, body and alert text, button and link text, card titles and subtitles, image alt text, landmark names, step position text, and the words on repeater and step buttons.
 
 A property with only one mode shows no picker at all.
 
@@ -159,7 +160,7 @@ text then shown is not known to be in that language.
 ## Why a tagged union
 
 The alternative, one bag of fields where the presence of `expression` means "this is computed", is what
-FormEngine uses. A tagged union means every consumer switches on `kind` exhaustively, so adding a fourth
+FormEngine uses. A tagged union means every consumer switches on `kind` exhaustively, so adding a fifth
 mode is a compile error at every call site rather than a silent fallthrough at some of them.
 
 It also makes "which mode is this in" a question with an answer, which is what lets the panel show one

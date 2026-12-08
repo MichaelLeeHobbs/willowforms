@@ -12,8 +12,8 @@ export function findLanguage(languages: Language[], tag: string): Language | und
 
 /**
  * A document that has not passed `loadDocument` can hold anything, and `languageTag` reads
- * `.code` and `.dialect` unguarded, so code handed such a document reads languages through
- * this or `languagesOf`.
+ * `.code` unguarded and throws on a `null` entry, so code handed such a document reads
+ * languages through this or `languagesOf`.
  */
 export function isLanguage(language: unknown): language is Language {
   if (!language || typeof language !== 'object' || Array.isArray(language)) return false

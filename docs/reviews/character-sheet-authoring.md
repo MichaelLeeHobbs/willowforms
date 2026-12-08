@@ -1,6 +1,6 @@
 # Form authoring improvements from the character sheet redesign
 
-These four recommendations were approved and implemented as focused changes. The original rationale and acceptance criteria below record why they were needed. The subsequent character-sheet layout consolidates play statistics onto one page with five supporting pages, preserving the answer keys and existing document model.
+Review date: 2026-09-05. These four recommendations were approved and implemented as focused changes. The original rationale and acceptance criteria below record why they were needed. The subsequent character-sheet layout consolidates play statistics onto one page with five supporting pages, preserving the answer keys and existing document model.
 
 The subsequent [visual direction](design-direction.md) makes the D&D example desktop-first. The narrow-layout criteria below concern the authoring shell and responsive forms; they do not require the character folio to fit a phone. Its desktop minimum width is an intentional document design choice.
 
@@ -17,7 +17,7 @@ Acceptance: Preview is usable at 390px without manually arranging panels; every 
 
 ## 2. Give Grid an explicit fill-width layout
 
-Both kits currently derive Grid's maximum width from its column count and minimum column width. Two columns therefore stop growing while their parent still has unused space. The redesigned sheet uses a Box with a CSS grid expression to cap column count independently of available width. This is too much CSS for a routine authoring choice.
+At the time of this review, both kits derived Grid's maximum width from its column count and minimum column width. Two columns therefore stop growing while their parent still has unused space. The redesigned sheet uses a Box with a CSS grid expression to cap column count independently of available width. This is too much CSS for a routine authoring choice.
 
 Recommend a simple fill-width option with a maximum column count and minimum usable column width. Keep existing saved documents stable; decide explicitly whether new grids default to filling their parent. This can ship as an additive improvement without changing old layouts.
 
@@ -25,7 +25,7 @@ Acceptance: a two-column grid fills its parent, never exceeds two columns, and c
 
 ## 3. Add a small, consistent density setting
 
-Offer comfortable and compact density at form level, with an optional section override. Compact density should coordinate field height, label treatment, helper spacing, and group gaps in both kits. The demo currently requires a host-owned Material UI theme to do this; exporting its JSON preserves the layout but does not export that host theme.
+Offer comfortable and compact density at form level, with an optional section override. Compact density should coordinate field height, label treatment, helper spacing, and group gaps in both kits. The demo then required a host-owned Material UI theme to do this; exporting its JSON preserves the layout but does not export that host theme.
 
 Acceptance: labels remain visible with empty and populated fields, errors remain associated with their controls, focus indicators remain clear, and compact controls meet the accessibility target-size requirement. Density must not depend on authors overriding internal kit selectors.
 

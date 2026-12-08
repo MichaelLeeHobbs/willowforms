@@ -8,7 +8,7 @@ The README and specification now lead with the mission. The product definition e
 
 Richer expression tooling and direct canvas keyboard selection are removed from product scope. Generic HTML attribute passthrough is replaced by accessibility requirements expressed through ordinary properties, with a complete cross-kit audit still outstanding. Existing expressions, code actions, components, and the Tree keyboard workflow remain supported.
 
-Items 3–6 below have since been approved and reflected in the specification: simple versioned JSON interchange, task-driven catalogue growth, host-controlled navigation without routing, and a distinction between universal kit obligations and reference-kit preferences. Attachments now belong to host-configured custom or community components; the subsequent implementation removed built-in file inputs with [compatibility notes](COMPATIBILITY.md#pre-beta-corrections). Items 1–2 remain product discussions.
+Items 3–6 below have since been approved and reflected in the specification: simple versioned JSON interchange, task-driven catalogue growth, host-controlled navigation without routing, and a distinction between universal kit obligations and reference-kit preferences. Attachments now belong to host-configured custom or community components; the subsequent implementation removed built-in file inputs with [compatibility notes](COMPATIBILITY.md#pre-beta-corrections). Items 1–2 have since been decided; each section ends with what was decided and built.
 
 ## 1. Ordinary authoring exposes too much programming
 
@@ -18,11 +18,15 @@ Items 3–6 below have since been approved and reflected in the specification: s
 
 **Decision needed:** approve a small host configuration for advanced authoring surfaces and a structured choices editor. Keep permissions enforcement with the host; this does not justify a library-level roles or policy engine. This changes UI behavior and needs an implementation design rather than a documentation-only claim.
 
+**Since decided:** option lists are edited with the structured `options` editor ([selection](spec/03-components.md#selection), [Inspector](spec/06-inspector.md)), and action parameters have structured fields with JSON under Advanced parameters ([Inspector](spec/09-actions.md#inspector)); both are built. The host switch for advanced authoring surfaces is accepted as HOST-DSGN-08 to HOST-DSGN-17 in [the embedding requirements](srs/embedding.md) and is not built yet.
+
 ## 2. Styling risks becoming a general design tool
 
 [The Style contract](spec/06-inspector.md#common-appearance-controls-and-advanced-css) makes raw CSS the answer to anything its structured controls omit. Authors can adjust per-component declarations at multiple breakpoints as well as kit-specific style properties. That is useful to specialists, but it places typography, spacing, and responsive design decisions on people whose task is to ask questions. Arbitrary authored colors and dimensions can also defeat accessible defaults.
 
 **Recommendation:** retain existing styling support for compatibility, make kit defaults and a small set of layout controls the ordinary path, and put raw CSS behind the same explicit advanced-authoring choice. Expand style controls only for observed form tasks. Host themes remain the primary way to supply a professional, consistent appearance; the library should not grow a general CSS editor or promise accessibility for every author-supplied style.
+
+**Since decided:** the Style tab leads with plain appearance controls and keeps raw declarations in a collapsed Advanced CSS section ([common appearance controls](spec/06-inspector.md#common-appearance-controls-and-advanced-css)); this is built. Putting raw CSS behind the host switch is HOST-DSGN-09, accepted and not built yet.
 
 ## 3. Interchange has speculative next steps
 
@@ -60,4 +64,4 @@ Several passages describe old implementation states as current: [conditions](spe
 
 Structured conditions, useful validation, shared server validation, localization, repeaters, and steps all directly support ordinary forms. Immutable editing, document loading and migrations, safe handling of untrusted definitions, accessibility, and stable package boundaries protect those workflows. None should be cut merely because it requires technical implementation work.
 
-Recommended remaining work: complete the approved accessibility audit, decide how to simplify ordinary choice editing and advanced-surface exposure, and clean up contradictory prose. No additional removal or API change is authorized by this review document itself.
+Recommended remaining work: complete the approved accessibility audit, decide how to simplify ordinary choice editing and advanced-surface exposure (both since decided, above), and clean up contradictory prose. No additional removal or API change is authorized by this review document itself.

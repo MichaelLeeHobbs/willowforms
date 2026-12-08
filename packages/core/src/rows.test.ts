@@ -139,8 +139,17 @@ describe('validating a repeater', () => {
 
   it('recognises a repeater from its shape, not from a type string', () => {
     // Component types are kit-scoped, so core must not learn the word Repeater.
-    expect(isRowScope(form.children?.[1] as ComponentNode)).toBe(true)
-    expect(isRowScope(form.children?.[0] as ComponentNode)).toBe(false)
+    const list = (type: string): ComponentNode => ({
+      key: 'x',
+      type,
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [],
+    })
+    expect(isRowScope(list('LineItems'))).toBe(true)
+    expect(isRowScope({ ...list('Repeater'), schema: { type: 'string', validations: [] } })).toBe(
+      false,
+    )
     expect(isRowScope({ key: 'x', type: 'Stack', props: {}, children: [] })).toBe(false)
   })
 

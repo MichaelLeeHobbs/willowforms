@@ -234,6 +234,8 @@ Two things the panel says out loud, because both are otherwise invisible:
 
 A component that holds no form data says so instead of showing an empty rule list.
 
+A hand-edited or host document can hold a rule the panel cannot draw: an unknown key, an entry that is not an object, or a pattern whose value is not text. Core fails answers under each (`applyRule` in `packages/core/src/validation.ts`; [08-validation.md](08-validation.md) covers the unknown key), so the panel shows each as a row with a remove button and a note saying which answers fail, counts it, and writes it back in place when the author edits the other rules. An unknown rule or a non-object entry is named "Unrecognised rule" and fails every answer while it applies, so while one is present the panel does not say the field accepts any value or stays valid while empty. A pattern it cannot read keeps its name and stays out of the add menu; it passes an empty answer like any pattern.
+
 Each rule has an **Apply when** editor for always, never, structured conditions, or a host-evaluated
 expression. Structured conditions use the same closed editor as component visibility. It reads a guard
 as Show when reads `renderWhen`: a static falsy reads as Never, and a static truthy or a translation

@@ -3,8 +3,8 @@
 **Status: built.** The public entry points, document-loading boundary, and pre-release compatibility policy are implemented and documented. [COMPATIBILITY.md](../COMPATIBILITY.md) defines supported platforms and change rules.
 
 The key grammar used to be named here as an outstanding weakness. It is not: `keyProblem` enforces the
-JavaScript identifier subset, called from both `validateDocument` and the panel's rename, so a paste and
-a rename are judged the same way. See the section below, which is Built.
+JavaScript identifier subset for `validateDocument` and every designer edit that names something, so a
+paste and a rename are judged the same way. See the section below, which is Built.
 
 This is what a consumer imports. Everything else in this specification describes behaviour behind these
 three surfaces, and none of the other twelve files said what they were, which left the most-used contract
@@ -22,13 +22,13 @@ A kit package brings its own two halves and depends on the first two. Most consu
 designer, which is the point of the split.
 
 `@willowforms/designer` also exports `DesignerProps`, `DesignerTheme`, `useDesigner`, `DesignerApi`,
-`RenameResult` and `MAX_HISTORY`. `DesignerProps` is the type of the props table below, and listing
+`RenameResult`, `MAX_HISTORY`, `PresetId`, `Icon` and `IconProps`. `DesignerProps` is the type of the props table below, and listing
 everything except the type of the thing being documented has an obvious cost: a TypeScript host writing
 a wrapper component has to redeclare it.
 `Designer` is the supported surface and the rest of this section is about it; the hook is what `Designer`
 is built on, and it is exported so a host that wants its own chrome around the same document model can
 have one. Two things follow from that and are worth saying rather than discovering: the hook's
-`replaceDocument` applies a document with no gate, so a host calling it owns the `validateDocument` call
+`replaceDocument` applies a document with no gate, so a host calling it owns the `loadDocument` call
 that `Designer` makes on its behalf, and the hook's shape is not covered by the stability this table
 implies for `Designer`.
 
@@ -378,11 +378,12 @@ typed through the panel — and it is not the same string as its trimmed twin an
 rename of the same field would produce the trimmed one. Two components could otherwise hold what
 everything downstream treats as one name, with the duplicate check unable to see it.
 
-`keyProblem(key)` returns the reason or nothing. Three callers hand it to somebody: `renameKey` and `setDataKey` give it back for the Properties panel to show, and `validateDocument` reports `invalid-key`
-or `invalid-data-key` against a pasted document. One rule decides all three, so a rename, a data key and
-a paste are judged the same way.
+`keyProblem(key)` returns the reason or nothing. Four callers hand it to somebody: `renameKey` and `setDataKey` give it back for the Properties panel to show, the Settings tab shows it against a new code action's name, and `validateDocument` reports `invalid-key`
+or `invalid-data-key` against a pasted document. One rule decides all four, so a rename, a data key, an
+action name and a paste are judged the same way.
 
-Three more call it and answer with nothing, which is worth knowing rather than discovering.
+Four more call it and answer with nothing, which is worth knowing rather than discovering. The
+renderer's step navigation skips a context path holding a refused segment.
 `generateKey` falls back to `field` when the name it derived fails, and `decodeRow` and `decodeAddress`
 return nothing -- the second is why `applyChange` drops a write whose address holds a refused name,
 though `applyChange` never calls `keyProblem` itself. A host that sends an edit addressed to a reserved
@@ -438,14 +439,14 @@ than thirteen. See [06-inspector.md](06-inspector.md#editing-granularity).
 **Status: built**, in the sense that the code already assumes all of it. None of it had been written
 down.
 
-| Requirement            | Because                                   |
-| ---------------------- | ----------------------------------------- |
-| React 18 or 19         | The peer range on every package           |
-| Node 24+               | `engines` on every published package      |
-| `URL.canParse`         | The `url` validation rule, in core        |
-| `<dialog>.showModal()` | The JSON dialog                           |
-| `CSS.escape`           | Selecting a node by key                   |
-| `ResizeObserver`       | Keeping the selection frame on its target |
+| Requirement            | Because                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| React 18 or 19         | The peer range on every package except core, which has no React |
+| Node 24+               | `engines` on every published package                            |
+| `URL.canParse`         | The `url` validation rule, in core                              |
+| `<dialog>.showModal()` | The JSON and form-data dialogs and the narrow-layout drawers    |
+| `CSS.escape`           | Selecting a node by key                                         |
+| `ResizeObserver`       | The selection frame, pane resizing and the narrow-layout switch |
 
 `URL.canParse` sets the browser floor: Chrome 120, Safari 17. The other browser APIs listed are older, and every supported Node has `URL.canParse`. In practice the baseline is the browsers shipping at the end of 2023, and a consumer who needs to go further back needs a polyfill for one function.
 

@@ -59,20 +59,22 @@ function conditionalKeys(root: ComponentNode): Set<string> {
 }
 
 /**
- * Rules that JSON Schema has no vocabulary for.
- *
- * `custom` is arbitrary JavaScript, and any rule carrying a `when` guard applies
- * conditionally, which no keyword expresses. Both are dropped from the export,
- * so callers that need to know theirs is lossy can ask.
+ * Every rule `toJsonSchema` drops, overwrites or writes where a validator ignores it,
+ * so callers that need to know their export is lossy can ask. `rule` is the rule's
+ * key, except for a component whose schema a later one sharing its data key replaces,
+ * which is reported as `a schema for <dataKey>`.
  */
 export function unexportableRules(document: FormDocument): { key: string; rule: string }[] {
   const lossy: { key: string; rule: string }[] = []
   const conditional = conditionalKeys(document.root)
 
   const FORMAT_RULES = new Set(['email', 'url', 'uuid'])
-  const claimed = new Set<string>()
 
   walk(document.root, (node) => {
+    // Asked on the exported type, as `withRule` asks it: `date` and `file` export as
+    // `string`.
+    const exported = node.schema ? baseType(node.schema.type).type : undefined
+
     for (const rule of ruleObjectsOf(node)) {
       if (rule.key === 'custom' || rule.key === 'matches' || rule.key === 'after') {
         lossy.push({ key: node.key, rule: rule.key })
@@ -84,9 +86,6 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         continue
       }
 
-      // Asked on the exported type, as `withRule` asks it: `date` and `file` export as
-      // `string`.
-      const exported = node.schema ? baseType(node.schema.type).type : undefined
       const lengthy = exported === 'string' || exported === 'array'
       const numeric = exported === 'number'
 
@@ -100,25 +99,66 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
       }
       if ((rule.key === 'min' || rule.key === 'max') && !numeric) {
         lossy.push({ key: node.key, rule: rule.key })
+        continue
+      }
+      // JSON Schema applies `pattern` and `format` to strings only.
+      if ((rule.key === 'pattern' || FORMAT_RULES.has(rule.key)) && exported !== 'string') {
+        lossy.push({ key: node.key, rule: rule.key })
       }
     }
 
     // `email`, `url` and `uuid` each write `format`, and a property has one, so
-    // all but the last are lost.
-    const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key))
+    // of the rules the export writes, all but the last are lost.
+    if (conditional.has(node.key) || exported !== 'string') return
+    const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
     for (const rule of formats.slice(0, -1)) {
       lossy.push({ key: node.key, rule: rule.key })
     }
-
-    // Sharing a `dataKey` is legal (opposite guards writing one answer), but a
-    // JSON Schema property is one property, so the last one visited wins.
-    if (!node.schema) return
-    const name = dataKeyOf(node)
-    if (claimed.has(name)) lossy.push({ key: node.key, rule: 'a schema for ' + name })
-    claimed.add(name)
   })
 
+  // `toJsonSchema` exports only a root repeater's rows, never its own rules.
+  if (isRowScope(document.root)) {
+    for (const rule of ruleObjectsOf(document.root)) {
+      if (!lossy.some((l) => l.key === document.root.key && l.rule === rule.key)) {
+        lossy.push({ key: document.root.key, rule: rule.key })
+      }
+    }
+  }
+
+  sharedDataKeys(document.root, lossy)
   return lossy
+}
+
+/**
+ * Sharing a `dataKey` is legal (opposite guards writing one answer), but a JSON
+ * Schema property is one property, so in each object the last node `objectFor`
+ * visits wins and the earlier ones are lost. A row is an object of its own.
+ */
+function sharedDataKeys(
+  scope: ComponentNode,
+  lossy: { key: string; rule: string }[],
+  from = 0,
+): void {
+  if (!scope || typeof scope !== 'object') return
+  const owner = new Map<string, string>()
+  const visit = (node: ComponentNode, depth: number): void => {
+    if (!node || typeof node !== 'object' || depth > MAX_TREE_DEPTH) return
+    if (!node.schema) {
+      for (const child of childNodesOf(node)) visit(child, depth + 1)
+      return
+    }
+    const name = dataKeyOf(node)
+    const earlier = owner.get(name)
+    if (earlier !== undefined) lossy.push({ key: earlier, rule: 'a schema for ' + name })
+    owner.set(name, node.key)
+    if (isRowScope(node)) {
+      sharedDataKeys(node, lossy, depth + 1)
+      return
+    }
+    for (const child of childNodesOf(node)) visit(child, depth + 1)
+  }
+  if (scope.schema && !isRowScope(scope)) visit(scope, from)
+  else for (const child of childNodesOf(scope)) visit(child, from)
 }
 
 function baseType(type: FieldSchema['type']): JsonSchemaProperty {
@@ -173,13 +213,13 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
       if (!comparable) return property
       return { ...property, maximum: rule.value }
     case 'pattern':
-      return { ...property, pattern: rule.value }
+      return property.type === 'string' ? { ...property, pattern: rule.value } : property
     case 'email':
-      return { ...property, format: 'email' }
+      return property.type === 'string' ? { ...property, format: 'email' } : property
     case 'url':
-      return { ...property, format: 'uri' }
+      return property.type === 'string' ? { ...property, format: 'uri' } : property
     case 'uuid':
-      return { ...property, format: 'uuid' }
+      return property.type === 'string' ? { ...property, format: 'uuid' } : property
     // `required` belongs to the parent object; the others have no keyword.
     case 'required':
     case 'matches':

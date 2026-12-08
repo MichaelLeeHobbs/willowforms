@@ -412,8 +412,9 @@ describe('a raw declaration block this will not emit', () => {
     ['an unterminated single quote', "content: '"],
     ['a quote that hides a brace', 'content: "} body { display: none'],
   ])('refuses %s', (_what, text) => {
-    // The sheet has no newlines, so an unterminated string runs past the
-    // block's closing brace to the next quote, taking later rules with it.
+    // `styleSheetFor` joins rules with no newline between them, so an unterminated
+    // string runs past the block's closing brace to the next quote, taking later
+    // rules with it.
     expect(safeDeclarations(text)).toBeUndefined()
   })
 

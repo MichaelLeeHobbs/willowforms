@@ -22,7 +22,7 @@ import {
 // A filesystem path, not a URL.
 const storePath = process.env['WILLOWFORMS_DEMO_STORE']
 const STORE = storePath ? pathToFileURL(storePath) : new URL('../forms.json', import.meta.url)
-// Refuses a malformed PORT: `listen(NaN)` would bind an ephemeral port instead.
+// Refuses a malformed PORT by name; Node's own `listen` error does not say where the value came from.
 const PORT = (() => {
   const raw = process.env['PORT']
   if (raw === undefined) return 5181
