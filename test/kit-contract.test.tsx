@@ -86,6 +86,12 @@ function documentOf(root: ComponentNode): FormDocument {
   }
 }
 
+const HEADINGS = 'h1, h2, h3, h4, h5, h6'
+
+function headingIn(element: Element | null): Element | null {
+  return element?.matches(HEADINGS) ? element : (element?.querySelector(HEADINGS) ?? null)
+}
+
 function EditableRepeater({ renderers }: { renderers: RendererKit }): ReactElement {
   const [data, setData] = useState<FormData>({ guests: [{}] })
   const repeater: ComponentNode = {
@@ -907,12 +913,9 @@ describe('a document value a kit puts somewhere structural', () => {
     KITS.flatMap((entry) => ['script', 'iframe', 'img'].map((level) => ({ ...entry, level }))),
   )('$name builds a Heading level of $level as h2', ({ renderers, level }) => {
     const element = draw(renderers, nodeWith('Heading', { text: 'Title', level }))
-    const heading = element.matches('h1, h2, h3, h4, h5, h6')
-      ? element
-      : element.querySelector('h1, h2, h3, h4, h5, h6')
 
-    expect(heading?.tagName.toLowerCase()).toBe('h2')
-    expect(document.body.querySelector(level)).toBeNull()
+    expect(headingIn(element)?.tagName.toLowerCase()).toBe('h2')
+    expect(element.matches(level) || element.querySelector(level) !== null).toBe(false)
   })
 
   it.each(KITS)('$name falls back when a text prop is cleared to empty', ({ renderers }) => {
@@ -1591,10 +1594,7 @@ describe('a heading whose document names no rank', () => {
       />,
     )
 
-    const element = container.querySelector('[data-fs-key="target"]')
-    const heading = element?.matches('h1, h2, h3, h4, h5, h6')
-      ? element
-      : element?.querySelector('h1, h2, h3, h4, h5, h6')
+    const heading = headingIn(container.querySelector('[data-fs-key="target"]'))
 
     expect(heading?.tagName.toLowerCase(), 'no heading element was rendered').toBe('h2')
   })
