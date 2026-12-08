@@ -51,13 +51,13 @@ export function TextFieldNode({ nodeProps, value, onChange }: NodeRendererProps)
 value that is an object renders as `[object Object]` straight into the input, which is a form the user
 cannot correct by typing.
 
-For the other props, the package exports the readers both in-repo kits use: `str`, `num`, `bool`, `requiredProps` and `changed`. `str(props['label'], 'Field')` renders a number as its text and falls back on an empty or missing value; `num` falls back on `NaN` and `Infinity`.
+For the other props, the package exports the readers both in-repo kits use: `str`, `num`, `bool`, `requiredProps`, `changed` and `fillText`. `str(props['label'], 'Field')` renders a number as its text and falls back on an empty or missing value; `num` falls back on `NaN` and `Infinity`.
 
 That puts `data-fs-key`, `data-fs-type` and `data-fs-scope` in the output. The scope is what keeps two
 forms on one page apart, `02-kit-contract.md` calls it load-bearing, and `test/kit-contract.test.tsx`
 enforces it per kit. The designer's canvas selection is built on it,
 and it doubles as a stable selector for end-to-end tests against a live form. A kit that drops it still
-renders correctly, but its components cannot be selected in the designer.
+draws its components, but they cannot be selected in the designer and the document's per-component CSS no longer reaches them.
 
 ## Computed bindings
 

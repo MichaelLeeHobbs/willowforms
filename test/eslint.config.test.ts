@@ -24,6 +24,8 @@ interface Case {
   rule: string | null
   /** Part of the message; set only where the wording is the deliverable. */
   says?: string
+  /** Set where a second rule reporting the same problem is the failure. */
+  alone?: true
 }
 
 interface Reported {
@@ -163,6 +165,51 @@ const CASES: Case[] = [
       '  return useCallback(() => value, [])\n' +
       '}\n',
     rule: 'react-hooks/exhaustive-deps',
+  },
+  {
+    what: 'an image with no text alternative',
+    path: fixture('designer', 'designer_img_alt', 'tsx'),
+    code:
+      "import type { ReactNode } from 'react'\n" +
+      'export function Logo(): ReactNode {\n' +
+      '  return <img src="logo.png" />\n' +
+      '}\n',
+    rule: 'jsx-a11y-x/alt-text',
+  },
+  {
+    what: 'a list rendered without keys',
+    path: fixture('designer', 'designer_missing_key', 'tsx'),
+    code:
+      "import type { ReactNode } from 'react'\n" +
+      'export function List(props: { items: string[] }): ReactNode {\n' +
+      '  return <ul>{props.items.map((item) => <li>{item}</li>)}</ul>\n' +
+      '}\n',
+    rule: '@eslint-react/no-missing-key',
+  },
+  {
+    // The preset ships this rule as a warning.
+    what: 'a cloned element',
+    path: fixture('designer', 'designer_clone_element', 'tsx'),
+    code:
+      "import { cloneElement } from 'react'\n" +
+      "import type { ReactElement } from 'react'\n" +
+      'export function Twin(props: { child: ReactElement }): ReactElement {\n' +
+      '  return cloneElement(props.child)\n' +
+      '}\n',
+    rule: '@eslint-react/no-clone-element',
+  },
+  {
+    what: 'a hook in a .tsx file with a dependency it does not declare',
+    path: fixture('designer', 'designer_tsx_hook_deps', 'tsx'),
+    code:
+      "import { useCallback } from 'react'\n" +
+      "import type { ReactNode } from 'react'\n" +
+      'export function Probe(props: { value: number }): ReactNode {\n' +
+      '  const read = useCallback(() => props.value, [])\n' +
+      '  return <button onClick={read}>x</button>\n' +
+      '}\n',
+    rule: 'react-hooks/exhaustive-deps',
+    alone: true,
   },
   // The core and designer helper cases also check that the helper selector
   // joins those blocks' invariant lists instead of replacing them.
@@ -322,6 +369,12 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
               (rules.join(', ') || 'nothing') +
               ')',
           )
+          continue
+        }
+
+        const others = rules.filter((rule) => rule !== each.rule)
+        if (each.alone === true && others.length > 0) {
+          wrong.push(each.what + ' was also reported by ' + others.join(', '))
           continue
         }
 

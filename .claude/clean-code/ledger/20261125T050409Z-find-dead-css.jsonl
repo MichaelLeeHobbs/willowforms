@@ -1,0 +1,1 @@
+{"skill":"find-dead-css","scope":".","at":"2026-11-25T05:04:09Z","commit":"5d2d6dd3f9c6212cf8bb85280d41d0ba5ef988ed","check":"pass","degraded":false,"metric":"dead","value":0,"comparable":"mode=full;plan=b88e4a777cada35a3aeb242a32b0344fa32b4fe3d5a10e4721d604344dd6349b","report":".claude/clean-code/find-dead-css/report.md"}

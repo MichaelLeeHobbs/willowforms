@@ -5,6 +5,7 @@ import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@wi
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
@@ -78,15 +79,24 @@ export interface RulesProps {
 // Core's own rule list, the one `validateForm` checks, so the two cannot drift.
 const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
 
-function usable(rule: unknown): rule is ValidationRule {
-  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return false
+function keyOf(rule: unknown): string | undefined {
+  if (!rule || typeof rule !== 'object') return undefined
+  const key = (rule as { key?: unknown }).key
+  return typeof key === 'string' ? key : undefined
+}
 
-  const shape = rule as { key?: unknown; value?: unknown }
-  if (typeof shape.key !== 'string' || !KNOWN_RULES.has(shape.key)) return false
+/** Core fails every answer under it while it applies, an empty one included (`UNREADABLE_RULE`). */
+function unreadable(rule: unknown): boolean {
+  const key = keyOf(rule)
+  return key === undefined || !KNOWN_RULES.has(key)
+}
+
+function usable(rule: unknown): rule is ValidationRule {
+  if (unreadable(rule)) return false
 
   // The only row that reads the value as text. The numeric rules coerce, and
   // the valueless ones never look.
-  if (shape.key === 'pattern') return typeof shape.value === 'string'
+  if (keyOf(rule) === 'pattern') return typeof (rule as { value?: unknown }).value === 'string'
 
   return true
 }
@@ -114,24 +124,22 @@ export function Rules({ api }: RulesProps): ReactNode {
 
   /*
    * A host's document reaches this panel even when `validateDocument` rejects it
-   * (see `store.ts`). A rule the panel cannot draw is written back in place, since
-   * core fails every answer under it (`UNREADABLE_RULE`). An entry that is not an
-   * object is dropped: other designer readers take `.key` from every entry.
+   * (see `store.ts`). An entry the panel cannot draw, object or not, is shown,
+   * counted and written back in place, since core fails answers under it.
    */
-  const stored = (Array.isArray(schema.validations) ? schema.validations : []).filter(
-    (rule: unknown) => typeof rule === 'object' && rule !== null,
-  )
-  const drawn = stored.flatMap((rule, at) => (usable(rule) ? [{ rule, at }] : []))
-  const rules = drawn.map((d) => d.rule)
+  const stored = Array.isArray(schema.validations) ? schema.validations : []
   const write = (next: Partial<FieldSchema>): void =>
     api.setFieldSchema(node.key, { ...schema, ...next })
+  const remove = (at: number): void => write({ validations: stored.filter((_, i) => i !== at) })
 
   // Core treats an `array` schema with children as a repeater, so changing the
   // type silently stops the rows and empties every row-scoped condition inside.
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
 
-  const used = new Set(rules.map((r) => r.key))
+  // A pattern the panel cannot draw counts as applied, so a second one is not offered.
+  const used = new Set(stored.map(keyOf))
+  const failsEmpty = stored.some(unreadable)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
 
@@ -171,35 +179,44 @@ export function Rules({ api }: RulesProps): ReactNode {
       </div>
 
       <h3 className="fs-rules__heading">
-        Rules <span className="fs-rules__count">{rules.length}</span>
+        Rules <span className="fs-rules__count">{stored.length}</span>
       </h3>
 
-      {rules.length === 0 ? (
+      {stored.length === 0 ? (
         <p className="fs-empty">No rules yet. This field accepts any value.</p>
       ) : (
         <ul className="fs-rules__list">
-          {drawn.map(({ rule, at }, index) => (
-            <RuleRow
-              key={rule.key + ':' + String(index)}
-              rule={rule}
-              index={index}
-              onChange={(next) =>
-                write({ validations: stored.map((r, i) => (i === at ? next : r)) })
-              }
-              onRemove={() => write({ validations: stored.filter((_, i) => i !== at) })}
-              dataKeys={scopes.form}
-              rowDataKeys={scopes.row}
-              nodeKey={node.key}
-              languages={languagesOf(api.document)}
-              defaultLanguage={api.document.defaultLanguage}
-              translations={api.document.translations}
-              onTranslate={api.setTranslation}
-            />
-          ))}
+          {stored.map((rule, at) =>
+            usable(rule) ? (
+              <RuleRow
+                key={rule.key + ':' + String(at)}
+                rule={rule}
+                index={at}
+                onChange={(next) =>
+                  write({ validations: stored.map((r, i) => (i === at ? next : r)) })
+                }
+                onRemove={() => remove(at)}
+                dataKeys={scopes.form}
+                rowDataKeys={scopes.row}
+                nodeKey={node.key}
+                languages={languagesOf(api.document)}
+                defaultLanguage={api.document.defaultLanguage}
+                translations={api.document.translations}
+                onTranslate={api.setTranslation}
+                batch={api.batch}
+              />
+            ) : (
+              <UnrecognisedRow
+                key={'unrecognised:' + String(at)}
+                rule={rule}
+                onRemove={() => remove(at)}
+              />
+            ),
+          )}
         </ul>
       )}
 
-      {!used.has('required') && rules.length > 0 && (
+      {!used.has('required') && stored.length > 0 && !failsEmpty && (
         <p className="fs-rules__note">
           Without a <strong>Required</strong> rule this field stays valid while empty. Every other
           rule passes on an empty value.
@@ -242,6 +259,44 @@ export function Rules({ api }: RulesProps): ReactNode {
   )
 }
 
+function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => void }): ReactNode {
+  const key = keyOf(rule)
+  const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
+  const name = known ?? 'Unrecognised rule'
+  const shown = known === undefined && key ? key : undefined
+  // Core reads a guard before it looks at the rule, so a guarded one fails nothing while it is off.
+  const when =
+    !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
+      ? ' while it applies'
+      : ''
+
+  return (
+    <li className="fs-rule">
+      <div className="fs-rule__head">
+        <span className="fs-rule__name">
+          {name}
+          {shown !== undefined && (
+            <>
+              {' '}
+              <code>{shown}</code>
+            </>
+          )}
+        </span>
+        <RemoveButton
+          className="fs-rule__remove"
+          name={shown === undefined ? name : name + ' ' + shown}
+          onClick={onRemove}
+        />
+      </div>
+      <p className="fs-rule__note">
+        {known === undefined
+          ? `Every answer fails this rule${when}, because the form cannot read it. Remove it, or correct it in Form JSON.`
+          : `Every answer that is not empty fails this rule${when}, because its value cannot be read. Remove it and add it again.`}
+      </p>
+    </li>
+  )
+}
+
 type NumericRule = Extract<
   ValidationRule,
   { key: 'minLength' | 'maxLength' | 'minItems' | 'maxItems' | 'min' | 'max' }
@@ -270,6 +325,7 @@ interface RuleRowProps {
   defaultLanguage: string
   translations: Record<string, Record<string, string>>
   onTranslate: (language: string, key: string, text: string) => void
+  batch: (run: () => void) => void
 }
 
 /**
@@ -337,6 +393,7 @@ function RuleRow({
   defaultLanguage,
   translations,
   onTranslate,
+  batch,
 }: RuleRowProps): ReactNode {
   const idBase = useId()
   const def = BY_KEY.get(rule.key)
@@ -393,10 +450,15 @@ function RuleRow({
           <label htmlFor={id + '-expression'}>Expression</label>
           <textarea
             id={id + '-expression'}
+            aria-describedby={evaluatorNoteId(id + '-expression')}
             rows={2}
             placeholder={def?.hint}
             value={rule.expression}
             onChange={(e) => onChange({ ...rule, expression: e.target.value })}
+          />
+          <EvaluatorNote
+            fieldId={id + '-expression'}
+            withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
           />
         </div>
       )}
@@ -442,23 +504,18 @@ function RuleRow({
         defaultLanguage={defaultLanguage}
         translations={translations}
         onTranslate={onTranslate}
+        batch={batch}
         onChange={onChange}
       />
 
       <RuleGuard
         id={id + '-when'}
+        label={label}
         rule={rule}
         dataKeys={dataKeys}
         rowDataKeys={rowDataKeys}
         onChange={onChange}
       />
-
-      {rule.key === 'custom' && (
-        <p className="fs-rule__note">
-          Runs through the evaluator the host injects. With none injected this rule passes rather
-          than throwing, so it will never fail a form on its own.
-        </p>
-      )}
     </li>
   )
 }
@@ -471,10 +528,17 @@ function RuleMessage({
   defaultLanguage,
   translations,
   onTranslate,
+  batch,
   onChange,
 }: Pick<
   RuleRowProps,
-  'nodeKey' | 'languages' | 'defaultLanguage' | 'translations' | 'onTranslate' | 'onChange'
+  | 'nodeKey'
+  | 'languages'
+  | 'defaultLanguage'
+  | 'translations'
+  | 'onTranslate'
+  | 'batch'
+  | 'onChange'
 > & {
   id: string
   rule: ValidationRule
@@ -553,6 +617,7 @@ function RuleMessage({
             translations={translations}
             onChange={setMessage}
             onTranslate={onTranslate}
+            batch={batch}
           />
         )}
       </div>
@@ -562,12 +627,14 @@ function RuleMessage({
 
 function RuleGuard({
   id,
+  label,
   rule,
   dataKeys,
   rowDataKeys,
   onChange,
 }: {
   id: string
+  label: string
   rule: ValidationRule
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
@@ -621,6 +688,7 @@ function RuleGuard({
         {when?.kind === 'condition' && (
           <ConditionEditor
             id={id + '-condition'}
+            subject={label}
             value={when.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -629,12 +697,20 @@ function RuleGuard({
         )}
 
         {when?.kind === 'computed' && (
-          <textarea
-            aria-label="Guard expression"
-            rows={2}
-            value={when.expression}
-            onChange={(event) => setWhen({ kind: 'computed', expression: event.target.value })}
-          />
+          <>
+            <textarea
+              id={id + '-computed'}
+              aria-label="Guard expression"
+              aria-describedby={evaluatorNoteId(id + '-computed')}
+              rows={2}
+              value={when.expression}
+              onChange={(event) => setWhen({ kind: 'computed', expression: event.target.value })}
+            />
+            <EvaluatorNote
+              fieldId={id + '-computed'}
+              withoutEvaluator="the rule is skipped, so it never fails a form."
+            />
+          </>
         )}
       </div>
     </div>

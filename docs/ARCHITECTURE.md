@@ -11,17 +11,15 @@ metadata half  ->  Kit          from @willowforms/core      pure data, no React
 rendering half ->  RendererKit  from @willowforms/renderer   React components
 ```
 
-`@willowforms/kit-mui` exports both (`muiKit`, `muiRendererKit`), but the designer only ever imports the
-metadata half. It builds the palette from `ComponentDef[]` and the properties panel from `PropSchema[]`.
-It never imports a component library.
+`@willowforms/kit-mui` exports both (`muiKit`, `muiRendererKit`), and the designer imports neither: the host passes both as props. It builds the palette from `ComponentDef[]` and the properties panel from `PropSchema[]`, and its canvas draws the form with the `RendererKit`. It never imports a kit package or a component library.
 
 The rendering half carries one obligation. Every renderer spreads `nodeProps` onto its outermost DOM
 element, which puts `data-fs-key`, `data-fs-type` and `data-fs-scope` in the output -- plus
-`data-fs-row` inside a repeater and `data-fs-hidden` on a node the designer reveals. That is the only
-thing tying a
-rendered element back to a document node, and the canvas selection overlay is built on it: the designer
-hit-tests with `closest('[data-fs-key]')` and measures the element it finds. A kit that drops
-`nodeProps` still renders correctly, but its components cannot be selected on the canvas.
+`data-fs-row` inside a repeater, `data-fs-density` when the node or an ancestor sets a density, and `data-fs-hidden` on
+a node the designer reveals. That is the only thing tying a rendered element back to a document node, and
+the canvas selection overlay is built on it: the designer hit-tests with `closest('[data-fs-key]')` and
+measures the element it finds. A kit that drops `nodeProps` still draws its components, but they cannot be
+selected on the canvas and the document's per-component CSS no longer reaches them.
 
 The alternative was for the renderer to wrap every node in a `display: contents` span it controls, which
 needs no cooperation from the kit. Rejected because such a span generates no box, so the overlay would
@@ -113,10 +111,7 @@ Every selector in the designer's stylesheet names a class the designer itself re
 of them, `.fs-toolbar`, `.fs-panel`, `.fs-tree__row` and the rest -- and no selector that descends from a
 scope containing the form may end on anything else.
 
-"About forty" is what this said, against 102 the day it was counted. A figure in prose is true when it is
-written and never again, so this one is deliberately not a number:
-`packages/designer/src/designer.css.test.ts` is what actually holds the rule, and it derives the class
-list from the stylesheet rather than from a count anybody maintains.
+`packages/designer/src/designer.css.test.ts` holds the rule. It reads every selector in the stylesheet, refuses one that names no `fs-` class, and derives the form's scopes from the wrappers `Designer.tsx` renders around `.fs-canvas`, so a new wrapper is guarded the day it is added.
 
 `.fs-shell` is one of those scopes and is not forbidden: it carries the theme tokens and the shell's own
 layout, which is what a scope is for. What is forbidden is reaching _through_ it. `.fs-shell input` is
@@ -127,7 +122,7 @@ and must inherit nothing from the builder.
 
 Two scopes under `.fs-canvas` are the designer's own chrome rather than the form -- `.fs-canvas__bar` and `.fs-canvas__data`, with what is inside them -- and `designer.css.test.ts` holds them as an allowlist. A third cannot arrive without somebody adding it there, which is the direction that matters: a guard that lists the scopes containing the form stops noticing when the form moves into a new wrapper, and that is exactly how `.fs-canvas__frame input` once passed every assertion in the file.
 
-There are two deliberate exceptions, and neither sets a visual property. Both are allowlisted in
+There are two deliberate exceptions, and neither makes an appearance decision: each restores a default that a kit or the canvas took away. Both are allowlisted in
 `designer.css.test.ts`, pinned to the exact declarations they may carry, so a third one cannot arrive
 without somebody saying so:
 
@@ -142,14 +137,16 @@ without somebody saying so:
 }
 ```
 
-The first gives a kit component back the hit-testing the surface took from it. The second undoes the
+The first gives a kit component back the hit-testing it or the surface took away. The second undoes the
 scrollbar styling the surface would otherwise push inward.
 
 MUI sets `pointer-events: none` on a disabled Button, and a kit is free to do the same on any disabled
 control. Without this rule that component cannot be clicked on the canvas, and the click silently
 selects its parent instead, which is worse than doing nothing. Restoring hit-testing cannot make the
-control interactive, because the canvas cancels every pointer event in the capture phase while editing.
-Any future exception has to clear the same bar: interaction only, never appearance.
+control interactive, because while editing the canvas stops `mousedown`, `click` and non-navigational
+`keydown` in the capture phase and cancels the default action of `pointerdown`.
+Any future exception has to clear the same bar: restore a default that was taken away, never make an
+appearance decision.
 
 Theming is custom properties on `.fs-shell`, so a host restyles the builder by overriding tokens rather
 than fighting specificity. Light is the base; dark is a token swap under both `prefers-color-scheme` and

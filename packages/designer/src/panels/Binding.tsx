@@ -15,6 +15,8 @@ import { unreadableTag } from '@willowforms/core'
 
 import { nameOf } from '../language.js'
 import { emptyCondition } from './ConditionEditor.js'
+import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
+import { bundleFor, textFor } from './translations.js'
 
 export type BindingKind = PropValue['kind']
 
@@ -123,10 +125,17 @@ export interface ComputedEditorProps {
   id: string
   label?: string
   value: Extract<PropValue, { kind: 'computed' }>
+  withoutEvaluator: string
   onChange: (value: PropValue) => void
 }
 
-export function ComputedEditor({ id, value, label, onChange }: ComputedEditorProps): ReactNode {
+export function ComputedEditor({
+  id,
+  value,
+  label,
+  withoutEvaluator,
+  onChange,
+}: ComputedEditorProps): ReactNode {
   return (
     <>
       <textarea
@@ -134,16 +143,14 @@ export function ComputedEditor({ id, value, label, onChange }: ComputedEditorPro
         className="fs-binding__expression"
         // Named, because the only label on this row points at the mode select.
         aria-label={(label ? label + ' ' : '') + 'expression'}
+        aria-describedby={evaluatorNoteId(id)}
         rows={2}
         spellCheck={false}
         placeholder="data.firstName + ' ' + data.lastName"
         value={value.expression}
         onChange={(e) => onChange({ kind: 'computed', expression: e.target.value })}
       />
-      <p className="fs-prop-row__hint">
-        Runs through the evaluator the host injects. With none injected this resolves to nothing
-        rather than throwing, so the field still renders.
-      </p>
+      <EvaluatorNote fieldId={id} withoutEvaluator={withoutEvaluator} />
     </>
   )
 }
@@ -156,25 +163,8 @@ export interface TranslationEditorProps {
   translations: Record<string, Record<string, string>>
   onChange: (value: PropValue) => void
   onTranslate: (language: string, key: string, text: string) => void
-}
-
-/**
- * Guards the record as well as the bundle: a host's document reaches this panel
- * even when `validateDocument` rejects it (see `store.ts`).
- */
-function bundleFor(
-  translations: Record<string, Record<string, string>>,
-  tag: string,
-): Record<string, string> {
-  if (!translations || typeof translations !== 'object') return {}
-  const bundle = Object.hasOwn(translations, tag) ? translations[tag] : undefined
-  return bundle && typeof bundle === 'object' ? bundle : {}
-}
-
-function textFor(bundle: Record<string, string>, key: string): string {
-  if (!Object.hasOwn(bundle, key)) return ''
-  const held = bundle[key]
-  return typeof held === 'string' ? held : ''
+  /** `DesignerApi['batch']`, so a key change is one undo step. */
+  batch: (run: () => void) => void
 }
 
 function TranslationKeyField({
@@ -210,7 +200,7 @@ function TranslationKeyField({
         const tag = languageTag(language)
         return [tag, textFor(bundleFor(translations, tag), value)]
       })
-      .filter(([, text]) => text !== '')
+      .filter(([tag, text]) => text !== '' && textFor(bundleFor(translations, tag), trimmed) === '')
 
     setCommitted(trimmed)
     setDraft(trimmed)
@@ -246,6 +236,7 @@ export function TranslationEditor({
   translations,
   onChange,
   onTranslate,
+  batch,
 }: TranslationEditorProps): ReactNode {
   return (
     <>
@@ -255,15 +246,14 @@ export function TranslationEditor({
         value={value.key}
         languages={languages}
         translations={translations}
-        onRename={(next, carried) => {
-          onChange({ kind: 'i18n', key: next })
+        onRename={(next, carried) =>
+          batch(() => {
+            onChange({ kind: 'i18n', key: next })
 
-          // A move, not a copy: `setTranslation` deletes a key given empty text.
-          for (const [language, text] of carried) {
-            onTranslate(language, next, text)
-            onTranslate(language, value.key, '')
-          }
-        }}
+            // A copy, not a move: another property may still use the old key.
+            for (const [language, text] of carried) onTranslate(language, next, text)
+          })
+        }
       />
 
       <ul className="fs-binding__languages">

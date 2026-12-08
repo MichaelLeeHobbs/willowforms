@@ -29,8 +29,8 @@ export function isVisible(node: ComponentNode, data: FormData, options: EvalOpti
     case 'static':
       return Boolean(when.value)
 
-    // Hidden without an evaluator, to agree with the renderer: `resolveProp`
-    // gives a computed binding null, and a null `renderWhen` renders nothing.
+    // Hidden without an evaluator: the renderer calls this function too, and
+    // `validateForm` must not check a field no person can see.
     case 'computed':
       return options.evaluate ? runs(options.evaluate, when.expression, data, options) : false
 

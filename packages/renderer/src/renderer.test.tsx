@@ -1846,14 +1846,17 @@ describe('the node boundary letting go', () => {
 
   it('stays down while the prop is still broken', () => {
     expectCaughtError('Fussy', /the kit refused this label/)
-    // A fresh but equal document, as from a host that rebuilds it each render:
-    // a retry keyed on identity rather than content would loop forever.
+    // A fresh but equal document, as from a host that rebuilds it each render,
+    // must not retry: a host that sets state in `onError` would otherwise retry
+    // a node that always throws, forever.
+    const onError = vi.fn()
     const { container, rerender } = render(
       <FormRenderer
         document={withLabel('boom')}
         kit={fussyKit}
         data={{}}
         onChange={() => undefined}
+        onError={onError}
       />,
     )
 
@@ -1863,10 +1866,12 @@ describe('the node boundary letting go', () => {
         kit={fussyKit}
         data={{}}
         onChange={() => undefined}
+        onError={onError}
       />,
     )
 
     expect(container.querySelector('[data-fs-failed]')).not.toBeNull()
+    expect(onError, 'the equal document retried the failed node').toHaveBeenCalledTimes(1)
   })
 
   it('recovers when the renderer kit changes', () => {

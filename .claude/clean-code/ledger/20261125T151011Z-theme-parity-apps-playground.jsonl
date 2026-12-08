@@ -1,0 +1,1 @@
+{"skill":"theme-parity","scope":"apps/playground","at":"2026-11-25T15:10:11Z","commit":"6c3b1bf70d442a22c8f882fafa277fd27ed0fe86","check":"fail","degraded":false,"metric":"clusters","value":10,"comparable":"mode=full;level=AA;screens=bc0d18122b1e;themes=desert-dark+desert-light+willow-dark+willow-light","report":".claude/clean-code/theme-parity/apps/playground/report.md"}

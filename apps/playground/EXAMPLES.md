@@ -17,7 +17,7 @@ The following links use the default development port. On another deployment, kee
 | [Expense report](http://localhost:5180/?example=expense-report)             | Repeatable expenses with dates, categories, amounts, receipt references, and an acknowledgement.                                                                 |
 | [Volunteer signup](http://localhost:5180/?example=volunteer-signup)         | Interests, repeatable availability, skills, and support needs.                                                                                                   |
 | [Equipment inspection](http://localhost:5180/?example=equipment-inspection) | Inspection checks with conditional findings and follow-up details.                                                                                               |
-| [Workshop enrollment](http://localhost:5180/?example=workshop-enrollment)   | English and French labels, introductory text, and validation messages. Switch the canvas language before entering Preview.                                       |
+| [Bilingual workshop](http://localhost:5180/?example=workshop-enrollment)    | English and French labels, introductory text, and validation messages. Switch the canvas language before entering Preview.                                       |
 
 ## Drafts and preview
 

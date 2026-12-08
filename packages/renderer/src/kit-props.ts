@@ -7,6 +7,15 @@ export const str = (v: unknown, fallback = ''): string => {
   return text === '' ? fallback : text
 }
 
+/**
+ * Replaces each `{name}` in a document's text with `values[name]`. Placeholders it has no value
+ * for stay as written, so a translator's typo shows rather than vanishing.
+ */
+export const fillText = (template: string, values: Record<string, string>): string =>
+  template.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    Object.hasOwn(values, name) ? (values[name] ?? whole) : whole,
+  )
+
 /** ARIA exposes required state without enabling a second, browser-owned validator. */
 export const requiredProps = (required: boolean): { 'aria-required'?: true } =>
   required ? { 'aria-required': true } : {}

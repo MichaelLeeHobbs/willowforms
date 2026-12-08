@@ -1,0 +1,1 @@
+{"skill":"pattern-census","scope":".","at":"2026-11-25T16:05:36Z","commit":"8e92d4cdbf476b77b614611d869ec24e35919337","check":"pass","degraded":false,"metric":"off_pattern_families","value":2,"comparable":"mode=full;definitions=e66b4a14fa6c519206fc1ed52441c45ce9b4c47d61ca60c746fde7b4a573e0f2","report":".claude/clean-code/pattern-census/report.md"}

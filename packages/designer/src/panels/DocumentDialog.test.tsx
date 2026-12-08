@@ -14,7 +14,7 @@ import {
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
-import type { FormDocument, JsonSchema, Kit } from '@willowforms/core'
+import type { FormDocument, JsonSchema, Kit, ValidationRule } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { stubClipboard, stubClipboardWrites } from '../../../../test/clipboard.js'
@@ -81,9 +81,9 @@ interface Harness {
   editor: () => HTMLTextAreaElement
 }
 
-function setup(): Harness {
+function setup(initial: FormDocument = makeDocument()): Harness {
   const user = userEvent.setup()
-  let current = makeDocument()
+  let current = initial
   render(
     <Designer
       initialDocument={current}
@@ -462,6 +462,22 @@ describe('the JSON dialog', () => {
     ) as JsonSchema
     expect(schema.type).toBe('object')
     expect(schema.properties['email']).toMatchObject({ type: 'string', title: 'Email' })
+    expect(schema.required).toEqual(['email'])
+  })
+
+  it('opens on a host document whose rules hold an entry that is not an object', async () => {
+    const broken = makeDocument()
+    const email = broken.root.children?.[0]
+    if (!email?.schema) throw new Error('the fixture has no email field')
+    email.schema.validations = [null, { key: 'required' }] as unknown as ValidationRule[]
+    const { user, open } = setup(broken)
+
+    await open()
+    await user.click(screen.getByRole('tab', { name: 'JSON Schema' }))
+
+    const schema = JSON.parse(
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'JSON Schema' }).value,
+    ) as JsonSchema
     expect(schema.required).toEqual(['email'])
   })
 

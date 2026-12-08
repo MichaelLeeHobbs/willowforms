@@ -15,5 +15,7 @@
 *.woff binary
 *.woff2 binary
 
-# Append-only: two branches that each added a run keep both lines.
-.claude/clean-code/ledger.jsonl merge=union
+# Append-only stored model answers: a local merge of two branches keeps both sides' lines. GitHub's merge
+# ignores this attribute, which is why run records live one per file in .claude/clean-code/ledger/.
+.claude/clean-code/find-reinvention/**/judgments.jsonl merge=union
+.claude/clean-code/find-reinvention/**/files.jsonl merge=union

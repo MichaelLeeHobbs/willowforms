@@ -15,9 +15,10 @@ rendering half ->  RendererKit  from @willowforms/renderer   React components
 A kit package exports both. `@willowforms/kit-mui` exports `muiKit` and `muiRendererKit`;
 `@willowforms/kit-html` exports `htmlKit` and `htmlRendererKit`.
 
-The split is the whole design. **The designer only ever imports the metadata half.** It builds the
-palette from `ComponentDef[]` and the properties panel from `PropSchema[]`, and it never imports a
-component library. A lint rule fails CI if anyone imports one of the named libraries into it.
+The split is the whole design. **The designer imports no kit.** The host passes it both halves: it
+builds the palette from `ComponentDef[]` and the properties panel from `PropSchema[]`, and its canvas
+draws the form with the `RendererKit`. A lint rule fails CI if anyone imports a `@willowforms/kit-*`
+package or one of the named component libraries into it.
 
 Three things follow:
 
@@ -42,8 +43,8 @@ function TextFieldNode({ nodeProps, props, value, error, onChange }: NodeRendere
 
 That puts `data-fs-key`, `data-fs-type` and `data-fs-scope` in the output, which is the only thing tying
 a rendered element back to a document node. The designer's canvas selection, hover, and drop targeting
-are all built on `closest('[data-fs-key]')`; a kit that drops `nodeProps` still renders correctly but its
-components cannot be selected, moved, or dropped near.
+are all built on `closest('[data-fs-key]')`; a kit that drops `nodeProps` still draws its components, but
+they cannot be selected, moved, or dropped near, and the document's per-component CSS no longer reaches them.
 
 `data-fs-scope` says which rendered form the element belongs to, and it is per render rather than per
 document because the same document rendered twice has the same problem. A key is unique inside a document
@@ -83,7 +84,10 @@ interface NodeRendererProps {
 
 `props` arrives resolved. A renderer never sees a `PropValue`, never resolves a translation, and never
 evaluates an expression — that happens once, in the renderer, for every kit. A renderer that reached for
-`node.props` directly would be reimplementing that badly.
+`node.props` directly would be reimplementing that badly. That includes the labels inside a list: an
+entry carrying `labelKey` arrives with its `label` already in the form's language (see
+[Labels inside a list](07-bindings.md#labels-inside-a-list)), so a kit must not use `labelKey` for
+anything else.
 
 `required` is supplied by `FormRenderer` using the same guard evaluation as validation, including conditional rules in repeated rows. Kits apply it to the actual control or radiogroup. It is optional for compatibility with hosts that invoke kit components directly; without it, kits can only establish unconditional required rules from the node.
 
@@ -162,6 +166,9 @@ The same reference-kit suite drives these fixtures outside the per-kit block. Co
 | `Breadcrumbs` declares the landmark name its renderer reads                  | A property no kit declares has no editor and no translation                      |
 | A breadcrumb landmark is named from the document                             | The English word on a component whose every other string is translatable         |
 | A breadcrumb landmark still falls back when the document says nothing        | Reading the property must not cost the default                                   |
+| A `RadioItem` outside a `RadioGroup` is disabled                             | Alone it has no question to answer, and a checked one submits nothing            |
+| A `RadioItem` inside a `RadioGroup` stays enabled                            | Disabling every item would satisfy the rule above                                |
+| A `RadioItem` inside a disabled `RadioGroup` is disabled                     | An item that sets its own state can drop the one its group passes down           |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two
@@ -254,7 +261,7 @@ definitions and CSS, with no dependencies beyond React.
 2. Spread `nodeProps` in every renderer.
 3. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
 
-`@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `requiredProps` (`aria-required` for a required field) and `changed` (report a value to `onChange`, then to the node's `onChange` event). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
+`@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `requiredProps` (`aria-required` for a required field), `changed` (report a value to `onChange`, then to the node's `onChange` event) and `fillText` (replace `{name}` placeholders in a document's text, leaving unknown ones as written). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
 
 Matching another kit's component `type` strings is optional. This repository does it so a document
 authored against one kit renders against the other, and the playground can switch between them at

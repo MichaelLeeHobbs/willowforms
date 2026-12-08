@@ -25,7 +25,7 @@ import type { TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { Children, useId } from 'react'
 import type { ReactNode } from 'react'
-import { muiKit } from './definitions.js'
+import { REPEATER_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
 
@@ -40,7 +40,7 @@ import {
   backgroundImageStyle,
   safeStyleValue,
 } from '@willowforms/core'
-import { bool, changed, num, requiredProps, str } from '@willowforms/renderer'
+import { bool, changed, fillText, num, requiredProps, str } from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 type Variant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
@@ -50,7 +50,8 @@ const px = (value: number): string => String(value) + 'px'
 const GAP = 16
 
 // MUI wires `aria-describedby` only when the field has an `id` and helper text, so an empty
-// helper becomes a non-breaking space.
+// helper becomes a non-breaking space. The line also holds the space an error will take, so
+// the form does not jump when one appears.
 const message = (error: string | undefined, helper: string): string => error ?? (helper || ' ')
 
 const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
@@ -136,8 +137,8 @@ function StackNode({ props, nodeProps, children }: NodeRendererProps): ReactNode
   )
 }
 
-// `children` is already expanded, one entry per row. Add or remove a row by writing the whole
-// list.
+// `children` is already expanded: one entry per row up to the renderer's `MAX_ROWS`, or one
+// placeholder row for an empty list on the canvas. Add or remove a row by writing the whole list.
 function RepeaterNode({
   node,
   itemLimits: limits = itemLimits(node),
@@ -176,10 +177,13 @@ function RepeaterNode({
                 size="small"
                 sx={{ alignSelf: 'flex-start' }}
                 disabled={rows.length <= limits.min}
-                aria-label={`Remove ${name} item ${String(index + 1)}`}
+                aria-label={fillText(str(props['removeName'], REPEATER_TEXT.removeName), {
+                  label: name,
+                  number: String(index + 1),
+                })}
                 onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
               >
-                Remove
+                {str(props['removeText'], REPEATER_TEXT.removeText)}
               </Button>
             )}
           </Stack>
@@ -191,7 +195,7 @@ function RepeaterNode({
         disabled={rows.length >= limits.max}
         onClick={() => onChange([...rows, {}])}
       >
-        Add {name}
+        {fillText(str(props['addText'], REPEATER_TEXT.addText), { label: name })}
       </Button>
       <FormHelperText id={messageId} error={Boolean(error)} {...alertWhenError(error)}>
         {message(error, str(props['helperText']))}
@@ -215,10 +219,12 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
           sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
         >
           <Button type="button" size="small" disabled={!navigation.back} onClick={navigation.back}>
-            Back
+            {str(props['backText'], STEP_TEXT.backText)}
           </Button>
           <Typography component="span" variant="body2" aria-live="polite">
-            Step {navigation.position}
+            {fillText(str(props['positionText'], STEP_TEXT.positionText), {
+              number: String(navigation.position),
+            })}
           </Typography>
           <Button
             type="button"
@@ -227,7 +233,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
             disabled={!navigation.next}
             onClick={navigation.next}
           >
-            Next
+            {str(props['nextText'], STEP_TEXT.nextText)}
           </Button>
         </Stack>
       )}
@@ -238,8 +244,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   const LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
   // `h2` when the document names no rank, as in kit-html: rank is the outline a
-  // screen reader navigates, so both kits must agree. The palette's `h5` for a
-  // new heading is a separate choice about size.
+  // screen reader navigates, so both kits must agree.
   const asked = str(props['level'], 'h2')
   const level: Variant = (LEVELS as readonly string[]).includes(asked) ? (asked as Variant) : 'h2'
   return (
@@ -497,9 +502,10 @@ function TextNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const variant = raw === 'small' ? 'body2' : raw === 'caption' ? 'caption' : 'body1'
 
   const rawAlign = props['align']
-  const align = rawAlign === 'center' ? 'center' : rawAlign === 'end' ? 'right' : 'left'
+  // Logical values, not Typography's `align`: it offers only physical sides.
+  const align = rawAlign === 'center' || rawAlign === 'end' ? rawAlign : 'start'
   return (
-    <Typography {...nodeProps} variant={variant} align={align}>
+    <Typography {...nodeProps} variant={variant} sx={{ textAlign: align }}>
       {str(props['text'])}
     </Typography>
   )
@@ -687,10 +693,15 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
     <Box {...nodeProps}>
       <FormControlLabel
         value={value}
-        {...(group ? { checked: value !== '' && group.value === value } : {})}
-        // Omitted unless the document sets it: an explicit `disabled={false}`
-        // stops MUI inheriting a disabled RadioGroup.
-        {...(props['disabled'] === undefined ? {} : { disabled: bool(props['disabled']) })}
+        checked={group ? value !== '' && group.value === value : false}
+        // Disabled outside a group: alone it has no question to answer. Inside
+        // one, omitted unless the document sets it: an explicit
+        // `disabled={false}` stops MUI inheriting a disabled RadioGroup.
+        {...(!group
+          ? { disabled: true }
+          : props['disabled'] === undefined
+            ? {}
+            : { disabled: bool(props['disabled']) })}
         control={<Radio />}
         label={str(props['label'])}
       />
@@ -709,6 +720,7 @@ function DatePickerNode({
   events,
 }: NodeRendererProps): ReactNode {
   const id = useId()
+  // A native date input: MUI's DatePicker needs `@mui/x-date-pickers` and a date library.
   return (
     <TextField
       {...nodeProps}
@@ -801,7 +813,13 @@ function BreadcrumbsNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const last = items.length - 1
 
   return (
-    <Breadcrumbs {...nodeProps} aria-label={str(props['label'], 'Breadcrumb')}>
+    <Breadcrumbs
+      {...nodeProps}
+      aria-label={str(props['label'], 'Breadcrumb')}
+      // Never collapsed: MUI's collapse button is named in English whatever the form's
+      // language, and the HTML kit draws every crumb.
+      maxItems={Math.max(items.length, 1)}
+    >
       {items.map((item, i) => {
         // A crumb is document data and can be anything, `null` included.
         const entry =

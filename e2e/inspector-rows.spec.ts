@@ -277,7 +277,7 @@ test('Reset is reached where it is drawn: first in a wide row, after the field i
   await select(page, 'bound')
   await expectFirst('Label')
   // Beside the head of the group it removes, and so reached before the conditions inside it.
-  await panel.getByRole('button', { name: 'Remove condition 1', exact: true }).first().focus()
+  await panel.getByRole('button', { name: 'Remove Label condition 1', exact: true }).focus()
   await page.keyboard.press('Shift+Tab')
   await expect(panel.getByLabel('Comparison', { exact: true }).nth(1)).toBeFocused()
   await select(page, 'pick')

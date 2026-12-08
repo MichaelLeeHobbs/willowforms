@@ -8,7 +8,7 @@ WillowForms enables applications to let users create and update forms on demand,
 
 The host application owns storage, permissions, distribution, and business workflows. WillowForms provides the form authoring and completion experience. The [product principles](docs/spec/README.md#product-principles) guide what belongs in the library.
 
-> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease is `0.1.0-beta.0`, published under the npm `beta` dist-tag; [CHANGELOG.md](CHANGELOG.md) lists what each version changed. See the [beta review](docs/BETA_REVIEW.md) for verified workflows, deferred features, and release gates.
+> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease is `0.1.0-beta.0`, published under the npm `beta` dist-tag; [CHANGELOG.md](CHANGELOG.md) lists what each version changed. The [beta review of 2026-09-05](docs/BETA_REVIEW.md) records the workflows verified then, the beta's limits, and its release gates.
 
 Compatibility and release gates are documented in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -169,7 +169,8 @@ a list and nothing else. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 **The designer has no UI-library dependency.** Chrome is plain CSS driven by custom properties, so it
 drops into a host app without dragging in a second component library or fighting the host's theme. A
-lint rule fails the build if anyone imports one.
+lint rule fails CI if anyone imports a WillowForms kit package or one of the named libraries
+(`@mui`, `@emotion`, `antd`, `@chakra-ui`, `@radix-ui`) into it.
 
 **Code execution is the host's boundary.** Computed properties and custom rules run author-supplied
 JavaScript. Core deliberately ships no evaluator, so the host injects one and owns the sandbox. With

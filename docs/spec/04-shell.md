@@ -58,11 +58,11 @@ the browser layout suite audit that state.
 with thirty components pushed the palette out of reach: the thing you reach for most often was the thing
 furthest from the top. They are tabs:
 
-| Tab        | Holds                                  |
-| ---------- | -------------------------------------- |
-| Components | The palette, searchable and grouped    |
-| Tree       | The structure tree                     |
-| Settings   | Form name, languages, default language |
+| Tab        | Holds                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Components | The palette, searchable and grouped                                                    |
+| Tree       | The structure tree                                                                     |
+| Settings   | Form name, form density, languages and their direction, default language, code actions |
 
 Settings has moved out of the inspector, where it was a third tab called Form. It belongs to the
 document, not to whatever is selected, and putting it beside per-component properties was a convenience

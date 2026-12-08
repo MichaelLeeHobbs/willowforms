@@ -312,7 +312,7 @@ const CONTRACT_RULES = 27
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 23
+const CONTRACT_RULES_PER_KIT = 26
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']
@@ -611,6 +611,7 @@ describe('documentation links', () => {
     'docs/prior-art/README.md',
     'docs/ideas.md',
     '.claude/skills/write-tests/SKILL.md',
+    ...markdownUnder('docs/reviews'),
   ]
 
   it.each(files)('%s links only to files and headings that exist', (file) => {

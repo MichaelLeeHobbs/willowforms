@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { autoValidateKeys } from '@willowforms/core'
-import type { ComponentNode, FormDocument, Kit, ValidationRule } from '@willowforms/core'
+import type { ComponentNode, FormDocument, Kit, PropValue, ValidationRule } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { Designer } from '../Designer.js'
@@ -355,6 +355,33 @@ describe('rules editor', () => {
     expect(screen.getByLabelText('Comparison')).toBeTruthy()
   })
 
+  it("names each guard's nested Remove after its rule, so two guarded rules share no name", async () => {
+    const group: PropValue = {
+      kind: 'condition',
+      condition: {
+        op: 'and',
+        conditions: [{ op: 'notEmpty', value: { kind: 'ref', dataKey: 'email' } }],
+      },
+    }
+    const { user, selectRow, openRules, latest } = setup([
+      { key: 'required', when: group },
+      { key: 'minLength', value: 3, when: group },
+    ])
+    await selectRow('email')
+    await openRules()
+
+    const names = screen
+      .getAllByRole('button', { name: /^Remove .*condition/ })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names).toEqual(['Remove Required condition 1', 'Remove Minimum length condition 1'])
+
+    await user.click(screen.getByRole('button', { name: 'Remove Minimum length condition 1' }))
+
+    const [required, minLength] = rulesOf(latest(), 'email')
+    expect(required?.when).toEqual(group)
+    expect(minLength?.when).toEqual({ kind: 'condition', condition: { op: 'and', conditions: [] } })
+  })
+
   it('authors and removes an expression guard', async () => {
     const { user, selectRow, openRules, latest } = setup([{ key: 'required' }])
 
@@ -370,6 +397,22 @@ describe('rules editor', () => {
 
     await user.selectOptions(screen.getByLabelText('Apply when'), 'always')
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+  })
+
+  it('CONF-RULE-12: says beside an expression guard that no evaluator skips the rule', async () => {
+    const { user, selectRow, openRules } = setup([{ key: 'required' }])
+
+    await selectRow('email')
+    await openRules()
+    await user.selectOptions(screen.getByLabelText('Apply when'), 'computed')
+
+    const box = screen.getByLabelText('Guard expression')
+    const described = (box.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    expect(described).toMatch(/no evaluator/i)
+    expect(described).toMatch(/skipped/i)
   })
 
   it.each([[false], [0], [''], [null]])(
@@ -488,7 +531,12 @@ describe('rules editor', () => {
     await selectRow('email')
     await openRules()
 
-    expect(screen.getByText(/passes rather than throwing/)).toBeTruthy()
+    const note = screen
+      .getByRole('textbox', { name: 'Expression' })
+      .getAttribute('aria-describedby')
+    const text = window.document.getElementById(note ?? '')?.textContent
+    expect(text).toMatch(/no evaluator/)
+    expect(text).toMatch(/passes rather than throwing/)
   })
 
   it('edits the field data type', async () => {
@@ -624,20 +672,15 @@ describe('a schema a paste can produce', () => {
   })
 
   it('keeps the real rule in a list that also holds junk', async () => {
-    // Compared with the clean count, not a literal, so the panel's shape is not
-    // pinned.
-    const drawn = async (validations: unknown): Promise<number> => {
-      const view = setup([], malformed(validations))
-      await view.selectRow('email')
-      await view.openRules()
-      const count = view.view.container.querySelectorAll('.fs-rule').length
-      view.view.unmount()
-      return count
-    }
+    const { view, selectRow, openRules } = setup([], malformed([null, { key: 'required' }, 5]))
+    await selectRow('email')
+    await openRules()
 
-    const clean = await drawn([{ key: 'required' }])
-    expect(clean, 'no rule row was drawn at all, so this proves nothing').toBeGreaterThan(0)
-    expect(await drawn([null, { key: 'required' }, 5])).toBe(clean)
+    const names = Array.from(view.container.querySelectorAll('.fs-rule__name')).map(
+      (name) => name.textContent,
+    )
+    expect(names).toContain('Required')
+    expect(screen.getByLabelText('Message')).toBeTruthy()
   })
 
   it.each([
@@ -655,7 +698,7 @@ describe('a schema a paste can produce', () => {
     await view.selectRow('email')
     await view.openRules()
 
-    expect(view.view.container.querySelectorAll('.fs-rule').length).toBe(1)
+    expect(view.view.container.querySelectorAll('.fs-rule').length).toBe(2)
   })
 
   it('leaves a rule it cannot draw in the document', async () => {
@@ -730,22 +773,124 @@ describe('a schema a paste can produce', () => {
       expect(rulesOf(latest(), 'email')).toEqual([...mixed, { key: 'url' }])
     })
 
-    it('drops an entry that is not an object, as it repairs a list that is not one', async () => {
-      const { user, selectRow, openRules, latest } = setup(
-        [],
-        malformed([{ key: 'futureRule' }, null, 'required', { key: 'required' }]),
-      )
+    it('CONF-RULE-14: keeps an entry that is not an object too, which core also fails', async () => {
+      const junk = [{ key: 'futureRule' }, null, 'required', { key: 'required' }]
+      const { user, selectRow, openRules, latest } = setup([], malformed(junk))
       await selectRow('email')
       await openRules()
 
       await user.selectOptions(screen.getByLabelText('Add a rule'), 'url')
 
-      expect(rulesOf(latest(), 'email')).toEqual([
-        { key: 'futureRule' },
-        { key: 'required' },
-        { key: 'url' },
-      ])
+      expect(rulesOf(latest(), 'email')).toEqual([...junk, { key: 'url' }])
     })
+  })
+
+  describe('a rule the panel cannot draw', () => {
+    const open = async (validations: unknown): Promise<Harness> => {
+      const harness = setup([], malformed(validations))
+      await harness.selectRow('email')
+      await harness.openRules()
+      return harness
+    }
+
+    const rows = (container: HTMLElement): HTMLElement[] =>
+      Array.from(container.querySelectorAll<HTMLElement>('.fs-rule'))
+
+    it.each([
+      ['a key nothing recognises', { key: 'futureRule' }, /^Unrecognised rule futureRule$/],
+      ['a pattern whose value is not text', { key: 'pattern', value: null }, /^Pattern$/],
+      ['an entry that is not an object', null, /^Unrecognised rule$/],
+    ])(
+      'CONF-RULE-16, CONF-RULE-17, CONF-RULE-18: draws and counts %s as a row named for it',
+      async (_what, rule, name) => {
+        const { view } = await open([rule, { key: 'email' }])
+
+        const [first, second] = rows(view.container)
+        expect(first?.querySelector('.fs-rule__name')?.textContent).toMatch(name)
+        expect(second?.querySelector('.fs-rule__name')?.textContent).toBe('Email')
+        expect(view.container.querySelector('.fs-rules__count')?.textContent).toBe('2')
+      },
+    )
+
+    it.each([
+      ['a key nothing recognises', { key: 'futureRule' }],
+      ['a pattern whose value is not text', { key: 'pattern', value: null }],
+      ['an entry that is not an object', null],
+    ])('CONF-RULE-13: removes %s, and only it', async (_what, rule) => {
+      const { user, view, latest } = await open([{ key: 'email' }, rule])
+
+      const row = rows(view.container)[1]
+      if (!row) throw new Error('no row for the rule')
+      await user.click(within(row).getByRole('button', { name: /^Remove/ }))
+
+      expect(rulesOf(latest(), 'email')).toEqual([{ key: 'email' }])
+    })
+
+    it('CONF-RULE-19: does not say the field accepts any value while one is there', async () => {
+      const empty = await open([])
+      expect(screen.getByText(/accepts any value/), 'the control').toBeTruthy()
+      empty.view.unmount()
+
+      await open([{ key: 'futureRule' }])
+      expect(screen.queryByText(/accepts any value/)).toBeNull()
+    })
+
+    it.each([
+      ['a key nothing recognises', { key: 'futureRule' }],
+      ['an entry that is not an object', null],
+    ])(
+      'CONF-RULE-20: says every answer fails under %s, and not that empty passes',
+      async (_what, rule) => {
+        const { view } = await open([rule, { key: 'email' }])
+
+        expect(rows(view.container)[0]?.textContent).toMatch(/Every answer fails this rule/)
+        expect(screen.queryByText(/stays valid while empty/)).toBeNull()
+      },
+    )
+
+    it('says a pattern that is not text fails every answer but an empty one', async () => {
+      const { view } = await open([{ key: 'pattern', value: null }])
+
+      expect(rows(view.container)[0]?.textContent).toMatch(/Every answer that is not empty fails/)
+      // True here: a pattern passes an empty value, readable or not.
+      expect(screen.getByText(/stays valid while empty/)).toBeTruthy()
+    })
+
+    it('does not offer a second Pattern beside one it cannot draw', async () => {
+      await open([{ key: 'pattern', value: null }])
+
+      const options = within(screen.getByLabelText('Add a rule')).getAllByRole('option')
+      expect(options.map((o) => o.textContent)).not.toContain('Pattern')
+    })
+
+    it('says a guarded one fails answers only while it applies', async () => {
+      const never = { kind: 'static', value: false }
+      const { view } = await open([
+        { key: 'futureRule', when: never },
+        { key: 'pattern', value: null, when: never },
+        { key: 'futureRule' },
+      ])
+
+      const notes = rows(view.container).map((row) => row.querySelector('.fs-rule__note'))
+      expect(notes[0]?.textContent).toMatch(/fails this rule while it applies/)
+      expect(notes[1]?.textContent).toMatch(/fails this rule while it applies/)
+      // The control: the same rule unguarded says nothing of the kind.
+      expect(notes[2]?.textContent).not.toMatch(/while it applies/)
+    })
+  })
+
+  it.each([
+    ['a string', 'required'],
+    ['a list holding null', [null, { key: 'required' }]],
+  ])('changes the data type and live checking with validations %s', async (_what, validations) => {
+    const { user, selectRow, openRules, latest } = setup([], malformed(validations))
+    await selectRow('email')
+    await openRules()
+
+    await user.selectOptions(screen.getByLabelText('Data type'), 'number')
+    await user.click(screen.getByLabelText('Validate while typing'))
+
+    expect(schemaOf(latest(), 'email')).toMatchObject({ type: 'number', autoValidate: true })
   })
 
   it('adds a rule to a schema whose validations were not a list', async () => {

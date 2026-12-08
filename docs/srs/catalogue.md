@@ -65,7 +65,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 - CAT-DISP-03: source: docs/spec/03-components.md "Display" (`level`).
 - CAT-DISP-04: source: docs/COMPATIBILITY.md "Pre-beta corrections" ("Both kits default headings to H2"); docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A heading whose document names no rank renders at the same rank in both kits"); test/kit-defaults.test.tsx "starts new headings at H2".
 - CAT-DISP-05: source: docs/spec/03-components.md "Display" (`variant`); docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("Two declared variants still render differently").
-- CAT-DISP-06: source: docs/spec/03-components.md "Display" (`align`); packages/kit-html/src/definitions.ts names the choices Start, Center and End. That they follow the writing direction is drawn from those names. Decided 2026-11-25: the row stands; the MUI kit aligns by physical side today.
+- CAT-DISP-06: source: docs/spec/03-components.md "Display" (`align`); packages/kit-html/src/definitions.ts names the choices Start, Center and End. That they follow the writing direction is drawn from those names. Decided 2026-11-25: the row stands. Tested by e2e/text-align.spec.ts.
 - CAT-DISP-07, CAT-DISP-08, CAT-DISP-09: source: docs/spec/03-components.md "Display" ("Image width and height are pixels"); e2e/images.spec.ts "images and backgrounds load, fit, embed, clear, and undo".
 - CAT-DISP-10: source: packages/kit-html/src/renderers.tsx and packages/kit-mui/src/renderers.tsx (`Image`). The code is the only source.
 - CAT-DISP-11: source: docs/spec/03-components.md "Feedback" (`text`, `severity`, `title`).
@@ -131,7 +131,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 - CAT-CHO-06, CAT-CHO-07: source: docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A select holding a number shows the option the data names" and "A select shows nothing when the data names no option").
 - CAT-CHO-08: source: packages/kit-mui/src/renderers.test.tsx "has nothing checked when no item carries a value" and "has nothing checked when the items do carry values". Tests are the only source.
 - CAT-CHO-09: source: docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A component whose options a document got wrong still renders" and "A select still shows an option it can read").
-- CAT-CHO-10: source: packages/kit-html/src/renderers.tsx (`RadioItemNode`, "Disabled outside a group"). The code is the only source, and packages/kit-mui/src/renderers.test.tsx "lets an item outside a group be checked, because nothing forbids one" asserts the opposite. Decided 2026-11-25: an item outside a group is disabled; the MUI kit and its test do not meet it yet.
+- CAT-CHO-10: source: packages/kit-html/src/renderers.tsx (`RadioItemNode`, "Disabled outside a group"). Decided 2026-11-25: an item outside a group is disabled. Tested by test/kit-contract.test.tsx "a Radio item".
 - CAT-CHO-11: source: docs/spec/03-components.md "Selection" (`boolean` data type). That a required one must be on is `VAL-RULE-04`.
 - CAT-CHO-12: source: docs/spec/02-kit-contract.md "Writing your own kit" ("`bool` (only `true` is on)").
 

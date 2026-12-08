@@ -146,6 +146,11 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
   )
 }
 
+// Names everything `safeDeclarations` refuses (docs/spec/06-inspector.md, CONF-STYLE-14).
+const REFUSED_TEXT =
+  'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
+  'unclosed quotes, or calls to url(), image-set(), element() or cross-fade().'
+
 function DeclarationField({
   control,
   value,
@@ -177,10 +182,7 @@ function DeclarationField({
 
     const ok = onCommit(draft)
     if (!ok) {
-      setRefused(
-        'That value cannot be written as CSS. Braces, angle brackets, at-signs, comments and ' +
-          'backslashes are refused, and quotes have to be closed.',
-      )
+      setRefused('That value cannot be written as CSS: ' + REFUSED_TEXT)
       return
     }
 
@@ -271,7 +273,7 @@ function RawCss({
         {...(refused ? { role: 'alert' as const } : {})}
       >
         {refused
-          ? 'Declarations only. A brace, an at-rule or a < would let this styling leave the component, so it will not be applied.'
+          ? 'Declarations only, and this will not be applied: ' + REFUSED_TEXT
           : 'Declarations only, applied to this component. Selectors cannot reach inside it.'}
       </p>
     </div>

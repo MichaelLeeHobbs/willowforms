@@ -5,15 +5,15 @@ clean commit whose specification status matches the implementation.
 
 ## Checklist
 
-1. Confirm the branch contains only intended changes and update user-facing release notes.
+1. Confirm the branch contains only intended changes and add the version's section to `CHANGELOG.md`.
 2. Run `pnpm install --frozen-lockfile` on Node 24, the version CI runs.
 3. Run `pnpm audit --audit-level high`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, and
    `pnpm test`.
 4. Run `pnpm build` and `node scripts/check-dist.mjs`.
 5. Run `pnpm e2e` and `pnpm e2e:dist`. The second command builds the playground through package export
    maps and opens the production bundle in Chromium.
-6. Inspect every `npm pack --dry-run --json` result produced by the distribution check when package
-   contents changed.
+6. When package contents changed, run `npm pack --dry-run` in each changed package and inspect the file
+   list; the distribution check runs it too but prints only a summary.
 7. Verify package versions, peer ranges, changelog entries, and document migrations as one change. The
    five packages share one version, and `CHANGELOG.md` has a `## [<version>]` section for it.
 8. Tag the reviewed commit on `main` as `v<version>` and push the tag. The tag starts

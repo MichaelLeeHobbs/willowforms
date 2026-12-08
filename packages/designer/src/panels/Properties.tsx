@@ -22,7 +22,8 @@ import {
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
-import { BindingMode, ComputedEditor, TranslationEditor } from './Binding.js'
+import { BindingMode, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
+import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
@@ -313,6 +314,7 @@ function VisibilityRow({
         {value?.kind === 'condition' && (
           <ConditionEditor
             id={idBase + '-fs-prop-renderwhen'}
+            subject="Show when"
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -325,6 +327,7 @@ function VisibilityRow({
             id={idBase + '-fs-prop-renderwhen'}
             label="Show when"
             value={value}
+            withoutEvaluator="it resolves to nothing, which hides the component."
             onChange={onChange}
           />
         )}
@@ -380,6 +383,7 @@ export function PropRows({
             )
           }
           onTranslate={api.setTranslation}
+          batch={api.batch}
         />
       ))}
     </>
@@ -422,6 +426,7 @@ interface PropRowProps {
   translations: Record<string, Record<string, string>>
   onChange: (value: PropValue | undefined) => void
   onTranslate: (language: string, key: string, text: string) => void
+  batch: (run: () => void) => void
 }
 
 function PropRow({
@@ -436,6 +441,7 @@ function PropRow({
   translations,
   onChange,
   onTranslate,
+  batch,
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
@@ -462,7 +468,13 @@ function PropRow({
         {reset}
         <div className="fs-prop-row__control">
           {mode}
-          <ComputedEditor id={id} label={schema.label} value={value} onChange={onChange} />
+          <ComputedEditor
+            id={id}
+            label={schema.label}
+            value={value}
+            withoutEvaluator="it resolves to nothing rather than throwing, so the component still renders."
+            onChange={onChange}
+          />
         </div>
       </div>
     )
@@ -483,6 +495,7 @@ function PropRow({
             translations={translations}
             onChange={onChange}
             onTranslate={onTranslate}
+            batch={batch}
           />
         </div>
       </div>
@@ -499,6 +512,7 @@ function PropRow({
           {mode}
           <ConditionEditor
             id={id}
+            subject={schema.label}
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -510,7 +524,9 @@ function PropRow({
   }
 
   const raw = value?.kind === 'static' ? value.value : defaultValue
-  const wide = schema.editor === 'options' || schema.editor === 'image'
+  const labels =
+    (schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) ? raw : undefined
+  const wide = schema.editor === 'options' || schema.editor === 'image' || labels !== undefined
 
   return (
     <div className={'fs-prop-row' + (isSet ? ' is-set' : '') + (wide ? ' fs-prop-row--wide' : '')}>
@@ -593,6 +609,19 @@ function PropRow({
             type="text"
             value={typeof raw === 'string' ? raw : ''}
             onChange={(e) => set(e.target.value)}
+          />
+        )}
+        {labels && (
+          <ListLabelTranslations
+            id={id + '-labels'}
+            name={schema.label}
+            seed={translationKey(componentKey, schema.name)}
+            entries={labels}
+            languages={languages}
+            defaultLanguage={defaultLanguage}
+            translations={translations}
+            onChange={set}
+            onTranslate={onTranslate}
           />
         )}
       </div>

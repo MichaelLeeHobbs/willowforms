@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Minimal persistence for the demo. Deliberately tiny: WillowForms is a frontend library.",
+  "description": "Demonstration server: stores form documents and validates submissions with the shared rules. The playground does not call it.",
   "scripts": {
     "predev": "pnpm --filter @willowforms/core build",
     "dev": "node --watch src/index.ts",

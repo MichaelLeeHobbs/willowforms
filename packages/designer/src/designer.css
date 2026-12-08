@@ -889,7 +889,6 @@
   border-color: var(--fs-border);
 }
 
-.fs-rule__note,
 .fs-rules__note {
   margin: 8px 0 0;
   font-size: var(--fs-font-size-sm);

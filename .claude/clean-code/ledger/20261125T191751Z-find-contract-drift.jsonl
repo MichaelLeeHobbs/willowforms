@@ -1,0 +1,1 @@
+{"skill":"find-contract-drift","scope":".","at":"2026-11-25T19:17:51Z","commit":"4ef2525a7e30856ceafe0d82ab7d5b725a469905","check":"pass","degraded":false,"metric":"breaking","value":0,"comparable":"mode=full;unparsed=none","report":".claude/clean-code/find-contract-drift/report.md"}

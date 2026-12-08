@@ -156,6 +156,11 @@ function bandAt(bands: Candidate[][], y: number): Candidate[] {
   return best
 }
 
+function onStartSide(child: Candidate, x: number, rtl: boolean): boolean {
+  const middle = child.rect.left + child.rect.width / 2
+  return rtl ? x > middle : x < middle
+}
+
 function parentAt(
   candidates: Candidate[],
   x: number,
@@ -229,9 +234,11 @@ export function resolveDrop(
    */
   let indicator: Rect | undefined
 
+  const rtl = parent.direction === 'rtl'
+
   if (wrapping) {
     const band = bandAt(bands, y)
-    const before = band.find((child) => x < child.rect.left + child.rect.width / 2)
+    const before = band.find((child) => onStartSide(child, x, rtl))
     if (before) {
       slot = children.indexOf(before)
     } else {
@@ -243,15 +250,12 @@ export function resolveDrop(
 
     indicator = barFor({ ...parent, rect: boxOf(band) ?? parent.rect }, band, bandSlot, 'row')
   } else {
-    const position = axis === 'row' ? x : y
     for (let i = 0; i < children.length; i++) {
       const child = children[i]
       if (!child) continue
-      const middle =
-        axis === 'row'
-          ? child.rect.left + child.rect.width / 2
-          : child.rect.top + child.rect.height / 2
-      if (position < middle) {
+      const before =
+        axis === 'row' ? onStartSide(child, x, rtl) : y < child.rect.top + child.rect.height / 2
+      if (before) {
         slot = i
         break
       }
@@ -321,13 +325,18 @@ function barFor(parent: Candidate, children: Candidate[], slot: number, axis: Ax
   const span = spanOf(parent, children)
 
   if (axis === 'row') {
+    const rtl = parent.direction === 'rtl'
+    const start = (rect: Rect): number => (rtl ? rect.left + rect.width : rect.left)
+    const end = (rect: Rect): number => (rtl ? rect.left : rect.left + rect.width)
     const top = span.top
     const height = span.height
     const left = at
       ? previous
-        ? (previous.rect.left + previous.rect.width + at.rect.left) / 2
-        : at.rect.left
-      : (last?.rect.left ?? parent.rect.left) + (last?.rect.width ?? 0)
+        ? (end(previous.rect) + start(at.rect)) / 2
+        : start(at.rect)
+      : last
+        ? end(last.rect)
+        : start(parent.rect)
     return { top, left: left - BAR / 2, width: BAR, height }
   }
 

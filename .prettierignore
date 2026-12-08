@@ -19,5 +19,5 @@ pnpm-lock.yaml
 docs/reviews
 docs/reports
 
-# Written by the clean-code skills; their re-runs replace these files.
+# Written by the upkeep skill; its re-runs replace these files.
 .claude/clean-code
