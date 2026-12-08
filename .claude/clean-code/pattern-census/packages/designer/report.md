@@ -2,7 +2,7 @@
 
 **The run is unconfirmed: the `Patterns` line reads UNCONFIRMED.** It ran unattended, so nobody confirmed the sinks, conventions and conduits at the gate. No check failed; the run record says `partial`, as CATALOG.md requires for an UNCONFIRMED line.
 
-**Decisions the last run settled (R12).** The last pattern-census run (scope `.`, commit `8e92d4c`) left 7 decisions and no `settled.jsonl`, so all 7 are still open or settled without a record, for the owner to say which: (1) docload-1 against docload-4; (2) the demo server not loading through `loadDocument`; (3) `useDesigner` warning about a host's document; (4) `oneOf` private to kit-html; (5) the Repeaters' direct `onChange`; (6) the `eslint.config.js` comment on script output; (7) the five safeurl rules. At this commit, `docs/spec/12-api.md:35` now gives `validateDocument` to a document the host already holds, `apps/demo-server/src/index.ts:114` calls `loadDocument`, and the scripts comment says "stdout and stderr", so 1, 2 and 6 look done in code with no record; `oneOf` is still declared only in `packages/kit-html/src/renderers.tsx:26`.
+**Decisions the last run settled (R12).** The last pattern-census run (scope `.`, commit `8e92d4c`) left 7 decisions and no `settled.jsonl`, so all 7 are still open or settled without a record, for the owner to say which: (1) docload-1 against docload-4; (2) the demo server not loading through `loadDocument`; (3) `useDesigner` warning about a host's document; (4) `oneOf` private to kit-html; (5) the Repeaters' direct `onChange`; (6) the `eslint.config.js` comment on script output; (7) the five safeurl rules. At this commit, `docs/spec/12-api.md:35` now gives `validateDocument` to a document the host already holds, `apps/demo-server/src/index.ts:114` calls `loadDocument`, and the scripts comment says "stdout and stderr", so 1, 2 and 6 look done in code with no record; the shared prop reader `oneOf` is still private to kit-html (`packages/kit-html/src/renderers.tsx:26`; the local `oneOf` at `packages/core/src/tree.ts:722` is a different check).
 
 ```
 Pattern census: packages/designer (scope packages/designer)  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08  definitions 7f6a9afaed2f1823ca9e7793bc06adbb21c40fe99b6c1540cd574bdc94c98f5c
@@ -11,18 +11,19 @@ Jobs: 5 (announce, clipboard, docload, log, safeurl; 2 closed, 3 partial)   Patt
 Scanner cases: 11 of 11 (all 12 expected sites)   PASS
 Sites: 107 (0 same_as, 1 inside conduits)   Blocked: 0   Opaque: 1
 Off-pattern families: 0
-Audit: 104 sampled, 0 scanner errors upheld   PASS
+Audit: 98 sampled, 0 scanner errors upheld   PASS
 Escape sample: 82 files read over 2 rounds, 4 escapes   PASS
-Canaries: 5 of 5 behaved as planted   PASS
+Canaries: 5 of 5 behaved as planted (6 canary sites, 6 blind labels agree)   PASS
 Known sites: none given
-Spend: $6.43 of no cap set by the coordinator (R8 asks for one) (estimated from tokens)
+Spend: $6.52 of no cap set by the coordinator (R8 asks for one) (estimated from tokens)
 Since last run: definitions changed, not comparable (scope changed from . to packages/designer)
 ```
 
 Read these with it:
 - **Not comparable with the last run.** The last run counted the whole repo with jobs docload, evalcode, kitprops, log and safeurl. This one counts only `packages/designer`, keeps the docload, log and safeurl sinks and conventions that reach it, drops evalcode and kitprops (no designer site and no rule for the designer), and adds clipboard and announce, which the designer's own rules name. Different scope and definitions, so no trend.
 - **No percentage is shown, and more reading would not change that.** All 41 source files were read in both escape rounds. The bound still charges each stratum about three times the sites per file, so on these counts every stated rule's range is over 20 points wide. Use the counts.
-- **Audit.** Round one (101 sampled) upheld 2 scanner errors: an `on*` prop passed through a JSX spread of shorthand properties (`Canvas.tsx:447`) was not treated as an event binding. The scanner was fixed, the package rescanned, and round two drew a new sample; labels for sites already labelled blind in round one were reused, and the 12 new sites went to a fresh reader. The other disagreements were readers writing a job name (`safeurl`, `log`) where a marker belongs, or the reader not finding a canary file; the most capable model ruled for the scanner on each.
+- **Audit.** Counts are real sites only; the 6 canary sites were audited with them, unlabelled, and are counted only on the Canaries line. Round one (95 sampled) upheld 2 scanner errors: an `on*` prop passed through a JSX spread of shorthand properties (`Canvas.tsx:447`) was not treated as an event binding. The scanner was fixed, the package rescanned, and round two drew a new sample; labels for sites already labelled blind in round one were reused, and the 12 new sites went to a fresh reader. The other disagreements were readers writing a job name (`safeurl`, `log`) where a marker belongs; the most capable model ruled for the scanner on each.
+- **Canaries.** The 5 recipes produced exactly the planted sites (`verify --check scan`). In the audit, the first blind reader of the alias canary could not open its file, so that label proved nothing; it was dropped and the site relabelled blind by a fresh reader given both canary files in full. All 6 canary labels now agree with the scanner.
 - **Escapes.** Round one found 5 files; two causes were fixed: `StyleTab.tsx` `DeclarationField`'s `setRefused` became an `alert-state` sink, and `DocumentDialog.tsx`'s `refuse` became a declared conduit (it sets the alert list and re-keys it). The 4 escapes left are announce (partial) in `FriendlyStyle.tsx`, `ImageSource.tsx`, `StyleTab.tsx` and `Rules.tsx`: a `role="alert"` element whose text is computed during render, which no sink can count.
 - **Declared without the gate.** The conduit above and the `alert-state` and injected-announcer sinks were set by this run, not by the owner. `TreeProps.announce` and `useKeyboardShortcuts`' `announce` carry the `useAnnouncement` marker because `Designer.tsx` is their only provider.
 - **Spend** counts subagent tokens at list input price (Opus $4, Sonnet $2 per million; Haiku taken as $1 per million, not checked). It leaves out the coordinating session and caching discounts.
@@ -70,8 +71,8 @@ Each rule governs one kind of content, so a rule's count is its share of the job
 
 ## Decision list
 
-1. Announcements have no stated rule, and two mechanisms: the `useAnnouncement` setter (52 sites) and plain `useState` shown in a `role="alert"` element (43 sites), plus alerts computed during render in 4 files. `docs/accessibility.md:94` makes field errors not repeat on purpose. Default: add the convention line drafted below, which keeps `useAnnouncement` for notes and announcements and allows plain state for a field's own error.
-2. `CLAUDE.md:77` says `eslint.config.js` refuses a redeclaration of every listed shared helper, but `SHARED_HELPERS` (`eslint.config.js:59-68`) leaves out `copyText`, `jsonToString` and `childNodesOf`. Default: add the three names to `SHARED_HELPERS` and its message (drafted below).
+1. Announcements have no stated rule, and two mechanisms: the `useAnnouncement` setter (52 sites) and plain `useState` shown in a `role="alert"` element (43 sites), plus alerts computed during render in 4 files. `docs/accessibility.md:96` makes field errors not repeat on purpose. Default: add the convention line drafted below, which keeps `useAnnouncement` for notes and announcements and allows plain state for a field's own error.
+2. `CLAUDE.md:77` says `eslint.config.js` refuses a redeclaration of every listed shared helper, but `SHARED_HELPERS` (`eslint.config.js:59-68`) leaves out `copyText`, `jsonToString` and `childNodesOf`. Filed as willowforms#357. Default: add the three names to `SHARED_HELPERS`, its message and their homes' disable lines (drafted below).
 3. safeurl-1, -4 and -5 are stale in this scope. Default: none; they govern code outside the designer.
 4. The stated safeurl rules share no family, which CONVENTIONS.md calls a contradiction. Default: none needed; they cover different content (same as the last run's item 7).
 
@@ -79,7 +80,9 @@ Each rule governs one kind of content, so a rule's count is its share of the job
 
 No family is off-pattern, so no lint entry for one is drafted.
 
-For decision 2, in `eslint.config.js` `SHARED_HELPERS`: add `'copyText'`, `'jsonToString'` and `'childNodesOf'` to the `declares([...])` list, and to the message: "copyText from designer src/clipboard.ts, jsonToString from @willowforms/core, childNodesOf from core src/tree.ts".
+For decision 2 (willowforms#357), all in one change, or `pnpm lint` fails on the helpers' own definitions:
+- In `eslint.config.js` `SHARED_HELPERS`, add `'copyText'`, `'jsonToString'` and `'childNodesOf'` to the `declares([...])` list, and add their homes to the message: "jsonToString from @willowforms/core, childNodesOf from core src/tree.ts (core-internal), copyText from designer src/clipboard.ts".
+- Each home carries the disable line the other helpers' definitions carry (`eslint.config.js:54`, `packages/core/src/guards.ts:1`): add `// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.` above `packages/core/src/json.ts:3` (`jsonToString`), `packages/core/src/tree.ts:43` (`childNodesOf`) and `packages/designer/src/clipboard.ts:8` (`copyText`).
 
 Convention line for announce (vague), in the style of `docs/accessibility.md`: "Notes and announcements set their live region through `useAnnouncement` (designer `src/announce.ts`), which repeats an identical message; a field's own validation error may be plain state in its `role="alert"` element, because leaving an invalid field repeats nothing."
 

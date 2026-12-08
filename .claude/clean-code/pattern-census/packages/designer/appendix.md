@@ -30,7 +30,7 @@ The `render:alert-state` sites reset a field's error while rendering, when the v
 
 ## Conduits
 
-- `packages/designer/src/panels/DocumentDialog.tsx#DialogBody.refuse`, announce, terminal `alert-state`, declared by this run (no gate), 4 uses. It sets the error list and re-keys it so an unchanged list is read again (`docs/accessibility.md:94`). `close` found no wrapper of its own.
+- `packages/designer/src/panels/DocumentDialog.tsx#DialogBody.refuse`, announce, terminal `alert-state`, declared by this run (no gate), 4 uses. It sets the error list and re-keys it so an unchanged list is read again (`docs/accessibility.md:95`). `close` found no wrapper of its own.
 
 ## Escapes
 
@@ -46,13 +46,12 @@ Reader reports ruled not to be misses: the hook's own body (`announce.ts:20`) an
 
 ## Audit disagreements and rulings
 
-Round 1, 101 sampled, 10 disagreements, 2 upheld:
+Real sites only. Round 1, 95 sampled, 9 disagreements, 2 upheld:
 - `Canvas.tsx:284` and `:299`: worker (`handler`). `onEffects` and `onActionError` reach `FormRenderer` through a spread of shorthand properties at `Canvas.tsx:447`; the scanner now reads that as an event binding.
 - `FriendlyStyle.tsx:41` and `:357`, `ImageSource.tsx:48` and `:121`, `StyleTab.tsx:132`, `store.ts:394`: scanner. The reader wrote a job name where a marker belongs.
 - `Tree.tsx:206`: scanner (`handler`). `onRowKeyDown` is passed by name to `TreeItem`'s `onRowKeyDown` prop.
-- One canary: scanner; the reader could not open the canary file.
 
-Round 2, 104 sampled (6 of them canaries), 9 disagreements, 0 upheld: the eight above that still apply, carried with their rulings, and `Tree.tsx:230`, ruled for the scanner for the same reason as `Tree.tsx:206`.
+Round 2, 98 sampled, 8 disagreements, 0 upheld: the seven above that still apply, carried with their rulings, and `Tree.tsx:230`, ruled for the scanner for the same reason as `Tree.tsx:206`.
 
 ## Unresolved hits
 
