@@ -202,44 +202,51 @@ describe('two documents stored at once', () => {
 })
 
 describe('a body larger than the limit', () => {
-  const oversized = (): string => '{"answers":"' + 'x'.repeat(1_100_000) + '","name":"Ada"}'
+  const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
+  const total = 64
 
-  it('is refused on the declared length, before it is read', async () => {
-    const body = oversized()
-    const response = await app.request('/api/forms/deep/submit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
-      body,
-    })
-
-    expect(response.status).toBe(413)
-  })
-
-  it('stops reading the stream rather than buffering it and then declining', async () => {
-    const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
-    const total = 64
+  // A high-water mark of 0, so a chunk is pulled only when the server reads one.
+  const submitStreamed = async (
+    headers: Record<string, string>,
+  ): Promise<{ response: Response; pulled: number }> => {
     let pulled = 0
-
-    const body = new ReadableStream<Uint8Array>({
-      pull(controller) {
-        if (pulled >= total) {
-          controller.close()
-          return
-        }
-        pulled += 1
-        controller.enqueue(chunk)
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (pulled >= total) {
+            controller.close()
+            return
+          }
+          pulled += 1
+          controller.enqueue(chunk)
+        },
       },
-    })
+      { highWaterMark: 0 },
+    )
 
     const response = await app.request(
       new Request('http://localhost/api/forms/deep/submit', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...headers },
         body,
         // Required by undici for a streaming request body.
         duplex: 'half',
       } as RequestInit & { duplex: 'half' }),
     )
+    return { response, pulled }
+  }
+
+  it('is refused on the declared length, before it is read', async () => {
+    const { response, pulled } = await submitStreamed({
+      'content-length': String(chunk.byteLength * total),
+    })
+
+    expect(response.status).toBe(413)
+    expect(pulled, 'the body was read although its declared length is over the limit').toBe(0)
+  })
+
+  it('stops reading the stream rather than buffering it and then declining', async () => {
+    const { response, pulled } = await submitStreamed({})
 
     expect(response.status).toBe(413)
     expect(pulled, 'the whole body was read before it was declined').toBeLessThan(total)
