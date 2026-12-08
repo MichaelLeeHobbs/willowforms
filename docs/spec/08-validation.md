@@ -276,7 +276,8 @@ import { missingContext, submittedData, validateForm } from '@willowforms/core'
 
 const context = { user: { role: session.role } }
 
-// Once, at startup. A visibility rule reading a path the server does not supply
+// Once, when the document is taken into use (at startup for one held from boot,
+// at intake for one that arrives later). A visibility rule reading a path the server does not supply
 // is not a rejected submit, it is an accepted one that skipped a required
 // answer -- see The evaluator below.
 const missing = missingContext(document.root, context)
@@ -299,8 +300,8 @@ following it on a wizard document produces a submit that reports success over mi
 Every `Step` carries a `renderWhen` comparing `context.step` to its name, which is its own key by
 default. With a context holding no `step`, every one of those comparisons is false, `isVisible` is false,
 and `validateForm` skips every step's subtree — returning `{}` for a submission missing every required
-answer. Add the boot-time assert below and the other outcome appears instead: `missingContext` reports
-`step` and the server refuses to start.
+answer. Add the assert below and the other outcome appears instead: `missingContext` reports `step` and
+the server refuses the document.
 
 A multi-step form validates **once per scope**, and the scopes come out of the document:
 

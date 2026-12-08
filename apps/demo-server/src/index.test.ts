@@ -59,6 +59,9 @@ const restore = async (): Promise<void> => {
   await writeFile(store, JSON.stringify({ deep: FORM }), 'utf8')
 }
 
+const storedIds = async (): Promise<string[]> =>
+  Object.keys(JSON.parse(await readFile(store, 'utf8')) as Record<string, unknown>)
+
 const restoreAroundEach = (): void => {
   beforeEach(restore)
   afterEach(restore)
@@ -438,14 +441,15 @@ describe('the steps a form names', () => {
   const named = (count: number): ComponentNode[] =>
     Array.from({ length: count }, (_unused, index) => step(index, 'step' + String(index)))
 
-  it('VAL-SRV-05: refuses a form naming more steps than the server lists', async () => {
-    const response = await submitTo(withSteps(named(MAX_CONTEXT_VALUES + 1)), '{}')
+  it('VAL-SRV-05: refuses on PUT a form naming more steps than the server lists', async () => {
+    const response = await put('stepped', withSteps(named(MAX_CONTEXT_VALUES + 1)))
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       error: 'This form names more steps than this server will check',
       limit: MAX_CONTEXT_VALUES,
     })
+    expect(await storedIds()).toEqual(['deep'])
   })
 
   it('VAL-SRV-05: still takes a form naming one step fewer than the limit', async () => {
@@ -740,35 +744,53 @@ describe('a form this server cannot validate in full', () => {
       },
     })
 
-  const submitTo = async (document: FormDocument): Promise<Response> => {
-    expect((await put('gated', document)).status, 'the form was not stored').toBe(200)
-    return await send('/api/forms/gated/submit', 'POST', '{"name":"Ada"}')
-  }
+  const needsEvaluator = gated({ kind: 'computed', expression: 'name === "Ada"' })
+
+  const submitGated = async (): Promise<Response> =>
+    await send('/api/forms/gated/submit', 'POST', '{"name":"Ada"}')
 
   restoreAroundEach()
 
-  it('is refused when it needs an evaluator', async () => {
-    const response = await submitTo(gated({ kind: 'computed', expression: 'name === "Ada"' }))
+  it('is refused on PUT when it needs an evaluator, and nothing is stored', async () => {
+    const response = await put('gated', needsEvaluator)
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       error: 'This form needs an expression evaluator and this server has none',
       components: ['extra'],
     })
+    expect(await storedIds()).toEqual(['deep'])
   })
 
-  it('is refused when it reads context the server does not supply', async () => {
-    const response = await submitTo(readsContext('tenant.plan'))
+  it('is refused on PUT when it reads context the server does not supply, and nothing is stored', async () => {
+    const response = await put('gated', readsContext('tenant.plan'))
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       error: 'This form reads context this server does not supply',
       missing: ['tenant.plan'],
     })
+    expect(await storedIds()).toEqual(['deep'])
   })
 
+  it.each([
+    ['needs an evaluator', needsEvaluator],
+    ['reads context the server does not supply', readsContext('tenant.plan')],
+  ])(
+    'is not served, listed or validated when the store already holds one that %s',
+    async (_what, document) => {
+      await writeFile(store, JSON.stringify({ deep: FORM, gated: document }), 'utf8')
+
+      expect((await app.request('/api/forms/gated')).status).toBe(404)
+      const rows = (await (await app.request('/api/forms')).json()) as { id: string }[]
+      expect(rows.map((row) => row.id)).toEqual(['deep'])
+      expect((await submitGated()).status).toBe(404)
+    },
+  )
+
   it('is accepted when it reads only context the server supplies', async () => {
-    expect((await submitTo(readsContext('user.role'))).status).toBe(200)
+    expect((await put('gated', readsContext('user.role'))).status).toBe(200)
+    expect((await submitGated()).status).toBe(200)
   })
 })
 

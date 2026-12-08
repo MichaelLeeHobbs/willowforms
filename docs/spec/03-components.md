@@ -373,7 +373,8 @@ invisible and ships bad data.
 three-step form submitted with an answer missing from step two returns 422 naming that field, even
 though the submit arrives from step three.
 
-One consequence found by running it: the boot-time `missingContext` check has to run against the
+One consequence found by running it: the `missingContext` check a host runs when it takes a document
+into use has to run against the
 contexts the server will actually evaluate in, not against the bare session context. `step` is a path the
 server fills in itself, once per scope, so checked against the base context every wizard is refused for a
 path that was never missing.

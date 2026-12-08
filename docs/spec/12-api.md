@@ -205,13 +205,13 @@ submits without it. See [03-components.md](03-components.md#steps).
 
 `contextValues(root, path)` enumerates the distinct JSON comparison values authored for that context path in structured conditions. A host can use the declared `step` values to construct the explicit scopes passed to `validateAcross` and `submittedAcross`; this function does not read live context or repeated-row answers. It returns at most `MAX_CONTEXT_VALUES` values, so a result that long may be missing some, and a host that validates per step refuses the document rather than leaving those steps unchecked.
 
-`evaluatorKeys(root)` names every node that cannot be evaluated without a sandbox, and it is a startup
-question rather than a runtime one. A `computed` binding with no evaluator makes `isVisible` answer
+`evaluatorKeys(root)` names every node that cannot be evaluated without a sandbox, and it is a question
+about the document rather than about one evaluation. A `computed` binding with no evaluator makes `isVisible` answer
 false, so the node and its subtree leave `validateForm` entirely. A host can inject an evaluator in the
 browser and not on the server: the browser then shows a section, validates it and submits, and the server
 validates nothing beneath it and answers that the form is fine. Nothing at evaluation time can notice,
-which is why a host asks this once, at startup, and refuses to run without an evaluator if the answer is
-not empty.
+which is why a host asks this when it takes a document into use (at startup for one it holds from boot,
+at intake for one that arrives later) and refuses that document if the answer is not empty.
 
 ### State that is not an answer
 
@@ -299,7 +299,8 @@ advisory, on the server.
 
 Nothing at evaluation time can fix that. Core cannot tell an unwired host from a context that genuinely
 has no such key, and the form still has to render for the person filling it in either way. But wiring is
-a boot-time question, so it gets a boot-time answer:
+known when the host takes a document into use (at startup for one it holds from boot, at intake for one
+that arrives later), so it gets its answer there:
 
 ```ts
 const missing = missingContext(document.root, context)
