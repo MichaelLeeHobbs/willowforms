@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { optionItemsOf, selectedOption } from './options.js'
-import { optionEntry } from './json.js'
+import { optionItemsOf, optionsWithItems, selectedOption } from './options.js'
+import { optionEntry, optionValue } from './json.js'
 import type { ComponentNode, JsonValue } from './types.js'
 
 describe('selectedOption', () => {
@@ -56,5 +56,35 @@ describe('optionItemsOf', () => {
       ],
     }
     expect(optionItemsOf(group).map((node) => node.key)).toEqual(['direct', 'nested', 'last'])
+  })
+})
+
+describe('optionsWithItems', () => {
+  const item = (key: string, value: unknown): ComponentNode =>
+    ({ key, type: 'RadioItem', props: { value } }) as ComponentNode
+  const group = (...children: ComponentNode[]): ComponentNode => ({
+    key: 'group',
+    type: 'RadioGroup',
+    props: {},
+    children,
+  })
+  const options: JsonValue[] = [{ label: 'A' }, { label: 'B', value: { b: 2 } }]
+
+  it('moves an option rendered by position past an item spelled like it', () => {
+    const listed = optionsWithItems(group(item('one', { kind: 'static', value: '1' })), options)
+
+    expect(optionEntry(options[1], 1, listed).value).not.toBe('1')
+    expect(optionValue(listed, '1')).toBe('1')
+    expect(selectedOption(listed, '1')).toBe('1')
+    expect(selectedOption(listed, { b: 2 })).toBe(optionEntry(options[1], 1, listed).value)
+  })
+
+  it('is the list itself when no item has a static, non-empty value', () => {
+    const node = group(
+      item('computed', { kind: 'computed', expression: 'x' }),
+      item('empty', { kind: 'static', value: '' }),
+      item('missing', undefined),
+    )
+    expect(optionsWithItems(node, options)).toBe(options)
   })
 })

@@ -175,7 +175,11 @@ numeric value stays a number, and choosing that option submits the number. An ea
 any non-string value with its array index, so selecting the first option submitted `"0"` whatever it said.
 An object or array value has no text a control can carry, so a kit renders it by its position, as it does an
 option with no value, and choosing it submits the object or array as declared. The control shows the option
-whose value equals the answer.
+whose value equals the answer. A group's `RadioItem`s count as declared values when positions are given
+out, so an option rendered by position never takes an item's value: an item valued `1` submits `"1"` and
+shows as the only one checked, even beside a second option with no value. An item whose value spells an
+option's declared value submits that declared value, so the two answer alike. Only an item's static value
+is known before it renders; a computed or translated one is not counted.
 
 The `string` data type above is where a new `Select` or `RadioGroup` starts. The data type follows the
 choices whenever an author edits the options in the Inspector, or adds, removes, moves or changes the

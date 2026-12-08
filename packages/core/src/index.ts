@@ -44,7 +44,7 @@ export {
   safeHref,
   valueOf,
 } from './json.js'
-export { optionItemsOf, selectedOption } from './options.js'
+export { optionItemsOf, optionsWithItems, selectedOption } from './options.js'
 
 export { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
 

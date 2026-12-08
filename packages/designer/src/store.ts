@@ -40,6 +40,7 @@ import {
   optionEntry,
   optionValue,
   optionItemsOf,
+  optionsWithItems,
 } from '@willowforms/core'
 
 export const MAX_HISTORY = 100
@@ -177,16 +178,17 @@ function ownProp(node: ComponentNode, name: string): PropValue | undefined {
 
 /**
  * Every non-empty choice as the kits submit it: the options, then the Radio items, which the
- * kits submit through `optionValue` as well.
+ * kits submit through `optionValue` over `optionsWithItems` as well.
  */
 function submittedOptionValues(node: ComponentNode, options: JsonValue): JsonValue[] | undefined {
   if (!Array.isArray(options)) return undefined
+  const listed = optionsWithItems(node, options)
   const items = optionItemsOf(node).flatMap((item) => {
     const value = ownProp(item, 'value')
-    return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
+    return value?.kind === 'static' ? [optionValue(listed, jsonToString(value.value))] : []
   })
   return options
-    .map((option, index) => optionValue(options, optionEntry(option, index, options).value))
+    .map((option, index) => optionValue(listed, optionEntry(option, index, listed).value))
     .concat(items)
     .filter((value) => !isEmpty(value))
 }

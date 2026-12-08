@@ -172,6 +172,9 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | A select shows nothing when the data names no option                         | Showing the first option would satisfy the rule above                                     |
 | A choice whose value is an object or array submits and shows that choice     | Every such option rendered as `''`, so each submitted the first one's value               |
 | A select's placeholder submits nothing beside object or array options        | It resolved to the first object option, so a required select passed unanswered            |
+| A `RadioItem` spelled like an option's position is the only one checked      | The option at that position answered alike, so picking one checked both                   |
+| A `RadioItem` spelled like an object option's position submits its own value | It submitted the object option at that position                                           |
+| A `RadioItem` spelled like an option's declared value submits that value     | Reserving every item spelling would turn the item's answer into text                      |
 | A field puts the seam on one element, not on a wrapper around it             | Two DOM shapes in one kit is two shapes for anything keyed off `data-fs-key`              |
 | `Breadcrumbs` declares the landmark name its renderer reads                  | A property no kit declares has no editor and no translation                               |
 | A breadcrumb landmark is named from the document                             | The English word on a component whose every other string is translatable                  |

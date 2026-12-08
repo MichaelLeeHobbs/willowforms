@@ -8,6 +8,7 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
+  optionsWithItems,
   selectedOption,
   safeHref,
   safeImageSource,
@@ -663,7 +664,8 @@ function RadioGroupNode({
   const messageId = id + '-message'
   const raw = props['options']
   const options = Array.isArray(raw) ? raw : []
-  const selected = selectedOption(options, value)
+  const listed = optionsWithItems(node, options)
+  const selected = selectedOption(listed, value)
 
   return (
     <fieldset
@@ -680,7 +682,7 @@ function RadioGroupNode({
         value={{
           name: id,
           selected,
-          options,
+          options: listed,
           onSelect: (next) => changed(onChange, events, next),
         }}
       >
@@ -691,7 +693,7 @@ function RadioGroupNode({
           }
         >
           {options.map((option, i) => {
-            const { value: v, label } = optionEntry(option, i, options)
+            const { value: v, label } = optionEntry(option, i, listed)
             return (
               <label key={String(i) + ':' + v} className="fsh-radio">
                 <input
@@ -701,7 +703,7 @@ function RadioGroupNode({
                   // Never checked for `''`: an unanswered group's value is
                   // `''` too.
                   checked={v !== '' && selected === v}
-                  onChange={() => changed(onChange, events, optionValue(options, v))}
+                  onChange={() => changed(onChange, events, optionValue(listed, v))}
                 />
                 <span>{label}</span>
               </label>

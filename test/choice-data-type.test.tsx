@@ -242,6 +242,19 @@ for (const [kit, rendererKit] of kits) {
       expect(note).toMatch(/number data type refuses “a”/)
     })
 
+    it('CONF-OPT-10: reads a Radio item spelled like an object option position as its own text', () => {
+      const form = open(kit, rendererKit, {
+        type: 'RadioGroup',
+        options: [
+          { label: 'A', value: { a: 1 } },
+          { label: 'B', value: { b: 2 } },
+        ],
+        schemaType: 'object',
+        items: ['1'],
+      })
+      expect(form.typeNote()).toMatch(/object data type refuses “1”/)
+    })
+
     it('CONF-OPT-10: names only the options the data type refuses after an edit mixes them', () => {
       const form = open(kit, rendererKit, {
         type: 'Select',

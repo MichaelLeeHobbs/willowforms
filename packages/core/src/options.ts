@@ -1,5 +1,6 @@
 import { same } from './condition.js'
 import { declaredOf, isScalar, jsonToString, valuesFor } from './json.js'
+import { isRecord } from './guards.js'
 import { childNodesOf } from './nodes.js'
 import type { ComponentNode, JsonValue } from './types.js'
 
@@ -19,6 +20,27 @@ export function selectedOption(options: readonly unknown[], answer: JsonValue | 
     (entry) => entry !== undefined && !isScalar(entry.declared) && same(entry.declared, answer),
   )
   return at === -1 ? '' : (values[at] ?? '')
+}
+
+/**
+ * A group's options followed by the spelling of each of its Radio items' static values, for
+ * `optionEntry`, `selectedOption` and `optionValue`. Listed as declared values, the items'
+ * spellings push an option rendered by position past them, so that option never answers or
+ * shows as an item, and an item answers with its own spelling unless an option declares it.
+ * The list itself when no item has a static value.
+ */
+export function optionsWithItems<T>(
+  node: ComponentNode,
+  options: readonly T[],
+): readonly (T | string)[] {
+  const spellings = optionItemsOf(node).flatMap((item) => {
+    const props: unknown = item.props
+    const value = isRecord(props) && Object.hasOwn(props, 'value') ? props['value'] : undefined
+    if (!isRecord(value) || value['kind'] !== 'static') return []
+    const spelled = jsonToString(value['value'] as JsonValue)
+    return spelled === '' ? [] : [spelled]
+  })
+  return spellings.length ? [...options, ...spellings] : options
 }
 
 /**

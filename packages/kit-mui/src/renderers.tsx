@@ -36,6 +36,7 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
+  optionsWithItems,
   selectedOption,
   safeHref,
   safeImageSource,
@@ -637,6 +638,7 @@ function RadioGroupNode({
   const messageId = useId()
   const raw = props['options']
   const options = Array.isArray(raw) ? raw : []
+  const listed = optionsWithItems(node, options)
   const row = props['direction'] === 'row'
 
   return (
@@ -652,14 +654,14 @@ function RadioGroupNode({
       <RadioGroup
         aria-labelledby={messageId + '-label'}
         row={row}
-        value={selectedOption(options, value)}
+        value={selectedOption(listed, value)}
         aria-describedby={messageId}
         {...(error ? { 'aria-invalid': true } : {})}
         {...requiredProps(required)}
-        onChange={(e) => changed(onChange, events, optionValue(options, e.target.value))}
+        onChange={(e) => changed(onChange, events, optionValue(listed, e.target.value))}
       >
         {options.map((option, i) => {
-          const { value: v, label } = optionEntry(option, i, options)
+          const { value: v, label } = optionEntry(option, i, listed)
           return (
             <FormControlLabel
               // Index in the key: two options may declare the same value.

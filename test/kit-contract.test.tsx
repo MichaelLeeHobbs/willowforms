@@ -856,6 +856,112 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
   })
 })
 
+describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
+  function Answering({
+    renderers,
+    options,
+    seen,
+  }: {
+    renderers: RendererKit
+    options: JsonValue
+    seen: JsonValue[]
+  }): ReactElement {
+    const [data, setData] = useState<FormData>({})
+    const node: ComponentNode = {
+      key: 'target',
+      type: 'RadioGroup',
+      props: { label: prop('Pick'), options: prop(options) },
+      schema: { type: 'string', validations: [] },
+      children: [
+        { key: 'item', type: 'RadioItem', props: { label: prop('Item'), value: prop('1') } },
+      ],
+    }
+    return (
+      <FormUnderTest
+        document={documentOf(node)}
+        kit={renderers}
+        data={data}
+        onChange={(address, value) => {
+          if (address === 'target') seen.push(value)
+          setData((current) => applyChange(current, address, value))
+        }}
+      />
+    )
+  }
+
+  const radios = (element: HTMLElement): HTMLInputElement[] => [
+    ...element.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+  ]
+  const labelOf = (input: HTMLInputElement): string => input.closest('label')?.textContent ?? ''
+
+  function choose(element: HTMLElement, label: string): void {
+    const radio = radios(element).find((input) => labelOf(input) === label)
+    if (!radio) throw new Error('no radio labelled ' + label)
+    fireEvent.click(radio)
+  }
+
+  const checked = (element: HTMLElement): string[] =>
+    radios(element)
+      .filter((input) => input.checked)
+      .map(labelOf)
+
+  function open(renderers: RendererKit, options: JsonValue, seen: JsonValue[]): HTMLElement {
+    const { container } = render(<Answering renderers={renderers} options={options} seen={seen} />)
+    const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+    if (!element) throw new Error('RadioGroup did not render')
+    return element
+  }
+
+  it.each(KITS)(
+    '$name checks only the item, and the option at that position answers differently',
+    ({ renderers }) => {
+      const seen: JsonValue[] = []
+      const element = open(renderers, [{ label: 'A' }, { label: 'B' }], seen)
+
+      choose(element, 'Item')
+      expect(checked(element)).toEqual(['Item'])
+      choose(element, 'B')
+      expect(checked(element)).toEqual(['B'])
+      choose(element, 'Item')
+      expect(checked(element)).toEqual(['Item'])
+
+      expect(seen[0]).toBe('1')
+      expect(seen[1]).not.toBe('1')
+      expect(seen[2]).toBe('1')
+    },
+  )
+
+  it.each(KITS)(
+    '$name submits the item, not the object option at that position',
+    ({ renderers }) => {
+      const seen: JsonValue[] = []
+      const options = [
+        { label: 'A', value: { a: 1 } },
+        { label: 'B', value: { b: 2 } },
+      ]
+      const element = open(renderers, options, seen)
+
+      choose(element, 'Item')
+      expect(checked(element)).toEqual(['Item'])
+      choose(element, 'B')
+      expect(checked(element)).toEqual(['B'])
+
+      expect(seen).toEqual(['1', { b: 2 }])
+    },
+  )
+
+  it.each(KITS)(
+    '$name still submits the declared value of an option the item spells',
+    ({ renderers }) => {
+      const seen: JsonValue[] = []
+      const element = open(renderers, [{ label: 'One', value: 1 }], seen)
+
+      choose(element, 'Item')
+      expect(seen).toEqual([1])
+    },
+  )
+})
+
 /**
  * A value a host seeded, shown in the control that holds it. Drawn as empty, a number
  * would pass `required` while looking unanswered, and the first keystroke would
