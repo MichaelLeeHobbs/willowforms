@@ -284,6 +284,22 @@ const CASES: Case[] = [
     code: "import { TrashIcon } from '@heroicons/react/24/outline'\nexport const T = TrashIcon\n",
     rule: 'no-restricted-imports',
   },
+  // One case per remaining list entry, so deleting any one of them fails.
+  ...[
+    'lucide',
+    'react-feather',
+    '@tabler/icons-react',
+    '@tabler/icons/outline/trash.svg?raw',
+    '@fortawesome/react-fontawesome',
+    '@phosphor-icons/react',
+    '@ant-design/icons',
+    '@iconify/react',
+  ].map((specifier): Case => ({
+    what: 'the designer importing ' + specifier,
+    path: fixture('designer', 'designer_icon_' + specifier.replace(/[^a-z]+/g, '_'), 'ts'),
+    code: "import '" + specifier + "'\nexport {}\n",
+    rule: 'no-restricted-imports',
+  })),
   {
     what: 'the designer reaching an icon library through a dynamic import',
     path: fixture('designer', 'designer_dynamic_react_icons', 'ts'),
@@ -299,9 +315,16 @@ const CASES: Case[] = [
     says: 'browser',
   },
   {
-    what: 'core importing a Node built-in by its bare name and a subpath',
+    what: 'core importing a Node built-in by its bare name',
     path: fixture('core', 'core_node_bare_import', 'ts'),
     code: "import { readFile } from 'fs/promises'\nexport const r = readFile\n",
+    rule: 'no-restricted-imports',
+  },
+  {
+    // `fs/promises` is itself a listed name; this subpath is not.
+    what: 'core importing an unlisted subpath of a Node built-in',
+    path: fixture('core', 'core_node_unlisted_subpath', 'ts'),
+    code: "import 'fs/not-a-listed-subpath'\nexport {}\n",
     rule: 'no-restricted-imports',
   },
   {

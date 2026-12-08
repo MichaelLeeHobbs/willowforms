@@ -21,12 +21,16 @@ import { builtinModules } from 'node:module'
 const COMPONENT_LIBRARIES = ['@mui', '@emotion', 'antd', '@chakra-ui', '@radix-ui']
 
 const ICON_LIBRARIES = [
+  'lucide',
   'lucide-react',
   'react-icons',
+  'react-feather',
   '@heroicons',
-  '@tabler/icons-react',
+  '@tabler',
   '@fortawesome',
   '@phosphor-icons',
+  '@ant-design/icons',
+  '@iconify',
 ]
 
 const ICON_MESSAGE =
