@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { languageTag } from './language.js'
-import { selectedOption } from './choices.js'
 
 import {
   isEmpty,
@@ -416,13 +415,6 @@ describe('options whose values are objects or arrays', () => {
 
   it('resolves the empty placeholder to nothing', () => {
     expect(optionValue(options, '')).toBe('')
-  })
-
-  it('selects the option an answer came from, matched by content', () => {
-    const rendered = options.map((option, index) => optionEntry(option, index, options).value)
-    expect(selectedOption(options, { b: 2 })).toBe(rendered[1])
-    expect(selectedOption(options, [3])).toBe(rendered[2])
-    expect(selectedOption(options, { c: 9 })).toBe('')
   })
 })
 

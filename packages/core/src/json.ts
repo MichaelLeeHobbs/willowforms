@@ -78,7 +78,7 @@ export function optionValue(options: readonly unknown[], submitted: string): Jso
 
 const tables = new WeakMap<readonly unknown[], string[]>()
 
-function valuesFor(all: readonly unknown[]): string[] {
+export function valuesFor(all: readonly unknown[]): string[] {
   const held = tables.get(all)
   if (held) return held
 

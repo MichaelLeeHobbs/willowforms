@@ -452,11 +452,11 @@ describe('a Box that gains and loses a background image', () => {
     return element.style.cssText
   }
 
-  const CHOICE_CASES = KITS.flatMap(({ name, renderers }) =>
+  const CASES = KITS.flatMap(({ name, renderers }) =>
     BACKGROUNDS.map((background) => ({ name, renderers, background })),
   )
 
-  it.each(CHOICE_CASES)(
+  it.each(CASES)(
     '$name ends up as a fresh render does, with background "$background"',
     ({ renderers, background }) => {
       const fresh = (image: string): string => {
@@ -822,11 +822,11 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
     return checked.map((input) => input.closest('label')?.textContent ?? '').join(',')
   }
 
-  const CASES = KITS.flatMap(({ name, renderers }) =>
+  const CHOICE_CASES = KITS.flatMap(({ name, renderers }) =>
     (['Select', 'RadioGroup'] as const).map((type) => ({ name, type, renderers })),
   )
 
-  it.each(CASES)(
+  it.each(CHOICE_CASES)(
     '$name $type submits and shows the object or array chosen',
     ({ type, renderers }) => {
       const seen: JsonValue[] = []

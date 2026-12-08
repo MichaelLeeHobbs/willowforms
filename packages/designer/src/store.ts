@@ -456,7 +456,11 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       if (!node) return false
       const root = insertNode(doc.root, containerFor(doc.root, parentKey), node)
       if (root === doc.root) return false
-      commitDecided(doc, { ...doc, root })
+      const next = { ...doc, root }
+      commitDecided(
+        doc,
+        carriesChoice(node) ? withChoiceType(next, groupAbove(root, node.key)) : next,
+      )
       setSelectedKey(node.key)
       return true
     },

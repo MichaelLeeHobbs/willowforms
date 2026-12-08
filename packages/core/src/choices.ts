@@ -1,18 +1,24 @@
 import { same } from './condition.js'
-import { declaredOf, isScalar, jsonToString, optionValues } from './json.js'
+import { declaredOf, isScalar, jsonToString, valuesFor } from './json.js'
 import { childNodesOf } from './nodes.js'
 import type { ComponentNode, JsonValue } from './types.js'
 
 /**
  * The value a kit renders for the option an answer came from, so the control shows it.
- * A scalar answer is its own spelling, which is how `optionValue` matched it.
+ * A scalar answer is its own spelling, which is how `optionValue` matched it, unless that
+ * spelling is an object option's position: the answer did not come from that option.
  */
 export function selectedOption(options: readonly unknown[], answer: JsonValue | undefined): string {
-  if (answer === undefined || isScalar(answer)) return jsonToString(answer)
+  const values = valuesFor(options)
+  if (answer === undefined || isScalar(answer)) {
+    const spelled = jsonToString(answer)
+    const entry = declaredOf(options[values.indexOf(spelled)])
+    return entry && !isScalar(entry.declared) ? '' : spelled
+  }
   const at = Array.from(options, declaredOf).findIndex(
     (entry) => entry !== undefined && !isScalar(entry.declared) && same(entry.declared, answer),
   )
-  return at === -1 ? '' : (optionValues(options)[at] ?? '')
+  return at === -1 ? '' : (values[at] ?? '')
 }
 
 /**

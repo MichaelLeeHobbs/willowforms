@@ -163,10 +163,17 @@ function matchesPattern(pattern: string, value: string): boolean {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Choices come from an `options` property or from Radio items. A field with neither is a box. */
+/**
+ * Choices come from an `options` property, from children carrying a `value` (a custom kit's
+ * items as well as Radio items), or from Radio items deeper in the group. A field with none is a box.
+ */
 export function offersChoices(node: ComponentNode): boolean {
+  const owns = (props: unknown, name: string): boolean =>
+    isRecord(props) && Object.hasOwn(props, name)
   return (
-    (isRecord(node.props) && Object.hasOwn(node.props, 'options')) || choiceItemsOf(node).length > 0
+    owns(node.props, 'options') ||
+    childNodesOf(node).some((child) => owns(child.props, 'value')) ||
+    choiceItemsOf(node).length > 0
   )
 }
 
