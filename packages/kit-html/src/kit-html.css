@@ -250,7 +250,13 @@
 .fsh-checkbox {
   width: 18px;
   height: 18px;
+  margin: 0;
   accent-color: var(--fsh-accent);
+}
+
+/* Without a rule of its own, a choice input keeps the browser's margin, which is off the scale. */
+.fsh-radio input {
+  margin: 0;
 }
 
 .fsh-button {
