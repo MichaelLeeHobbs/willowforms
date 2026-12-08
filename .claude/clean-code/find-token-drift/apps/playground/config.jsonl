@@ -1,0 +1,24 @@
+{"kind":"exclusion","value":"*.test.ts, *.test.tsx","reason":"test"}
+{"kind":"exclusion","value":"apps/playground/EXAMPLES.md, package.json, tsconfig.json","reason":"not style source"}
+{"kind":"exclusion","value":"apps/playground/vite.config.ts","reason":"build config"}
+{"kind":"extractor","value":"reused from the 2026-12-08 packages/kit-mui run (from the kit-html, designer and whole-repo runs), scope narrowed to ^apps/playground/; TypeScript 6.0.3, PostCSS 8.5.34, parse5 8.1.1"}
+{"kind":"mode","value":"default, dark, dark-system, desert, desert-dark, desert-dark-system","note":"attribute and system dark blocks are separate modes: the tool rejects two records with one name and mode"}
+{"kind":"root-px","value":"16","note":"assumed: no rule in apps/playground sets a root font size"}
+{"kind":"scope","value":"apps/playground","prefix":"apps/playground/"}
+{"kind":"scope","value":"apps/playground/public","prefix":"apps/playground/public/"}
+{"kind":"scope","value":"apps/playground/src/ExamplePreview.tsx","prefix":"apps/playground/src/ExamplePreview.tsx"}
+{"kind":"scope","value":"apps/playground/src/examples","prefix":"apps/playground/src/examples/"}
+{"kind":"scope","value":"apps/playground/src/playground.css","prefix":"apps/playground/src/playground.css"}
+{"kind":"surface","value":"--pg-field"}
+{"kind":"surface","value":"--pg-soft"}
+{"kind":"surface","value":"--pg-surface"}
+{"kind":"surface","value":"background.default"}
+{"kind":"surface","value":"background.paper"}
+{"kind":"syntax","value":"css"}
+{"kind":"syntax","value":"embedded-css"}
+{"kind":"syntax","value":"mui-theme"}
+{"kind":"syntax","value":"svg"}
+{"kind":"token-source","value":"apps/playground/src/character-theme.ts","note":"MUI createTheme palette colours, light and dark"}
+{"kind":"token-source","value":"apps/playground/src/examples/character-sheet.ts","note":"--sheet-* colours, an example document's own (docs/spec/11-theming.md:118)"}
+{"kind":"token-source","value":"apps/playground/src/palettes.css","note":"Desert palette --pg-* colours, and --fs-* overrides on .fs-shell as refs to them"}
+{"kind":"token-source","value":"apps/playground/src/playground.css","note":"--pg-* colours on .pg-app, light and two dark blocks"}

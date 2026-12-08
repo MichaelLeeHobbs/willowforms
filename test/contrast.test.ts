@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+import { characterTheme } from '../apps/playground/src/character-theme.js'
 import { contrast, luminance, parseHex, ratio, rgbToHex, tokensFrom } from './contrast.js'
 import { styleRules } from './css.js'
 
@@ -481,5 +482,24 @@ describe('every token a stylesheet reads is declared in its light palette', () =
 
   it('the HTML kit stylesheet', () => {
     expect(undeclared(kitCss, '.fsh-screen')).toEqual([])
+  })
+})
+
+interface SchemePalette {
+  error: { main: string }
+  background: { default: string; paper: string }
+}
+
+describe("the playground's character sheet theme", () => {
+  // createTheme fills in every scheme, but Theme declares colorSchemes only when CSS
+  // theme variables are enabled, which this app does not do.
+  const { colorSchemes } = characterTheme as unknown as {
+    colorSchemes: Record<'light' | 'dark', { palette: SchemePalette }>
+  }
+
+  it.each(['light', 'dark'] as const)('keeps error text readable on the %s sheet', (scheme) => {
+    const { error, background } = colorSchemes[scheme].palette
+    expect(contrast(error.main, background.default)).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrast(error.main, background.paper)).toBeGreaterThanOrEqual(AA_TEXT)
   })
 })

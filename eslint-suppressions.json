@@ -1,0 +1,87 @@
+{
+  "packages/core/src/actions.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/core/src/condition.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/core/src/css.ts": {
+    "@eslint-community/eslint-comments/require-description": {
+      "count": 2
+    }
+  },
+  "packages/core/src/json.test.ts": {
+    "@eslint-community/eslint-comments/require-description": {
+      "count": 1
+    }
+  },
+  "packages/core/src/rows.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/core/src/schema.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/core/src/tree.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/core/src/validation.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/designer/src/Designer.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/designer/src/keyboard.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/designer/src/panels/ActionFields.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "packages/designer/src/panels/Canvas.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/designer/src/panels/FriendlyStyle.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/designer/src/panels/Properties.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/designer/src/panels/Tree.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/kit-mui/src/DensityTheme.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "packages/renderer/src/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}

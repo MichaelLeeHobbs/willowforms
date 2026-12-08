@@ -1,0 +1,3 @@
+{"class":"alert","state":"default","payload":{"message":"Something went wrong"}}
+{"class":"alert","state":"with-action","payload":{"message":"Something went wrong","action":"Retry"}}
+{"class":"alert","state":"with-detail","payload":{"message":"Something went wrong","detail":"The answer you gave for Sam Sample could not be saved because the form changed while you were editing it. Try once more."}}

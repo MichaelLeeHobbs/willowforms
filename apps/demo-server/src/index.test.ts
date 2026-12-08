@@ -469,7 +469,7 @@ describe('a store holding something that is not a document', () => {
       version: '1',
       id: 'languageWithoutBidi',
       name: 'No bidi',
-      root: { key: 'root', type: 'Screen', props: {} },
+      root: { key: 'root', type: 'Screen', props: {}, children: [] },
       actions: {},
       languages: [{ code: 'en', name: 'English' }],
       defaultLanguage: 'en',

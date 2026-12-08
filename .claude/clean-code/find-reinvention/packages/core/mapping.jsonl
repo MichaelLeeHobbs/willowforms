@@ -1,0 +1,90 @@
+{"value":"CSS declaration list","domain":"D0002"}
+{"value":"CSS declaration pairs","domain":"D0002"}
+{"value":"CSS property name","domain":"D0003"}
+{"value":"CSS property value","domain":"D0004"}
+{"value":"CSS text","domain":"D0001"}
+{"value":"URL string","domain":"D0005"}
+{"value":"action reference list","domain":"D0007"}
+{"value":"answer data key","domain":"D0013"}
+{"value":"answer holder, depth","domain":"D0037"}
+{"value":"answers, address, value","domain":"D0024"}
+{"value":"arbitrary unknown value","domain":"D0033"}
+{"value":"background image settings","domain":"D0006"}
+{"value":"base key name","domain":"D0014"}
+{"value":"built-in action reference","domain":"D0007"}
+{"value":"candidate action effect","domain":"D0008"}
+{"value":"choice list option","domain":"D0023"}
+{"value":"choice option list","domain":"D0023"}
+{"value":"comparison literal value","domain":"D0018"}
+{"value":"component definition","domain":"D0010"}
+{"value":"component key","domain":"D0013"}
+{"value":"component kit","domain":"D0010"}
+{"value":"component move request","domain":"D0015"}
+{"value":"component node","domain":"D0011"}
+{"value":"component node candidate","domain":"D0011"}
+{"value":"component node record","domain":"D0011"}
+{"value":"component subtree","domain":"D0012"}
+{"value":"component tree","domain":"D0012"}
+{"value":"component tree key","domain":"D0013"}
+{"value":"component tree node","domain":"D0011"}
+{"value":"component tree scope","domain":"D0012"}
+{"value":"component tree, node key","domain":"D0012"}
+{"value":"component type name","domain":"D0010"}
+{"value":"condition expression","domain":"D0017"}
+{"value":"condition operand","domain":"D0018"}
+{"value":"condition tree","domain":"D0017"}
+{"value":"condition, wanted scope","domain":"D0017"}
+{"value":"declarative form condition","domain":"D0017"}
+{"value":"delimited CSS text","domain":"D0001"}
+{"value":"element description","domain":"D0035"}
+{"value":"encoded row path","domain":"D0027"}
+{"value":"enumerated tag value","domain":"D0032"}
+{"value":"error message","domain":"D0029"}
+{"value":"evaluation scope","domain":"D0019"}
+{"value":"event handler map","domain":"D0009"}
+{"value":"field address","domain":"D0022"}
+{"value":"field answer","domain":"D0025"}
+{"value":"field type","domain":"D0021"}
+{"value":"form and row answers","domain":"D0024"}
+{"value":"form answer value","domain":"D0025"}
+{"value":"form answers","domain":"D0024"}
+{"value":"form data record","domain":"D0011"}
+{"value":"form document","domain":"D0020"}
+{"value":"form name and identifier","domain":"D0020"}
+{"value":"image source address","domain":"D0005"}
+{"value":"language definition","domain":"D0031"}
+{"value":"language tag","domain":"D0031"}
+{"value":"link address","domain":"D0005"}
+{"value":"nested JSON data","domain":"D0033"}
+{"value":"new child component","domain":"D0011"}
+{"value":"no input","domain":"D0036"}
+{"value":"node key","domain":"D0013"}
+{"value":"operand readings","domain":"D0018"}
+{"value":"pattern and string","domain":"D0030"}
+{"value":"property binding","domain":"D0016"}
+{"value":"property name","domain":"D0003"}
+{"value":"property value","domain":"D0004"}
+{"value":"proposed key name","domain":"D0014"}
+{"value":"referenced data key","domain":"D0013"}
+{"value":"regex pattern source","domain":"D0030"}
+{"value":"repeater answer","domain":"D0026"}
+{"value":"repeater node","domain":"D0026"}
+{"value":"row path","domain":"D0027"}
+{"value":"row path, frame","domain":"D0027"}
+{"value":"row path, name","domain":"D0027"}
+{"value":"row path, row answers","domain":"D0027"}
+{"value":"rule bound","domain":"D0028"}
+{"value":"rule failure message","domain":"D0029"}
+{"value":"rule guard binding","domain":"D0016"}
+{"value":"schema property, validation rule","domain":"D0028"}
+{"value":"selector key text","domain":"D0038"}
+{"value":"stored form document","domain":"D0020"}
+{"value":"stored scalar answer","domain":"D0025"}
+{"value":"submitted option string","domain":"D0025"}
+{"value":"textual field value","domain":"D0025"}
+{"value":"two JSON values","domain":"D0034"}
+{"value":"two ordered values","domain":"D0034"}
+{"value":"unrecognised variant tag","domain":"D0032"}
+{"value":"untrusted effect attribute","domain":"D0008"}
+{"value":"visibility expression","domain":"D0017"}
+{"value":"visibility or rule condition","domain":"D0017"}

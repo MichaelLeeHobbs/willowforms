@@ -1,0 +1,27 @@
+{"class":"button","state":"default","payload":"label \"Save\""}
+{"class":"button","state":"disabled","payload":"label \"Save\", disabled"}
+{"class":"button","state":"long","payload":"label \"Save and continue to the next step\""}
+{"class":"form-field","state":"disabled","payload":"the value state, disabled"}
+{"class":"form-field","state":"empty","payload":"label \"Title\" where the member takes a label, no value"}
+{"class":"form-field","state":"invalid","payload":"a value the member refuses, with its error message showing (or the message \"Required\" where the message is a prop)"}
+{"class":"form-field","state":"long","payload":"the 90-character label \"Title shown on the cover page of the quarterly report that goes to every regional manager\", no value"}
+{"class":"form-field","state":"value","payload":"label \"Title\" and a short valid value of the member's own value type: text \"Quarterly report\", colour #336699, length 12px, CSS \"padding: 8px;\", JSON {\"a\":1}"}
+{"class":"list","state":"empty","payload":"zero rows"}
+{"class":"list","state":"error","payload":"request failed"}
+{"class":"list","state":"loading","payload":"request pending, no data"}
+{"class":"list","state":"long-cell","payload":"three rows, one name of 120 characters"}
+{"class":"list","state":"rows","payload":"three rows, columns name, status, date: Ada Example / Active / 2026-03-10; Sam Sample / Pending / 2026-03-12; Ada Sample / Draft / 2026-03-12"}
+{"class":"modal","state":"default","payload":"open, title \"Delete report?\", body one sentence, confirm and cancel"}
+{"class":"modal","state":"destructive","payload":"as default, confirm marked destructive"}
+{"class":"modal","state":"long","payload":"open, body of three paragraphs"}
+{"class":"select","state":"disabled","payload":"label \"Status\", \"Active\" chosen, disabled"}
+{"class":"select","state":"empty","payload":"label \"Status\", options \"Active\", \"Pending\", \"Draft\", nothing chosen"}
+{"class":"select","state":"invalid","payload":"label \"Status\", \"Active\" chosen, with the message \"Required\""}
+{"class":"select","state":"value","payload":"label \"Status\", \"Active\" chosen"}
+{"class":"tabs","state":"first","payload":"tabs \"Details\" and \"Rules\", the first active, panel text \"Panel\""}
+{"class":"tabs","state":"long","payload":"tabs \"Details of the selected component\" and \"Rules that apply to the selected component\", the first active, panel text \"Panel\""}
+{"class":"tabs","state":"second","payload":"the same tabs, the second active, panel text \"Panel\""}
+{"class":"text-field","state":"disabled","payload":"the value state, disabled"}
+{"class":"text-field","state":"empty","payload":"label \"Title\" where the member takes a label, no value"}
+{"class":"text-field","state":"invalid","payload":"the value state plus the message \"Required\" (or the member's own error message for a value it refuses)"}
+{"class":"text-field","state":"value","payload":"label \"Title\" where the member takes a label, text value \"Quarterly report\" (a number input: 1234; JSON: {\"a\":1})"}

@@ -1,0 +1,7 @@
+{"id":"D0001","name":"HTTP request body","def":"The raw payload content of an incoming HTTP request."}
+{"id":"D0002","name":"refusal reason","def":"An explanation of why a request body was rejected."}
+{"id":"D0003","name":"form document","def":"A complete form record or its stored value, including nested JSON content."}
+{"id":"D0004","name":"form identifier","def":"A unique key identifying a single form."}
+{"id":"D0005","name":"form store","def":"The persistent collection of forms or the file backing it."}
+{"id":"D0006","name":"callback","def":"A function invoked in response to an event such as a store change or server startup and exit."}
+{"id":"D0007","name":"no input","def":"The function takes no input."}

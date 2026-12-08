@@ -1,0 +1,1 @@
+{"decision":"Whether packages/kit-mui stays a theme-parity unit","date":"2026-12-08","reason":"owner confirmed in chat that kit-mui is not applicable: it has no colours of its own and every theme comes from the host app (survey.md, \"a web app with more than one theme\"); the apps/playground run covers it; no rule can express a survey verdict"}

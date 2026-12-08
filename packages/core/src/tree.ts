@@ -896,8 +896,8 @@ function inspectDocument(doc: unknown): StructuralError[] {
       if (!oneOf(rule['key'], RULE_KEYS, 'a rule key')) continue
 
       /*
-       * A wrong parameter type does not say so at run time: a string bound
-       * compares lexicographically, and a non-string `pattern` fails every answer.
+       * A wrong parameter type does not say so at run time: a bound that is not
+       * a number, or a `pattern` that is not text, fails every answer that is not empty.
        */
       const k = rule['key']
       if (
@@ -997,6 +997,10 @@ function inspectDocument(doc: unknown): StructuralError[] {
 
   const rootNode = candidate['root']
   if (isRecord(rootNode)) {
+    // A node is a container only while it has a children array; insertNode adds nothing to one without.
+    if (rootNode['children'] === undefined) {
+      malformed('root needs a children array, even an empty one.')
+    }
     for (const found of rowScopeProblems(rootNode as unknown as ComponentNode)) {
       errors.push({ code: 'row-scope', message: found.problem, key: found.key })
     }

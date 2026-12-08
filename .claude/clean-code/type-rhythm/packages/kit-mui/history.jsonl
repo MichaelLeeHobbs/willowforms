@@ -1,0 +1,1 @@
+{"date":"2026-12-08","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","mode":"browser","sizes_in_use":10,"sizes_off":4,"spacing_off":0,"unassigned":"0.0000","scale":"the MUI theme the playground declares (apps/playground/src/App.tsx:97): @mui/material 9.6.0 createTheme typography sizes and weights; spacing not graded (the theme declares a unit, not steps)"}
