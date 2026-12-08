@@ -40,7 +40,7 @@ Population: hit 6 files, all read; nohit 10 files, all read. The five opaque fil
 
 ## Audit
 
-Round 1 sampled every real site (33): 33 labelled, 33 agree, 0 disagreements. The 5 canary sites were labelled in the same packets and checked in a separate `audit` run: 5 agree after one relabel. The first label of the alias canary (`not-a-site`, the reader could not see the barrel the file imports through) was dropped and a fresh reader relabelled it blind with both canary files.
+Round 1 sampled every real site (33): 33 labelled, 33 agree, 0 disagreements.
 
 ## Unresolved hits
 

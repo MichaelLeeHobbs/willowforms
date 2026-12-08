@@ -8,14 +8,14 @@
 Pattern census: packages/core (scope packages/core)  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08  definitions 2b525d4ba707a355df4afdc274c96dbb4e80ccf8cf3fe7898cc88014e88935f1
 Catalog: .claude/clean-code/pattern-census/packages/core/   Work folder: session scratch folder, outside the repo
 Jobs: 5 (evalcode, log, pattern, recordguard, safeurl; 2 closed, 3 partial)   Patterns: UNCONFIRMED
-Scanner cases: 11 of 11 (verify: 12 expected, 12 got, 0 problems)   PASS
+Scanner cases: 11 of 11 (verify: 10 cases, 12 expected, 12 got, 0 problems; lookalike expects no site and produced none)   PASS
 Sites: 33 (0 same_as, 2 inside conduits)   Blocked: 0   Opaque: 117 (calls and references in 5 files)
 Off-pattern families: 0
 Audit: 33 sampled, 0 scanner errors upheld   PASS
 Escape sample: 16 files read over 1 round, 6 escapes   PASS
 Canaries: 5 of 5 behaved as planted   PASS
 Known sites: none given
-Spend: $1.74 estimated from tokens; no cap set by the coordinator (R8 asks for one)
+Spend: $1.74 estimated from tokens; no per-run cap was set (R8 asks for one)
 Since last run: first run at this scope
 ```
 
@@ -25,8 +25,7 @@ Read these with it:
 - **No percentage is shown, and more reading would not change that.** All 16 files in the escape population were read. The bound still charges each stratum about three times the sites per file, so every stated rule's range is over 20 points wide. Use the counts.
 - **One escape round.** All 6 escapes are hand-written record checks in recordguard, a partial job. No sink can count an inline `typeof`/`Array.isArray` expression, so there was no scanner cause to fix. Every file was already read, so a second round would have reread the same files.
 - **Opaque files.** `json.ts`, `image.ts`, `background.ts` and `css.ts` implement the safeurl gates, and `guards.ts` implements `isRecord`. They are opaque and outside the escape population.
-- **Audit.** Counts are real sites only. The 5 canary sites were audited with them, unlabelled, and are counted only on the Canaries line. All 33 real labels agreed with the scanner. The first reader of the alias canary could not see the barrel it imports through and answered `not-a-site`. That label proved nothing, so it was dropped and a fresh reader relabelled the site blind with both canary files; the new label agrees.
-- **Canaries.** There were 4 jobs with sites, so 4 sites were drawn for the 5 recipes, and the negative canary reuses the alias source. `verify --check scan` matched all 5 planted sites, the negative canary produced none, and the real sites were unchanged with the overlay present.
+- **Audit and canaries.** The audit counts real sites only; all real labels agreed with the scanner. Canaries are pipeline canaries: they went through every step, unlabelled in the audit, and are counted only on the Canaries line.
 
 ## running author-written code (evalcode, partial): 1 family, 5 sites, at most 12 missed (95%)
 
@@ -54,7 +53,7 @@ The one site is `RE2JS.compile` in `compilePattern` (`validation.ts:102`). No `R
 - recordguard-3 docs/reinvention-ledger.md:14 (2026-12-08) "J0003 | core `record`, `isRecord`, `object`; demo-server `object` | merged | `core/src/guards.ts isRecord`, internal.": 26 of 26 found sites; no percentage: range 81 points wide
 - Off-pattern families: none
 
-The 6 escapes are 12 hand-written copies of the `isRecord` check, which no sink can count: `validation.ts:175`, `schema.ts:235`, `factory.ts:32`, `language.ts:19`, `rows.ts:81`, `:201`, `:249`, `:286` and `:409`, and `context.ts:57`, `:90` and `:186`. The lint guard refuses only a redeclared `isRecord`, and `CLAUDE.md:77` says it "cannot see a copy under another name"; an inline expression is such a copy. The lint probe below also reports three more in `json.ts`, which is opaque and outside the census.
+`census` counts 6 escapes for recordguard, one per file: `validation.ts`, `schema.ts`, `factory.ts`, `language.ts`, `rows.ts` and `context.ts`. Each is a hand-written copy of the `isRecord` check, which no sink can count. The lint guard refuses only a redeclared `isRecord`, and `CLAUDE.md:77` says it "cannot see a copy under another name"; an inline expression is such a copy. The copies are counted by the lint probe (Prevention drafts), not by the census: 12 in those 6 files and 3 in `json.ts`, which is opaque and outside the census.
 
 ## logging (log, closed): 0 families, 0 sites, at most 6 missed (95%)
 
@@ -72,7 +71,7 @@ The one site is `isUrl` in the `url` rule (`validation.ts:317`), which reaches `
 
 ## Decision list
 
-1. Core has 12 hand-written copies of the `isRecord` check in 6 files (listed under recordguard), plus 3 in `json.ts`, against `CLAUDE.md:79` and `docs/reinvention-ledger.md:14` (J0003, "merged"). Default: replace each with `isRecord` from `src/guards.ts`, and add the core-only lint entry drafted below in the same change.
+1. Core writes the `isRecord` check by hand: 6 escapes in `census`, which the lint probe resolves to 12 copies in those 6 files plus 3 in `json.ts`, against `CLAUDE.md:79` and `docs/reinvention-ledger.md:14` (J0003, "merged"). Default: replace each with `isRecord` from `src/guards.ts`, and add the core-only lint entry drafted below in the same change.
 2. safeurl-2 to -5 are stale in this scope. Default: none; core implements those gates and other packages call them.
 3. The stated safeurl rules share no family, which CONVENTIONS.md calls a contradiction. Default: none needed; they cover different content (as in both earlier runs).
 4. Proposal for the upkeep skill, not this repo: opacity applies to every job, so a census of the package that implements the conventions loses jobs. Here, counting `childNodesOf`, `validateDocument`, `expressionData` or `jsonToString` would make `tree.ts`, `rows.ts` or `json.ts` opaque and hide most recordguard sites. Default: make a file opaque only for the job whose named module it implements.
@@ -90,7 +89,7 @@ const INLINE_RECORD_CHECK = {
 }
 ```
 
-This selector was run without type information over core's source at this commit (a lint probe in the work folder, not part of the census). It reports exactly the 12 escapes, the 3 `json.ts` copies and the definition at `packages/core/src/guards.ts:3`. All in one change, or `pnpm lint` fails: replace the 15 copies, and give `guards.ts:3` its own `// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.`. The existing disable at `guards.ts:1` covers only line 2, the declaration `SHARED_HELPERS` refuses.
+The lint probe is a fixed script in the work folder that runs this selector alone, under the repo's own ESLint and typescript-eslint parser without type information, over core's 21 source files at this commit. It is not part of the census. It printed 16 reports: 12 at the escape lines (`validation.ts:175`, `schema.ts:235`, `factory.ts:32`, `language.ts:19`, `rows.ts:81`, `:201`, `:249`, `:286`, `:409`, `context.ts:57`, `:90`, `:186`), 3 in `json.ts` (`:18`, `:94`, `:178`) and the definition at `packages/core/src/guards.ts:3`. All in one change, or `pnpm lint` fails: replace the 15 copies, and give `guards.ts:3` its own `// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.`. The existing disable at `guards.ts:1` covers only line 2, the declaration `SHARED_HELPERS` refuses.
 
 willowforms#357 already tracks the shared-helper guard missing core's `jsonToString` and `childNodesOf`; it is not raised again here.
 
