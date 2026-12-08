@@ -116,7 +116,7 @@ Dragging into a Repeater or a Step on the canvas belongs to `BUILD`. Step naviga
 - FLOW-STEP-14: source: docs/spec/12-api.md "Rendering a form" ("Its optional `path` defaults to `step`").
 - FLOW-STEP-15: source: test/designer-preview.test.tsx "supports numeric step identities without turning them into strings"; docs/BETA_REVIEW.md "Fixes in this review". docs/spec/08-validation.md "The wizard case, which is not the same call" ("Every value `contextValues` returns is a step, not only text"), since PR 255 (issue 247); VAL-SRV-04 is the same rule for the server.
 - FLOW-STEP-16: source: docs/spec/03-components.md "A wizard already runs" ("A condition on step 3 reading a step 1 answer ... works").
-- FLOW-STEP-17: source: docs/spec/03-components.md "Settled: steps come before repeated scope" ("Steps here add no addressing at all").
+- FLOW-STEP-17: source: docs/spec/03-components.md "Steps add no addressing" ("Steps here name, address and store no value").
 - FLOW-STEP-18: source: docs/spec/03-components.md "A wizard already runs" ("per-step validation"); packages/core/src/validation.test.ts "validates only the step the user is on". VAL-SRV-02 covers validating every step at once.
 - FLOW-STEP-19: source: docs/spec/03-components.md "Controlled navigation" (the `Step` palette entry's starting visibility rule); packages/core/src/tree.test.ts "names the node the rule is on, not the type" and "gives two steps different rules, so they are different steps".
 - FLOW-STEP-20: source: docs/spec/03-components.md "Controlled navigation" ("the Properties tab's Show when row edits it afterwards like any other `renderWhen`, deletion included").

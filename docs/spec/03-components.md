@@ -264,9 +264,7 @@ Each component declares the events authors can bind in the inspector. The render
 
 ## Repeated scope
 
-**Status: built.** A `Repeater` draws its children once per row of an array value. The design was settled
-four ways in parallel and judged before a line was written; the decision and its two corrections are in
-`docs/decisions.md`.
+**Status: built.** A `Repeater` draws its children once per row of an array value. Its row addresses parse only because the key grammar leaves `.`, `[` and `]` free, which `docs/decisions.md` records under "Identity and data".
 
 ### Rows never mint keys
 
@@ -406,15 +404,9 @@ An author could not see a conditional component on the canvas at all — a shipp
 condition hides and preview does not. See
 [05-canvas.md](05-canvas.md#a-conditional-component-on-the-canvas).
 
-### Settled: steps come before repeated scope
+### Steps add no addressing
 
-Argued both ways and decided on evidence rather than on which case read better. Across six form
-libraries, four needed a breaking change to their row addressing after shipping and none ever needed one
-to add pages, because paging partitions a form along an axis the data model does not have while
-repetition adds a coordinate to every path beneath it. Steps here add no addressing at all, so there is
-nothing for rows to inherit. Repeated scope is next but one: the key grammar comes between them, because
-a path grammar on top of a key grammar that does not exist is how the mistake those libraries made would
-get made here. See `docs/decisions.md`.
+Paging partitions a form along an axis the data model does not have, while repetition adds a coordinate to every path beneath it. Across six form libraries, four needed a breaking change to their row addressing after shipping and none needed one to add pages. Steps here name, address and store no value, so they give rows nothing to inherit. Steps, the key grammar ([12-api.md](12-api.md#keys)) and repeated scope were built in that order, so row addresses were layered on a key grammar that already existed.
 
 ### Inline field labels
 

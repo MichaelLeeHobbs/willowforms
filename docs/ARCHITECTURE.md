@@ -76,11 +76,7 @@ type PropValue =
   | { kind: 'condition'; condition: Condition }
 ```
 
-FormEngine's equivalent is a bag discriminated by the _presence_ of an optional `computeType` field.
-A tagged union means every consumer switches exhaustively, so adding a binding mode is a compile error
-at every call site rather than a silent fallthrough. That is not hypothetical: `condition` is the fourth
-member, added when `renderWhen` and rule guards needed a rule the engine can evaluate without a sandbox,
-and the compiler named every place that had to learn about it.
+FormEngine's equivalent is a bag discriminated by the _presence_ of an optional `computeType` field. Which consumers the compiler checks when a binding mode is added, and which it does not, is in [01-document-model.md](spec/01-document-model.md#propvalue).
 
 ### Validation rules carry their parameters
 
@@ -96,9 +92,7 @@ Three behavioural rules, all learned from the prior-art study in `docs/prior-art
 
 ## Immutability and undo
 
-Every operation in `packages/core/src/tree.ts` returns a new tree and shares structure with the old one. Editing a
-leaf allocates only that node's ancestors; untouched subtrees keep referential identity, which is what
-`React.memo` needs to skip them. An operation that changes nothing returns the very same tree. `packages/core/src/tree.test.ts` asserts the identities directly.
+Every operation in `packages/core/src/tree.ts` returns a new tree and shares structure with the old one. Editing a leaf allocates only that node's ancestors; untouched subtrees keep referential identity. An operation that changes nothing returns the very same tree. `packages/core/src/tree.test.ts` asserts the identities directly. Identity is what would let `React.memo` skip an untouched subtree, but no component is memoised: the renderer's `RenderNode` is a plain function component, so every render of a form re-renders every node it draws.
 
 The designer's history is a past/present/future triple over whole documents. Snapshots are cheap for the
 reason above. The stack is capped at `MAX_HISTORY` (100), because an uncapped undo history is a slow leak

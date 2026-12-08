@@ -396,9 +396,7 @@ exactly the one that breaks: `computed` bindings are host-evaluated JavaScript, 
 expression is a subtraction, silently, with no error anywhere. A key namespace expressions can name has
 to be an identifier namespace.
 
-**`.`, `[` and `]` are left free deliberately.** Row addressing needs them, and settling this before
-repeated scope is why the key grammar comes first: a path grammar layered on a key grammar that does not
-exist is how the libraries that had to break their addressing twice got there. See `docs/decisions.md`.
+**`.`, `[` and `]` are left free deliberately.** Row addresses (`decodeRow`, `decodeAddress`) use them as separators and parse unambiguously only because no key can hold one, so widening the grammar to any of them breaks row addressing. `docs/decisions.md` records this under "Identity and data".
 
 `__proto__` passes the pattern and is refused by name. Assigning it does not add a property, it sets the
 prototype, so an answer under that key vanishes from the payload and the payload inherits whatever it
