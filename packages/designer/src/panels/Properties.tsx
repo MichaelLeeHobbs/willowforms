@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ComponentNode,
@@ -29,7 +29,7 @@ import { Icon, ICON_NAMES } from '../Icon.js'
 import { BindingKindPicker, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
 import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor } from './ConditionEditor.js'
-import { bundleFor, textFor } from './translations.js'
+import { bundleFor, freshKey, keysInUse, textFor } from './translations.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
 export interface PropertiesProps {
@@ -179,6 +179,7 @@ export function PropRows({
 }): ReactNode {
   // Not `withoutOwn`: disabling a component on its own value is a real need.
   const dataKeys = scopes.form
+  const taken = useMemo(() => keysInUse(api.document), [api.document])
 
   return (
     <>
@@ -191,6 +192,7 @@ export function PropRows({
           value={node.props[schema.name]}
           defaultValue={defaults?.[schema.name]}
           componentKey={node.key}
+          translationSeed={freshKey(translationKey(node.key, schema.name), taken)}
           dataKeys={dataKeys}
           {...(scopes.row ? { rowDataKeys: scopes.row } : {})}
 
@@ -266,6 +268,7 @@ interface PropRowProps {
   value: PropValue | undefined
   defaultValue: JsonValue | undefined
   componentKey: string
+  translationSeed: string
   /** Form-scope data keys. */
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
@@ -283,6 +286,7 @@ function PropRow({
   value,
   defaultValue,
   componentKey,
+  translationSeed,
   dataKeys,
   rowDataKeys,
   languages,
@@ -306,7 +310,7 @@ function PropRow({
       id={id + '-mode'}
       schema={schema}
       value={value}
-      componentKey={componentKey}
+      translationSeed={translationSeed}
       {...(seedProps(dataKeys, rowDataKeys) ?? {})}
       onChange={onChange}
     />

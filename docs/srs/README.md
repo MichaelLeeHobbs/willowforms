@@ -115,6 +115,7 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 
 - 2026-12-08: Superseded CONF-STYLE-03 by CONF-STYLE-18, relayed by the manager session (issue 412). CONF-STYLE-18 covers only device choices: the Style tab opens on styling for every width while the canvas shows desktop. "Yes, take both picks"
 - 2026-12-08: Accepted CONF-STYLE-18, relayed by the manager session (issue 412). "Yes, take both picks"
+- 2026-12-08: Proposed LOC-TRN-19 (issue 504).
 - 2026-12-08: Proposed A11Y-SR-24 (issue 450).
 - 2026-12-08: Proposed LOC-TRN-18 (issue 449).
 - 2026-12-08: Proposed A11Y-VIS-10 (issue 396).

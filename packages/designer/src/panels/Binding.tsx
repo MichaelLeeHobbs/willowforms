@@ -40,7 +40,8 @@ export interface BindingKindPickerProps {
   id: string
   schema: PropSchema
   value: PropValue | undefined
-  componentKey: string
+  /** The key a switch to a translation starts with: `freshKey` over `translationKey`. */
+  translationSeed: string
   firstDataKey?: string
   /** `row` inside a repeater: a form-scope seed there is false on arrival. */
   firstDataKeyScope?: 'form' | 'row'
@@ -51,7 +52,7 @@ export function BindingKindPicker({
   id,
   schema,
   value,
-  componentKey,
+  translationSeed,
   firstDataKey,
   firstDataKeyScope,
   onChange,
@@ -86,7 +87,7 @@ export function BindingKindPicker({
               onChange({ kind: 'computed', expression: '' })
               return
             case 'i18n':
-              onChange({ kind: 'i18n', key: translationKey(componentKey, schema.name) })
+              onChange({ kind: 'i18n', key: translationSeed })
               return
             case 'condition':
               if (firstDataKey) {

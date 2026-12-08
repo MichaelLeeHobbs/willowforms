@@ -45,13 +45,14 @@ const kit: Kit = {
 function makeDocument(
   languages: Language[] = [{ code: 'en', name: 'English', bidi: 'ltr' }],
   translations: FormDocument['translations'] = {},
+  others: ComponentNode[] = [],
 ): FormDocument {
   const field: ComponentNode = { key: 'email', type: 'Field', props: {} }
   return {
     version: '1',
     id: 'doc',
     name: 'Contact request',
-    root: { key: 'root', type: 'Screen', props: {}, children: [field] },
+    root: { key: 'root', type: 'Screen', props: {}, children: [field, ...others] },
     actions: {},
     languages,
     defaultLanguage:
@@ -68,9 +69,13 @@ interface Harness {
   openTab: (name: string) => Promise<void>
 }
 
-function setup(languages?: Language[], translations?: FormDocument['translations']): Harness {
+function setup(
+  languages?: Language[],
+  translations?: FormDocument['translations'],
+  others?: ComponentNode[],
+): Harness {
   const user = userEvent.setup()
-  let current = makeDocument(languages, translations)
+  let current = makeDocument(languages, translations, others)
   const view = render(
     <Designer
       initialDocument={current}
@@ -186,6 +191,36 @@ describe('binding editors', () => {
     await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
 
     expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label' })
+  })
+
+  it('LOC-TRN-19: seeds a translation key past one another component still uses', async () => {
+    // `contact` kept `email_label` through a rename (LOC-TRN-10) and holds no text, so only the
+    // reference can steer the seed.
+    const contact: ComponentNode = {
+      key: 'contact',
+      type: 'Field',
+      props: { label: { kind: 'i18n', key: 'email_label' } },
+    }
+    const { user, select, latest } = setup(undefined, undefined, [contact])
+    await select()
+
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+
+    expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label_2' })
+  })
+
+  it('LOC-TRN-19: seeds past a key a language holds text for, so switching back starts empty', async () => {
+    const { user, select, latest } = setup()
+    await select()
+
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+    await user.type(screen.getByLabelText('English'), 'Email')
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'static')
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+
+    expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label_2' })
+    expect(screen.getByLabelText('English')).toHaveProperty('value', '')
+    expect(latest().translations['en']).toEqual({ email_label: 'Email' })
   })
 
   it('does not carry a value across a mode change', async () => {

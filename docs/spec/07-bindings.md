@@ -86,6 +86,11 @@ the old key's text to the new key in each of the form's languages where the new 
 the old key's text in place, because another property may still use it. A bundle left behind by a removed
 language is not copied.
 
+A seed counts on, `email_label_2` and so on, past every key the form binds anywhere else and every key
+any language holds text for, so a new binding never shows or rewrites text another component still uses
+or a removed one left behind. Switching a property back to a translation therefore starts a fresh key,
+as every mode switch starts empty. Sharing a string on purpose is still done by typing its key.
+
 Translation keys are stable text identities. Renaming a component does not rewrite them or their bundles:
 the seeded `componentKey_propName` form is a convention for new bindings, not ownership. This preserves
 shared keys and avoids a structural rename changing translated copy that another component still uses.
@@ -140,7 +145,7 @@ removal unrecoverable except through undo, and an orphaned bundle costs nothing.
 **Status: built.** Rule messages can use translation bindings and are authored with the same per-language
 editor. See [08-validation.md](08-validation.md#messages).
 
-A rule's message key is seeded as `componentKey_ruleKey_message`, such as `email_custom_message`. Two rules of one kind would share that seed and so one translated message, so the Rules tab adds the number the rule's name carries from 2 on, `email_custom_message_2` for Custom expression 2 while Custom expression 1 keeps `email_custom_message`, and counts on past any key another rule of the field already holds. The author can still change it to share one string on purpose.
+A rule's message key is seeded as `componentKey_ruleKey_message`, such as `email_custom_message`. Two rules of one kind would share that seed and so one translated message, so the Rules tab adds the number the rule's name carries from 2 on, `email_custom_message_2` for Custom expression 2 while Custom expression 1 keeps `email_custom_message`, and counts on past any key the form already binds or any language holds text for, as a property's seed does. The author can still change it to share one string on purpose.
 
 ## The active language
 

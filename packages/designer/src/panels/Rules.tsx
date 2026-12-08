@@ -12,6 +12,7 @@ import {
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
+import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
 import { GuardRow } from './GuardRow.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
@@ -141,29 +142,6 @@ function numbered(name: string, ordinal: number | undefined): string {
   return ordinal === undefined ? name : name + ' ' + String(ordinal)
 }
 
-function messageKeyOf(rule: unknown): string | undefined {
-  if (!rule || typeof rule !== 'object') return undefined
-  const message = (rule as { message?: unknown }).message
-  if (!message || typeof message !== 'object') return undefined
-  const { kind, key } = message as { kind?: unknown; key?: unknown }
-  return kind === 'i18n' && typeof key === 'string' ? key : undefined
-}
-
-/** A key no other rule of the field holds, so translating one rule's message leaves the others'. */
-function messageSeed(
-  nodeKey: string,
-  rules: unknown[],
-  ruleKey: string,
-  ordinal: number | undefined,
-): string {
-  const held = new Set(rules.map(messageKeyOf))
-  const base = translationKey(nodeKey, ruleKey + '_message')
-  const seed = (n: number): string => (n === 1 ? base : base + '_' + String(n))
-  let n = ordinal ?? 1
-  while (held.has(seed(n))) n++
-  return seed(n)
-}
-
 // The options editor's Value type choices, lower-cased and in its order.
 const KINDS = ['text', 'number', 'yes / no', 'JSON']
 const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes / no' }
@@ -245,6 +223,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   const used = new Set(stored.map(keyOf))
   const failsEmpty = stored.some((rule) => !isReadableRule(rule))
   const ordinal = ordinals(stored)
+  const taken = keysInUse(api.document)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
 
@@ -309,7 +288,11 @@ export function Rules({ api }: RulesProps): ReactNode {
                 onRemove={() => remove(at)}
                 dataKeys={scopes.form}
                 rowDataKeys={scopes.row}
-                messageKey={messageSeed(node.key, stored, rule.key, ordinal[at])}
+                messageKey={freshKey(
+                  translationKey(node.key, rule.key + '_message'),
+                  taken,
+                  ordinal[at],
+                )}
                 languages={languagesOf(api.document)}
                 defaultLanguage={api.document.defaultLanguage}
                 translations={api.document.translations}

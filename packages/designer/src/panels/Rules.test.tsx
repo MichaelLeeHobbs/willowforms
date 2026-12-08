@@ -531,6 +531,39 @@ describe('rules editor', () => {
     })
   })
 
+  it('LOC-TRN-19: seeds a message key past one a removed rule left text under', async () => {
+    const document = makeDocument([{ key: 'custom', expression: 'a' }])
+    document.translations = { 'en-US': { email_custom_message: 'Left by a removed rule' } }
+    const { user, selectRow, openRules, latest } = setup([], document)
+
+    await selectRow('email')
+    await openRules()
+    await user.selectOptions(screen.getByLabelText('Message'), 'i18n')
+
+    expect(rulesAt(latest(), 'email')[0]?.message).toEqual({
+      kind: 'i18n',
+      key: 'email_custom_message_2',
+    })
+    expect(screen.getByLabelText<HTMLInputElement>('English').value).toBe('')
+  })
+
+  it('LOC-TRN-19: seeds a message key past one another component uses', async () => {
+    const document = makeDocument([{ key: 'required' }])
+    const note = document.root.children?.[1]
+    if (!note) throw new Error('no note')
+    note.props['label'] = { kind: 'i18n', key: 'email_required_message' }
+    const { user, selectRow, openRules, latest } = setup([], document)
+
+    await selectRow('email')
+    await openRules()
+    await user.selectOptions(screen.getByLabelText('Message'), 'i18n')
+
+    expect(rulesAt(latest(), 'email')[0]?.message).toEqual({
+      kind: 'i18n',
+      key: 'email_required_message_2',
+    })
+  })
+
   it('removes a rule', async () => {
     const { user, selectRow, openRules, latest } = setup([{ key: 'required' }, { key: 'email' }])
 
