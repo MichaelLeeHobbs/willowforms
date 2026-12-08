@@ -35,7 +35,8 @@ licence for a drag-and-drop panel.
 ## What works
 
 - **Canvas.** Click a component to select it, with a selection frame and hover outline. Drag from the
-  palette onto the canvas, drag components to move them, reorder and reparent in the structure tree.
+  palette onto the canvas, drag components to move them, reorder and reparent in the structure tree,
+  and drag between the canvas and the tree in either direction.
   Drop indicators show exactly where a release lands. (The palette and the tree share a tabbed pane, so
   they are never on screen together and a palette drag has only the canvas to land on. What that cost
   and what would win it back: `docs/ideas.md`.)
@@ -54,7 +55,7 @@ licence for a drag-and-drop panel.
 - **Two kits**, switchable at runtime on the same document.
 
 The full specification is in [docs/spec](docs/spec/README.md), one file per contract, with a status on
-every section.
+each contract file and on any section whose status differs.
 
 The supported designer and HTML-kit theme tokens are listed in
 [docs/spec/11-theming.md](docs/spec/11-theming.md); both can be overridden without reaching into
@@ -139,7 +140,7 @@ implementation to keep in sync.
 
 ## Submitting a form
 
-A button raises an event for the host frontend through `FormRenderer.onEffects`. The host validates the answers, calls its backend, and displays success or failure. WillowForms does not choose an endpoint or store responses. Configure a Button in **Actions → On click → Emit event**, with event name `submit`; its document contains:
+A button raises an event for the host frontend through `FormRenderer.onEffects`. The host validates the answers, calls its backend, and displays success or failure. WillowForms does not choose an endpoint or store responses. Configure a Button in **Actions → onClick → Emit event**, with event name `submit`; its document contains:
 
 ```ts
 events: {

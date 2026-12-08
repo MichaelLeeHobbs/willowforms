@@ -1,8 +1,3 @@
-/*
- * Nothing here mutates its input: the designer's undo stack holds references to
- * prior trees.
- */
-
 import { MAX_CONDITION_DEPTH } from './condition.js'
 import { BUILTIN_ACTION_NAMES } from './actions.js'
 import { isRecord } from './guards.js'
@@ -171,14 +166,10 @@ function copyKey(taken: Set<string>, key: string): string {
 const SIDES = ['left', 'right', 'value'] as const
 
 /**
- * A binding with every literal naming `from` changed to name `to`, shared by
- * `duplicateNode` and the designer's rename. A `Step`'s condition compares
- * `context.step` against its own key, so both must re-point it.
- *
- * Total: anything unreadable is returned as it stands. Only literals inside a
- * comparison that reads the context are rewritten: there a literal naming a key
- * means that node (`context.step == 'panel'`), elsewhere it is an answer's value
- * (`chosen == 'panel'`). A `ref` names a data key, which a copy shares.
+ * Total: anything unreadable is returned as it stands. Only literals inside a comparison
+ * that reads the context are rewritten: there a literal naming a key means that node
+ * (`context.step == 'panel'`), elsewhere it is an answer's value (`chosen == 'panel'`). A
+ * `ref` names a data key, which a copy shares.
  */
 export function repointBinding(value: PropValue, from: string, to: string): PropValue {
   if (value.kind !== 'condition') return value
@@ -441,8 +432,6 @@ export interface StructuralError {
   key?: string
 }
 
-// `RULE_KEY_LIST` is not read from `DEFAULT_MESSAGES`: `validation.ts` imports this file, so
-// that is a cycle.
 const BINDING_KIND_LIST = [
   'static',
   'computed',
@@ -450,6 +439,8 @@ const BINDING_KIND_LIST = [
   'condition',
 ] as const satisfies readonly PropValue['kind'][]
 
+// `RULE_KEY_LIST` is not read from `DEFAULT_MESSAGES`: `validation.ts` imports this file, so
+// that is a cycle.
 const RULE_KEY_LIST = [
   'required',
   'minLength',
@@ -1025,7 +1016,6 @@ function inspectDocument(doc: unknown): StructuralError[] {
           ', and a language reads left to right or right to left.',
       )
     }
-    // `languageTag` reads only `code`, checked above, and a `dialect` it guards itself.
     return languageTag(language as unknown as Language)
   })
 

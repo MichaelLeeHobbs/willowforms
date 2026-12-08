@@ -7,10 +7,7 @@ export const str = (v: unknown, fallback = ''): string => {
   return text === '' ? fallback : text
 }
 
-/**
- * Replaces each `{name}` in a document's text with `values[name]`. Placeholders it has no value
- * for stay as written, so a translator's typo shows rather than vanishing.
- */
+/** A placeholder with no value stays as written, so a translator's typo shows. */
 export const fillText = (template: string, values: Record<string, string>): string =>
   template.replace(/\{(\w+)\}/g, (whole, name: string) =>
     Object.hasOwn(values, name) ? (values[name] ?? whole) : whole,
@@ -20,7 +17,6 @@ export const fillText = (template: string, values: Record<string, string>): stri
 export const requiredProps = (required: boolean): { 'aria-required'?: true } =>
   required ? { 'aria-required': true } : {}
 
-/** Only `true` is on. */
 export const bool = (v: unknown): boolean => v === true
 
 /**
@@ -30,7 +26,6 @@ export const bool = (v: unknown): boolean => v === true
 export const num = (v: unknown, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback
 
-/** Reports a value to the form first, then to the node's `onChange` event. */
 export const changed = (
   onChange: (value: JsonValue) => void,
   events: NodeEventHandlers | undefined,

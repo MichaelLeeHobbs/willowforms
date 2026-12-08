@@ -69,16 +69,14 @@ export interface NodeRendererProps {
   /** Bindings already resolved. */
   props: Record<string, JsonValue>
   /**
-   * Spread onto the outermost DOM element: the designer hit-tests the canvas with
-   * `closest('[data-fs-key]')`, so a component that drops these cannot be selected on the
-   * canvas.
+   * Spread onto the outermost DOM element: a component that drops these cannot be selected on
+   * the canvas.
    */
   nodeProps: NodeAttributes
   value: JsonValue | undefined
   error: string | undefined
   /** Evaluated against the current form, context, and row. */
   required?: boolean | undefined
-  /** Resolved in the repeater's enclosing scope. */
   itemLimits?: { min: number; max: number } | undefined
   onChange: (value: JsonValue) => void
   events?: NodeEventHandlers | undefined
@@ -135,7 +133,6 @@ export type NodeRenderer = ComponentType<NodeRendererProps>
 export interface RendererKit {
   id: string
   renderers: Record<string, NodeRenderer>
-  /** Drawn when a document references a type this kit does not implement. */
   fallback?: NodeRenderer
 }
 
@@ -164,7 +161,6 @@ const NO_ERRORS: FormErrors = Object.freeze({})
 const NO_TRANSLATIONS: Record<string, string> = Object.freeze({})
 const NO_NAVIGATION: ReadonlyMap<string, NodeNavigation> = new Map()
 const NO_DATA: FormData = Object.freeze({})
-/** The renderer's own notices are English whatever language the form is shown in. */
 const NOTICE_LANGUAGE = { lang: 'en', dir: 'ltr' } as const
 
 /**
@@ -229,9 +225,8 @@ export function resolveProp(
 }
 
 /**
- * An entry of a list prop (choices, breadcrumb items) names its translation in `labelKey`, and
- * kits read `label`, so the translation replaces it here. An entry whose key the bundle lacks
- * keeps its own `label`: a raw key among the choices is worse than the authored word.
+ * An entry whose `labelKey` has no text keeps its own `label`, unlike a property: see
+ * docs/spec/07-bindings.md, "Labels inside a list".
  */
 function translateLabels(value: JsonValue, translations: Record<string, string>): JsonValue {
   if (!Array.isArray(value)) return value
@@ -299,10 +294,9 @@ interface NodeBoundaryProps {
 }
 
 /**
- * What drawing a node reads, compared by content: a host that writes a prop inline passes a
- * new object every render, and one that sets state in `onError` would then retry a node that
- * always throws forever. Callbacks the renderer only calls on an event are left out; the
- * kit's renderers and `evaluate` run while drawing, so they count by identity.
+ * Compared by content, except the kit's renderers and `evaluate`, which run while drawing and
+ * count by identity. Event-only callbacks are left out. See docs/spec/12-api.md,
+ * "Rendering a form".
  */
 interface DrawInputs {
   signature: string

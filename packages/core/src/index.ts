@@ -135,6 +135,7 @@ export {
   isRequired,
   itemLimits,
   isRowScope,
+  matchesFieldType,
   patternProblem,
   submittedAcross,
   validateAcross,

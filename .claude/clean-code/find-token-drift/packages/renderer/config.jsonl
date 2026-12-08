@@ -1,0 +1,11 @@
+{"kind":"declared-scale","value":"docs/spec/11-theming.md:140 spacing steps","note":"supplementary pass only: the steps cover the two published stylesheets (:118), not the renderer"}
+{"kind":"exclusion","value":"*.test.ts, *.test.tsx","reason":"test"}
+{"kind":"exclusion","value":"packages/renderer outside src/ (package.json, tsconfig.json, README.md, LICENSE)","reason":"not style source"}
+{"kind":"extractor","value":"reused from the 2026-12-08 apps/playground run (from the kit-mui, kit-html, designer and whole-repo runs), scope narrowed to ^packages/renderer/src/; TypeScript 6.0.3, PostCSS 8.5.34, parse5 8.1.1"}
+{"kind":"root-px","value":"16","note":"assumed: the renderer ships no stylesheet and sets no root font size"}
+{"kind":"scope","value":"packages/renderer","prefix":"packages/renderer/"}
+{"kind":"scope","value":"packages/renderer/src/index.tsx","prefix":"packages/renderer/src/index.tsx"}
+{"kind":"scope","value":"packages/renderer/src/kit-props.ts","prefix":"packages/renderer/src/kit-props.ts"}
+{"kind":"surface","value":"none","note":"the renderer declares no surface token; measure assumes white and black"}
+{"kind":"syntax","value":"inline-style"}
+{"kind":"token-source","value":"none","note":"the renderer declares no tokens; a host or kit stylesheet styles its output"}

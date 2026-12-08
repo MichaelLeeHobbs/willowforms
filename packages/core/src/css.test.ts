@@ -443,10 +443,6 @@ describe('a raw declaration block this will not emit', () => {
   })
 })
 
-/**
- * Reordering would change the raw text under the author's cursor, and the cascade where two
- * properties overlap.
- */
 describe('setDeclaration and the order of a block', () => {
   const SEP = ';' + String.fromCharCode(10)
 

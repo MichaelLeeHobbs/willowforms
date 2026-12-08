@@ -59,7 +59,6 @@ const restore = async (): Promise<void> => {
   await writeFile(store, JSON.stringify({ deep: FORM }), 'utf8')
 }
 
-/** For a describe whose tests change the store or read all of it. */
 const restoreAroundEach = (): void => {
   beforeEach(restore)
   afterEach(restore)
@@ -93,7 +92,6 @@ describe('a body nested deeper than anything will walk', () => {
   })
 
   it('refuses at the depth the library stops reading, not at the depth V8 stops writing', async () => {
-    // The body object is level 0, so `deepBody(n)` holds its `1` at level n + 1.
     const tooDeep = await submit(deepBody(MAX_CONDITION_DEPTH))
     expect(tooDeep.status).toBe(400)
     expect(await tooDeep.json()).toEqual({
@@ -218,7 +216,6 @@ describe('a body larger than the limit', () => {
   })
 
   it('stops reading the stream rather than buffering it and then declining', async () => {
-    // Counts pulled chunks: the status alone cannot tell a capped read from a buffered one.
     const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
     const total = 64
     let pulled = 0
@@ -380,7 +377,6 @@ describe('the steps a form names', () => {
     expect(await response.json()).toEqual({ ok: true, received: { name: 'Ada', city: 'Ely' } })
   })
 
-  // Text names, so these depend only on the cap and not on which values count as steps.
   const named = (count: number): ComponentNode[] =>
     Array.from({ length: count }, (_unused, index) => step(index, 'step' + String(index)))
 
@@ -627,7 +623,6 @@ describe('an id borrowed from Object.prototype, on the routes that read and writ
   it.each(BORROWED)('stores a document under %s, lists it, and deletes it', async (id) => {
     expect((await put(id, { ...FORM, id })).status).toBe(200)
 
-    // Through the routes: a write that only set a prototype answers 200 and stores nothing.
     const read = await app.request('/api/forms/' + id)
     expect(read.status, id + ' was written and cannot be read back').toBe(200)
     expect(((await read.json()) as FormDocument).id).toBe(id)
@@ -746,7 +741,6 @@ describe('a store file that holds no store', () => {
   ])(
     'is refused rather than served as empty, or written over, when it is %s',
     async (_what, text) => {
-      // Hono logs the error it answers 500 for.
       expectConsoleError(/Refusing to read/)
       await writeFile(store, text, 'utf8')
 

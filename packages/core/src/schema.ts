@@ -111,14 +111,11 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
-      // JSON Schema applies `pattern` and `format` to strings only.
       if ((rule.key === 'pattern' || FORMAT_RULES.has(rule.key)) && exported !== 'string') {
         lossy.push({ key: node.key, rule: rule.key })
       }
     }
 
-    // `email`, `url` and `uuid` each write `format`, and a property has one, so
-    // of the rules the export writes, all but the last are lost.
     if (conditional.has(node.key) || exported !== 'string') return
     const formats = readableRulesOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
     for (const rule of formats.slice(0, -1)) {
@@ -126,7 +123,6 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     }
   })
 
-  // `toJsonSchema` exports only a root repeater's rows, never its own rules.
   if (isRowScope(document.root)) {
     for (const rule of readableRulesOf(document.root)) {
       if (!lossy.some((l) => l.key === document.root.key && l.rule === rule.key)) {
@@ -230,7 +226,6 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
       return property.type === 'string' ? { ...property, format: 'uri' } : property
     case 'uuid':
       return property.type === 'string' ? { ...property, format: 'uuid' } : property
-    // `required` belongs to the parent object; the others have no keyword.
     case 'required':
     case 'matches':
     case 'after':
@@ -283,7 +278,6 @@ export function toJsonSchema(document: FormDocument): JsonSchema {
   return schema
 }
 
-/** A row's `required` belongs inside its `items`, never on the document. */
 function objectFor(
   root: ComponentNode,
 
@@ -315,11 +309,6 @@ function objectFor(
 
     const name = dataKeyOf(node)
 
-    /*
-     * A guarded rule, or any rule on a node `renderWhen` can hide, applies only
-     * sometimes, and JSON Schema's `required` is unconditional. Any `renderWhen`
-     * counts, even a static `true`: the export does not evaluate conditions.
-     */
     for (const rule of readableRulesOf(node)) {
       if (rule.when || conditional.has(node.key)) continue
       property = withRule(property, rule)

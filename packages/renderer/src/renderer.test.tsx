@@ -1040,7 +1040,6 @@ describe('a component that throws while rendering', () => {
       { key: 'after', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
     ])
 
-  /** React logs a caught error itself. */
   const expectBoom = (): void => expectCaughtError('Boom', /kit exploded/)
 
   it('keeps the rest of the form on the page', () => {
@@ -2040,7 +2039,6 @@ describe('a host that sets state on every failure report', () => {
 
   type HostProps = Omit<FormRendererProps, 'onError' | 'onChange'>
 
-  // Throws while `broken` holds for what it was given, and draws `drawn` once it does not.
   const picky = (broken: (given: NodeRendererProps) => boolean): NodeRenderer =>
     function Picky(given: NodeRendererProps): ReactNode {
       if (broken(given)) throw new Error('this input breaks the component')

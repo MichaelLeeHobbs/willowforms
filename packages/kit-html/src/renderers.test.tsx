@@ -15,8 +15,6 @@ describe('the classes this kit renders', () => {
   const declared = new Set([...css.matchAll(/\.(fsh-[a-z0-9_-]+)/g)].map((m) => m[1] as string))
   const emitted = [...new Set([...source.matchAll(/fsh-[a-z0-9_-]+/g)].map((m) => m[0]))]
 
-  // A name ending in `--` is completed at runtime from document data, as in
-  // `'fsh-text--' + variant`, so only its family can be checked.
   const prefixes = emitted.filter((name) => name.endsWith('--'))
   const complete = emitted.filter((name) => !name.endsWith('--'))
 

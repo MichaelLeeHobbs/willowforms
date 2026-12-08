@@ -190,6 +190,7 @@ export because their relationship cannot be represented by a property-local keyw
 validateField(node, data, options?): string | undefined
 validateForm(root, data, options?): FormErrors          // key -> message
 applyRule(rule, value, data, options?): string | undefined
+matchesFieldType(type, value): boolean                  // the type check, which passes an empty value
 
 // What a form actually submits: the answers to questions it is still asking.
 // A server that stores the raw body stores whatever the browser sent.

@@ -1,0 +1,9 @@
+{"class":"choice","state":"disabled","payload":{"label":"Email me updates","options":["Yes","No"],"selected":null,"disabled":true}}
+{"class":"choice","state":"invalid","payload":{"label":"Email me updates","options":["Yes","No"],"selected":null,"message":"Required"}}
+{"class":"choice","state":"long","payload":{"label":"Email me product updates, event invitations and the monthly newsletter about new features.","options":["Yes","No"],"selected":null}}
+{"class":"choice","state":"off","payload":{"label":"Email me updates","options":["Yes","No"],"selected":null}}
+{"class":"choice","state":"on","payload":{"label":"Email me updates","options":["Yes","No"],"selected":"Yes"}}
+{"class":"text-field","state":"disabled","payload":{"label":"Full name","value":"1234","disabled":true}}
+{"class":"text-field","state":"empty","payload":{"label":"Full name","value":null}}
+{"class":"text-field","state":"invalid","payload":{"label":"Full name","value":"1234","message":"Required"}}
+{"class":"text-field","state":"value","payload":{"label":"Full name","value":"1234"}}

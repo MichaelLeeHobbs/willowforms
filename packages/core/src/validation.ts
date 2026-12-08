@@ -38,7 +38,6 @@ export type Evaluator = (expression: string, data: FormData, context?: FormConte
 export interface EvalOptions {
   evaluate?: Evaluator | undefined
   context?: FormContext | undefined
-  /** Active-language strings used by localized validation messages. */
   messages?: Record<string, string> | undefined
   /** Set by the walk that enters a row, never by a host. */
   row?: RowContext | undefined
@@ -177,7 +176,7 @@ function asNumber(value: JsonValue | undefined): number {
   return typeof value === 'number' ? value : Number(value)
 }
 
-function matchesFieldType(type: FieldSchema['type'], value: JsonValue | undefined): boolean {
+export function matchesFieldType(type: FieldSchema['type'], value: JsonValue | undefined): boolean {
   if (isEmpty(value)) return true
 
   switch (type) {

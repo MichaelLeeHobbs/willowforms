@@ -1,0 +1,5 @@
+{"job":"announce","grade":"partial","seed":"willow-pattern-census-designer-1","net":["announce","setnote","seterror","notify","status"]}
+{"job":"clipboard","grade":"closed","seed":"willow-pattern-census-designer-1","net":["clipboard","copytext","writetext","execcommand"]}
+{"job":"docload","grade":"partial","seed":"willow-pattern-census-designer-1","net":["loaddocument","validatedocument","parsedocument","importdocument"]}
+{"job":"log","grade":"closed","seed":"willow-pattern-census-designer-1","net":["console","log(","warn(","error(","debug(","stdout","stderr"]}
+{"job":"safeurl","grade":"partial","seed":"willow-pattern-census-designer-1","net":["safehref","safeimage","safestyle","safedecl","stylesheet","csstext"]}

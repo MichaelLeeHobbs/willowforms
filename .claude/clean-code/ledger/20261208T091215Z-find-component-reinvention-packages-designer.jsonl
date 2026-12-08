@@ -1,0 +1,1 @@
+{"skill":"find-component-reinvention","scope":"packages/designer","at":"2026-12-08T09:12:15Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"fail","degraded":false,"metric":"families_2plus","value":4,"comparable":"mode=full;states=27","report":".claude/clean-code/find-component-reinvention/packages/designer/report.md"}

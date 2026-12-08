@@ -1,0 +1,3 @@
+{"symbol":"packages/kit-html/src/renderers.tsx#RadioContext.onSelect","job":"kitprops","terminal":"changed"}
+{"symbol":"packages/kit-html/src/renderers.tsx#RadioGroupNode.onSelect","job":"kitprops","terminal":"changed"}
+{"symbol":"packages/kit-html/src/renderers.tsx#boxBackground","job":"safeurl","terminal":"backgroundImageStyle"}

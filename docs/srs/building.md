@@ -101,8 +101,9 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-DND-19 | The system shall keep the drop indicator correct when the canvas scrolls or resizes during a drag, even while the pointer is still.         | P2  | Test          | Accepted |
 | BUILD-DND-20 | The system shall land a drop and a selection on the component under the pointer at every simulated canvas width.                            | P1  | Test          | Accepted |
 | BUILD-DND-21 | The system should support dragging and dropping by touch as well as by mouse.                                                               | P2  | Demonstration | Deferred |
+| BUILD-DND-22 | The system shall move a component dragged from the canvas to where an author drops it in the structure tree.                                | P1  | Test          | Proposed |
 
-- BUILD-DND-01, BUILD-DND-02, BUILD-DND-03: source: docs/spec/05-canvas.md "What can be dragged where"; e2e/canvas.spec.ts "dragging from the palette drops the component where the bar showed" and "dragging a component on the canvas moves it"; e2e/tree-drag.spec.ts.
+- BUILD-DND-01, BUILD-DND-02, BUILD-DND-03: source: docs/spec/05-canvas.md "What can be dragged where"; e2e/canvas.spec.ts "dragging from the palette drops the component where the bar showed" and "dragging a component on the canvas moves it"; e2e/tree-drag.spec.ts. BUILD-DND-02 does not say where the drag starts, so it covers a component dragged from the structure tree too: e2e/tree-drag.spec.ts and e2e/writing-direction.spec.ts, the tests named for it.
 - BUILD-DND-04: source: docs/spec/05-canvas.md "Resolving a drop on the canvas"; e2e/tree-drag.spec.ts "the row under the pointer says where a drop would go, and Escape drops nothing".
 - BUILD-DND-05: source: docs/spec/05-canvas.md "An index means two different things"; packages/designer/src/dnd.test.ts "resolveTreeDrop index against moveNode"; e2e/viewport.spec.ts "a move still lands where the bar showed at mobile width".
 - BUILD-DND-06, BUILD-DND-07: source: docs/spec/05-canvas.md "The threshold"; packages/designer/src/drag.test.ts "treats exactly the threshold as a drag" and "the click that follows a drag".
@@ -116,6 +117,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-DND-19: source: docs/spec/05-canvas.md "Gaps" ("Mid-drag scrolling"); e2e/canvas-scroll.spec.ts.
 - BUILD-DND-20: source: docs/spec/04-shell.md "The canvas and the wasted space" (the frame is not scaled, so drops stay true); e2e/viewport.spec.ts. Which widths exist belongs to `PREV`.
 - BUILD-DND-21: source: docs/spec/05-canvas.md "Drag and drop" ("so it works on touch"). No test drives a touch drag.
+- BUILD-DND-22: source: discovered while resolving issue 343; docs/spec/05-canvas.md "What can be dragged where"; e2e/tree-drag.spec.ts, the tests named for it. BUILD-DND-03 says "drops its row", which covers only drags that start in the tree. The keyboard route is BUILD-TREE-07 to BUILD-TREE-09.
 
 ## Structure tree (TREE)
 
