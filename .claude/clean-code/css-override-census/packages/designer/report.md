@@ -19,7 +19,7 @@ Deep chains: 0 rules with 4+ compounds   ID selectors: 0   Max specificity: 0,4,
 z-index: 3 distinct values in 4 uses; 3 layers needed; 0 named
 Canaries: 6 of 6 behaved as planted   PASS
 Since last run: first run at this scope; the whole-repo run (5d2d6dd, pass) is not comparable, but its repo-wide max of 0,3,1 shows the 0,4,0 rule at designer.css:1383 arrived since (#262)
-Independence: one context ran every step, and the causes were classified by the agent that planted the canaries. Budget: no cap set by the coordinator (R8 asks for one); spend about 200k tokens, estimated
+Independence: one context ran every step, and the causes were classified by the agent that planted the canaries. Approval: the owner's standing instruction in chat to keep running upkeep entries with no spend limit; no per-run cap was set (R8 asks for one). Spend about 200k tokens, estimated
 ```
 
 Result: the designer's stylesheet still fights nothing. It has no `!important`, no ID selector, no chain of four compounds and no library class, because the package depends on no UI library (packages/designer/package.json). Its 237 rules are 231 in designer.css and 6 inline `style` objects. The guards in packages/designer/src/designer.css.test.ts (invariant 3) declare two sanctioned rules that reach into kit markup; both are present and both are counted here as ordinary rules (hot-spot rank 6 is one of them).
@@ -36,7 +36,7 @@ None. No selector uses a library's internal class, so there was no token to sear
 
 ## Library internals by component
 
-None. The package has no UI-library dependency (CLAUDE.md invariant 2). Two rules exist to restore what a kit takes away, and designer.css.test.ts pins each to the properties it may set (`ALLOWED_CANVAS_REACH`): designer.css:1201 `.fs-canvas__surface:not(.is-preview) [data-fs-key]` (`pointer-events`), and `.fs-canvas__surface [data-fs-key]` (`scrollbar-color`, `scrollbar-width`). Neither names a library class.
+None. The package has no UI-library dependency (CLAUDE.md invariant 2). designer.css.test.ts allows two rules to reach into kit markup (`ALLOWED_CANVAS_REACH`) and pins each to the properties it may set. designer.css:1201 `.fs-canvas__surface:not(.is-preview) [data-fs-key]` sets only `pointer-events`, giving back the hit-testing a kit's disabled control (MUI's disabled ButtonBase) or the surface took away. designer.css:1187 `.fs-canvas__surface [data-fs-key]` sets only `scrollbar-color` and `scrollbar-width` to `auto`; it undoes what kit components would otherwise inherit from the designer's own surface, not anything a kit set. Neither names a library class.
 
 ## The z ladder
 
