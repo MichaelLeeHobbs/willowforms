@@ -1,8 +1,8 @@
 import type { Locator } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
 import type { FormDocument, JsonValue } from '../packages/core/src/index.js'
 import { createDocument, prop } from '../packages/core/src/index.js'
+import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: authors choice labels, typed values, and order without JSON`, async ({ page }) => {
@@ -71,13 +71,7 @@ for (const kit of ['html', 'mui']) {
     const bounds = await editor.boundingBox()
     const pane = await panel.boundingBox()
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(pane!.x + pane!.width)
-    await page.evaluate(axe.source)
-    const results = await page.evaluate(
-      async () =>
-        (await (window as typeof window & { axe: typeof axe }).axe.run('.fs-panel--right'))
-          .violations,
-    )
-    expect(results).toEqual([])
+    expect(await audit(page.locator('.fs-panel--right'), { rules: 'all' })).toEqual([])
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
     const choice = page
       .getByRole('main', { name: 'Form canvas' })

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import axe from 'axe-core'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { FormDocument } from '../packages/core/src/index.js'
+import { audit } from './harness.js'
 
 const key = 'willowforms.playground.document'
 const read = (
@@ -184,19 +184,7 @@ test('repeated targets use explicit row coordinates and raw edits preserve unava
   await raw.press('Tab')
   await expect(panel.getByLabel('Value', { exact: true })).toHaveValue('16')
   await page.screenshot({ path: 'tmp/action-fields.png' })
-  await page.addScriptTag({ content: axe.source })
-  expect(
-    await page.evaluate(async () =>
-      (
-        await (window as typeof window & { axe: typeof axe }).axe.run('.fs-panel--right', {
-          runOnly: {
-            type: 'tag',
-            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-          },
-        })
-      ).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
-    ),
-  ).toEqual([])
+  expect(await audit(page.locator('.fs-panel--right'))).toEqual([])
 })
 
 test('message and focus editors retain the correct parameters when actions are reordered or removed', async ({

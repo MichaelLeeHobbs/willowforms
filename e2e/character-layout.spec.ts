@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
-import { transitionsEnd } from './harness.js'
+import { audit, transitionsEnd } from './harness.js'
 
 for (const kit of ['mui', 'html']) {
   test(`${kit} character folio uses desktop columns and keeps every page within the desktop canvas`, async ({
@@ -66,20 +65,7 @@ for (const kit of ['mui', 'html']) {
     for (const theme of ['light', 'dark']) {
       await page.getByLabel('Designer theme').selectOption(theme)
       await transitionsEnd(page)
-      await page.addScriptTag({ content: axe.source })
-      const violations = await form.evaluate(async (element) => {
-        const result = await (window as typeof window & { axe: typeof axe }).axe.run(element, {
-          runOnly: {
-            type: 'tag',
-            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-          },
-        })
-        return result.violations.map(({ id, nodes }) => ({
-          id,
-          targets: nodes.map(({ target }) => target),
-        }))
-      })
-      expect(violations).toEqual([])
+      expect(await audit(form)).toEqual([])
     }
     await page.setViewportSize({ width: 1280, height: 900 })
     const pages = await step.locator('option').allTextContents()

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
 import { EXAMPLES } from '../apps/playground/src/examples/index.js'
+import { audit } from './harness.js'
 
 test('browses examples without losing the original draft or edited examples', async ({ page }) => {
   await page.goto('/')
@@ -78,17 +78,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/')
     await page.getByLabel('Designer theme').selectOption(theme)
     await page.getByRole('button', { name: /^Examples/ }).click()
-    await page.addScriptTag({ content: axe.source })
-    const violations = await page.evaluate(async () => {
-      const result = await (window as typeof window & { axe: typeof axe }).axe.run('.pg-gallery', {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-      })
-      return result.violations.map(({ id, nodes }) => ({
-        id,
-        targets: nodes.map(({ target }) => target),
-      }))
-    })
-    expect(violations).toEqual([])
+    // The gallery stops growing at 880px, so no window shows all of it.
+    expect(await audit(page.locator('.pg-gallery'), { scroll: '.pg-gallery__grid' })).toEqual([])
     await page
       .getByRole('dialog', { name: 'Find your starting point.' })
       .getByRole('button', { name: 'Open example: Contact request' })
@@ -103,17 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(
       await confirmation.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBe(0)
-    const resetViolations = await confirmation.evaluate(async (element) =>
-      (
-        await (window as typeof window & { axe: typeof axe }).axe.run(element, {
-          runOnly: {
-            type: 'tag',
-            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-          },
-        })
-      ).violations.map(({ id }) => id),
-    )
-    expect(resetViolations).toEqual([])
+    expect(await audit(confirmation)).toEqual([])
   })
 }
 

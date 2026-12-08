@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
 import { createDocument, prop } from '../packages/core/src/index.js'
-import { transitionsEnd } from './harness.js'
+import { audit, transitionsEnd } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit} inline fields keep labels, control widths, errors, and keyboard input usable`, async ({
@@ -73,18 +72,7 @@ for (const kit of ['html', 'mui']) {
     for (const theme of ['light', 'dark']) {
       await page.getByLabel('Designer theme').selectOption(theme)
       await transitionsEnd(page)
-      await page.addScriptTag({ content: axe.source })
-      const violations = await form.evaluate(async (element) =>
-        (
-          await (window as typeof window & { axe: typeof axe }).axe.run(element, {
-            runOnly: {
-              type: 'tag',
-              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-            },
-          })
-        ).violations.map(({ id }) => id),
-      )
-      expect(violations).toEqual([])
+      expect(await audit(form)).toEqual([])
     }
   })
 }

@@ -1,6 +1,6 @@
 import axe from 'axe-core'
 import type { Page } from '@playwright/test'
-import { expect, showWholeCanvas, test, transitionsEnd } from './harness.js'
+import { expect, showWhole, test, transitionsEnd } from './harness.js'
 
 const OPTIONAL_TEXT = [
   'Card title',
@@ -43,7 +43,7 @@ for (const kit of ['html', 'mui']) {
         )
       for (const text of OPTIONAL_TEXT)
         await expect(form.getByText(text, { exact: true })).toBeVisible()
-      await showWholeCanvas(page)
+      await showWhole(form)
       await transitionsEnd(page)
       await page.addScriptTag({ content: axe.source })
       const { violations, reached } = await page.evaluate(async () => {
@@ -111,7 +111,7 @@ for (const kit of ['html', 'mui']) {
       }
       // Tab selects a filled field's text, and the browser's highlight is no indicator of the kit's.
       await page.addStyleTag({ content: '::selection { color: inherit; background: transparent }' })
-      await showWholeCanvas(page)
+      await showWhole(form)
       // Leaves nothing focused for the baseline; the walk then tabs until it is in the form.
       await page.getByRole('button', { name: 'Back to editing' }).focus()
       await page.evaluate(() => {

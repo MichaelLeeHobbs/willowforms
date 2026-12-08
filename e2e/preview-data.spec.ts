@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
 import { createDocument, prop } from '../packages/core/src/index.js'
+import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: Preview exposes answer JSON with data keys, types, rows, and clipboard fallback`, async ({
@@ -92,14 +92,7 @@ for (const kit of ['html', 'mui']) {
         return field.value.slice(field.selectionStart, field.selectionEnd)
       }),
     ).toBe(JSON.stringify(expected, null, 2))
-    await page.evaluate(axe.source)
-    expect(
-      await page.evaluate(
-        async () =>
-          (await (window as typeof window & { axe: typeof axe }).axe.run('dialog[open]'))
-            .violations,
-      ),
-    ).toEqual([])
+    expect(await audit(page.locator('dialog[open]'), { rules: 'all' })).toEqual([])
     await page.evaluate(() =>
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
-import axe from 'axe-core'
 import { contrast, luminance, parseHex, rgbToHex } from '../test/contrast.js'
+import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: chrome palettes preserve form styling and answers in explicit and system modes`, async ({
@@ -123,7 +123,6 @@ test('new palettes keep header controls and the gallery accessible on a narrow s
 }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/')
-  await page.addScriptTag({ content: axe.source })
   for (const id of ['willow', 'desert']) {
     await page.getByLabel('Palette', { exact: true }).selectOption(id)
     for (const mode of ['light', 'dark']) {
@@ -131,29 +130,9 @@ test('new palettes keep header controls and the gallery accessible on a narrow s
       const bounds = await page.getByLabel('Palette', { exact: true }).boundingBox()
       expect(bounds).not.toBeNull()
       expect((bounds?.x ?? -1) + (bounds?.width ?? 1000)).toBeLessThanOrEqual(320)
-      const headerViolations = await page.evaluate(async () =>
-        (
-          await axe.run('.pg-kit-switch', {
-            runOnly: {
-              type: 'tag',
-              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-            },
-          })
-        ).violations.map(({ id }) => id),
-      )
-      expect(headerViolations).toEqual([])
+      expect(await audit(page.locator('.pg-kit-switch'))).toEqual([])
       await page.getByRole('button', { name: /^Examples/ }).click()
-      const galleryViolations = await page.evaluate(async () =>
-        (
-          await axe.run('.pg-gallery', {
-            runOnly: {
-              type: 'tag',
-              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-            },
-          })
-        ).violations.map(({ id }) => id),
-      )
-      expect(galleryViolations).toEqual([])
+      expect(await audit(page.locator('.pg-gallery'))).toEqual([])
       await page.getByRole('button', { name: 'Close examples' }).click()
     }
   }
@@ -169,7 +148,6 @@ test('editing chrome distinguishes fields, selection, hover, and focus in both p
   const field = inspector.getByRole('textbox', { name: 'Key', exact: true })
   const row = page.locator('.fs-tree__row.is-selected')
   const preview = page.getByRole('button', { name: 'Preview', exact: true })
-  await page.addScriptTag({ content: axe.source })
   for (const palette of ['willow', 'desert']) {
     await page.getByLabel('Palette', { exact: true }).selectOption(palette)
     for (const mode of ['light', 'dark']) {
@@ -187,17 +165,7 @@ test('editing chrome distinguishes fields, selection, hover, and focus in both p
       await field.focus()
       await expect(field).toHaveCSS('outline-style', 'solid')
       await expect(field).toHaveCSS('outline-width', '2px')
-      const violations = await page.evaluate(async () =>
-        (
-          await axe.run('.fs-panel', {
-            runOnly: {
-              type: 'tag',
-              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-            },
-          })
-        ).violations.map(({ id }) => id),
-      )
-      expect(violations).toEqual([])
+      expect(await audit(page.locator('.fs-panel'))).toEqual([])
     }
   }
 })

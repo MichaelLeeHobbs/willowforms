@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import axe from 'axe-core'
-import { transitionsEnd } from './harness.js'
+import { audit, transitionsEnd } from './harness.js'
 
 const key = 'willowforms.designer.panel-widths.v1'
 const leftName = 'Resize Components and structure'
@@ -105,21 +104,7 @@ test('keyboard resizing, canceled drags, and default reset keep selection and ac
   for (const theme of ['light', 'dark']) {
     await page.getByLabel('Designer theme').selectOption(theme)
     await transitionsEnd(page)
-    await page.addScriptTag({ content: axe.source })
-    const violations = await page.evaluate(async () =>
-      (
-        await (window as typeof window & { axe: typeof axe }).axe.run('.fs-body', {
-          runOnly: {
-            type: 'tag',
-            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-          },
-        })
-      ).violations.map(({ id, nodes }) => ({
-        id,
-        nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
-      })),
-    )
-    expect(violations).toEqual([])
+    expect(await audit(page.locator('.fs-body'))).toEqual([])
   }
 })
 

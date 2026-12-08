@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
+import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: center and format the D&D heading without opening CSS`, async ({ page }) => {
@@ -27,22 +27,7 @@ for (const kit of ['html', 'mui']) {
     await page.screenshot({ path: `tmp/friendly-style-${kit}.png` })
     for (const theme of ['light', 'dark']) {
       await page.getByLabel('Designer theme').selectOption(theme)
-      await page.addScriptTag({ content: axe.source })
-      expect(
-        await page.evaluate(async () =>
-          (
-            await (window as typeof window & { axe: typeof axe }).axe.run(
-              ['.fs-panel--right', '.fs-selection__toolbar'],
-              {
-                runOnly: {
-                  type: 'tag',
-                  values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-                },
-              },
-            )
-          ).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
-        ),
-      ).toEqual([])
+      expect(await audit(page.locator('.fs-panel--right, .fs-selection__toolbar'))).toEqual([])
     }
   })
 }

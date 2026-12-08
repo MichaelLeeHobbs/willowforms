@@ -1,3 +1,4 @@
+import axe from 'axe-core'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import type { Language } from '../packages/core/src/index.js'
@@ -168,18 +169,197 @@ export async function transitionsEnd(page: Page): Promise<void> {
 }
 
 /**
- * Makes the window tall enough that the canvas does not scroll. axe's colour-contrast rule skips
- * text outside an `overflow: hidden` ancestor (the designer shell), so an audit of a long form
- * otherwise measures only what is scrolled into view.
+ * Makes the window tall enough that nothing in or round `target` scrolls or clips it. axe's
+ * colour-contrast rule skips text outside an `overflow` box (the designer shell, a panel, a
+ * dialog), so an audit of a long form or panel otherwise measures only what is scrolled into view.
  */
-export async function showWholeCanvas(page: Page): Promise<void> {
-  const surface = page.locator('.fs-canvas__surface')
-  const clipped = (): Promise<number> =>
-    surface.evaluate((element) => element.scrollHeight - element.clientHeight)
+export async function showWhole(target: Locator): Promise<void> {
+  const clipped = (): Promise<{ most: number; where: string }> =>
+    target.evaluateAll((elements) => {
+      if (elements.length === 0) throw new Error('Nothing to show: the target matches no element.')
+      const found = { most: 0, where: '' }
+      const measure = (at: Element, overflow: readonly string[]): void => {
+        if (!overflow.includes(getComputedStyle(at).overflowY)) return
+        const more = at.scrollHeight - at.clientHeight
+        if (more <= found.most) return
+        found.most = more
+        found.where = at.outerHTML.slice(0, 120)
+      }
+      for (const element of elements) {
+        for (let at: Element | null = element; at; at = at.parentElement)
+          measure(at, ['hidden', 'clip', 'auto', 'scroll'])
+        // Inside, only a scroller: kits clip small boxes on purpose, and a text box scrolls its value.
+        for (const inner of element.querySelectorAll(':not(textarea)'))
+          measure(inner, ['auto', 'scroll'])
+      }
+      return found
+    })
+  const page = target.page()
+  // A taller window can let a flexible box grow, which can uncover a scroller above it.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { most } = await clipped()
+    if (most <= 0) return
+    const size = page.viewportSize()
+    if (!size) throw new Error('The page has no fixed viewport to enlarge.')
+    await page.setViewportSize({ width: size.width, height: size.height + most })
+  }
+  const { most, where } = await clipped()
+  if (most > 0) throw new Error(`A taller window still leaves ${most}px clipped in ${where}`)
+}
+
+interface Violation {
+  id: string
+  nodes: { target: string; summary: string }[]
+}
+
+const WCAG_A_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+interface Pass {
+  violations: Violation[]
+  unreached: string[]
+}
+
+/**
+ * Runs axe over every element `target` matches, by default only its rules tagged WCAG 2.0 to 2.2
+ * A and AA, and returns the violations. Every rule runs at the window's own size; colour contrast
+ * then runs again with the window grown until nothing in or round the target scrolls, and the
+ * window goes back. axe lists text an `overflow` box clips as neither passing nor failing, so the
+ * audit fails unless that contrast run reached the lowest text in each element with text. A
+ * scroller whose height is capped, so that no window uncovers it, is named by `scroll`: contrast
+ * then runs once per screenful of it instead.
+ */
+export async function audit(
+  target: Locator,
+  { rules = 'wcag', scroll }: { rules?: 'wcag' | 'all'; scroll?: string } = {},
+): Promise<Violation[]> {
+  const page = target.page()
+  if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(axe.source)
+  const all = await target.evaluateAll(runAxe, {
+    runOnly: rules === 'wcag' ? { type: 'tag' as const, values: WCAG_A_AA } : null,
+    scroll: null,
+  })
   const size = page.viewportSize()
-  if (!size) throw new Error('The page has no fixed viewport to enlarge.')
-  await page.setViewportSize({ width: size.width, height: size.height + (await clipped()) })
-  await expect.poll(clipped).toBeLessThanOrEqual(0)
+  if (!scroll) await showWhole(target)
+  const contrast = await target.evaluateAll(runAxe, {
+    runOnly: { type: 'rule' as const, values: ['color-contrast'] },
+    scroll: scroll ?? null,
+  })
+  if (size) await page.setViewportSize(size)
+  expect(contrast.unreached, 'axe measured the contrast of none of this text').toEqual([])
+  const merged = new Map<string, Violation>()
+  for (const { id, nodes } of [...all.violations, ...contrast.violations]) {
+    const entry = merged.get(id) ?? { id, nodes: [] }
+    for (const node of nodes)
+      if (!entry.nodes.some(({ target }) => target === node.target)) entry.nodes.push(node)
+    merged.set(id, entry)
+  }
+  return [...merged.values()]
+}
+
+// Runs in the page, which receives only its source, so it calls out to nothing.
+async function runAxe(
+  elements: Element[],
+  {
+    runOnly,
+    scroll,
+  }: { runOnly: { type: 'tag' | 'rule'; values: string[] } | null; scroll: string | null },
+): Promise<Pass> {
+  if (elements.length === 0) throw new Error('Nothing to audit: the target matches no element.')
+  const runner = (window as typeof window & { axe: typeof axe }).axe
+  const options = runOnly ? { elementRef: true, runOnly } : { elementRef: true }
+  const found = new Map<string, Violation>()
+  const reached = new Set<Element | undefined>()
+  // An unmeasured node counts only where axe cannot see what a person does: MUI's dark Paper has
+  // a transparent gradient, and MUI's Select lays an invisible native input over its value.
+  const unmeasurable = (node: axe.NodeResult): boolean =>
+    node.any.some(({ data }) => {
+      const key = (data as { messageKey?: unknown } | null)?.messageKey
+      if (key === 'bgGradient') return true
+      return (
+        key === 'bgOverlap' &&
+        node.any.every(({ relatedNodes }) =>
+          (relatedNodes ?? []).every(
+            ({ element }) => !element || getComputedStyle(element).opacity === '0',
+          ),
+        )
+      )
+    })
+  const pass = async (): Promise<void> => {
+    const result = await runner.run({ include: elements }, options)
+    for (const { id, nodes } of result.violations) {
+      const entry = found.get(id) ?? { id, nodes: [] }
+      for (const { target, failureSummary } of nodes)
+        entry.nodes.push({ target: target.join(' '), summary: failureSummary ?? '' })
+      found.set(id, entry)
+    }
+    const contrast = (results: axe.Result[]): axe.NodeResult[] =>
+      results.flatMap(({ id, nodes }) => (id === 'color-contrast' ? nodes : []))
+    const measured = [
+      ...contrast(result.passes),
+      ...contrast(result.violations),
+      ...contrast(result.incomplete).filter(unmeasurable),
+    ]
+    for (const { element } of measured) reached.add(element)
+  }
+
+  // axe does not model the top layer, so it reads the chrome behind a modal dialog as covering
+  // all of the dialog's text. A z-index moves nothing on screen there, and puts it on top for axe.
+  const raise = document.createElement('style')
+  raise.textContent = 'dialog:modal { z-index: 2147483647 }'
+  document.head.append(raise)
+  const scroller = scroll ? document.querySelector(scroll) : null
+  try {
+    if (scroll && !scroller) throw new Error('Nothing matches ' + scroll)
+    if (!scroller) await pass()
+    else {
+      const start = scroller.scrollTop
+      const last = scroller.scrollHeight - scroller.clientHeight
+      // Screenfuls overlap, so a line cut by one edge shows whole in the next.
+      const step = Math.max(1, scroller.clientHeight - 48)
+      for (let top = 0; ; top = Math.min(top + step, last)) {
+        scroller.scrollTop = top
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        await pass()
+        if (top >= last) break
+      }
+      scroller.scrollTop = start
+    }
+  } finally {
+    raise.remove()
+  }
+
+  const measurable = (element: Element): boolean => {
+    const text = [...element.childNodes].some(
+      (child) => child.nodeType === Node.TEXT_NODE && (child.textContent ?? '').trim() !== '',
+    )
+    const box = element.getBoundingClientRect()
+    // axe, like WCAG 1.4.3, does not hold an inactive control's text to a contrast ratio.
+    return (
+      text &&
+      !element.closest(':disabled, [aria-disabled="true"]') &&
+      element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      box.width > 1 &&
+      box.height > 1
+    )
+  }
+  const lowest = (root: Element): Element | undefined =>
+    [root, ...root.querySelectorAll('*')]
+      .filter(measurable)
+      .reduce<Element | undefined>(
+        (low, element) =>
+          low && low.getBoundingClientRect().bottom > element.getBoundingClientRect().bottom
+            ? low
+            : element,
+        undefined,
+      )
+  // A toolbar of icon buttons has no text for the contrast rule, but a target with none at all
+  // would make the audit's contrast half prove nothing.
+  const texts = elements.map(lowest).filter((text) => text !== undefined)
+  const unreached =
+    texts.length === 0
+      ? ['no text to measure in ' + elements[0]?.outerHTML.slice(0, 120)]
+      : texts.flatMap((text) => (reached.has(text) ? [] : [text.outerHTML.slice(0, 160)]))
+  return { violations: [...found.values()], unreached }
 }
 
 /**

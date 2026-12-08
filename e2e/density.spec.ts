@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
-import { transitionsEnd } from './harness.js'
+import { audit, transitionsEnd } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit} imports density, inherits it, and keeps section overrides and errors usable`, async ({
@@ -68,18 +67,7 @@ for (const kit of ['html', 'mui']) {
     for (const theme of ['light', 'dark']) {
       await page.getByLabel('Designer theme').selectOption(theme)
       await transitionsEnd(page)
-      await page.addScriptTag({ content: axe.source })
-      const violations = await page.locator('[data-fs-key="root"]').evaluate(async (element) =>
-        (
-          await (window as typeof window & { axe: typeof axe }).axe.run(element, {
-            runOnly: {
-              type: 'tag',
-              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-            },
-          })
-        ).violations.map(({ id }) => id),
-      )
-      expect(violations).toEqual([])
+      expect(await audit(page.locator('[data-fs-key="root"]'))).toEqual([])
     }
     await page.getByRole('button', { name: 'Back to editing' }).click()
     await page.getByRole('combobox', { name: 'Form density' }).selectOption('comfortable')

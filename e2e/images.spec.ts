@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
-import axe from 'axe-core'
 import { createDocument, prop } from '../packages/core/src/index.js'
-import { PIXEL_PNG } from './harness.js'
+import { audit, PIXEL_PNG } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: images and backgrounds load, fit, embed, clear, and undo`, async ({ page }) => {
@@ -101,13 +100,7 @@ for (const kit of ['html', 'mui']) {
     // Chromium reports the one specified value, not a copy per layer; it applies to both.
     await expect(box).toHaveCSS('background-repeat', 'repeat')
     await expect(box).toHaveCSS('background-position', '100% 100%')
-    await page.evaluate(axe.source)
-    const results = await page.evaluate(
-      async () =>
-        (await (window as typeof window & { axe: typeof axe }).axe.run('.fs-panel--right'))
-          .violations,
-    )
-    expect(results).toEqual([])
+    expect(await audit(page.locator('.fs-panel--right'), { rules: 'all' })).toEqual([])
     await panel.getByRole('button', { name: 'Remove image' }).click()
     await expect(box).toHaveCSS('background-image', 'none')
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
