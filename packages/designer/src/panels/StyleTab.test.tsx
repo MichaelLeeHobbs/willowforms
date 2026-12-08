@@ -51,7 +51,6 @@ const kit: Kit = {
           label: 'Gap',
           editor: 'number',
           section: 'style',
-          // Makes the `scopes` that `StyleTab` passes to `PropRows` observable.
           conditional: true,
         },
         { name: 'disabled', label: 'Disabled', editor: 'boolean', section: 'advanced' },
@@ -147,7 +146,6 @@ describe('the Style tab', () => {
   })
 
   it('removes the entry when its last declaration goes', async () => {
-    // A component nobody styled carries no `css` key rather than an empty one.
     const harness = setup({ ...field(), css: { any: 'padding: 8px' } })
     await harness.openStyle()
 
@@ -223,8 +221,6 @@ describe('the Style tab', () => {
   })
 
   it('drops the refusal when the value moves underneath it', async () => {
-    // Commit first: a refusal writes nothing, so without an earlier commit Undo
-    // has nothing to step back over and `value` never moves.
     const harness = setup(field())
     await harness.openStyle()
 
@@ -240,8 +236,6 @@ describe('the Style tab', () => {
     expect(screen.getByRole('alert'), 'the refusal never happened').toBeTruthy()
     expect(radius).toHaveProperty('ariaInvalid', 'true')
 
-    // Undo through the toolbar, which is what a person does and what moves the
-    // `value` prop the resync watches.
     await harness.user.click(screen.getByRole('button', { name: 'Undo' }))
 
     expect(screen.queryByRole('alert'), 'the refusal outlived the value it was about').toBeNull()
@@ -249,8 +243,6 @@ describe('the Style tab', () => {
   })
 
   it('drops the refusal when the typed text is repaired back to the written value', async () => {
-    // Commit first, so `4px` is the written value and the repair takes
-    // `commit`'s early return when the draft matches it.
     const harness = setup(field())
     await harness.openStyle()
 
@@ -285,7 +277,6 @@ describe('the Style tab', () => {
   })
 
   it('accepts the same declarations once the brace is gone', async () => {
-    // The control. Without it, "refuses" could mean "refuses everything".
     const harness = setup(field())
     await harness.openStyle()
 
@@ -356,8 +347,6 @@ describe('a value being typed into a structured control', () => {
     await harness.openStyle()
 
     const input = screen.getByLabelText(label)
-    // The string the control itself offers as an example. If the field cannot
-    // accept its own placeholder, the control does not work.
     expect(input.getAttribute('placeholder')).toBe(placeholder)
 
     await harness.user.type(input, typed)
@@ -403,7 +392,6 @@ describe('a style property bound to a condition inside a row', () => {
     key: 'addressList',
     type: 'Field',
     props: {},
-    // A repeater is recognised from the node: a list schema plus children.
     schema: { type: 'array', validations: [] },
     children: [
       {
@@ -469,9 +457,8 @@ describe('a style property bound to a condition inside a row', () => {
 
 describe('a brace typed into a structured control', () => {
   /*
-   * The other brace tests type into the raw CSS box. Without the structured control's
-   * own `safeDeclarations` check, a brace would be stored and the renderer would drop
-   * the component's whole block.
+   * Without the structured control's own `safeDeclarations` check, a brace would be stored and the
+   * renderer would drop the component's whole block.
    */
   it('is refused rather than written', async () => {
     const harness = setup(field())

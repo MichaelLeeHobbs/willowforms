@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest'
 
 import { useAnnouncement } from './announce.js'
 
-/** `say` sends every message in one event and answers with the text left on screen. */
 function setup(): { say: (...messages: string[]) => string } {
   const { result } = renderHook(() => useAnnouncement())
   return {

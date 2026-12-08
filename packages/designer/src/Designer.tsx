@@ -28,29 +28,20 @@ import type { DesignerApi } from './store.js'
 export interface DesignerProps {
   /** Read once at mount. To load another form, remount with a different React key. */
   initialDocument: FormDocument
-  /** Palette metadata. */
   kit: Kit
   /** Canvas renderers for the same kit. */
   rendererKit: RendererKit
   onChange?: (document: FormDocument) => void
   /**
-   * Save the current document. The toolbar shows a Save button only when this
-   * is passed.
-   *
-   * WillowForms does not persist, so a Save button that appeared unconditionally
-   * would promise something the designer cannot deliver. Its absence is the
-   * honest default: `onChange` already emits every version, and many hosts save
-   * from that.
+   * The toolbar shows a Save button only when this is passed: WillowForms does not persist. See
+   * [04-shell.md](../../../docs/spec/04-shell.md#toolbar).
    */
   onSave?: (document: FormDocument) => void
   /**
-   * Controlled colour mode for the designer chrome.
-   *
-   * A renderer kit owns its own theme, so a host that wants the canvas to
-   * follow this choice can mirror it into that theme from `onThemeChange`.
+   * Controlled colour mode for the designer chrome, not the form on the canvas: a renderer kit owns
+   * its own theme, which a host can mirror from `onThemeChange`.
    */
   theme?: DesignerTheme
-  /** Reports a colour-mode choice made in the toolbar. */
   onThemeChange?: (theme: DesignerTheme) => void
   /**
    * The canvas draws authored `css` from one `<style>` element, which a `style-src` without
@@ -60,12 +51,8 @@ export interface DesignerProps {
 }
 
 /**
- * How the designer's chrome is themed.
- *
- * `system` is the absence of the attribute, not a third palette: the stylesheet
- * already answers `prefers-color-scheme`, and the two explicit values exist so a
- * host managing its own theme can force either. See
- * [11-theming.md](../../../docs/spec/11-theming.md).
+ * `system` is the absence of the attribute, not a third palette: the stylesheet already answers
+ * `prefers-color-scheme`. See [11-theming.md](../../../docs/spec/11-theming.md).
  */
 export type DesignerTheme = 'system' | 'light' | 'dark'
 
@@ -98,10 +85,6 @@ export function Designer({
 
   const [jsonOpen, setJsonOpen] = useState(false)
 
-  /*
-   * Selecting, moving, adding and removing do not move focus, so a screen reader
-   * hears them only if they are announced. Polite: none of it is urgent.
-   */
   const [announcement, announce] = useAnnouncement()
 
   const commitDrop = useCallback(
@@ -117,10 +100,6 @@ export function Designer({
     [api, announce],
   )
 
-  /*
-   * Canvas selection moves no focus, so it is announced. Tree selection needs
-   * no announcement: focus lands on the row.
-   */
   const selectFromCanvas = useCallback(
     (key: string | undefined) => {
       api.select(key)
@@ -133,10 +112,8 @@ export function Designer({
 
   const drag = useDrag(commitDrop)
 
-  // Below `useDrag`: Escape abandons a drag or clears the selection, not both.
   useKeyboardShortcuts(api, shellRef, announce, drag.state !== undefined)
 
-  // View state, never written to the document.
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [fixed, setFixed] = useState(false)
   const [fixedSize, setFixedSize] = useState(DEFAULT_FIXED_SIZE)
@@ -159,7 +136,6 @@ export function Designer({
     setCollapsed((current) => ({ ...current, [side]: !current[side] }))
   }, [])
 
-  // Undefined renders the document's default language.
   const [language, setLanguage] = useState<string | undefined>(undefined)
 
   /*
@@ -180,15 +156,12 @@ export function Designer({
   return (
     <div
       ref={shellRef}
-      // Focusable for the shortcuts, but a container, so not in the tab order.
       tabIndex={-1}
       onPointerDown={(event) => {
         const target = event.target
         /*
-         * Leave focus with anything that takes it itself, except canvas
-         * elements, which the canvas stops from focusing while editing. Without
-         * that exception the shell never gets focus and the shortcuts go dead
-         * after a canvas click.
+         * Except canvas elements, which the canvas stops from focusing while editing: without that
+         * exception the shell never gets focus and the shortcuts go dead after a canvas click.
          */
         if (
           target instanceof Element &&
@@ -333,8 +306,6 @@ export function Designer({
             kit={kit}
             device={styleDevice}
             onDevice={(next) => {
-              // `any` is the base layer, not a device, so it leaves the canvas
-              // alone. A device moves the canvas so the author sees that width.
               if (next !== 'any') {
                 setViewport(next)
                 setFixed(false)
@@ -396,7 +367,6 @@ function PaneHandle({
       type="button"
       className={'fs-pane-handle fs-pane-handle--' + side}
       aria-expanded={!collapsed}
-      // Resolves while collapsed only because the pane is `hidden`, not unmounted.
       aria-controls={controls}
       aria-label={(collapsed ? 'Show ' : 'Hide ') + label}
       title={(collapsed ? 'Show ' : 'Hide ') + label}
@@ -409,10 +379,6 @@ function PaneHandle({
   )
 }
 
-/**
- * No `any`: it is the base CSS layer, not a viewport. See
- * [06-inspector.md](../../../docs/spec/06-inspector.md).
- */
 const VIEWPORTS: { id: Viewport | 'fixed'; label: string; icon: IconName }[] = [
   { id: 'desktop', label: 'Desktop', icon: 'screen' },
   { id: 'tablet', label: 'Tablet', icon: 'tablet' },
@@ -496,7 +462,6 @@ function Toolbar({
             id={idBase + '-fs-toolbar-theme'}
             value={theme}
             onChange={(e) => {
-              // Checked, not cast: the value is whatever string the DOM holds.
               const chosen = e.target.value
               if (chosen === 'system' || chosen === 'light' || chosen === 'dark') onTheme(chosen)
             }}
@@ -528,10 +493,6 @@ function Toolbar({
   )
 }
 
-/**
- * The shell's shortcuts. Ignored while focus is in a text field, so typing "z" in a
- * label does not undo the document.
- */
 function useKeyboardShortcuts(
   api: DesignerApi,
   shell: RefObject<HTMLDivElement | null>,
@@ -541,7 +502,6 @@ function useKeyboardShortcuts(
 ): void {
   const { undo, redo, removeComponent, select, selectedKey } = api
 
-  // A ref, so a drag state change does not re-register the listener mid-gesture.
   const dragging = useRef(isDragging)
   useEffect(() => {
     dragging.current = isDragging
@@ -599,9 +559,8 @@ function useKeyboardShortcuts(
   )
 
   /*
-   * Bound to the shell, not `window`, so the host page keeps its own Ctrl+Z,
-   * Delete, Backspace and Escape. The shell takes focus on pointerdown so keys
-   * still arrive after a canvas click.
+   * Bound to the shell, not `window`, so the host page keeps its own Ctrl+Z, Delete, Backspace and
+   * Escape.
    */
   useEffect(() => {
     const element = shell.current

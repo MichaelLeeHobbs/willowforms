@@ -13,7 +13,6 @@ export interface DropTarget {
   index: number
   /** In surface coordinates. */
   indicator: Rect
-  /** A horizontal bar sits between stacked children; a vertical one between columns. */
   orientation: Axis
   /** The parent has no children, and `indicator` outlines the whole box. */
   empty: boolean
@@ -26,9 +25,8 @@ const BAR = 2
 const EMPTY_INSET = 4
 
 /**
- * Read from geometry rather than a prop: a kit may name its direction prop
- * anything, or lay out with a grid and no prop. Fewer than two children default
- * to 'column', the shape of a stack of form fields.
+ * Read from geometry rather than a prop: a kit may name its direction prop anything, or lay out
+ * with a grid and no prop.
  */
 export function inferAxis(children: Candidate[]): Axis {
   if (children.length < 2) return 'column'
@@ -104,12 +102,10 @@ function inOneRow(children: Candidate[], x: number, y: number): Candidate[] {
 }
 
 /**
- * Children grouped into the visual lines a wrapping container puts them on.
  * Unlike `inOneRow`, which groups by repeater data row, this is pure geometry.
  *
- * Centres within half the shorter child's height share a line: comparing centres
- * keeps a tall and a short child together, and the half-height tolerance keeps
- * stacked fields apart.
+ * Centres within half the shorter child's height share a line: comparing centres keeps a tall and a
+ * short child together, and the half-height tolerance keeps stacked fields apart.
  */
 function visualRows(children: Candidate[]): Candidate[][] {
   const bands: Candidate[][] = []
@@ -130,7 +126,6 @@ function visualRows(children: Candidate[]): Candidate[][] {
   return bands
 }
 
-/** A pointer in the gap between lines belongs to the nearer one. */
 function bandAt(bands: Candidate[][], y: number): Candidate[] {
   const containing = bands.find((band) =>
     band.some((child) => y >= child.rect.top && y <= child.rect.top + child.rect.height),
@@ -191,7 +186,6 @@ export function resolveDrop(
   const parent = parentAt(candidates, x, y, forbidden)
   if (!parent) return undefined
 
-  // A dragged node is leaving its slot, so it must not act as its own landmark.
   const children = inOneRow(
     candidates.filter((c) => c.parentKey === parent.key && c.key !== draggedKey),
     x,
@@ -227,11 +221,6 @@ export function resolveDrop(
   const axis = wrapping ? 'row' : inferAxis(siblings)
 
   let slot = children.length
-  /*
-   * When wrapping, the bar is drawn within the pointer's line: across the full
-   * list, a slot at a line boundary averages the last child of one line and the
-   * first of the next, and draws the bar nowhere near the pointer.
-   */
   let indicator: Rect | undefined
 
   const rtl = parent.direction === 'rtl'
@@ -300,7 +289,6 @@ function spanOf(parent: Candidate, children: Candidate[]): Rect {
   return boxOf(children) ?? parent.rect
 }
 
-/** Unlike `spanOf`, never falls back to the parent's rectangle. */
 function boxOf(children: Candidate[]): Rect | undefined {
   const first = children[0]
   if (!first) return undefined
@@ -369,7 +357,6 @@ export interface TreeDropTarget {
   rowKey: string
 }
 
-/** Fraction of a row's height that counts as its before/after edge. */
 const EDGE = 0.3
 
 /**

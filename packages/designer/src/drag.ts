@@ -1,15 +1,12 @@
 /**
- * Pointer events rather than HTML5 drag-and-drop or a library: see
- * docs/spec/05-canvas.md, "Drag and drop". Palette entries and canvas
- * components act on click, so a press becomes a drag only past the threshold;
- * below it the click runs, above it the click is swallowed.
+ * Pointer events rather than HTML5 drag-and-drop or a library: see docs/spec/05-canvas.md, "Drag
+ * and drop".
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { ComponentDef } from '@willowforms/core'
 
-/** Pixels the pointer must travel before a press becomes a drag. */
 const THRESHOLD = 4
 
 export type DragSource =
@@ -31,7 +28,7 @@ export type DropResolver = (
 export interface DragState {
   id: number
   source: DragSource
-  /** Client coordinates, for the label that follows the pointer. */
+  /** Client coordinates. */
   x: number
   y: number
 }
@@ -47,10 +44,7 @@ export interface DragController {
   consumeClick: () => boolean
 }
 
-/**
- * `?? 0` because a hand-built event may have no `pointerId`. Two different real ids
- * still differ.
- */
+/** `?? 0` because a hand-built event may have no `pointerId`. */
 const pointerOf = (event: { pointerId?: number }): number => event.pointerId ?? 0
 
 export function useDrag(
@@ -62,8 +56,6 @@ export function useDrag(
     { source: DragSource; pointerId: number; x: number; y: number } | undefined
   >(undefined)
   const zones = useRef(new Map<string, DropResolver>())
-  // Fallback for a release with a non-finite coordinate, which only a synthetic
-  // or malformed event sends.
   const at = useRef({ x: 0, y: 0 })
   const nextId = useRef(0)
   const moved = useRef(false)
@@ -90,11 +82,6 @@ export function useDrag(
     abandoned.current = false
   }, [])
 
-  /*
-   * Registration order is a decision rather than a detail: the first zone to
-   * claim a release wins, so a zone must decline a point outside itself. `Map`
-   * keeps insertion order.
-   */
   const registerZone = useCallback((name: string, resolve: DropResolver) => {
     zones.current.set(name, resolve)
     return () => {

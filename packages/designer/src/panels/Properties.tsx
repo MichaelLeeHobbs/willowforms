@@ -56,7 +56,6 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
       <KeyField value={node.key} onRename={(next) => api.renameKey(node.key, next)} />
 
-      {/* A layout component submits nothing, so a data key there has no effect. */}
       {node.schema && (
         <DataKeyField
           key={node.key + ':dataKey'}
@@ -77,7 +76,6 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
       {!def && <p className="fs-empty">Type {node.type} is not in the active kit.</p>}
 
-      {/* `section: 'style'` props render on the Style tab, beside the CSS they compete with. */}
       <PropRows api={api} node={node} schemas={main} scopes={scopes} defaults={def?.defaultProps} />
 
       {advanced.length > 0 && (
@@ -241,16 +239,7 @@ function KeyField({
   )
 }
 
-/**
- * When a component is shown.
- *
- * Always stores nothing, which is what an absent `renderWhen` means, and Never stores
- * static false. There is no translated mode, because a translation key is not a
- * condition.
- *
- * A component cannot test its own field. Hiding a component when its own value is empty
- * hides the only control that could fill it, which reads as the form being broken.
- */
+/** There is no translated mode, because a translation key is not a condition. */
 function VisibilityRow({
   value,
   dataKeys,
@@ -263,14 +252,8 @@ function VisibilityRow({
   onChange: (next: PropValue | undefined) => void
 }): ReactNode {
   const idBase = useId()
-  // Seeded on the row, as in `seedProps`.
   const inRow = rowDataKeys?.[0]
   const testable = (rowDataKeys?.length ?? 0) + dataKeys.length
-  /*
-   * A translation key or static truthy `renderWhen` behaves as Always but gets
-   * its own option: shown as Always, choosing Always would fire no change and
-   * the stray value could not be cleared.
-   */
   const mode = guardMode(value)
 
   return (
@@ -418,7 +401,7 @@ interface PropRowProps {
   value: PropValue | undefined
   defaultValue: JsonValue | undefined
   componentKey: string
-  /** Form-scope data keys, so a condition can only name a real field. */
+  /** Form-scope data keys. */
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
   languages: Language[]
@@ -460,7 +443,6 @@ function PropRow({
   )
   const reset = <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
 
-  // A wide row draws Reset on the label's line, above its control, so Reset comes first.
   if (value?.kind === 'computed') {
     return (
       <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
@@ -565,8 +547,7 @@ function PropRow({
             type="number"
             value={typeof raw === 'number' ? raw : ''}
             onChange={(e) =>
-              // `Number('1e999')` is Infinity and `Number('-')` is NaN, and
-              // neither is JSON, so both clear the property.
+              // `Number('1e999')` is Infinity and `Number('-')` is NaN, and neither is JSON.
               e.target.value === '' || !Number.isFinite(Number(e.target.value))
                 ? onChange(undefined)
                 : set(Number(e.target.value))
@@ -725,8 +706,6 @@ function ColorEditor({
       <input
         type="color"
         className="fs-color__swatch"
-        // Named, because it is a second control on the same row and the label
-        // above belongs to the text field.
         aria-label={'Pick a colour'}
         value={hex}
         onChange={(e) => onChange(e.target.value)}
@@ -762,10 +741,6 @@ function IconEditor({
   )
 }
 
-/**
- * Deliberately plain: no highlighting or language service in a 288px pane. The
- * line count shows how much of the short box is scrolled out of sight.
- */
 function CodeEditor({
   id,
   value,

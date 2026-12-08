@@ -1,12 +1,11 @@
 /**
- * Hand-drawn: the designer imports no component library, icon packages
- * included. Every glyph is a 24x24 stroke drawing on `currentColor`.
+ * Hand-drawn: the designer imports no component library, icon packages included
+ * (`docs/spec/11-theming.md`).
  */
 
 import type { IconName } from '@willowforms/core'
 import type { ReactNode } from 'react'
 
-/** A total record, so a name added to `IconName` fails to compile here until drawn. */
 const GLYPHS: Record<IconName, ReactNode> = {
   text: (
     <>
@@ -196,7 +195,6 @@ const GLYPHS: Record<IconName, ReactNode> = {
 
 export interface IconProps {
   name: IconName
-  /** Pixel size of the square. Defaults to 16, the palette's size. */
   size?: number
 }
 
@@ -224,8 +222,4 @@ export function Icon({ name, size = 16 }: IconProps): ReactNode {
   )
 }
 
-/**
- * `Object.keys` is always typed `string[]`, so the cast is needed. It is safe
- * because `GLYPHS` is a total `Record<IconName, ReactNode>`.
- */
 export const ICON_NAMES: IconName[] = Object.keys(GLYPHS) as IconName[]

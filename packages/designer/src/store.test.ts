@@ -21,10 +21,6 @@ describe('historyOps.commit', () => {
   })
 
   it('leaves the history it was handed alone', () => {
-    /*
-     * Invariant 4. The other tests thread the returned history forward, so only
-     * this one catches a `commit` that pushes onto `history.past` in place.
-     */
     const start = seed()
     const past = start.past
     const future = start.future

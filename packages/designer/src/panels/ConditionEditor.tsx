@@ -1,5 +1,3 @@
-// Nesting is shown by indentation only: the inspector pane is too narrow to draw a tree.
-
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { jsonToString } from '@willowforms/core'
@@ -30,10 +28,6 @@ const OP_LABELS: Record<Condition['op'], string> = {
   not: 'not',
 }
 
-/**
- * A literal comparison operand, which is a different type from the static
- * property binding that core's `prop` builds.
- */
 const literal = (value: JsonValue): Operand => ({ kind: 'literal', value })
 
 const ORDER: Condition['op'][] = [...COMPARISONS, ...UNARY, ...MEMBERSHIP, ...GROUPS, 'not']
@@ -42,11 +36,6 @@ function asList<T>(value: T[] | undefined): T[] {
   return Array.isArray(value) ? value : []
 }
 
-/**
- * Guards beyond the type: a hand-edited document can hold anything here. An
- * unreadable operand becomes an empty literal so the row renders and can be
- * retyped.
- */
 function asOperand(value: Operand | undefined): Operand {
   if (!value || typeof value !== 'object') return literal('')
   if (value.kind === 'ref') return typeof value.dataKey === 'string' ? value : literal('')
@@ -118,11 +107,6 @@ export function emptyCondition(dataKey: string, scope?: 'form' | 'row'): Conditi
 
 export type GuardMode = 'always' | 'never' | 'condition' | 'computed' | 'other'
 
-/**
- * How Show when and Apply when read a guard, matching core's `isVisible` and rule
- * guard: any falsy static value never passes, and `other` (a truthy static, a
- * translation key, an unknown kind) always does.
- */
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function guardMode(value: PropValue | undefined): GuardMode {
   if (!value) return 'always'
@@ -141,11 +125,7 @@ interface OperandFieldProps {
   onChange: (next: Operand) => void
 }
 
-/**
- * The option value carries the scope, since inside a row one name can mean two
- * answers. Splitting on the first `:` is safe: `keyProblem` keeps data keys to
- * identifiers.
- */
+/** The option value carries the scope, since inside a row one name can mean two answers. */
 function encodeRef(scope: 'form' | 'row', dataKey: string): string {
   return scope + ':' + dataKey
 }
@@ -153,7 +133,6 @@ function encodeRef(scope: 'form' | 'row', dataKey: string): string {
 function decodeRef(encoded: string): Operand {
   const at = encoded.indexOf(':')
   const dataKey = encoded.slice(at + 1)
-  // Absent, not `'form'`: absent already means form scope in stored documents.
   return encoded.slice(0, at) === 'row'
     ? { kind: 'ref', dataKey, scope: 'row' }
     : { kind: 'ref', dataKey }
@@ -204,10 +183,7 @@ function OperandField({
           value={encodeRef(scope, value.dataKey)}
           onChange={(e) => onChange(decodeRef(e.target.value))}
         >
-          {/*
-            An unknown key is shown as it stands rather than letting the select
-            fall back to the first option, which would re-point the rule.
-          */}
+          {/* An unknown key is shown as it stands rather than letting the select fall back to the first option. */}
           {!known && (
             <option value={encodeRef(scope, value.dataKey)}>{value.dataKey || '(none)'}</option>
           )}
@@ -215,7 +191,6 @@ function OperandField({
             dataKeys.map((key) => option(key, 'form'))
           ) : (
             <>
-              {/* The group an option sits in decides the scope written. */}
               <optgroup label="This row">{rowDataKeys.map((key) => option(key, 'row'))}</optgroup>
               <optgroup label="This form">{dataKeys.map((key) => option(key, 'form'))}</optgroup>
             </>
@@ -271,13 +246,10 @@ function LiteralField({
   value: JsonValue
   onCommit: (next: JsonValue) => void
 }): ReactNode {
-  // `jsonToString` gives `''` for objects, arrays and null, so `spell` shows
-  // those as JSON and a commit parses them back.
   const text = spell(value)
   const [draft, setDraft] = useState(text)
   const [committed, setCommitted] = useState(text)
 
-  // Re-sync on outside changes: undo, redo, or the JSON dialog.
   if (text !== committed) {
     setCommitted(text)
     setDraft(text)
@@ -286,7 +258,6 @@ function LiteralField({
   const commit = (): void => {
     if (draft === committed) return
     const parsed = coerce(draft)
-    // Show what was stored, so the box stops disagreeing with the document.
     const stored = spell(parsed)
     setCommitted(stored)
     setDraft(stored)
@@ -317,15 +288,9 @@ function spell(value: JsonValue): string {
   return coerce(plain) === value ? plain : JSON.stringify(value)
 }
 
-/**
- * Numeric-looking text becomes a number: ordering refuses to compare a string to
- * a number, so `18` must be 18 for `is at least` to hold.
- */
 function coerce(text: string): JsonValue {
   if (text === '') return ''
 
-  // JSON first, so quoting reaches what plain typing cannot: `"true"` and `"18"`
-  // stay strings, and objects and lists parse.
   const first = text.trim()[0]
   if (first === '"' || first === '{' || first === '[') {
     try {
@@ -364,7 +329,6 @@ function OptionsField({
   const commit = (): void => {
     if (draft === committed) return
 
-    // A whitespace-only option could never equal any answer.
     const parsed = draft
       .split('\n')
       .map((line) => line.trim())
@@ -372,7 +336,6 @@ function OptionsField({
       .map(coerce)
 
     onCommit(parsed)
-    // Show what was stored, so the box stops disagreeing with the document.
     const stored = parsed.map(spell).join('\n')
     setCommitted(stored)
     setDraft(stored)
@@ -401,7 +364,6 @@ export interface ConditionEditorProps {
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
   onChange: (next: Condition) => void
-  /** Drawn beside the head's last line, and reached after it and before any nested condition. */
   remove?: ReactNode
   /**
    * What the condition guards, such as `Show when` or a rule's name. With `position`, it
@@ -409,7 +371,6 @@ export interface ConditionEditorProps {
    * buttons in one panel share a name: one panel can hold several condition editors.
    */
   subject: string
-  /** This condition's place in the outline, such as `1.2`; absent at the top. */
   position?: string | undefined
 }
 
