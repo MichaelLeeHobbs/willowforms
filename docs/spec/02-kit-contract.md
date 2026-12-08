@@ -83,7 +83,10 @@ interface NodeRendererProps {
 
 `props` arrives resolved. A renderer never sees a `PropValue`, never resolves a translation, and never
 evaluates an expression — that happens once, in the renderer, for every kit. A renderer that reached for
-`node.props` directly would be reimplementing that badly.
+`node.props` directly would be reimplementing that badly. That includes the labels inside a list: an
+entry carrying `labelKey` arrives with its `label` already in the form's language (see
+[Labels inside a list](07-bindings.md#labels-inside-a-list)), so a kit must not use `labelKey` for
+anything else.
 
 `required` is supplied by `FormRenderer` using the same guard evaluation as validation, including conditional rules in repeated rows. Kits apply it to the actual control or radiogroup. It is optional for compatibility with hosts that invoke kit components directly; without it, kits can only establish unconditional required rules from the node.
 

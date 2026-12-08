@@ -40,7 +40,21 @@ const kit: Kit = {
   ],
 }
 
-function setup(): { user: ReturnType<typeof userEvent.setup>; latest: () => FormDocument } {
+const COLOURS: JsonValue[] = [
+  { label: 'Red', value: 'red' },
+  { label: 'Blue', value: 'blue' },
+]
+
+interface Start {
+  options?: JsonValue[]
+  items?: JsonValue[]
+  translations?: FormDocument['translations']
+}
+
+function setup(start: Start = {}): {
+  user: ReturnType<typeof userEvent.setup>
+  latest: () => FormDocument
+} {
   const user = userEvent.setup()
   let current: FormDocument = {
     version: '1',
@@ -55,26 +69,20 @@ function setup(): { user: ReturnType<typeof userEvent.setup>; latest: () => Form
           key: 'colour',
           type: 'Field',
           props: {
-            options: {
-              kind: 'static',
-              value: [
-                { label: 'Red', value: 'red' },
-                { label: 'Blue', value: 'blue' },
-              ],
-            },
-            items: { kind: 'static', value: [{ label: 'Home', href: '/' }] },
+            options: { kind: 'static', value: start.options ?? COLOURS },
+            items: { kind: 'static', value: start.items ?? [{ label: 'Home', href: '/' }] },
           },
         },
       ],
     },
     actions: {},
-    // `en-US`, as `createDocument` makes it: a bundle is keyed by tag.
+    // A dialect on both, as `createDocument` makes them: bundles are keyed by tag, not code.
     languages: [
       { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
-      { code: 'fr', name: 'French', bidi: 'ltr' },
+      { code: 'fr', dialect: 'CA', name: 'French', bidi: 'ltr' },
     ],
     defaultLanguage: 'en-US',
-    translations: {},
+    translations: start.translations ?? {},
     settings: {},
   }
   render(
@@ -100,41 +108,87 @@ function listOf(doc: FormDocument, name: string): JsonValue[] {
   return value.value
 }
 
+function keysOf(doc: FormDocument, name: string): unknown[] {
+  return listOf(doc, name).map((entry) =>
+    entry && typeof entry === 'object' && !Array.isArray(entry) ? entry['labelKey'] : undefined,
+  )
+}
+
+const optionsSwitch = (): HTMLElement =>
+  screen.getByRole('checkbox', { name: 'Translate each label in Options' })
+
 describe('translating the labels in a list', () => {
   it('LOC-TRN-02: lets a translator give each choice a label in another language', async () => {
     const { user, latest } = setup()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Translate the options labels' }))
-    const keys = listOf(latest(), 'options').map((entry) =>
-      entry && typeof entry === 'object' && !Array.isArray(entry) ? entry['labelKey'] : undefined,
-    )
-    expect(keys).toEqual(['colour_options_1', 'colour_options_2'])
+    await user.click(optionsSwitch())
+    expect(keysOf(latest(), 'options')).toEqual(['colour_options_1', 'colour_options_2'])
 
-    const red = screen.getByRole('group', { name: 'Red' })
+    const red = screen.getByRole('group', { name: '1. Red' })
+    // The label is the default language's text, so English has no field of its own.
+    expect(within(red).queryByLabelText('English')).toBeNull()
     await user.type(within(red).getByLabelText('French'), 'Rouge')
-    expect(latest().translations['fr']).toEqual({ colour_options_1: 'Rouge' })
+    expect(latest().translations['fr-CA']).toEqual({ colour_options_1: 'Rouge' })
 
-    await user.click(screen.getByRole('checkbox', { name: 'Translate the options labels' }))
-    expect(listOf(latest(), 'options')).toEqual([
-      { label: 'Red', value: 'red' },
-      { label: 'Blue', value: 'blue' },
-    ])
-    // Kept, so switching back on finds them again.
-    expect(latest().translations['fr']).toEqual({ colour_options_1: 'Rouge' })
+    await user.click(optionsSwitch())
+    expect(listOf(latest(), 'options')).toEqual(COLOURS)
+    expect(latest().translations['fr-CA']).toEqual({ colour_options_1: 'Rouge' })
+  })
+
+  it('never hands a key that still has text to another choice', async () => {
+    const { user, latest } = setup({
+      options: [
+        { label: 'Red', value: 'red', labelKey: 'colour_options_2' },
+        { label: 'Blue', value: 'blue' },
+      ],
+      // Left by a choice that was removed, or by switching translating off.
+      translations: { 'fr-CA': { colour_options_3: 'Vert' } },
+    })
+
+    await user.type(
+      within(screen.getByRole('group', { name: '2. Blue' })).getByLabelText('French'),
+      'B',
+    )
+
+    expect(keysOf(latest(), 'options')).toEqual(['colour_options_2', 'colour_options_4'])
+    expect(latest().translations['fr-CA']).toEqual({
+      colour_options_3: 'Vert',
+      colour_options_4: 'B',
+    })
+  })
+
+  it('gives a copied entry a key of its own when it is translated', async () => {
+    const { user, latest } = setup({
+      items: [
+        { label: 'Home', href: '/', labelKey: 'colour_items_1' },
+        { label: 'Shop', href: '/shop', labelKey: 'colour_items_1' },
+      ],
+      translations: { 'fr-CA': { colour_items_1: 'Accueil' } },
+    })
+
+    const shop = within(screen.getByRole('group', { name: '2. Shop' })).getByLabelText('French')
+    expect(shop).toHaveProperty('value', '')
+    await user.type(shop, 'Boutique')
+
+    expect(keysOf(latest(), 'items')).toEqual(['colour_items_1', 'colour_items_2'])
+    expect(latest().translations['fr-CA']).toEqual({
+      colour_items_1: 'Accueil',
+      colour_items_2: 'Boutique',
+    })
   })
 
   it('LOC-TRN-01: lets a translator translate a breadcrumb label without editing JSON', async () => {
     const { user, latest } = setup()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Translate the items labels' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Translate each label in Items' }))
     await user.type(
-      within(screen.getByRole('group', { name: 'Home' })).getByLabelText('French'),
+      within(screen.getByRole('group', { name: '1. Home' })).getByLabelText('French'),
       'Accueil',
     )
 
     expect(listOf(latest(), 'items')).toEqual([
       { label: 'Home', href: '/', labelKey: 'colour_items_1' },
     ])
-    expect(latest().translations['fr']).toEqual({ colour_items_1: 'Accueil' })
+    expect(latest().translations['fr-CA']).toEqual({ colour_items_1: 'Accueil' })
   })
 })

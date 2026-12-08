@@ -17,24 +17,60 @@ function keyOf(entry: JsonValue | undefined): string | undefined {
   return typeof key === 'string' && key !== '' ? key : undefined
 }
 
-/** True for a list whose entries carry a label a respondent reads: choices, breadcrumb items. */
+/**
+ * The key each entry translates under, or none. A key an earlier entry already holds
+ * counts as none: copying a breadcrumb in the JSON editor copies its key, and two
+ * entries sharing one would change together.
+ */
+function ownKeys(entries: readonly JsonValue[]): (string | undefined)[] {
+  const seen = new Set<string>()
+  return entries.map((entry) => {
+    const key = keyOf(entry)
+    if (key === undefined || seen.has(key)) return undefined
+    seen.add(key)
+    return key
+  })
+}
+
+/** Also true once keys exist, so translating can still be switched off whatever the labels became. */
 export function hasLabels(value: JsonValue | undefined): value is JsonValue[] {
   return (
     Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((entry) => isEntry(entry) && typeof entry['label'] === 'string')
+    value.some(
+      (entry) =>
+        isEntry(entry) && (typeof entry['label'] === 'string' || keyOf(entry) !== undefined),
+    )
   )
 }
 
 /**
- * Seeded from the component and property, then numbered past every key the list
- * already holds, so reordering or removing an entry never hands its key to another.
+ * Past the highest number this list has used and past every key any bundle holds: a
+ * key whose entry was removed, or that was switched off, still has text, and handing
+ * it to another entry would show that text on the wrong choice.
  */
-function freshKey(seed: string, entries: readonly JsonValue[]): string {
-  const taken = new Set(entries.map(keyOf))
-  let at = 1
-  while (taken.has(seed + '_' + String(at))) at += 1
-  return seed + '_' + String(at)
+function keyMaker(
+  seed: string,
+  entries: readonly JsonValue[],
+  translations: Record<string, Record<string, string>>,
+): () => string {
+  const taken = new Set<string>(ownKeys(entries).filter((key) => key !== undefined))
+  for (const bundle of Object.values(translations ?? {})) {
+    if (bundle && typeof bundle === 'object') for (const key of Object.keys(bundle)) taken.add(key)
+  }
+  let at = 0
+  for (const key of taken) {
+    const match = key.startsWith(seed + '_') ? /^\d+$/.exec(key.slice(seed.length + 1)) : null
+    if (match) at = Math.max(at, Number(match[0]))
+  }
+  return () => {
+    let key: string
+    do {
+      at += 1
+      key = seed + '_' + String(at)
+    } while (taken.has(key))
+    taken.add(key)
+    return key
+  }
 }
 
 export function ListLabelTranslations({
@@ -59,19 +95,20 @@ export function ListLabelTranslations({
   onChange: (entries: JsonValue[]) => void
   onTranslate: (language: string, key: string, text: string) => void
 }): ReactNode {
-  const on = entries.some((entry) => keyOf(entry) !== undefined)
+  const keys = ownKeys(entries)
+  const on = keys.some((key) => key !== undefined)
+  // The default language reads `label` itself: a second field for it would be a second source.
+  const others = languages.filter((language) => languageTag(language) !== defaultLanguage)
+  const hintId = id + '-hint'
 
-  const withKeys = (): JsonValue[] => {
-    const next = [...entries]
-    next.forEach((entry, at) => {
-      if (isEntry(entry) && keyOf(entry) === undefined) {
-        next[at] = { ...entry, labelKey: freshKey(seed, next) }
-      }
-    })
-    return next
+  const keyed = (): JsonValue[] => {
+    const next = keyMaker(seed, entries, translations)
+    return entries.map((entry, at) =>
+      isEntry(entry) && keys[at] === undefined ? { ...entry, labelKey: next() } : entry,
+    )
   }
 
-  const withoutKeys = (): JsonValue[] =>
+  const unkeyed = (): JsonValue[] =>
     entries.map((entry) => {
       if (!isEntry(entry) || !Object.hasOwn(entry, 'labelKey')) return entry
       const { labelKey: _dropped, ...rest } = entry
@@ -84,31 +121,32 @@ export function ListLabelTranslations({
         <input
           id={id}
           type="checkbox"
+          aria-describedby={hintId}
           checked={on}
-          onChange={(event) => onChange(event.target.checked ? withKeys() : withoutKeys())}
+          onChange={(event) => onChange(event.target.checked ? keyed() : unkeyed())}
         />{' '}
-        Translate the {name.toLowerCase()} labels
+        Translate each label in {name}
       </label>
+      <p id={hintId} className="fs-prop-row__hint">
+        The label is the text in the default language. Another language with no text for an entry
+        shows its label too. Switching this off keeps the text in the document but not its link to
+        the entries.
+      </p>
       {on &&
         entries.map((entry, at) => {
           if (!isEntry(entry)) return null
           const label = typeof entry['label'] === 'string' ? entry['label'] : ''
+          const key = keys[at]
           return (
             <fieldset key={at} className="fs-options-editor__row">
-              <legend>{label || 'Item ' + String(at + 1)}</legend>
+              <legend>{String(at + 1) + '. ' + label}</legend>
               <ul className="fs-binding__languages">
-                {languages.map((language, index) => {
+                {others.map((language, index) => {
                   const tag = languageTag(language)
-                  const key = keyOf(entry)
                   const fieldId = id + '-' + String(at) + '-' + String(index) + '-' + tag
                   return (
                     <li key={String(index) + ':' + tag}>
-                      <div className="fs-binding__language-head">
-                        <label htmlFor={fieldId}>{nameOf(language) || tag}</label>
-                        {tag === defaultLanguage && (
-                          <span className="fs-binding__default">default</span>
-                        )}
-                      </div>
+                      <label htmlFor={fieldId}>{nameOf(language) || tag}</label>
                       <input
                         id={fieldId}
                         type="text"
@@ -116,8 +154,8 @@ export function ListLabelTranslations({
                         placeholder={label}
                         value={key ? textFor(bundleFor(translations, tag), key) : ''}
                         onChange={(event) => {
-                          // An entry added after translating was switched on has no key yet.
-                          const target = key ?? freshKey(seed, entries)
+                          // An entry added, or copied, after translating was switched on.
+                          const target = key ?? keyMaker(seed, entries, translations)()
                           if (!key) {
                             onChange(
                               entries.map((each, place) =>
@@ -135,12 +173,6 @@ export function ListLabelTranslations({
             </fieldset>
           )
         })}
-      {on && (
-        <p className="fs-prop-row__hint">
-          A language with no text for an entry shows its label. Turning this off keeps the
-          translations in the document.
-        </p>
-      )}
     </div>
   )
 }

@@ -524,7 +524,9 @@ function PropRow({
   }
 
   const raw = value?.kind === 'static' ? value.value : defaultValue
-  const wide = schema.editor === 'options' || schema.editor === 'image'
+  const labels =
+    (schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) ? raw : undefined
+  const wide = schema.editor === 'options' || schema.editor === 'image' || labels !== undefined
 
   return (
     <div className={'fs-prop-row' + (isSet ? ' is-set' : '') + (wide ? ' fs-prop-row--wide' : '')}>
@@ -609,12 +611,12 @@ function PropRow({
             onChange={(e) => set(e.target.value)}
           />
         )}
-        {(schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) && (
+        {labels && (
           <ListLabelTranslations
             id={id + '-labels'}
             name={schema.label}
             seed={translationKey(componentKey, schema.name)}
-            entries={raw}
+            entries={labels}
             languages={languages}
             defaultLanguage={defaultLanguage}
             translations={translations}

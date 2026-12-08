@@ -23,7 +23,7 @@ const COLOURS: JsonValue = [
 /** `colour_blue` is missing on purpose: an entry without a translation keeps its label. */
 const FRENCH = { colour_red: 'Rouge', crumb_home: 'Accueil' }
 
-function draw(kit: Kit, renderers: RendererKit, node: ComponentNode, data: FormData): HTMLElement {
+function draw(renderers: RendererKit, node: ComponentNode, data: FormData): HTMLElement {
   const document = createDocument('Lists', 'lists')
   document.root.children = [node]
   document.languages.push({ code: 'fr', name: 'Français', bidi: 'ltr' })
@@ -54,7 +54,7 @@ describe.each(KITS)('$id', ({ kit, renderers }) => {
   it(`LOC-TRN-02: ${kit.id} shows a Select choice in the form's language`, () => {
     const select = made(kit, 'Select', { label: 'Colour', options: COLOURS })
     const chosen = (value: string): string => {
-      const container = draw(kit, renderers, select, { colour: value })
+      const container = draw(renderers, select, { colour: value })
       const combobox = container.querySelector('[role="combobox"]')
       const text = combobox
         ? combobox.textContent
@@ -70,12 +70,26 @@ describe.each(KITS)('$id', ({ kit, renderers }) => {
 
   it(`LOC-TRN-02: ${kit.id} shows a Radio group choice in the form's language`, () => {
     const group = made(kit, 'RadioGroup', { label: 'Colour', options: COLOURS })
-    const container = draw(kit, renderers, group, {})
+    const container = draw(renderers, group, {})
     const form = within(container)
 
     expect(form.getByRole('radio', { name: 'Rouge' })).toBeTruthy()
     expect(form.getByRole('radio', { name: 'Blue' })).toBeTruthy()
     expect(form.queryByRole('radio', { name: 'Red' })).toBeNull()
+  })
+
+  it(`${kit.id} keeps the label of a choice keyed by a built-in object property`, () => {
+    const group = made(kit, 'RadioGroup', {
+      label: 'Colour',
+      options: [
+        { label: 'Red', value: 'red', labelKey: 'toString' },
+        { label: 'Blue', value: 'blue', labelKey: '__proto__' },
+      ],
+    })
+    const form = within(draw(renderers, group, {}))
+
+    expect(form.getByRole('radio', { name: 'Red' })).toBeTruthy()
+    expect(form.getByRole('radio', { name: 'Blue' })).toBeTruthy()
   })
 
   it(`LOC-TRN-01: ${kit.id} shows a breadcrumb link in the form's language`, () => {
@@ -85,7 +99,7 @@ describe.each(KITS)('$id', ({ kit, renderers }) => {
         { label: 'Profile' },
       ],
     })
-    const container = draw(kit, renderers, crumbs, {})
+    const container = draw(renderers, crumbs, {})
 
     expect(within(container).getByRole('link', { name: 'Accueil' })).toBeTruthy()
     expect(container.textContent).toContain('Profile')
