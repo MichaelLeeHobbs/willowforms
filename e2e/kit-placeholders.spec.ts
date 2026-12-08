@@ -3,7 +3,8 @@ import type { Kit } from '../packages/core/src/index.js'
 import { htmlKit } from '../packages/kit-html/src/definitions.js'
 import { muiKit } from '../packages/kit-mui/src/definitions.js'
 import { contrast, flatten, rgbToHex } from '../test/contrast.js'
-import { STORAGE_KEY, expect, test, transitionsEnd } from './harness.js'
+import type { Locator } from '@playwright/test'
+import { STORAGE_KEY, expect, test } from './harness.js'
 
 const KITS: [string, Kit][] = [
   ['html', htmlKit],
@@ -43,6 +44,29 @@ for (const [kitId, kit] of KITS) {
         .locator(':is(input, textarea)[placeholder]:not([placeholder=""])')
       // TextField and TextArea: a Select's placeholder is an option, drawn in the field's own colour.
       await expect(fields).toHaveCount(2)
+      // MUI fades a placeholder in; its end state is what a respondent reads.
+      await page.addStyleTag({ content: '*::placeholder { transition: none !important }' })
+      const measure = (
+        field: Locator,
+        state: string,
+      ): Promise<{ name: string; text: string; opacity: number; behind: string }> =>
+        field.evaluate((element, at) => {
+          const placeholder = getComputedStyle(element, '::placeholder')
+          let behind: string | undefined
+          for (let node: Element | null = element; node && !behind; node = node.parentElement) {
+            const colour = getComputedStyle(node).backgroundColor
+            if (colour === 'rgba(0, 0, 0, 0)') continue
+            if (colour.startsWith('rgba(')) throw new Error('a translucent background: ' + colour)
+            behind = colour
+          }
+          if (!behind) throw new Error('nothing opaque behind ' + element.outerHTML)
+          return {
+            name: (element.getAttribute('placeholder') ?? '') + ' ' + at,
+            text: placeholder.color,
+            opacity: Number(placeholder.opacity),
+            behind,
+          }
+        }, state)
       const drawn = []
       for (const field of await fields.all()) {
         if (kitId === 'mui') {
@@ -50,30 +74,11 @@ for (const [kitId, kit] of KITS) {
           expect(
             await field.evaluate((element) => getComputedStyle(element, '::placeholder').opacity),
           ).toBe('0')
+        } else {
+          drawn.push(await measure(field, 'at rest'))
         }
-        // MUI draws a placeholder only while its field has focus.
         await field.focus()
-        // And fades it in, so read it where the fade ends.
-        await transitionsEnd(page)
-        drawn.push(
-          await field.evaluate((element) => {
-            const placeholder = getComputedStyle(element, '::placeholder')
-            let behind: string | undefined
-            for (let at: Element | null = element; at && !behind; at = at.parentElement) {
-              const colour = getComputedStyle(at).backgroundColor
-              if (colour === 'rgba(0, 0, 0, 0)') continue
-              if (colour.startsWith('rgba(')) throw new Error('a translucent background: ' + colour)
-              behind = colour
-            }
-            if (!behind) throw new Error('nothing opaque behind ' + element.outerHTML)
-            return {
-              name: element.getAttribute('placeholder') ?? '',
-              text: placeholder.color,
-              opacity: Number(placeholder.opacity),
-              behind,
-            }
-          }),
-        )
+        drawn.push(await measure(field, 'focused'))
       }
       const unreadable = drawn
         .map(({ name, text, opacity, behind }) => ({

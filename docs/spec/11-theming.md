@@ -22,6 +22,8 @@ A kit brings its own theming or inherits its component library's. `@willowforms/
 its own because MUI's `ThemeProvider` already owns that; `@willowforms/kit-html` has a full set because
 nothing else does.
 
+One exception in `@willowforms/kit-mui`: its TextField and TextArea draw a placeholder in the theme's `text.secondary` at full opacity, because MUI's default, the text colour at 0.42 opacity, measures about 2.6:1 on a light field (issue 521). A host restyles it through `palette.text.secondary`; a placeholder rule in the host theme's component overrides loses to the kit's.
+
 That ownership boundary does not make the toolbar a dead end. `Designer` accepts a controlled `theme`
 and reports toolbar choices through `onThemeChange`; an embedding host uses that event to update its kit
 theme. The playground does this for MUI. Keeping the bridge in the host lets a branded MUI theme retain

@@ -118,6 +118,7 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 - 2026-12-08: Proposed LOC-TRN-19 (issue 504).
 - 2026-12-08: Proposed A11Y-SR-24 (issue 450).
 - 2026-12-08: Proposed LOC-TRN-18 (issue 449).
+- 2026-12-08: Proposed A11Y-VIS-11 (issue 521).
 - 2026-12-08: Proposed A11Y-FORM-28 (issue 490).
 - 2026-12-08: Proposed A11Y-VIS-10 (issue 396).
 - 2026-12-08: Accepted CAT-CHO-02, CAT-CHO-04, deferred since 2026-11-25 until the choice data type was decided (issue 256, now decided by CONF-OPT-09). "Accept both"
