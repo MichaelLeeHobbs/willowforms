@@ -139,7 +139,9 @@ Three of these degrade towards failing rather than passing, and they are the one
   bounds long values instead. Matching cost per character grows with program size, so this limit and
   the input limit bound the work each submitted value can cause. Compiled patterns are cached, so a
   repeater pays compilation once rather than once per row.
-- Pattern matching remains unanchored and the accepted subset exports directly to JSON Schema. A host
+- Pattern matching remains unanchored. A pattern that also compiles as an ECMA-262 regular expression
+  with the `u` flag exports directly to JSON Schema; one in RE2-only syntax, such as `(?i)` or `\pL`, is
+  left out of the export and reported ([10-interchange.md](10-interchange.md)). A host
   that evaluates exported schemas must choose a validator with appropriate resource limits; WillowForms
   controls only its own validation engine.
 

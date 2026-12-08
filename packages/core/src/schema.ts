@@ -56,6 +56,21 @@ function readableRulesOf(node: ComponentNode): ValidationRule[] {
 
 const UNREADABLE = 'an unreadable rule'
 
+/**
+ * JSON Schema patterns are ECMA-262 regular expressions, and validators such as ajv compile
+ * them with the `u` flag. RE2 accepts syntax that refuses to compile there (`(?i)`,
+ * `(?P<name>…)`, POSIX classes, `\z`, `\Q…\E`, `\pL`). Only compiled, never run, so
+ * the matcher's bounds are not needed here.
+ */
+function compilesAsEcma(pattern: string): boolean {
+  try {
+    new RegExp(pattern, 'u')
+    return true
+  } catch {
+    return false
+  }
+}
+
 function conditionalKeys(root: ComponentNode): Set<string> {
   const keys = new Set<string>()
   for (const { node, parentKey } of flatten(root)) {
@@ -89,6 +104,10 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         continue
       }
       if (!hasUsableParameter(rule)) {
+        lossy.push({ key: node.key, rule: rule.key })
+        continue
+      }
+      if (rule.key === 'pattern' && !compilesAsEcma(rule.value)) {
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
@@ -226,7 +245,9 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
       if (!comparable) return property
       return { ...property, maximum: rule.value }
     case 'pattern':
-      return property.type === 'string' ? { ...property, pattern: rule.value } : property
+      return property.type === 'string' && compilesAsEcma(rule.value)
+        ? { ...property, pattern: rule.value }
+        : property
     case 'email':
       return property.type === 'string' ? { ...property, format: 'email' } : property
     case 'url':
