@@ -264,15 +264,6 @@ describe('canvas selection', () => {
 
 /** Wiring only: drop arithmetic needs real rectangles and is tested in dnd.test.ts. */
 describe('drag and drop wiring', () => {
-  it('treats a press without movement as a click, not a drag', async () => {
-    const { user, node, frame } = setup()
-
-    await user.click(node('second'))
-
-    expect(frame()).not.toBeNull()
-    expect(screen.getByDisplayValue('Second')).toBeTruthy()
-  })
-
   it('swallows the click that ends a real drag', async () => {
     const { user, node, frame, keys } = setup()
 

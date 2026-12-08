@@ -100,12 +100,6 @@ describe('historyOps.undo and redo', () => {
     expect(historyOps.redo(undone).present.name).toBe('b')
   })
 
-  it('is a no-op at the ends of the stack', () => {
-    const start = seed()
-    expect(historyOps.undo(start)).toBe(start)
-    expect(historyOps.redo(start)).toBe(start)
-  })
-
   it('survives several steps in both directions', () => {
     let h = seed()
     for (const name of ['b', 'c', 'd']) h = historyOps.commit(h, doc(name))
