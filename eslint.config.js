@@ -243,6 +243,33 @@ export default tseslint.config(
     },
   },
 
+  /*
+   * The shared language options declare Node's globals everywhere, and core's tsconfig loads
+   * Node's types for `URL`, so neither tsc nor core's unit tests, which run in Node, notice a
+   * Node global in core.
+   */
+  {
+    files: ['packages/core/src/**/*.ts', 'packages/core/src/**/*.tsx'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          ['process', 'take the setting as an argument'],
+          ['Buffer', 'use TextEncoder, TextDecoder, Uint8Array, atob or btoa'],
+          ['__dirname', 'use import.meta.url'],
+          ['__filename', 'use import.meta.url'],
+          ['require', 'use an import'],
+          ['module', 'use an export'],
+          ['global', 'use globalThis'],
+        ].map(([name, instead]) => ({
+          name,
+          message: `@willowforms/core also runs in the browser, where ${name} is undefined: ${instead}.`,
+        })),
+      ],
+    },
+  },
+
   {
     files: ['packages/designer/src/**/*.ts', 'packages/designer/src/**/*.tsx'],
     rules: {
