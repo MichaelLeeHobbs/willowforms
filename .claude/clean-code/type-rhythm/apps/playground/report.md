@@ -1,18 +1,15 @@
 # Type rhythm audit: apps/playground
 
-**The run FAILED its canary check: 17 of 20 entries passed.** Two causes, both reported as the skill's rules give them, not worked around:
-
-- `logged-out` accepted (1 entry). The playground has no sign-in, so a signed-out capture is a normal valid capture; no login marker was invented. Same cause as the scope `.` run on 2026-11-25.
-- `c4` graded `padding unscaled` at both widths (2 entries). The repo now declares a size scale but no space scale. CAPTURE.md takes the canary padding `s` from the space steps and says that without a pair of steps "the canaries cannot be built and the run fails"; the distribution-mode stand-in applies only when no scale is declared at all. The canaries were planted anyway for evidence, with `s` = 12px from the stand-in, and every other element canary passed at both widths.
+**The run FAILED its canary check: 19 of 20 entries passed.** `logged-out` was accepted: the playground has no sign-in, so a signed-out capture is a normal valid capture, and no login marker was invented. The skill's rules make this failure unavoidable here; the gap is filed upstream. Every element canary passed at both widths, and `bad-route` passed.
 
 **Decisions the last run left open (R12).** `.claude/clean-code/type-rhythm/` has no `settled.jsonl`, so all six items of the scope `.` report's decision list (commit 8e92d4c) are still open or were settled without a record; the owner says which:
 
-1. Declare a scale. Since then two size scales were declared (`--fs-font-size-*` in `packages/designer/src/designer.css:27`, `--fsh-font-size-*` in `packages/kit-html/src/kit-html.css:26`), but no weight, line or space scale.
+1. Declare a scale. Since then `docs/spec/11-theming.md:114` "Type and spacing scales" declares type, weight and spacing steps, and `test/style-scale.test.ts` enforces them.
 2. Heading 13.28px (kit-html `h5`). Issue #224 closed 2026-12-07; no 13.28px heading renders now.
-3. Heading 16.8px (kit-html card title). Now renders 18px, on the kit-html scale.
-4. Character sheet headings 17, 20, 22, 26px: exceptions or fold. No `exceptions.jsonl` entry exists, so 17, 22 and 26px grade off below.
-5. Weight 700 on headings: add a step or fold. No weight scale exists.
-6. Label 11px, label 12px, caption 11px, body 12px: fold or except. All four are on the declared size scales now.
+3. Heading 16.8px (kit-html card title). Now renders 18px, the spec's card-title step.
+4. Character sheet headings 17, 20, 22, 26px: exceptions or fold. The spec now says an example document's authored styles are its author's (`:118`); no exception is recorded yet (decisions 1 to 3 below).
+5. Weight 700 on headings. The spec names weights 400 and 600 and says undeclared weights keep the browser's bold (`:138`).
+6. Label 11px, label 12px, caption 11px, body 12px: all four are spec steps now.
 
 ```
 Type rhythm audit: WillowForms playground (apps/playground)  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08   Mode: browser
@@ -21,70 +18,72 @@ Catalog: .claude/clean-code/type-rhythm/apps/playground/   Work folder: session 
 Since last run: first run at this scope (scope . on 2026-11-25: sizes in use 13 -> 12, off-scale 0 ungraded -> 3; not comparable)
 Coverage: 44 of 44 captures, routes 11 of 11   PASS
 Not measured: dark theme | dialogs (example gallery, reset confirmation), menus, toasts | Preview mode | excluded routes: 0
-Scale: declared at packages/designer/src/designer.css:27 and packages/kit-html/src/kit-html.css:26, sizes only, graded as one union   Role fit: not graded
+Scale: declared at docs/spec/11-theming.md:114 (sizes with roles, weights, spacing; enforced by test/style-scale.test.ts)   Role fit: graded
 Fluid type: present in source (apps/playground/src/playground.css:211, the gallery dialog title), not measured: the dialog has no URL
-Canaries: 17 of 20   FAIL
+Canaries: 19 of 20   FAIL
 Sizes: 12 in use, the scale has 9, 3 off-scale
-Weights: 4 in use, scale 0, 0 off-scale
-Spacing: 30 values in use, scale 0, 0 off-scale
+Weights: 4 in use, scale 2, 2 off-scale
+Spacing: 30 values in use, scale 9, 15 off-scale
 Unassigned text: 0.0004   PASS
 ```
 
-**How this run relates to the last one.** The scope `.` run (commit 8e92d4c, `check: fail`) captured the same 11 screens x 2 widths x 2 kits with the same `plan.jsonl` (hash `cb9f6c877b9d`), because the playground is the only thing in the repo that renders. It ran in distribution mode, so its `sizes_off` of 0 meant "not graded". This run is scoped to `apps/playground` and grades sizes against the scales declared since, so its trend starts here: the two runs differ in scope and scale and are not comparable. Weights and spacing are still ungraded (no steps), so their 0 off-scale also means "not graded".
+**How this run relates to the last one.** The scope `.` run (commit 8e92d4c, `check: fail`) captured the same 11 screens x 2 widths x 2 kits with the same `plan.jsonl` (hash `cb9f6c877b9d`) in distribution mode, so its 0 off-scale meant "not graded". This run is scoped to `apps/playground` and grades against the spec's scale, so its trend starts here; the two runs are not comparable.
 
-The scale is the union of the two declared size sets: designer 11, 12, 14, 16px and kit-html 12, 13, 14, 16, 18, 20, 24, 32px. One `scale` record cannot belong to one kit, so chrome text at 13px grades on although the designer scale lacks 13px (decision 4). Neither set names roles, so role fit is not graded. Material UI's typography is the library's default (`apps/playground/src/App.tsx:97` sets no `typography`), not a scale this repo declares.
+**The scale and what it covers.** Sizes, weights (400, 600) and spacing (2, 4, 6, 8, 10, 12, 16, 20, 24px) come from the spec section; `sources.md` gives each step's line and roles. Designer and HTML-kit steps of the same value are one record, because the tool takes one record per value: 12, 14 and 16px each carry both sets' roles, and a base step serves every role. The spec says the scales cover the two published stylesheets only (`:118`): Material UI keeps its library sizes, and example documents' authored styles are their author's. `apps/playground/src/playground.css` is neither published stylesheet. Those three sources produce most off-scale values below, and the decisions propose them as exceptions.
+
+**Exceptions applied** (`exceptions.jsonl`, 74 site keys): only the values `test/style-scale.test.ts` lists that render here, namely `.fs-toolbar__title` 17px (`:62`), `.fs-canvas__surface` 40px padding (`:81`), `.fs-tabs__tab` 9px padding (`:82`, 71 keys because each tab key holds a React id) and `.fsh-alert` 14px padding (`:100`). An exception covers every property of its site, so those sites' text is excepted too. The listed paddings that sit one border short of a step (designer buttons 7px, dialog buttons 5px, `.fsh-button` 9px) need no exception: the tool grades them `compensated`. The carve-out exceptions are not applied; they wait for the owner's yes.
 
 ## Per role
 
-Counts are elements over all 44 captures. Statuses come from `tally`; weights, lines and spacing have no steps, so they print without a status.
+Counts are elements over all 44 captures; OFF and WRONG-ROLE are `tally` statuses. Line heights have no steps.
 
-**Heading**: 544 elements on 11 screens, 74.26% on scale (tag 500, map 44)
+**Heading**: 544 elements on 11 screens, 54.40% on scale (tag 500, map 44)
 
 ```
-size    12px 132 | 16px 4 | 17px OFF 112 (4 owners) -> add a step | 18px 36 | 20px 168 | 22px OFF 24 (2 owners) -> fold to 20px | 24px 32 | 26px OFF 4 (2 owners) -> fold to 24px | 32px 32
-weight  400 4 | 500 60 | 600 400 | 700 80
-line    18px 132 | 20px 4 | 21.25px 24 | 25px 132 | 25.5px 88 | 27px 36 | 27.5px 24 | 30px 28 | 32px 36 | 32.02px 4 | 32.5px 4 | 40px 32
+size    12px WRONG-ROLE 132 -> fold to 16px | 16px 4 | 17px excepted 44 | 17px OFF 68 (3 owners) | 18px 36 | 20px 168 | 22px OFF 24 (2 owners) | 24px 32 | 26px OFF 4 (2 owners) | 32px 32
+weight  400 4 | 500 OFF 60 (3 owners) | 600 400 (44 excepted) | 700 OFF 80 (2 owners)
 example sites: h3.fs-palette__group-title, h3.fsh-card__title, h1.fs-toolbar__title
 ```
 
-**Body**: 238 elements on 11 screens, 100% on scale (tag 144, map 94)
+**Body**: 156 elements on 11 screens, 100% on scale (map 94, tag 62)
 
 ```
-size    12px 44 | 13px 38 | 14px 80 | 16px 76
-weight  400 238
-line    15.6px 22 | 16.8px 4 | 18.2px 36 | 19.5px 2 | 19.92px 18 | 20.02px 4 | 20.13px 52 | 21px 24 | 23px 40 | 24px 36
-example sites: p.MuiTypography-root, p.fsh-text.fsh-text--body, p#_r_i_-message.MuiFormHelperText-root
+size    14px 80 | 16px 76
+weight  400 156
+example sites: p.MuiTypography-root, p.fsh-text.fsh-text--body
 ```
 
 **Label**: 3,458 elements on 11 screens, 100% on scale (tag 2,658, context 708, map 92)
 
 ```
-size    11px 44 | 12px 60 | 13px 624 | 14px 2,020 | 16px 710
-weight  400 2,366 | 500 70 | 600 1,022
-line    normal 854 | 16.25px 220 | 16.5px 44 | 18px 12 | 19.5px 370 | 21px 1,366 | 22.75px 34 | 23px 440 | 24px 82 | 24.5px 36
+size    11px 44 | 12px 60 | 13px 624 | 14px 2,020 (154 excepted) | 16px 710
+weight  400 2,366 (110 excepted) | 500 OFF 70 (3 owners) | 600 1,022 (44 excepted)
 example sites: label.fsh-field__label, label.MuiFormLabel-root.MuiInputLabel-root, button.fs-canvas__preview
 ```
 
-**Caption**: 90 elements on 11 screens, 100% on scale (map 90)
+**Caption**: 172 elements on 11 screens, 100% on scale (map 172)
 
 ```
-size    11px 44 | 12px 46
-weight  400 46 | 500 44
-line    16.5px 44 | 18px 44 | 19.92px 2
-example sites: span.pg-beta, span.pg-kit-switch__note, span.MuiTypography-caption
+size    11px 44 | 12px 90 | 13px 38
+weight  400 128 | 500 OFF 44
+example sites: span.pg-beta, p.MuiFormHelperText-root, p.fsh-field__message
 ```
 
-**Unassigned**: 2 elements on 1 screen, 16px, weight 400, line 24px (`div[data-testid=willowforms-designer].fs-shell span`, no context).
-
-No element used the code role. Material UI helper text (`p.MuiFormHelperText-root`) counts as body here because the pilot maps only unassigned keys and a `p` is body by tag; the scope `.` run mapped it to caption, which is why body and caption counts moved. Owner counts are high wherever a key holds a React-generated id (`_r_1u_`).
+**Unassigned**: 2 elements on 1 screen, 16px, weight 400 (`div[data-testid=willowforms-designer].fs-shell span`, no context). No element used the code role.
 
 ## Decisions
 
-1. Heading 17px (112 elements, 4 owners). Add a step 17px for headings, or fold to 16px. Default: add a step.
-2. Heading 22px (24 elements, 2 owners). Fold to 20px, or record the character sheet's authored size as an exception. Default: fold to 20px.
-3. Heading 26px (4 elements, 2 owners). Fold to 24px, or record it as an exception. Default: fold to 24px.
-4. Grade chrome and kits apart. The union passes chrome sizes the designer scale lacks (13px chrome labels). Choices: keep the union; or audit the designer chrome and each kit as separate scopes, each against its own scale. Default: keep the union until weights and spacing have scales.
-5. Declare a weight and a space scale. Without space steps no spacing is graded and canary c4 cannot be built, so every run of this entry fails. The scope `.` report proposed space 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40px and weights 400, 500, 600. Default: declare both as custom properties beside the size tokens.
+Defaults follow REPORT.md (add a step at 3 or more owners, else fold), except where the spec's carve-out covers the owner: then the default is an exception, which needs the owner's yes.
+
+1. Heading 17px (68 elements, 3 owners: `strong.pg-brand` and the character sheet's `h4` in both kits). Exception, or add a step 17px. Default: exception (playground stylesheet and example document are outside the scale); the 3-owner rule alone would say add a step.
+2. Heading 22px (24 elements, 2 owners, character sheet `h2`). Exception or fold to 20px. Default: exception (authored by the example document).
+3. Heading 26px (4 elements, 2 owners, character sheet `h1`). Exception or fold to 24px. Default: exception (authored).
+4. Heading 12px, wrong role (132 elements, 1 owner, `h3.fs-palette__group-title` at `--fs-font-size-sm`, whose spec row is caption, note, code, dense control). Fold to 16px, or give the 12px row a heading role. Default: fold. The spec lists this question as undecided (`:145`).
+5. Weight 500 (heading 60, label 70, caption 44): Material UI buttons and card titles, the character sheet's `h2`, and `span.pg-beta`. Default: exception for all three sources (library, authored, playground stylesheet).
+6. Weight 700 (heading 80, 2 owners): `h3.fsh-card__title` and `strong.pg-brand`. Default: exception; the spec states the card title's bold is the browser's (`:138`).
+7. Spacing off-scale, 15 values. Material UI defaults (padding 8.5, 9, 14, 16.5 and 32px, margin 3px on helper text): exception, library. Playground stylesheet (`.pg-kit-switch` padding 14px, the examples count's 1px and 5px padding): exception. Character sheet gaps 18 and 28px: exception, authored. Default for all: exception.
+8. Spacing the published kit renders without declaring it: the browser's 3px margin on `input.fsh-checkbox` and plain inputs (`packages/kit-html/src/kit-html.css:269` sets no margin). Fold to 4px, or set margin 0. Default: fold to 4px.
+9. One-sided auto margins graded off (113.5px on the palette disclosure's `span`, `packages/designer/src/designer.css:361`; 202.78, 322.02 and 451.88px on `.pg-kit-switch__note`). They are layout, not spacing choices; the collector marks auto only when both sides match. Default: exception.
 
 ## Findings by owner
 
@@ -92,29 +91,25 @@ From the `owner` records, in their order. A trace is a lead to check, not proof.
 
 | # | Owner | Rendered | Trace |
 | --- | --- | --- | --- |
-| O1 | `strong.pg-brand` | 17px on 44 elements, 11 screens | located: `apps/playground/src/playground.css:94` |
-| O2 | `h1.fs-toolbar__title` | 17px on 44 elements, 11 screens | located: `packages/designer/src/designer.css:161`, a literal the token change in #309 left beside `--fs-font-size-lg` |
-| O3 | `h2.MuiTypography-h2` (character sheet, Material UI) | 22px on 12 elements, 1 screen | located: `apps/playground/src/examples/character-layout.ts:78` (authored inline style) |
-| O4 | `h2.fsh-heading` (character sheet, Plain HTML) | 22px on 12 elements, 1 screen | located: same declaration as O3 |
-| O5 | `h4.MuiTypography-h4` (character sheet) | 17px on 12 elements, 1 screen | located: `apps/playground/src/examples/character-play.ts:52` |
-| O6 | `h4.fsh-heading` (character sheet) | 17px on 12 elements, 1 screen | located: same declaration as O5 |
-| O7 | `h1.MuiTypography-h1` (character sheet) | 26px on 2 elements, 1 screen | located: `apps/playground/src/examples/character-sheet.ts:318` |
-| O8 | `h1.fsh-heading` (character sheet) | 26px on 2 elements, 1 screen | located: same declaration as O7 |
+| O1 | `h3.fs-palette__group-title` | 12px heading on 132 elements, 11 screens (wrong role) | located: `packages/designer/src/designer.css:318` (`--fs-font-size-sm`) |
+| O2 | `strong.pg-brand` | 17px on 44 elements, 11 screens | located: `apps/playground/src/playground.css:94`, outside the published stylesheets |
+| O3, O4 | character sheet `h2` (Material UI, Plain HTML) | 22px on 12 + 12 elements, 1 screen | located: `apps/playground/src/examples/character-layout.ts:78` (authored) |
+| O5, O6 | character sheet `h4` | 17px on 12 + 12 elements, 1 screen | located: `apps/playground/src/examples/character-play.ts:52` (authored) |
+| O7, O8 | character sheet `h1` | 26px on 2 + 2 elements, 1 screen | located: `apps/playground/src/examples/character-sheet.ts:318` (authored) |
 
-O3 to O8 are one document's headings drawn by both kits: three declarations, not six. The character sheet's design names 17 to 26px headings (`docs/reviews/design-direction.md:26`), which argues for exceptions over folding in decisions 2 and 3.
+`h1.fs-toolbar__title` renders 17px and is a deliberate exception listed at `test/style-scale.test.ts:62`, so it is graded `excepted` and is not an owner here.
 
-Spacing: no space steps, so `tally` graded every value `unscaled`, `auto` or `negative` and printed no spacing owners. The largest values by elements are padding 6px (5,304), padding 8px (2,216), gap 8px (2,050) and padding 10px (1,904).
+Top spacing by elements: padding 14px (1,048; Material UI outlined inputs and `.pg-kit-switch`), padding 8.5px (728; Material UI small input), margin 3px (460; Material UI helper text and the kit's checkbox), padding 16.5px (368; Material UI input), padding 9px (336; Material UI checkbox and radio).
 
 ## Prevention
 
-- Decisions 1 to 3, once settled: the repo has no style linter, so no lint entry can pin font sizes to the scale; the reason for none is "no style linter". A stylelint `declaration-property-value-allowed-list` on `font-size` naming the `--fs-font-size-*` tokens is the entry once one exists (the guardrails entry adds it).
-- Draft for CLAUDE.md, after the decisions: "Designer and playground chrome text: 11, 12, 14 or 16px from `--fs-font-size-*`; never a px literal. Kit-html text: `--fsh-font-size-*`."
-- No Material UI theme override is drafted: the kit is a reference kit and its defaults are the host's to change.
+- `test/style-scale.test.ts` already enforces the scale on both published stylesheets: a settled fold or step lands as a change there and in the spec, and a settled exception in the stylesheets lands in its exception lists. That is R12's rule step for decisions 4 and 8; each `settled.jsonl` line names that test as its `lint`.
+- Decisions 1 to 3, 5 to 7 and 9 concern Material UI, example documents and the playground's own stylesheet, which the test does not read; the reason for no rule is the spec's carve-out (`docs/spec/11-theming.md:118`). If the owner wants the playground stylesheet held to the scale, the test's sheet list is where it goes.
 
 ## About this run
 
-- Catalog files beside this one: `plan.jsonl` (hash `cb9f6c877b9d`, same as the scope `.` run), `scale.jsonl` (hash `afc83503502d`), `rolemap.jsonl` (83 entries), `exceptions.jsonl` (empty), `tally.jsonl`, `history.jsonl`, `sources.md`. No stale exceptions.
-- Both `tally` gates passed; the role map left one key unassigned (2 elements).
-- All 30 tool fixtures and both collector fixtures passed; the collector holds no banned name. The screen list was the coordinator's, not confirmed by the user in this run.
-- Steps ran in one context without independent workers. Budget: no cap set by the coordinator (R8 asks for one); spend estimated from tokens, about 2.5M input (mostly re-read context) and 45k output tokens on one model, plus about 2 minutes of capture time.
-- Skill gaps, for the owner: an app with no sign-in can never pass `logged-out`; and a repo that declares sizes but not spacing can never build canary c4. Until the skill handles both, every run here records `check: fail`.
+- This report replaces the first version written from the same captures, which read only the CSS custom properties: it graded sizes against their union with no roles, and had no weight or space steps, so canary c4 could not be built. The spec section was the declared scale all along.
+- Catalog files beside this one: `plan.jsonl` (hash `cb9f6c877b9d`), `scale.jsonl` (hash `0f56a020f958`), `rolemap.jsonl` (118 entries), `exceptions.jsonl` (74), `tally.jsonl`, `history.jsonl`, `sources.md`. No stale exceptions.
+- The role map now also maps help text to caption on every key, from Material UI's helper-text class, kit-html's `.fsh-field__message` (sized from the spec's help-text step) and `.fsh-text--caption`; without it `p` help text graded as body in the wrong role.
+- All 30 tool fixtures and both collector fixtures passed; the collector holds no banned name. The screen list was the coordinator's, not confirmed by the user in this run. Steps ran in one context without independent workers.
+- Budget: no cap set by the coordinator (R8 asks for one); spend estimated from tokens, about 4M input (mostly re-read context) and 70k output on one model, plus about 3 minutes of capture time.
