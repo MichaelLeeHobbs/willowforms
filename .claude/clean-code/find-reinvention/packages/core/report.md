@@ -1,3 +1,5 @@
+R12 check of the decisions the last run settled: there is no `settled.jsonl`, so two items of the whole-repo decision list (`.claude/clean-code/find-reinvention/report.md` at 56c96fc) that name core functions are still open or settled without a record, for the owner to say which. Item 1: `childNodesOf` (packages/core/src/tree.ts) as the canonical copy, with `childrenOf` in the renderer; now tracked as #383. Item 6: a function and its own wrapper counted as a job, including core's `isJsonValue`/`jsonValue`, `isMissing`/`isEmpty` and `updateNode` (with the designer's `writeNode`).
+
 ```
 Reinvention audit: packages/core  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08
 Catalog: .claude/clean-code/find-reinvention/packages/core/   Work folder: a scratchpad folder outside the repo, not kept
