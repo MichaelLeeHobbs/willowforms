@@ -249,3 +249,59 @@ async function childrenOf(page: Page, key: string): Promise<string[]> {
   if (!parent) throw new Error(`The document has no ${key}.`)
   return (parent.children ?? []).map((child) => child.key)
 }
+
+/*
+ * The outermost layer of every rule with declarations drawn for an element's classes with this cache key: an
+ * unlayered rule reads as '', and beats every layered host rule; a rule wrapped in `mui` twice reads as 'mui twice'.
+ */
+function outerLayers(element: Element, key: string): string[] {
+  const classes = [...element.classList].filter((name) => name.startsWith(key + '-'))
+  const found: string[] = []
+  const walk = (rules: CSSRuleList): void => {
+    for (const rule of rules) {
+      if (
+        rule instanceof CSSStyleRule &&
+        rule.style.length > 0 &&
+        classes.some((name) => rule.selectorText.includes('.' + name))
+      ) {
+        const layers: string[] = []
+        for (let parent = rule.parentRule; parent; parent = parent.parentRule)
+          if (parent instanceof CSSLayerBlockRule) layers.unshift(parent.name)
+        found.push(
+          layers.filter((name) => name === 'mui').length > 1 ? 'mui twice' : (layers[0] ?? ''),
+        )
+      }
+      if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules)
+    }
+  }
+  for (const sheet of document.styleSheets) walk(sheet.cssRules)
+  return found
+}
+
+// A host that layers MUI below its own utilities has to see a flipped form's rules in that layer too.
+for (const host of ['layered', 'layered-modular']) {
+  test(`mui keeps a flipped form's styles in the host's cascade layer (${host})`, async ({
+    page,
+  }) => {
+    await page.goto('/direction-host.html?host=' + host)
+    const inputIn = (dir: string): Locator =>
+      page.locator(`[data-fs-key="root"][dir="${dir}"] [data-fs-key="first"] input`)
+    await expect(inputIn('ltr')).toBeVisible()
+    await expect(inputIn('rtl')).toBeVisible()
+
+    const hostLayers = await inputIn('ltr').evaluate(outerLayers, 'mui')
+    expect(hostLayers.length, 'the host form drew no rules to compare against').toBeGreaterThan(0)
+    expect(new Set(hostLayers)).toEqual(new Set(['mui']))
+    const flipped = await inputIn('rtl').evaluate(outerLayers, 'muirtl')
+    expect(
+      flipped.length,
+      'the right-to-left form is not drawn through its own cache',
+    ).toBeGreaterThan(0)
+    expect(new Set(flipped)).toEqual(new Set(['mui']))
+
+    const paddingTop = (dir: string): Promise<string> =>
+      inputIn(dir).evaluate((element) => getComputedStyle(element).paddingTop)
+    expect(await paddingTop('ltr')).toBe('3px')
+    expect(await paddingTop('rtl')).toBe('3px')
+  })
+}

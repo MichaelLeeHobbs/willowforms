@@ -17,7 +17,7 @@ type Direction = 'ltr' | 'rtl'
  */
 function directionCache(direction: Direction, host: EmotionCache | null): EmotionCache {
   const sheet = host?.sheet
-  return createCache({
+  const cache = createCache({
     key: direction === 'rtl' ? 'muirtl' : 'muiltr',
     stylisPlugins: direction === 'rtl' ? [prefixer, rtlPlugin] : [prefixer],
     ...(host?.nonce === undefined ? {} : { nonce: host.nonce }),
@@ -25,6 +25,46 @@ function directionCache(direction: Direction, host: EmotionCache | null): Emotio
     ...(sheet?.insertionPoint ? { insertionPoint: sheet.insertionPoint } : {}),
     ...(sheet?.prepend ? { prepend: sheet.prepend } : {}),
   })
+  if (host && rewritesStyles(host)) layerLike(cache, host)
+  return cache
+}
+
+type Insert = EmotionCache['insert']
+
+const discard = { insert: (): void => undefined } as unknown as Parameters<Insert>[2]
+
+/**
+ * What the host's `insert` does to a style before writing it. MUI's `StyledEngineProvider
+ * enableCssLayer` replaces its cache's `insert` with one that wraps each style in `@layer mui`, and a
+ * cache built here would otherwise write unlayered rules that beat every layered host rule.
+ *
+ * Only the probe's own name reaches the host: on a server, emotion memoizes compiled rules by name
+ * for every cache with the same key and plugins, so a real name would hand later pages this cache's
+ * selector for the host's own style. With `shouldCache` false, nothing else outside the given sheet
+ * changes.
+ */
+function hostStyles(host: EmotionCache, styles: string): string {
+  const probe = { name: 'fs-probe', styles }
+  host.insert('', probe, discard, false)
+  return probe.styles
+}
+
+function rewritesStyles(host: EmotionCache): boolean {
+  const styles = 'color:red;'
+  return hostStyles(host, styles) !== styles
+}
+
+function layerLike(cache: EmotionCache, host: EmotionCache): void {
+  const own = cache.insert
+  cache.insert = (selector, serialized, target, shouldCache) => {
+    const styles = hostStyles(host, serialized.styles)
+    return own(
+      selector,
+      styles === serialized.styles ? serialized : { ...serialized, styles },
+      target,
+      shouldCache,
+    )
+  }
 }
 
 /** Shared by every form under one host cache, so their styles are written once. */

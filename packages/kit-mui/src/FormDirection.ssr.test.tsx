@@ -1,4 +1,5 @@
 import { renderToString } from 'react-dom/server'
+import { StyledEngineProvider } from '@mui/material/styles'
 import { describe, expect, it } from 'vitest'
 import { prop } from '@willowforms/core'
 import type { FormDocument } from '@willowforms/core'
@@ -37,5 +38,36 @@ describe('a right-to-left form rendered on a server with no host cache', () => {
 
     expect(page(), 'the first page').toContain('data-emotion="muirtl')
     expect(page(), 'the second page').toContain('data-emotion="muirtl')
+  })
+})
+
+describe('a server host that puts Material UI in a cascade layer', () => {
+  const english: FormDocument = {
+    ...arabic,
+    languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
+    defaultLanguage: 'en-US',
+  }
+  const page = (document: FormDocument): string =>
+    renderToString(
+      <StyledEngineProvider enableCssLayer>
+        <FormRenderer
+          document={document}
+          kit={muiRendererKit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      </StyledEngineProvider>,
+    )
+
+  it('layers a right-to-left form under the host', () => {
+    expect(page(arabic)).toMatch(/data-emotion="muirtl[^"]*">@layer muis*{/)
+  })
+
+  it("leaves a later page's host-direction styles under the host's own class names", () => {
+    page(arabic)
+    const later = page(english)
+
+    expect(later).toContain('.mui-')
+    expect(later).not.toContain('muirtl')
   })
 })

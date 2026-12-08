@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
-import { ThemeProvider, createTheme } from '@mui/material/styles'
+import { StyledEngineProvider, ThemeProvider, createTheme } from '@mui/material/styles'
 import rtlPlugin from '@mui/stylis-plugin-rtl'
 import { prefixer } from 'stylis'
 import { applyChange, createDocument, languageTag, prop } from '@willowforms/core'
@@ -14,7 +14,9 @@ import { muiRendererKit } from '@willowforms/kit-mui'
 /*
  * A host page set up as https://mui.com/material-ui/customization/right-to-left/ describes, or
  * left to right, around a form in the other direction: `?host=rtl` holds an English form and
- * `?host=ltr` an Arabic one.
+ * `?host=ltr` an Arabic one. `?host=layered` puts MUI in a cascade layer below the host's
+ * `utilities` layer, as https://mui.com/material-ui/integrations/tailwindcss/tailwindcss-v4/ sets up,
+ * around an English and an Arabic form, and `?host=layered-modular` adds `modularCssLayers`.
  */
 
 const ENGLISH: Language = { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }
@@ -53,12 +55,27 @@ function Form({ document }: { document: FormDocument }): ReactNode {
   )
 }
 
-const rtlHost = new URLSearchParams(window.location.search).get('host') === 'rtl'
+const hostKind = new URLSearchParams(window.location.search).get('host')
+const rtlHost = hostKind === 'rtl'
 const container = window.document.getElementById('host')
 if (!container) throw new Error('Missing #host')
 
 let page: ReactNode
-if (rtlHost) {
+if (hostKind === 'layered' || hostKind === 'layered-modular') {
+  const hostStyles = window.document.createElement('style')
+  hostStyles.textContent =
+    '@layer theme, base, mui, components, utilities;' +
+    '@layer utilities { .MuiInputBase-input { padding-top: 3px; } }'
+  window.document.head.prepend(hostStyles)
+  page = (
+    <StyledEngineProvider enableCssLayer>
+      <ThemeProvider theme={createTheme({ modularCssLayers: hostKind === 'layered-modular' })}>
+        <Form document={formIn(ENGLISH)} />
+        <Form document={formIn(ARABIC)} />
+      </ThemeProvider>
+    </StyledEngineProvider>
+  )
+} else if (rtlHost) {
   window.document.documentElement.dir = 'rtl'
   page = (
     <CacheProvider value={createCache({ key: 'muirtl', stylisPlugins: [prefixer, rtlPlugin] })}>

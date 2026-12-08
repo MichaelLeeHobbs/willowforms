@@ -80,6 +80,7 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 | HOST-THM-14 | The system shall follow the device's light or dark preference in an HTML kit form unless the host forces one.                                                                                               | P1  | Test       | Accepted |
 | HOST-THM-15 | The system shall let the host force the light or the dark palette of an HTML kit form.                                                                                                                      | P2  | Test       | Accepted |
 | HOST-THM-16 | The system shall apply a host's override of an HTML kit token in light and dark alike, whether dark is forced or comes from the device.                                                                     | P1  | Test       | Accepted |
+| HOST-THM-17 | The system shall keep the Material UI styles of a form drawn in the other writing direction from the host in the cascade layer the host puts Material UI in.                                                | P2  | Test       | Proposed |
 
 - HOST-THM-01: source: docs/spec/04-shell.md "Toolbar" (Theme: "System / light / dark for the designer chrome"); packages/designer/src/Designer.test.tsx "forces light and dark". The theme staying out of the document and undo is `DOC-SAVE-04` and `BUILD-UNDO-12`; the control's accessible name is `A11Y`.
 - HOST-THM-02: source: docs/spec/11-theming.md "Light and dark" ("**System is the absence of it**, not a third palette"); e2e/html-theme.spec.ts "a host's token overrides hold in every theme, chosen or from the system" (the panel token follows the emulated preference under System).
@@ -93,6 +94,7 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 - HOST-THM-13: source: docs/spec/11-theming.md "HTML kit tokens"; packages/kit-html/README.md "Theming"; test/contrast.test.ts "every token a stylesheet reads is declared in its light palette". Tokens for a kit built on a component library are that library's (11-theming.md "The two systems"), which is `KIT`.
 - HOST-THM-14, HOST-THM-15: source: docs/spec/11-theming.md "Light and dark"; packages/kit-html/README.md "Theming"; e2e/html-theme.spec.ts "Plain HTML follows explicit and system themes after switching kits". The palette is forced by a mark on the kit's own root element, so the only way shown is the playground replacing the kit's Screen renderer (apps/playground/src/html-theme.tsx); the kit offers the host no direct input for it.
 - HOST-THM-16: source: docs/spec/11-theming.md "Light and dark"; e2e/html-theme.spec.ts "a host's token overrides hold in every theme, chosen or from the system", which also sets an HTML kit value for dark only.
+- HOST-THM-17: source: issue 373; docs/spec/12-api.md "Embedding the designer" (the second cache "rewrites each style the way the host's cache does"); e2e/writing-direction.spec.ts "mui keeps a flipped form's styles in the host's cascade layer (${host})"; packages/kit-mui/src/FormDirection.ssr.test.tsx "layers a right-to-left form under the host".
 
 ## Platforms (PLAT)
 
