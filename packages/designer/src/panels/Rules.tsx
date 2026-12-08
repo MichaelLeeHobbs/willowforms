@@ -94,9 +94,10 @@ function unreadable(rule: unknown): boolean {
 function usable(rule: unknown): rule is ValidationRule {
   if (unreadable(rule)) return false
 
-  // The only row that reads the value as text. The numeric rules coerce, and
-  // the valueless ones never look.
-  if (keyOf(rule) === 'pattern') return typeof (rule as { value?: unknown }).value === 'string'
+  // Core fails every answer that is not empty under a value of the wrong type, and does not coerce.
+  const value = (rule as { value?: unknown }).value
+  if (keyOf(rule) === 'pattern') return typeof value === 'string'
+  if (isNumeric(rule as ValidationRule)) return typeof value === 'number' && Number.isFinite(value)
 
   return true
 }
@@ -175,7 +176,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
 
-  // A pattern the panel cannot draw counts as applied, so a second one is not offered.
+  // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
   const failsEmpty = stored.some(unreadable)
   const ordinal = ordinals(stored)
