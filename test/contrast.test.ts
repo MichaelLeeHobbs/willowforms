@@ -235,6 +235,16 @@ describe.each(
     expect(on('--fsh-muted', '--fsh-field')).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
+  it('placeholder text clears AA on the field it sits in', () => {
+    const declared = styleRules(kitCss)
+      .find(({ selector }) => selector === '.fsh-input::placeholder')
+      ?.declarations.find(([property]) => property === 'color')?.[1]
+    const token = /^var\((--fsh-[a-z0-9-]+)\)$/.exec(declared ?? '')?.[1]
+    if (!token) throw new Error('kit-html.css gives .fsh-input::placeholder no colour token')
+
+    expect(on(token, '--fsh-field')).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
   it('error text clears AA, since it is the one message that must be read', () => {
     expect(on('--fsh-danger', '--fsh-surface')).toBeGreaterThanOrEqual(AA_TEXT)
     expect(on('--fsh-danger', '--fsh-field')).toBeGreaterThanOrEqual(AA_TEXT)
