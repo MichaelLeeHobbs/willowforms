@@ -1135,6 +1135,41 @@ describe('removing a nested condition', () => {
     const remaining = screen.getAllByLabelText('Options, one per line')
     expect(remaining[0]).toHaveProperty('value', 'second')
   })
+
+  it("names a group's Remove apart from the Remove of each condition inside it", async () => {
+    const age = { kind: 'ref', dataKey: 'age' } as const
+    const harness = setup({
+      ...twoLists(),
+      renderWhen: {
+        kind: 'condition',
+        condition: {
+          op: 'and',
+          conditions: [
+            {
+              op: 'or',
+              conditions: [
+                { op: 'notEmpty', value: age },
+                { op: 'in', value: age, options: ['inner'] },
+              ],
+            },
+            { op: 'in', value: age, options: ['outer'] },
+          ],
+        },
+      },
+    })
+    await harness.select()
+
+    const names = screen
+      .getAllByRole('button', { name: /^Remove condition/ })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(new Set(names).size).toBe(names.length)
+
+    await harness.user.click(screen.getByRole('button', { name: 'Remove condition 1.2' }))
+
+    const boxes = screen.getAllByLabelText('Options, one per line')
+    expect(boxes.map((b) => (b as HTMLTextAreaElement).value)).toEqual(['outer'])
+    expect(screen.getByRole('button', { name: 'Remove condition 1' })).toBeTruthy()
+  })
 })
 
 /**

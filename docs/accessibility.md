@@ -24,6 +24,7 @@ These fail the build, not a review.
 | One tab stop for the whole structure tree                                                          | same                                                |
 | Arrow-key navigation and keyboard moves                                                            | same, plus `packages/designer/src/keyboard.test.ts` |
 | The live region is polite, is a status region, and repeats identical messages                      | same                                                |
+| Every Remove in a nested condition has its own name, so a group's differs from its children's      | `packages/designer/src/panels/Properties.test.tsx`  |
 | Inspector tabs are a real tablist with roving tabindex and arrow keys                              | `packages/designer/src/panels/Rules.test.tsx`       |
 | axe-core over the whole designer in twelve states                                                  | `test/a11y.test.tsx`                                |
 | Focus really lands where it should, in a real browser                                              | `e2e/keyboard.spec.ts`                              |
