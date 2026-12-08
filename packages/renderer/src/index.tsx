@@ -56,6 +56,8 @@ import type {
   PropValue,
 } from '@willowforms/core'
 
+import { sha256Hex } from './digest.js'
+
 export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
 
 export type FormDensity = 'comfortable' | 'compact'
@@ -106,7 +108,8 @@ export interface NodeAttributes {
   /**
    * A key is unique only within its document: without this, one form's stylesheet styles
    * another's nodes. Per rendered form, not per document, because the same document can be
-   * rendered twice.
+   * rendered twice. Two forms in separate React roots share one only when their stylesheets
+   * are the same, so it does not identify a form.
    */
   'data-fs-scope': string
   /**
@@ -803,9 +806,22 @@ export function FormRenderer({
   const lang = shown ? languageTag(shown) : undefined
   const dir = shown?.bidi
 
-  // Stable across renders, unique per instance, and the same on the server and
-  // the client, which a counter or a random string would not be.
-  const scope = useId()
+  const root: unknown = document.root
+  const rooted =
+    Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
+
+  /*
+   * The same on the server and the client, which a counter or a random string would not be.
+   * `useId` repeats across React roots: two a server renders separately both start at the
+   * same id. The digest of the stylesheet separates them unless the two stylesheets are the
+   * same text, and it is cryptographic so that a hostile document cannot match another's.
+   */
+  const instance = useId()
+  const digest = useMemo(
+    () => sha256Hex(rooted ? styleSheetFor(document.root, { device }) : '').slice(0, 32),
+    [rooted, document.root, device],
+  )
+  const scope = instance + digest
 
   const options = useMemo<EvalOptions>(() => ({ evaluate, context }), [evaluate, context])
   const nodeNavigation = useMemo(
@@ -887,10 +903,6 @@ export function FormRenderer({
   )
 
   // One stylesheet, not a `style` attribute per node: a kit owns its components' `style`.
-  const root: unknown = document.root
-  const rooted =
-    Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
-
   const sheet = useMemo(
     () => (rooted ? styleSheetFor(document.root, { device, scope }) : ''),
     [rooted, document.root, device, scope],
