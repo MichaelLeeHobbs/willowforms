@@ -79,6 +79,33 @@ test('pane handles remove the panes from layout and restore them', async ({ desi
   await expect(right).toHaveCSS('display', 'flex')
 })
 
+test('each pane grip points its chevron the way its pane will move', async ({ designer }) => {
+  // -1 for left and 1 for right on screen, from the drawn path and every CSS transform above it.
+  const pointing = (name: string): Promise<number> =>
+    designer.page.getByRole('button', { name, exact: true }).evaluate((button) => {
+      const path = button.querySelector('path')
+      if (!path) return 0
+      const start = path.getPointAtLength(0)
+      const tip = path.getPointAtLength(path.getTotalLength() / 2)
+      let matrix = new DOMMatrix()
+      for (let element: Element | null = path; element && element !== button;) {
+        const transform = getComputedStyle(element).transform
+        if (transform !== 'none') matrix = new DOMMatrix(transform).multiply(matrix)
+        element = element.parentElement
+      }
+      return Math.sign(matrix.transformPoint(new DOMPoint(tip.x - start.x, 0, 0, 0)).x)
+    })
+
+  expect(await pointing('Hide Components and structure')).toBe(-1)
+  expect(await pointing('Hide Component properties')).toBe(1)
+
+  await designer.page.getByRole('button', { name: 'Hide Components and structure' }).click()
+  await designer.page.getByRole('button', { name: 'Hide Component properties' }).click()
+
+  expect(await pointing('Show Components and structure')).toBe(1)
+  expect(await pointing('Show Component properties')).toBe(-1)
+})
+
 test('setting a boolean property leaves its checkbox visible beside the reset action', async ({
   designer,
 }) => {

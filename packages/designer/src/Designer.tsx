@@ -361,7 +361,7 @@ function PaneHandle({
   onToggle: () => void
 }): ReactNode {
   const label = side === 'left' ? 'Components and structure' : 'Component properties'
-  const pointsStart = side === 'left' ? collapsed : !collapsed
+  const pointsStart = side === 'left' ? !collapsed : collapsed
   return (
     <button
       type="button"
