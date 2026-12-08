@@ -1,0 +1,6 @@
+{"path":"packages/kit-html/src/definitions.ts","check":"describe","hash":"79d25370dfbb886c7fd6c470935f3e8b3f9c2c1533a0c8a967c7cb3e874e002d","method":"describe-1","result":"none"}
+{"path":"packages/kit-html/src/definitions.ts","check":"judge","hash":"79d25370dfbb886c7fd6c470935f3e8b3f9c2c1533a0c8a967c7cb3e874e002d","method":"judge-1","result":"ungrouped"}
+{"path":"packages/kit-html/src/index.ts","check":"describe","hash":"539f4d20e6d581f830b4d05c411a0c36bf6bb73bacb7dc8295b004ea8bf6df44","method":"describe-1","result":"none"}
+{"path":"packages/kit-html/src/index.ts","check":"judge","hash":"539f4d20e6d581f830b4d05c411a0c36bf6bb73bacb7dc8295b004ea8bf6df44","method":"judge-1","result":"ungrouped"}
+{"path":"packages/kit-html/src/renderers.tsx","check":"describe","hash":"3d95536d65e6b9349b0cd5a00709a679d301131f97fb4bb292f4aac16a1f90a4","method":"describe-1","result":"described"}
+{"path":"packages/kit-html/src/renderers.tsx","check":"judge","hash":"3d95536d65e6b9349b0cd5a00709a679d301131f97fb4bb292f4aac16a1f90a4","method":"judge-1","result":"judged"}
