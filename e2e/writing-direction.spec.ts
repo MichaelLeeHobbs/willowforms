@@ -76,34 +76,79 @@ async function expectDirection(page: Page, dir: 'rtl' | 'ltr', lang: string): Pr
   else expect(first).toBeLessThan(second)
 }
 
-async function span(target: Locator): Promise<{ centre: number; right: number }> {
+async function span(target: Locator): Promise<{ left: number; centre: number; right: number }> {
   const box = await target.boundingBox()
   if (!box) throw new Error('That part of the field was never drawn.')
-  return { centre: box.x + box.width / 2, right: box.x + box.width }
+  return { left: box.x, centre: box.x + box.width / 2, right: box.x + box.width }
 }
 
-async function expectAtRightEdge(part: Locator, outline: Locator, what: string): Promise<void> {
+async function expectAtEdge(
+  part: Locator,
+  outline: Locator,
+  side: 'left' | 'right',
+  what: string,
+): Promise<void> {
   const field = await span(outline)
   const drawn = await span(part)
-  expect(drawn.centre, what + ' is in the left half').toBeGreaterThan(field.centre)
-  expect(drawn.right, what + ' overhangs the right edge').toBeLessThanOrEqual(field.right)
+  if (side === 'right') {
+    expect(drawn.centre, what + ' is in the left half').toBeGreaterThan(field.centre)
+    expect(drawn.right, what + ' overhangs the right edge').toBeLessThanOrEqual(field.right)
+  } else {
+    expect(drawn.centre, what + ' is in the right half').toBeLessThan(field.centre)
+    expect(drawn.left, what + ' overhangs the left edge').toBeGreaterThanOrEqual(field.left)
+  }
+}
+
+async function expectStartOfField(
+  page: Page,
+  side: 'left' | 'right',
+  typed: string,
+): Promise<void> {
+  const field = page.locator('[data-fs-key="first"]')
+  const outline = field.locator('.MuiOutlinedInput-root')
+  await outline.scrollIntoViewIfNeeded()
+
+  await expectAtEdge(field.locator('label'), outline, side, 'the resting label')
+
+  await field.getByRole('textbox').fill(typed)
+  await field.getByRole('textbox').blur()
+  await expectAtEdge(field.locator('label'), outline, side, 'the raised label')
+  await expectAtEdge(field.locator('legend'), outline, side, 'the notch')
 }
 
 test('mui draws a right-to-left field with its label and outline notch at the right edge', async ({
   page,
 }) => {
   await open(page, 'mui')
-  const field = page.locator('[data-fs-key="first"]')
-  const outline = field.locator('.MuiOutlinedInput-root')
-  await outline.scrollIntoViewIfNeeded()
-
-  await expectAtRightEdge(field.locator('label'), outline, 'the resting label')
-
-  await field.getByRole('textbox').fill('نص')
-  await field.getByRole('textbox').blur()
-  await expectAtRightEdge(field.locator('label'), outline, 'the raised label')
-  await expectAtRightEdge(field.locator('legend'), outline, 'the notch')
+  await expectStartOfField(page, 'right', 'نص')
 })
+
+// Each host is set up the way MUI documents for its direction, and each form reads the other way.
+for (const [host, form, side, typed] of [
+  ['right-to-left', 'ltr', 'left', 'text'],
+  ['left-to-right', 'rtl', 'right', 'نص'],
+] as const) {
+  test(`mui draws a form in its own direction inside a ${host} Material UI host`, async ({
+    page,
+  }) => {
+    await page.goto('/direction-host.html?host=' + (form === 'ltr' ? 'rtl' : 'ltr'))
+    const root = page.locator('[data-fs-key="root"]')
+    await expect(root).toHaveAttribute('dir', form)
+    expect(
+      await page.evaluate(() => getComputedStyle(document.body).direction),
+      'the host page is not in the other direction, so this proves nothing',
+    ).toBe(form === 'ltr' ? 'rtl' : 'ltr')
+
+    await expectStartOfField(page, side, typed)
+
+    const choice = page.locator('[data-fs-key="choice"]').getByRole('combobox')
+    await choice.scrollIntoViewIfNeeded()
+    await choice.click()
+    const menu = page.getByRole('listbox')
+    await expect(menu).toBeVisible()
+    expect(await menu.evaluate((element) => getComputedStyle(element).direction)).toBe(form)
+  })
+}
 
 test('mui opens a right-to-left select menu right to left', async ({ page }) => {
   await open(page, 'mui')

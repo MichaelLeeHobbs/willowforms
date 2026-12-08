@@ -14,7 +14,11 @@ export default defineConfig(({ mode }) => ({
   server: { port: 5180, strictPort: true },
   build: {
     rolldownOptions: {
-      input: { main: page('index.html'), twoForms: page('two-forms.html') },
+      input: {
+        main: page('index.html'),
+        twoForms: page('two-forms.html'),
+        directionHost: page('direction-host.html'),
+      },
     },
   },
 }))
