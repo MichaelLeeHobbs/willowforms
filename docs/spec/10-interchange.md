@@ -127,7 +127,7 @@ than leaving the loss unmentioned. Losses include:
   writing one answer -- but a JSON Schema property is one property, so the last node visited wins and the
   first's type, format and constraints are discarded. Reported rather than resolved, for the same reason.
 
-An unguarded required boolean exports with `const: true` as well as membership in `required`, so an unchecked consent field is rejected. Rules guarded by `when` or by visibility on the component or any ancestor are omitted and reported as lossy; exporting them unconditionally would reject answers that runtime validation accepts.
+An unguarded required boolean exports with `const: true` as well as membership in `required`, so an unchecked consent field is rejected. A boolean field that offers choices, such as a Radio group of Yes and No, is only in `required`, because No is an answer there ([08-validation.md](08-validation.md#the-rule-catalogue)). Rules guarded by `when` or by visibility on the component or any ancestor are omitted and reported as lossy; exporting them unconditionally would reject answers that runtime validation accepts.
 
 ## Format scope
 

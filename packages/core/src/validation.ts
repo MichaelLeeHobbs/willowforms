@@ -20,6 +20,7 @@ import {
   validationsOf,
 } from './tree.js'
 import { unreadableTag } from './exhaustive.js'
+import { isRecord } from './guards.js'
 import { isVisible } from './visibility.js'
 import type {
   ComponentNode,
@@ -142,11 +143,24 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * An unchecked box is a non-answer, as with `<input type="checkbox" required>`.
- * Every other rule uses `isEmpty`, where `false` is a value.
+ * Choices come from an `options` property or from children carrying a `value`, as a
+ * Radio group's items do. A field with neither is a box.
  */
-function isMissing(value: JsonValue | undefined): boolean {
-  return value === false || isEmpty(value)
+export function offersChoices(node: ComponentNode): boolean {
+  const owns = (props: unknown, name: string): boolean =>
+    isRecord(props) && Object.hasOwn(props, name)
+  return (
+    owns(node.props, 'options') || childNodesOf(node).some((child) => owns(child.props, 'value'))
+  )
+}
+
+/**
+ * An unchecked box is a non-answer, as with `<input type="checkbox" required>`; on a
+ * field that offers choices, `false` is the answer No. Every other rule uses `isEmpty`,
+ * where `false` is a value.
+ */
+function isMissing(value: JsonValue | undefined, choosing: boolean): boolean {
+  return (value === false && !choosing) || isEmpty(value)
 }
 
 function lengthOf(value: JsonValue | undefined): number {
@@ -215,11 +229,22 @@ function guardPasses(when: PropValue | undefined, data: FormData, options: EvalO
   }
 }
 
+/** Knows no component, so `required` reads `false` as an unchecked box. */
 export function applyRule(
   rule: ValidationRule,
   value: JsonValue | undefined,
   data: FormData,
   options: EvalOptions = {},
+): string | undefined {
+  return checkRule(rule, value, data, options, false)
+}
+
+function checkRule(
+  rule: ValidationRule,
+  value: JsonValue | undefined,
+  data: FormData,
+  options: EvalOptions,
+  choosing: boolean,
 ): string | undefined {
   if (!rule || typeof rule !== 'object') return UNREADABLE_RULE
 
@@ -258,7 +283,7 @@ export function applyRule(
     return fallback
   }
 
-  if (rule.key === 'required') return isMissing(value) ? fail() : undefined
+  if (rule.key === 'required') return isMissing(value, choosing) ? fail() : undefined
   if (isEmpty(value)) return undefined
 
   const measurable = (bound: number): boolean => typeof bound === 'number' && Number.isFinite(bound)
@@ -375,8 +400,9 @@ export function validateField(
   if (!node.schema) return undefined
   const held = valueOf(options.row?.values ?? data, dataKeyOf(node))
   if (!matchesFieldType(node.schema.type, held)) return INVALID_TYPE
+  const choosing = offersChoices(node)
   for (const rule of validationsOf(node)) {
-    const error = applyRule(rule, held, data, options)
+    const error = checkRule(rule, held, data, options, choosing)
     if (error) return error
   }
   return undefined

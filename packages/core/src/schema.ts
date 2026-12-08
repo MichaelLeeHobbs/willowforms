@@ -4,7 +4,7 @@
  */
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, flatten, validationsOf, walk } from './tree.js'
-import { isRowScope } from './validation.js'
+import { isRowScope, offersChoices } from './validation.js'
 import type {
   ComponentNode,
   FieldSchema,
@@ -269,7 +269,9 @@ function objectFor(
       property = withRule(property, rule)
       if (rule.key === 'required') {
         if (!required.includes(name)) required.push(name)
-        if (property.type === 'boolean') property = { ...property, const: true }
+        if (property.type === 'boolean' && !offersChoices(node)) {
+          property = { ...property, const: true }
+        }
       }
     }
 

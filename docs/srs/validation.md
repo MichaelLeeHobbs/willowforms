@@ -28,6 +28,7 @@ Limits that bound the work a submission can cause belong to `SEC`.
 | VAL-RULE-18 | The system shall reject a non-empty answer under a measuring rule whose bound is not a number.                    | P2  | Test   | Accepted |
 | VAL-RULE-19 | The system shall reject a date answer earlier than its Date picker's earliest date or later than its latest date. | P2  | Test   | Accepted |
 | VAL-RULE-20 | The system shall reject a date answer that is not a calendar date written as year, month and day.                 | P2  | Test   | Accepted |
+| VAL-RULE-21 | The system shall accept the answer No to a required question that offers No as a choice.                          | P1  | Test   | Proposed |
 
 - VAL-RULE-01, VAL-RULE-02, VAL-RULE-03, VAL-RULE-04, VAL-RULE-05: source: docs/spec/08-validation.md "Only `required` fails on an empty value" and "The rule catalogue".
 - VAL-RULE-06: source: docs/spec/08-validation.md "Field schemas enforce value types".
@@ -39,6 +40,7 @@ Limits that bound the work a submission can cause belong to `SEC`.
 - VAL-RULE-18: source: packages/core/src/validation.test.ts "a rule with no value to check against". A test is the only source.
 - VAL-RULE-19: source: decided 2026-11-25 while accepting CAT-INP-07, which limits only the picker. Validation accepts any text for a date answer (packages/core/src/validation.ts `matchesFieldType`), so a server accepts dates outside the bounds.
 - VAL-RULE-20: source: the same finding; packages/core/src/schema.ts exports a date answer with `format: date`, which validation does not check. Proposed alongside VAL-RULE-19, not asked for separately.
+- VAL-RULE-21: source: discovered while fixing issue 288; docs/spec/08-validation.md "Only `required` fails on an empty value" (the box is the component, not the value). VAL-RULE-04 still holds for a Checkbox or Switch.
 
 ## When rules apply (WHEN)
 

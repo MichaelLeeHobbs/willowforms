@@ -54,6 +54,73 @@ describe('required', () => {
   it('uses a custom message when supplied', () => {
     expect(check({ key: 'required', message: 'Need it.' }, '')).toBe('Need it.')
   })
+
+  describe('on a yes/no question', () => {
+    const required: FieldSchema = { type: 'boolean', validations: [{ key: 'required' }] }
+    const form = (field: ComponentNode): ComponentNode => ({
+      key: 'root',
+      type: 'Stack',
+      props: {},
+      children: [field],
+    })
+    const yesNo = [
+      { label: 'Yes', value: true },
+      { label: 'No', value: false },
+    ]
+    const options: ComponentNode = {
+      key: 'agree',
+      type: 'RadioGroup',
+      props: { options: { kind: 'static', value: yesNo } },
+      schema: required,
+    }
+    const items: ComponentNode = {
+      key: 'agree',
+      type: 'RadioGroup',
+      props: { options: { kind: 'static', value: [] } },
+      schema: required,
+      children: yesNo.map((choice, index) => ({
+        key: 'item' + String(index),
+        type: 'RadioItem',
+        props: {
+          label: { kind: 'static', value: choice.label },
+          value: { kind: 'static', value: choice.value },
+        },
+      })),
+    }
+    const computed: ComponentNode = {
+      key: 'agree',
+      type: 'Select',
+      props: { options: { kind: 'computed', expression: 'choices' } },
+      schema: required,
+    }
+    const box: ComponentNode = {
+      key: 'agree',
+      type: 'Checkbox',
+      props: { label: { kind: 'static', value: 'I agree' } },
+      schema: required,
+    }
+
+    it.each([
+      ['options', options],
+      ['Radio items', items],
+      ['computed options', computed],
+    ])('accepts No from a field whose %s offer it', (_, field) => {
+      expect(validateForm(form(field), { agree: false })).toEqual({})
+    })
+
+    it.each([
+      ['options', options],
+      ['Radio items', items],
+    ])('still rejects no answer from a field whose %s offer No', (_, field) => {
+      expect(validateForm(form(field), {})).toEqual({ agree: DEFAULT_MESSAGES.required })
+    })
+
+    it('rejects an unchecked box, which offers no choices', () => {
+      expect(validateForm(form(box), { agree: false })).toEqual({
+        agree: DEFAULT_MESSAGES.required,
+      })
+    })
+  })
 })
 
 describe('every non-required rule passes on an empty value', () => {

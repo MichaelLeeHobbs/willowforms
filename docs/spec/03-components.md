@@ -189,8 +189,8 @@ choices share another type, because no choice could pass it. Any component whose
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
 its own layout. Both kits render the simple case from `options`.
 
-A required `Checkbox` or `Switch` must be checked. See
-[08-validation.md](08-validation.md#the-rule-catalogue).
+A required `Checkbox` or `Switch` must be checked. A required `Select` or `RadioGroup` whose choices
+are Yes and No accepts No. See [08-validation.md](08-validation.md#the-rule-catalogue).
 
 ### Feedback
 

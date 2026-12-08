@@ -190,6 +190,26 @@ describe('toJsonSchema', () => {
     expect(exported.required).toEqual(['consent'])
   })
 
+  it('lets a required yes/no choice be answered No, where only the box must be true', () => {
+    const choice: ComponentNode = {
+      key: 'agree',
+      type: 'RadioGroup',
+      props: {
+        options: {
+          kind: 'static',
+          value: [
+            { label: 'Yes', value: true },
+            { label: 'No', value: false },
+          ],
+        },
+      },
+      schema: { type: 'boolean', validations: [{ key: 'required' }] },
+    }
+    const exported = toJsonSchema(doc([choice]))
+    expect(exported.properties['agree']).toEqual({ type: 'boolean' })
+    expect(exported.required).toEqual(['agree'])
+  })
+
   it('titles a property from its static label', () => {
     const schema = toJsonSchema(doc([field('email', 'string', [], 'Email address')]))
     expect(schema.properties['email']?.title).toBe('Email address')

@@ -91,6 +91,13 @@ a required consent: `{"consent": {}}` was a truthy value with nothing in it, and
 the platform's own `<input type="checkbox" required>` means. Every other rule keeps treating `false` as a
 supplied value, because requiredness is one rule's job.
 
+The box is the component, not the value. A field that offers choices -- an `options` property of any
+kind, or children carrying a `value`, as a `RadioGroup`'s `RadioItem`s do -- asks a question that `false`
+can answer: a required Select or Radio group whose choices are Yes (`true`) and No (`false`) accepts No.
+Only a field that offers no choices, a `Checkbox` or `Switch` or a custom kit's equivalent, reads `false`
+as unchecked. `validateField` and `validateForm` have the component and decide this way; `applyRule` has
+only the rule and the value, so it reads `false` as an unchecked box.
+
 ### Field schemas enforce value types
 
 **Status: built.**
