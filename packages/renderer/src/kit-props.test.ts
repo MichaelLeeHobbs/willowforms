@@ -15,6 +15,12 @@ describe('fillText', () => {
     expect(fillText('Étape {numero}', { number: '1' })).toBe('Étape {numero}')
   })
 
+  it('inserts a value as written, without expanding what it contains', () => {
+    expect(fillText('{label} {number}', { label: '$& {number}', number: '2' })).toBe(
+      '$& {number} 2',
+    )
+  })
+
   it('does not read a placeholder off the prototype', () => {
     expect(fillText('{toString}', {})).toBe('{toString}')
   })
