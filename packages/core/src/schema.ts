@@ -59,11 +59,10 @@ function conditionalKeys(root: ComponentNode): Set<string> {
 }
 
 /**
- * Rules that JSON Schema has no vocabulary for.
- *
- * `custom` is arbitrary JavaScript, and any rule carrying a `when` guard applies
- * conditionally, which no keyword expresses. Both are dropped from the export,
- * so callers that need to know theirs is lossy can ask.
+ * Every rule `toJsonSchema` drops, overwrites or writes where a validator ignores it,
+ * so callers that need to know their export is lossy can ask. `rule` is the rule's
+ * key, except for a component whose schema a later one sharing its data key replaces,
+ * which is reported as `a schema for <dataKey>`.
  */
 export function unexportableRules(document: FormDocument): { key: string; rule: string }[] {
   const lossy: { key: string; rule: string }[] = []
@@ -72,6 +71,10 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
   const FORMAT_RULES = new Set(['email', 'url', 'uuid'])
 
   walk(document.root, (node) => {
+    // Asked on the exported type, as `withRule` asks it: `date` and `file` export as
+    // `string`.
+    const exported = node.schema ? baseType(node.schema.type).type : undefined
+
     for (const rule of ruleObjectsOf(node)) {
       if (rule.key === 'custom' || rule.key === 'matches' || rule.key === 'after') {
         lossy.push({ key: node.key, rule: rule.key })
@@ -83,9 +86,6 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         continue
       }
 
-      // Asked on the exported type, as `withRule` asks it: `date` and `file` export as
-      // `string`.
-      const exported = node.schema ? baseType(node.schema.type).type : undefined
       const lengthy = exported === 'string' || exported === 'array'
       const numeric = exported === 'number'
 
@@ -101,14 +101,15 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
-      if (rule.key === 'pattern' && exported !== 'string') {
+      // JSON Schema applies `pattern` and `format` to strings only.
+      if ((rule.key === 'pattern' || FORMAT_RULES.has(rule.key)) && exported !== 'string') {
         lossy.push({ key: node.key, rule: rule.key })
       }
     }
 
     // `email`, `url` and `uuid` each write `format`, and a property has one, so
     // of the rules the export writes, all but the last are lost.
-    if (conditional.has(node.key)) return
+    if (conditional.has(node.key) || exported !== 'string') return
     const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
     for (const rule of formats.slice(0, -1)) {
       lossy.push({ key: node.key, rule: rule.key })
@@ -214,11 +215,11 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
     case 'pattern':
       return property.type === 'string' ? { ...property, pattern: rule.value } : property
     case 'email':
-      return { ...property, format: 'email' }
+      return property.type === 'string' ? { ...property, format: 'email' } : property
     case 'url':
-      return { ...property, format: 'uri' }
+      return property.type === 'string' ? { ...property, format: 'uri' } : property
     case 'uuid':
-      return { ...property, format: 'uuid' }
+      return property.type === 'string' ? { ...property, format: 'uuid' } : property
     // `required` belongs to the parent object; the others have no keyword.
     case 'required':
     case 'matches':
