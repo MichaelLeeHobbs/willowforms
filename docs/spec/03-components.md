@@ -195,9 +195,11 @@ A child's edit re-reads only a property named `options`, because the designer's 
 which property holds the choices.
 
 A choice the data type refuses fails the [type check](08-validation.md#field-schemas-enforce-value-types)
-when somebody picks it, so the Rules tab names every such choice under the data type, and says when the
-choices mix types. The values are not converted to fit: a value keeps the type its author gave it. The
-Rules tab reads the same choices as a child's edit: the `options` property and the `RadioItem`s.
+when somebody picks it, so the Rules tab names such choices under the data type (beyond five, the first four
+and a count of the rest), and says when the choices mix types. The values are not converted to fit: a value
+keeps the type its author gave it. The Rules tab reads the same choices as a child's edit: the `options`
+property and the direct children carrying a `value`. It says nothing on a repeater, whose rows are not
+choices.
 
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
 its own layout. Both kits render the simple case from `options`. A `RadioItem` outside a `RadioGroup` is

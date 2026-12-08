@@ -6,7 +6,7 @@ import { createEvent, fireEvent, render, screen, within } from '@testing-library
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { applyRule, autoValidateKeys } from '@willowforms/core'
+import { applyRule, autoValidateKeys, prop } from '@willowforms/core'
 import type { ComponentNode, FormDocument, Kit, PropValue, ValidationRule } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
@@ -621,6 +621,27 @@ describe('rules editor', () => {
   })
 })
 
+describe('the choices a data type refuses', () => {
+  it('names the first four and counts the rest, so the description stays short', async () => {
+    const document = makeDocument()
+    const words = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+    document.root.children![0] = {
+      key: 'email',
+      type: 'Field',
+      props: { options: prop(words.map((value) => ({ label: value, value }))) },
+      schema: { type: 'number', validations: [] },
+    }
+    const { selectRow, openRules } = setup([], document)
+    await selectRow('email')
+    await openRules()
+
+    const note = screen.getByLabelText('Data type').getAttribute('aria-describedby')
+    expect(window.document.getElementById(note ?? '')?.textContent).toMatch(
+      /refuses “a”, “b”, “c”, “d” and 3 more: anyone who picks one/,
+    )
+  })
+})
+
 // The fixture kit has no repeater, so `withRepeater` builds one: an `array`
 // schema with children.
 describe('the data type of a component that repeats', () => {
@@ -654,6 +675,20 @@ describe('the data type of a component that repeats', () => {
 
     expect(note, 'the select points at no explanation').toMatch(/fs-field-type-note$/)
     expect(window.document.getElementById(note ?? '')?.textContent).toMatch(/once per row/)
+  })
+
+  it('does not read a row component that carries a value as a refused choice', async () => {
+    // A Progress bar in a row has a `value`, as a Radio item does, but nothing picks it.
+    const document = withRepeater()
+    const repeater = document.root.children![0]!
+    repeater.children!.push({ key: 'progress', type: 'Note', props: { value: prop(50) } })
+    const { selectRow, openRules } = setup([], document)
+    await selectRow('addressList')
+    await openRules()
+
+    const note = screen.getByLabelText('Data type').getAttribute('aria-describedby')
+    expect(note).toMatch(/^\S+fs-field-type-note$/)
+    expect(screen.queryByText(/refuses/)).toBeNull()
   })
 
   it('says nothing of the kind on a field that does not repeat', async () => {

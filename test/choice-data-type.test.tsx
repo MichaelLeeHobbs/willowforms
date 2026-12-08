@@ -182,7 +182,7 @@ for (const [kit, rendererKit] of kits) {
       expect(form.node().schema?.type).toBe('string')
     })
 
-    it('CONF-OPT-10: names the Radio item a number data type refuses when the choices mix types', () => {
+    it('CONF-OPT-10, CONF-OPT-11: names the Radio item a number data type refuses when the choices mix types', () => {
       const form = open(kit, rendererKit, {
         type: 'RadioGroup',
         options: numbers,
@@ -208,7 +208,7 @@ for (const [kit, rendererKit] of kits) {
       expect(note).not.toMatch(/\b2\b/)
     })
 
-    it('CONF-OPT-10: names every choice a data type chosen on the Rules tab refuses', () => {
+    it('CONF-OPT-10, CONF-OPT-11: names every choice a data type chosen on the Rules tab refuses', () => {
       const form = open(kit, rendererKit, { type: 'Select', options: words, schemaType: 'number' })
       const note = form.typeNote()
       expect(note).not.toMatch(/mix/)
@@ -222,6 +222,7 @@ for (const [kit, rendererKit] of kits) {
         schemaType: 'number',
       })
       expect(form.typeNote()).toBe('')
+      expect(screen.queryByText(/refuses/)).toBeNull()
     })
   })
 }

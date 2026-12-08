@@ -140,9 +140,12 @@ function numbered(name: string, ordinal: number | undefined): string {
   return ordinal === undefined ? name : name + ' ' + String(ordinal)
 }
 
-// The options editor's own names for a value's type, in its order.
-const KINDS = ['text', 'number', 'yes/no', 'JSON']
-const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes/no' }
+// The options editor's Value type choices, lower-cased and in its order.
+const KINDS = ['text', 'number', 'yes / no', 'JSON']
+const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes / no' }
+
+// The note is the Data type select's description, read out on every focus.
+const MAX_NAMED = 5
 
 const kindOf = (value: JsonValue): string => KIND_NAMES[typeof value] ?? 'JSON'
 
@@ -168,7 +171,11 @@ function refusedChoicesNote(
   const mix =
     kinds.length > 1 ? `The choices mix ${listed(kinds)}, so no data type accepts them all. ` : ''
   const who = refused.length > 1 ? 'one' : 'it'
-  return `${mix}The ${type} data type refuses ${listed(refused)}: anyone who picks ${who} cannot submit the form.`
+  const named =
+    refused.length > MAX_NAMED
+      ? [...refused.slice(0, MAX_NAMED - 1), `${refused.length - MAX_NAMED + 1} more`]
+      : refused
+  return `${mix}The ${type} data type refuses ${listed(named)}: anyone who picks ${who} cannot submit the form.`
 }
 
 export function Rules({ api }: RulesProps): ReactNode {
@@ -206,14 +213,11 @@ export function Rules({ api }: RulesProps): ReactNode {
   // type silently stops the rows and empties every row-scoped condition inside.
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
-  const refusedNote = refusedChoicesNote(schema.type, choicesOf(node))
-  const typeNotes =
-    [
-      repeats ? idBase + '-fs-field-type-note' : '',
-      refusedNote ? idBase + '-fs-field-type-refused' : '',
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined
+  // A row's components are not choices, though a Progress among them carries a `value`.
+  const refusedNote = repeats ? undefined : refusedChoicesNote(schema.type, choicesOf(node))
+  const typeNote = repeats
+    ? idBase + '-fs-field-type-note'
+    : refusedNote && idBase + '-fs-field-type-refused'
 
   // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
@@ -230,7 +234,7 @@ export function Rules({ api }: RulesProps): ReactNode {
           id={idBase + '-fs-field-type'}
           value={schema.type}
           onChange={(e) => write({ type: e.target.value as FieldSchema['type'] })}
-          aria-describedby={typeNotes}
+          aria-describedby={typeNote}
         >
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
