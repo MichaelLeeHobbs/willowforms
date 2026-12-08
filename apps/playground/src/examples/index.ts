@@ -110,11 +110,16 @@ export const EXAMPLES: ExampleForm[] = [
   },
 ]
 
-// Reached only through `?example=catalogue`: every component with every text property set, for
-// contrast runs and `e2e/runtime-accessibility.spec.ts`. The gallery lists `EXAMPLES` alone.
+// Reached only through `?example=catalogue`, for contrast runs and
+// `e2e/runtime-accessibility.spec.ts`. The gallery lists `EXAMPLES` alone. Their saved drafts are
+// ignored so a reused browser always gets the current catalogue.
 export const UNLISTED_EXAMPLES: Pick<ExampleForm, 'id' | 'title' | 'document'>[] = [
   { id: catalogue.id, title: 'Component catalogue', document: catalogue },
 ]
+
+export function isUnlisted(id: string): boolean {
+  return UNLISTED_EXAMPLES.some((example) => example.id === id)
+}
 
 export function exampleDocument(id: string): FormDocument | undefined {
   return [...EXAMPLES, ...UNLISTED_EXAMPLES].find((example) => example.id === id)?.document

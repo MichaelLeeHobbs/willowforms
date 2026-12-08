@@ -19,7 +19,7 @@ The following links use the default development port. On another deployment, kee
 | [Equipment inspection](http://localhost:5180/?example=equipment-inspection) | Inspection checks with conditional findings and follow-up details.                                                                                               |
 | [Bilingual workshop](http://localhost:5180/?example=workshop-enrollment)    | English and French labels, introductory text, and validation messages. Switch the canvas language before entering Preview.                                       |
 
-One more example is not in the gallery: [Component catalogue](http://localhost:5180/?example=catalogue) renders every component with its text properties set, including placeholders and card and alert titles. The browser accessibility test audits it, and contrast checks can use it to reach every component.
+One more example is not in the gallery: [Component catalogue](http://localhost:5180/?example=catalogue) renders every component with its text properties set, including placeholders and card and alert titles. A Step's Back, Next and position text appear only in the multi-page examples. The browser accessibility test audits it. A contrast run needs a window tall enough that the preview does not scroll, because text outside the visible canvas is not measured. The catalogue keeps no saved draft, so it always shows every current component.
 
 ## Drafts and preview
 

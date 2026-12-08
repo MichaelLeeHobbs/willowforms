@@ -169,7 +169,8 @@ export async function transitionsEnd(page: Page): Promise<void> {
 
 /**
  * Makes the window tall enough that the canvas does not scroll. axe's colour-contrast rule skips
- * text its scrolling ancestor clips, so an audit of a long form otherwise measures only the top.
+ * text outside an `overflow: hidden` ancestor (the designer shell), so an audit of a long form
+ * otherwise measures only what is scrolled into view.
  */
 export async function showWholeCanvas(page: Page): Promise<void> {
   const surface = page.locator('.fs-canvas__surface')

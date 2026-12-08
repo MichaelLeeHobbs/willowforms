@@ -35,14 +35,21 @@ for (const kit of ['html', 'mui']) {
       await expect(form.getByRole('radiogroup', { name: 'RadioGroup question' })).toBeVisible()
       await expect(form.getByRole('img', { name: 'Example illustration' })).toBeVisible()
       await expect(form.getByRole('navigation', { name: 'Breadcrumbs question' })).toBeVisible()
+      // A placeholder alone would satisfy axe's label rule, so the label is checked by name.
       for (const type of ['TextField', 'TextArea'])
-        await expect(form.getByPlaceholder(type + ' placeholder')).toBeVisible()
+        await expect(form.getByPlaceholder(type + ' placeholder')).toHaveAccessibleName(
+          type + ' question',
+        )
       for (const text of OPTIONAL_TEXT)
         await expect(form.getByText(text, { exact: true })).toBeVisible()
       await showWholeCanvas(page)
       await transitionsEnd(page)
       await page.addScriptTag({ content: axe.source })
       const { violations, reached } = await page.evaluate(async () => {
+        const isGradient = (data: unknown): boolean =>
+          typeof data === 'object' &&
+          data !== null &&
+          (data as { messageKey?: unknown }).messageKey === 'bgGradient'
         const result = await (window as typeof window & { axe: typeof axe }).axe.run(
           '[data-fs-key="root"]',
           {
@@ -57,11 +64,17 @@ for (const kit of ['html', 'mui']) {
             id,
             nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
           })),
-          // Incomplete counts as reached: MUI's dark Paper adds a transparent gradient axe cannot
-          // resolve. Clipped text appears in none of the three lists.
+          // MUI's dark Paper adds a transparent gradient axe cannot resolve, so those nodes are
+          // incomplete. Text an `overflow: hidden` ancestor clips appears in no list at all.
           reached: [...result.passes, ...result.violations, ...result.incomplete]
             .filter(({ id }) => id === 'color-contrast')
-            .flatMap(({ nodes }) => nodes.map(({ html }) => html)),
+            .flatMap(({ nodes }) => nodes)
+            .filter(
+              (node) =>
+                !result.incomplete.some(({ nodes }) => nodes.includes(node)) ||
+                node.any.some((check) => isGradient(check.data)),
+            )
+            .map(({ html }) => html),
         }
       })
       expect(violations).toEqual([])

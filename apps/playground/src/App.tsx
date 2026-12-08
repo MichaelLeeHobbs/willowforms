@@ -15,7 +15,7 @@ import '@willowforms/kit-html/styles.css'
 import './playground.css'
 import './palettes.css'
 import { SAMPLE_DOCUMENT } from './sample.js'
-import { exampleDocument } from './examples/index.js'
+import { exampleDocument, isUnlisted } from './examples/index.js'
 import { ExampleGallery } from './ExampleGallery.js'
 import { ResetExample } from './ResetExample.js'
 import { characterTheme } from './character-theme.js'
@@ -67,7 +67,7 @@ function initialExample(): string {
 function loadDraft(id: string): Draft {
   const document = exampleDocument(id) ?? SAMPLE_DOCUMENT
   try {
-    const raw = localStorage.getItem(draftKey(id))
+    const raw = isUnlisted(id) ? null : localStorage.getItem(draftKey(id))
     if (!raw) return { id, document, error: '' }
 
     const loaded = parseDocument(JSON.parse(raw))
