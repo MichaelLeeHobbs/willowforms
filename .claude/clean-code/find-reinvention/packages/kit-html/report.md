@@ -1,3 +1,5 @@
+**R12: one earlier decision has no record.** Item 6 of the whole-repo report (`.claude/clean-code/find-reinvention/report.md`, run at ad265c3), "A function and its own wrapper counted as a job", includes G0079: `packages/kit-html/src/renderers.tsx` `boxBackground` and the core `backgroundImageStyle` it calls. There is no `settled.jsonl`, so the item is either still open or was settled without a record. The owner should say which. Core is outside this package's scope, so this run neither sees G0079 nor counts it.
+
 ```
 Reinvention audit: packages/kit-html  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08
 Catalog: .claude/clean-code/find-reinvention/packages/kit-html/   Work folder: a scratchpad folder outside the repo, not kept
@@ -37,9 +39,6 @@ A package-scope run compares only functions inside the package. Two cross-packag
 
 - `oneOf` is a private prop reader beside the renderer's shared readers (`str`, `num`, `bool`): the pattern-census record for kit-html, PR #371.
 - `renderers.tsx:885` writes the record check (`item !== null && typeof item === 'object' && !Array.isArray(item)`) inline, an expression this inventory has no row for: the isRecord work, #366.
-
-The whole-repo run at ad265c3 grouped `boxBackground` with core's `backgroundImageStyle` (G0079), a function and the helper it calls; core is outside this scope, so that group does not appear here.
-
 ## Prevention
 
 Nothing to settle, so no guard rule or catalog line is drafted. The union lines for `judgments.jsonl` and `files.jsonl` are already in `.gitattributes` (`init` reported `union: present`).
