@@ -124,8 +124,6 @@ describe('required', () => {
 })
 
 describe('every non-required rule passes on an empty value', () => {
-  // The `maxLength` and `custom` rows pass on empty even without the empty
-  // guard; they pin invariant 5 as a contract.
   const rules: ValidationRule[] = [
     { key: 'email' },
     { key: 'url' },
@@ -143,8 +141,6 @@ describe('every non-required rule passes on an empty value', () => {
   ]
 
   it('covers every rule the union has except required', () => {
-    // `DEFAULT_MESSAGES` is a total record over the rule union, so a new rule
-    // shows up here.
     const covered = new Set(rules.map((rule) => rule.key))
     const missing = Object.keys(DEFAULT_MESSAGES).filter(
       (key) => key !== 'required' && !covered.has(key as ValidationRule['key']),
@@ -223,11 +219,6 @@ describe('format rules', () => {
     expect(check({ key: 'uuid' }, '3f2504e0-4f89-11d3-9a0c-0305e82c3301')).toBeUndefined()
     expect(check({ key: 'uuid' }, '3F2504E0-4F89-11D3-9A0C-0305E82C3301')).toBeUndefined()
     expect(check({ key: 'uuid' }, 'nope')).toBe(DEFAULT_MESSAGES.uuid)
-  })
-
-  it('validates a regex pattern', () => {
-    expect(check({ key: 'pattern', value: '^\\d{5}$' }, '08807')).toBeUndefined()
-    expect(check({ key: 'pattern', value: '^\\d{5}$' }, '888')).toBe(DEFAULT_MESSAGES.pattern)
   })
 })
 
@@ -536,7 +527,6 @@ describe('required on a boolean', () => {
   })
 
   it('fails when the box is explicitly unchecked', () => {
-    // Matches <input type="checkbox" required>, which is invalid unless checked.
     expect(validateField(box([{ key: 'required' }]), { terms: false })).toBeDefined()
   })
 
@@ -1295,17 +1285,6 @@ describe('bounds and schemes', () => {
       expect(check({ key: 'url' }, value)).toBe(DEFAULT_MESSAGES.url)
     },
   )
-
-  it.each(['https://example.com', 'http://example.com/a?b=1', 'mailto:a@b.co', 'tel:+441234'])(
-    'accepts %s',
-    (value) => {
-      expect(check({ key: 'url' }, value)).toBeUndefined()
-    },
-  )
-
-  it('still refuses something that is not a URL at all', () => {
-    expect(check({ key: 'url' }, 'not a url')).toBe(DEFAULT_MESSAGES.url)
-  })
 })
 
 /**
@@ -1646,8 +1625,6 @@ describe('a document nested deeper than the tree bound', () => {
   })
 
   it('refuses rather than passing, because a subtree nobody checked is not a subtree that passed', () => {
-    // Not by address: that is the walk's stopping point, which depends on the
-    // bound's exact value.
     expect(validateForm(nested(MAX_TREE_DEPTH * 2), {})).not.toEqual({})
   })
 

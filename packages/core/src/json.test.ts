@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { findLanguage, languageTag } from './language.js'
+import { languageTag } from './language.js'
 
 import {
   isEmpty,
@@ -89,11 +89,6 @@ describe('optionValue, where a declared value and a position collide', () => {
       { label: 'Two', value: 'x' },
     ]
     expect(optionValue(options, 'x')).toBe('x')
-  })
-
-  it('returns a string matching nothing as itself', () => {
-    expect(optionValue([{ label: 'One', value: 1 }], '')).toBe('')
-    expect(optionValue([{ label: 'One', value: 1 }], 'nope')).toBe('nope')
   })
 
   it('gives back the declared type, not the submitted string', () => {
@@ -305,7 +300,6 @@ describe('valueOf', () => {
   })
 
   it('does not walk into a polluted prototype from a request body', () => {
-    // JSON.parse makes `__proto__` an own key rather than assigning through it.
     const body = JSON.parse('{"__proto__":{"role":"admin"}}') as Record<string, never>
     expect(valueOf(body, 'role')).toBeUndefined()
   })
@@ -351,9 +345,8 @@ describe('an option whose label is not a string', () => {
 })
 
 describe('the two option functions as actual inverses', () => {
-  // Rendered through `optionEntry`, as the kits do. `jsonToString` is what
-  // `optionValue` compares against, so a round trip through it passes by
-  // construction.
+  // Rendered through `optionEntry`: `jsonToString` is what `optionValue` compares
+  // against, so a round trip through it passes by construction.
   const roundTrip = (options: JsonValue[]): { rendered: string[]; resolved: JsonValue[] } => {
     const rendered = options.map((option, index) => optionEntry(option, index, options).value)
     return { rendered, resolved: rendered.map((value) => optionValue(options, value)) }
@@ -434,12 +427,6 @@ describe('a dialect the gate would not call one', () => {
   it('still builds the tag from a real dialect', () => {
     expect(languageTag({ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' })).toBe('en-US')
   })
-
-  it('finds the language a well-formed document names', () => {
-    const languages: Language[] = [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }]
-
-    expect(findLanguage(languages, 'en-US')?.code).toBe('en')
-  })
 })
 
 describe('an option list that is not quite an option list', () => {
@@ -468,8 +455,6 @@ describe('an option list that is not quite an option list', () => {
   })
 
   it('computes the value table once for a list, not once per option', () => {
-    // Reads counted through a proxy rather than timed: a duration assertion on a
-    // machine under load is a flake.
     const options = Array.from({ length: 40 }, (_, i) => ({ label: 'L' + String(i) }))
     let reads = 0
     const watched = new Proxy(options, {

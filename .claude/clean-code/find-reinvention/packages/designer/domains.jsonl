@@ -1,0 +1,21 @@
+{"id":"D0001","name":"CSS styling","def":"CSS property names, values, declarations, or style text."}
+{"id":"D0002","name":"JSON data","def":"JSON text, literal values, or parsed JSON values, including drafts of JSON parameters."}
+{"id":"D0003","name":"text value","def":"An arbitrary string, typed text draft, file content, or message text."}
+{"id":"D0004","name":"numeric value","def":"A number, dimension, size, width, or typed numeric draft."}
+{"id":"D0005","name":"boolean flag","def":"A true/false setting such as a suppression flag."}
+{"id":"D0006","name":"identifier key","def":"A key, id, or name that identifies a component, node, field, tab, preset, drag, or translation entry."}
+{"id":"D0007","name":"data key","def":"A key or reference naming a piece of form data, including drafts, lists, and scoped or encoded references."}
+{"id":"D0008","name":"component definition","def":"A component node, tree, kit, recipe, or schema describing designer components and their properties."}
+{"id":"D0009","name":"component property","def":"A property name, value, or binding of a component."}
+{"id":"D0010","name":"form document","def":"A form document or its JSON, name, initial/replacement/edited version, or answers."}
+{"id":"D0011","name":"option list","def":"A list of choice options or list entries, or text describing them."}
+{"id":"D0012","name":"action and event","def":"Event names, actions, action parameters, and event-to-action wiring."}
+{"id":"D0013","name":"condition rule","def":"A visibility condition, guard, operand, or validation rule and its settings."}
+{"id":"D0014","name":"translation and language","def":"Language codes, names, lists, translation keys, texts, or tables."}
+{"id":"D0015","name":"geometry","def":"Points, rectangles, positions, and layout measurements on screen."}
+{"id":"D0016","name":"input event","def":"A pointer, keyboard, focus, or other DOM interaction event."}
+{"id":"D0017","name":"drag and drop state","def":"Drag identifiers, sources, snapshots, placements, drop slots, and resize drags."}
+{"id":"D0018","name":"DOM element","def":"A rendered or interacted DOM element or surface."}
+{"id":"D0019","name":"callback function","def":"A function passed in to perform edits, mutations, measurements, commits, or resolutions."}
+{"id":"D0020","name":"editor state","def":"Designer editing context, selection, undo history, panel settings, or theme."}
+{"id":"D0021","name":"no input","def":"The function takes no input."}

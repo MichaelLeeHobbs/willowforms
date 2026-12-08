@@ -1,0 +1,1 @@
+{"skill":"vocabulary-drift","scope":".","at":"2026-12-08T05:57:40Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"pass","degraded":false,"metric":"drifting","value":24,"comparable":"mode=full;concepts=94;seeds=2","report":".claude/clean-code/vocabulary-drift/report.md"}

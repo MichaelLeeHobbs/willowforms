@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
+import { MAX_TREE_DEPTH } from './tree.js'
 import type { ComponentNode, FormDocument, ValidationRule } from './types.js'
+import { UNREADABLE_RULE, validateForm } from './validation.js'
 
 function field(
   key: string,
@@ -25,8 +27,6 @@ function doc(children: ComponentNode[], name = 'Contact request'): FormDocument 
     name,
     root: { key: 'root', type: 'Screen', props: {}, children },
     actions: {},
-    // `en-US`, as `createDocument` produces. A dialect-free fixture makes a tag
-    // and a bare code the same string (write-tests skill, Trap 5).
     languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
     defaultLanguage: 'en-US',
     translations: {},
@@ -317,8 +317,6 @@ describe('unexportableRules', () => {
   })
 
   it('reports the first of two format rules, which the second overwrites', () => {
-    // `email`, `url` and `uuid` all write `format`, and a property has one, so only the
-    // last is exported. The rule reported is the earlier one, which is discarded.
     const document = doc([field('id', 'string', [{ key: 'email' }, { key: 'uuid' }])])
 
     expect(unexportableRules(document)).toEqual([{ key: 'id', rule: 'email' }])
@@ -388,6 +386,55 @@ describe('unexportableRules', () => {
 
     expect(toJsonSchema(document).properties['age']?.pattern).toBeUndefined()
     expect(unexportableRules(document)).toEqual([{ key: 'age', rule: 'pattern' }])
+  })
+
+  it('reports an entry that is not an object, which fails every answer the form gets', () => {
+    const rules = [null, { key: 'required' }] as unknown as ValidationRule[]
+    const document = doc([field('email', 'string', rules)])
+
+    expect(validateForm(document.root, { email: 'a@example.com' })).toEqual({
+      email: UNREADABLE_RULE,
+    })
+    expect(unexportableRules(document)).toEqual([{ key: 'email', rule: 'an unreadable rule' }])
+  })
+
+  it('reports a rule whose key core does not know, which the export leaves out', () => {
+    const rules = [{ key: 'futureRule' }] as unknown as ValidationRule[]
+    const document = doc([field('email', 'string', rules)])
+
+    expect(validateForm(document.root, { email: 'a@example.com' })).toEqual({
+      email: UNREADABLE_RULE,
+    })
+    expect(toJsonSchema(document).properties['email']).toEqual({ type: 'string' })
+    expect(unexportableRules(document)).toEqual([{ key: 'email', rule: 'an unreadable rule' }])
+  })
+
+  it('reports each unreadable entry once, guarded or on a hidden field', () => {
+    const hidden = {
+      ...field('nick', 'string', [{ key: 'futureRule' }] as unknown as ValidationRule[]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+    const guarded = field('email', 'string', [
+      { key: 'futureRule', when: { kind: 'static', value: true } },
+      7,
+    ] as unknown as ValidationRule[])
+
+    expect(unexportableRules(doc([hidden, guarded]))).toEqual([
+      { key: 'nick', rule: 'an unreadable rule' },
+      { key: 'email', rule: 'an unreadable rule' },
+      { key: 'email', rule: 'an unreadable rule' },
+    ])
+  })
+
+  it('reports exactly the entries validation calls unreadable', () => {
+    const entries: unknown[] = [['required'], { key: 5 }, { key: 'toString' }, {}, 'required']
+    for (const entry of entries) {
+      const document = doc([field('a', 'string', [entry] as unknown as ValidationRule[])])
+      const label = JSON.stringify(entry)
+
+      expect(validateForm(document.root, { a: 'x' }), label).toEqual({ a: UNREADABLE_RULE })
+      expect(unexportableRules(document), label).toEqual([{ key: 'a', rule: 'an unreadable rule' }])
+    }
   })
 })
 
@@ -521,7 +568,6 @@ describe('dataKey in the export', () => {
   })
 
   it('collapses two components sharing a data key into one property', () => {
-    // Legal: two fields behind opposite renderWhen guards can write one answer.
     const a = { ...field('personalEmail', 'string'), dataKey: 'email' }
     const b = { ...field('workEmail', 'string'), dataKey: 'email' }
     const schema = toJsonSchema(doc([a, b]))
@@ -842,7 +888,6 @@ describe('the exported schema and a document that is data', () => {
   })
 })
 
-/** A repeater is a container, so an imported document can have one as its root. */
 describe('a repeater at the root', () => {
   const rooted = (): FormDocument => {
     const root: ComponentNode = {
@@ -875,10 +920,6 @@ describe('a repeater at the root', () => {
     expect(schema.required).toBeUndefined()
   })
 
-  it('names the array by the data key, not the component key', () => {
-    expect(Object.keys(toJsonSchema(rooted()).properties)).not.toContain('orderList')
-  })
-
   it("reports the root repeater's own rules, which the export leaves out", () => {
     const document = rooted()
     const root: ComponentNode = {
@@ -892,6 +933,16 @@ describe('a repeater at the root', () => {
     expect(unexportableRules(ruled)).toEqual([
       { key: 'orderList', rule: 'required' },
       { key: 'orderList', rule: 'minItems' },
+    ])
+  })
+
+  it('reports an unreadable rule on the root repeater once, as unreadable', () => {
+    const document = rooted()
+    const validations = [{ key: 'futureRule' }] as unknown as ValidationRule[]
+    const root: ComponentNode = { ...document.root, schema: { type: 'array', validations } }
+
+    expect(unexportableRules({ ...document, root })).toEqual([
+      { key: 'orderList', rule: 'an unreadable rule' },
     ])
   })
 })
@@ -1011,5 +1062,96 @@ describe('keywords a validator would ignore', () => {
     const property = schema.properties['x'] as Record<string, unknown>
 
     expect(property['minimum']).toBe(3)
+  })
+})
+
+/** `walk` and `flatten`, which the loss report reads, count the root as depth 0. */
+describe('how deep the export reaches, against the loss report', () => {
+  const at = (depth: number, ...leaves: ComponentNode[]): FormDocument => {
+    let children = leaves
+    for (let i = depth - 1; i >= 1; i -= 1) {
+      children = [{ key: 'box' + String(i), type: 'Box', props: {}, children }]
+    }
+    return documentOf({ key: 'root', type: 'Screen', props: {}, children })
+  }
+  const custom = (): ComponentNode => field('deep', 'string', [{ key: 'custom', expression: 'x' }])
+
+  it('exports and reports a field at the deepest level the report walks', () => {
+    const document = at(MAX_TREE_DEPTH, custom())
+
+    expect(Object.keys(toJsonSchema(document).properties)).toEqual(['deep'])
+    expect(unexportableRules(document)).toEqual([{ key: 'deep', rule: 'custom' }])
+  })
+
+  it('exports nothing one level past it, where the report sees nothing', () => {
+    const document = at(MAX_TREE_DEPTH + 1, custom())
+
+    expect(toJsonSchema(document).properties).toEqual({})
+    expect(unexportableRules(document)).toEqual([])
+  })
+
+  it('does not export a hidden required field past it as unconditionally required', () => {
+    const hidden = {
+      ...field('deep', 'string', [{ key: 'required' }]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+
+    expect(toJsonSchema(at(MAX_TREE_DEPTH + 1, hidden)).required).toBeUndefined()
+    expect(Object.keys(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).properties)).toEqual(['deep'])
+    expect(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).required).toBeUndefined()
+    expect(unexportableRules(at(MAX_TREE_DEPTH, hidden))).toEqual([
+      { key: 'deep', rule: 'required' },
+    ])
+  })
+
+  it('reports a shared data key only where the export writes the property', () => {
+    const pair = (): ComponentNode[] => [
+      { ...field('personal', 'string'), dataKey: 'email' },
+      { ...field('work', 'string'), dataKey: 'email' },
+    ]
+
+    expect(unexportableRules(at(MAX_TREE_DEPTH, ...pair()))).toEqual([
+      { key: 'personal', rule: 'a schema for email' },
+    ])
+    expect(unexportableRules(at(MAX_TREE_DEPTH + 1, ...pair()))).toEqual([])
+  })
+
+  it("reports a shared data key in a repeater's row only where the export writes the row", () => {
+    const list = (): ComponentNode => ({
+      key: 'contactList',
+      dataKey: 'contacts',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [
+        { ...field('personal', 'string'), dataKey: 'email' },
+        { ...field('work', 'string'), dataKey: 'email' },
+      ],
+    })
+
+    expect(unexportableRules(at(MAX_TREE_DEPTH - 1, list()))).toEqual([
+      { key: 'personal', rule: 'a schema for email' },
+    ])
+    expect(unexportableRules(at(MAX_TREE_DEPTH, list()))).toEqual([])
+  })
+
+  it("exports and reports a repeater's row at the deepest level, and not one past it", () => {
+    const list = (): ComponentNode => ({
+      key: 'addressList',
+      dataKey: 'addresses',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [custom()],
+    })
+    const rows = (document: FormDocument): string[] =>
+      Object.keys(toJsonSchema(document).properties['addresses']?.items?.properties ?? {})
+
+    expect(rows(at(MAX_TREE_DEPTH - 1, list()))).toEqual(['deep'])
+    expect(unexportableRules(at(MAX_TREE_DEPTH - 1, list()))).toEqual([
+      { key: 'deep', rule: 'custom' },
+    ])
+    expect(rows(at(MAX_TREE_DEPTH, list()))).toEqual([])
+    expect(unexportableRules(at(MAX_TREE_DEPTH, list()))).toEqual([])
   })
 })

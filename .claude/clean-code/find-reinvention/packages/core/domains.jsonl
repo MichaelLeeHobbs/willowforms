@@ -1,0 +1,38 @@
+{"id":"D0001","name":"CSS text","def":"Raw or delimited CSS source text, such as a declaration block."}
+{"id":"D0002","name":"CSS declarations","def":"A parsed list of CSS property-value declaration pairs."}
+{"id":"D0003","name":"style property name","def":"The name of a CSS or component property."}
+{"id":"D0004","name":"style property value","def":"The value assigned to a CSS or component property."}
+{"id":"D0005","name":"URL","def":"A URL or address string pointing to a link or image resource."}
+{"id":"D0006","name":"background settings","def":"Configuration describing a background image and its display options."}
+{"id":"D0007","name":"action reference","def":"A reference to a built-in or named action, or a list of such references."}
+{"id":"D0008","name":"action effect","def":"A proposed or untrusted effect produced by an action, or one of its attributes."}
+{"id":"D0009","name":"event handler map","def":"A mapping from event names to their handlers."}
+{"id":"D0010","name":"component definition","def":"A component type's definition, kit, or type name describing how it renders."}
+{"id":"D0011","name":"component node","def":"A single node, candidate node, record, or new child in a component tree."}
+{"id":"D0012","name":"component tree","def":"A component tree or subtree, possibly with a scope or a node within it."}
+{"id":"D0013","name":"component key","def":"An identifier key naming a component, tree node, or data entry."}
+{"id":"D0014","name":"proposed key","def":"A candidate or base key name to be validated or made unique."}
+{"id":"D0015","name":"component move request","def":"A request to relocate a component within the tree."}
+{"id":"D0016","name":"property binding","def":"A binding that links a component property to data or a rule guard."}
+{"id":"D0017","name":"condition expression","def":"A declarative condition, visibility expression, or condition tree, optionally with a wanted scope."}
+{"id":"D0018","name":"condition operand","def":"An operand or literal value used within a condition, or readings of operands."}
+{"id":"D0019","name":"evaluation scope","def":"The context of data and answers against which expressions are evaluated."}
+{"id":"D0020","name":"form document","def":"A complete form definition document, possibly stored, or its name and identifier."}
+{"id":"D0021","name":"field type","def":"The declared type of a form field."}
+{"id":"D0022","name":"field address","def":"The address or path locating a field or answer within form data."}
+{"id":"D0023","name":"choice options","def":"A list of selectable options or a single option for a choice field."}
+{"id":"D0024","name":"form answers","def":"The collection of answers recorded for a form or its rows."}
+{"id":"D0025","name":"answer value","def":"A single field answer value, scalar, textual, or submitted option string."}
+{"id":"D0026","name":"repeater","def":"A repeating group node or its collected row answers."}
+{"id":"D0027","name":"row path","def":"An encoded path identifying a row within repeaters, optionally with a name, frame, or answers."}
+{"id":"D0028","name":"validation rule","def":"A validation rule, its bound, or a schema property with its rule."}
+{"id":"D0029","name":"error message","def":"A human-readable message describing an error or rule failure."}
+{"id":"D0030","name":"regex pattern","def":"A regular-expression pattern source, possibly with a string to match."}
+{"id":"D0031","name":"language","def":"A language definition or language tag."}
+{"id":"D0032","name":"variant tag","def":"A tag value from an enumeration, possibly unrecognised."}
+{"id":"D0033","name":"JSON data","def":"Arbitrary nested JSON data or unknown values."}
+{"id":"D0034","name":"value pair","def":"Two values to be compared or ordered."}
+{"id":"D0035","name":"element description","def":"A textual description of a UI element."}
+{"id":"D0036","name":"no input","def":"The function takes no input."}
+{"id":"D0037","name":"answer holder with depth","def":"An object holding answers, together with a nesting depth level."}
+{"id":"D0038","name":"selector key","def":"Textual key used to select or look up an element or entry."}

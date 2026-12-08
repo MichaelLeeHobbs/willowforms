@@ -4,7 +4,7 @@ Every published version of the `@willowforms/*` packages is listed here. The fiv
 
 ## [0.1.0-beta.0]
 
-The first published version. It is a beta: public contracts may still change before `1.0.0`, and each change is listed here. Install it with the `beta` dist-tag, for example `npm install @willowforms/designer@beta`.
+The first version, not yet published. It is a beta: public contracts may still change before `1.0.0`, and each change is listed here. Install it with the `beta` dist-tag, for example `npm install @willowforms/designer@beta`.
 
 ### Packages
 
@@ -16,7 +16,7 @@ The first published version. It is a beta: public contracts may still change bef
 
 ### Added
 
-- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas or in the structure tree, and undo or redo the last 100 changes. Renaming a component's key updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
+- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
 - Property panels built from kit metadata. A property can be a literal value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
