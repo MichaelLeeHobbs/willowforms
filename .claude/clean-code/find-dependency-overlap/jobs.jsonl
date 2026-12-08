@@ -1,0 +1,40 @@
+{"id":"J01","name":"date and time arithmetic and formatting","def":"date and time arithmetic and formatting; typical primaries: moment, luxon, dayjs, date-fns, arrow, pendulum"}
+{"id":"J02","name":"HTTP client","def":"HTTP client; typical primaries: axios, ky, got, superagent, requests, httpx, aiohttp client"}
+{"id":"J03","name":"HTTP server framework","def":"HTTP server framework; typical primaries: express, fastify, koa, flask, fastapi, django"}
+{"id":"J04","name":"schema validation and parsing","def":"schema validation and parsing; typical primaries: zod, yup, joi, ajv, valibot, pydantic, marshmallow, cerberus"}
+{"id":"J05","name":"settings and configuration loading","def":"settings and configuration loading; typical primaries: dotenv, convict, pydantic-settings, dynaconf"}
+{"id":"J06","name":"form state","def":"form state; typical primaries: react-hook-form, formik, final-form"}
+{"id":"J07","name":"application state store","def":"application state store; typical primaries: redux, zustand, mobx, jotai, recoil, pinia, vuex"}
+{"id":"J08","name":"server-state cache and data fetching","def":"server-state cache and data fetching; typical primaries: @tanstack/react-query, swr, apollo client, urql"}
+{"id":"J09","name":"charts","def":"charts; typical primaries: chart.js, recharts, echarts, highcharts, victory, nivo, plotly"}
+{"id":"J10","name":"low-level visualisation scales and shapes","def":"low-level visualisation scales and shapes; typical primaries: d3 modules used for scales, shapes, geo"}
+{"id":"J11","name":"utility belt (collections, objects, functions)","def":"utility belt (collections, objects, functions); typical primaries: lodash, lodash-es, underscore, ramda, remeda, toolz"}
+{"id":"J12","name":"unique ID generation","def":"unique ID generation; typical primaries: uuid, nanoid, cuid, shortid"}
+{"id":"J13","name":"CSS-in-JS and styling runtime","def":"CSS-in-JS and styling runtime; typical primaries: styled-components, emotion, stitches, jss"}
+{"id":"J14","name":"UI component kit","def":"UI component kit; typical primaries: mui, antd, chakra, mantine, bootstrap components"}
+{"id":"J15","name":"icons","def":"icons; typical primaries: react-icons, lucide, heroicons, font-awesome packages"}
+{"id":"J16","name":"routing","def":"routing; typical primaries: react-router, wouter, tanstack router, vue-router"}
+{"id":"J17","name":"internationalisation and message formatting","def":"internationalisation and message formatting; typical primaries: i18next, react-intl, formatjs, lingui, babel (python)"}
+{"id":"J18","name":"number and currency formatting","def":"number and currency formatting; typical primaries: numeral, accounting, big.js formatting, babel.numbers"}
+{"id":"J19","name":"arbitrary-precision decimals","def":"arbitrary-precision decimals; typical primaries: decimal.js, big.js, bignumber.js"}
+{"id":"J20","name":"markdown rendering","def":"markdown rendering; typical primaries: marked, markdown-it, remark, react-markdown, markdown (python)"}
+{"id":"J21","name":"HTML sanitising","def":"HTML sanitising; typical primaries: dompurify, sanitize-html, bleach, nh3"}
+{"id":"J22","name":"logging","def":"logging; typical primaries: winston, pino, bunyan, loguru, structlog"}
+{"id":"J23","name":"promise and async utilities","def":"promise and async utilities; typical primaries: bluebird, p-limit, async, p-queue"}
+{"id":"J24","name":"date pickers and calendar widgets","def":"date pickers and calendar widgets; typical primaries: react-datepicker, react-day-picker, flatpickr"}
+{"id":"J25","name":"CSV and spreadsheet parsing","def":"CSV and spreadsheet parsing; typical primaries: papaparse, csv-parse, xlsx, openpyxl"}
+{"id":"J26","name":"ORM and query builder","def":"ORM and query builder; typical primaries: prisma, typeorm, sequelize, knex, drizzle, sqlalchemy, peewee"}
+{"id":"J27","name":"task queues and job scheduling","def":"task queues and job scheduling; typical primaries: bull, bullmq, agenda, celery, rq, dramatiq"}
+{"id":"J28","name":"test runner (tooling)","def":"test runner (tooling); typical primaries: jest, vitest, mocha, ava, pytest, unittest helpers"}
+{"id":"J29","name":"end-to-end browser testing (tooling)","def":"end-to-end browser testing (tooling); typical primaries: playwright, cypress, puppeteer, selenium"}
+{"id":"J30","name":"linting and formatting (tooling)","def":"linting and formatting (tooling); typical primaries: eslint, prettier, biome, ruff, black, flake8"}
+{"id":"J31","name":"bundler and build (tooling)","def":"bundler and build (tooling); typical primaries: webpack, vite, rollup, esbuild, parcel, turbopack"}
+{"id":"J32","name":"DOM testing queries and helpers (tooling)","def":"query and interact with rendered DOM in unit/integration tests; typical primaries: @testing-library/dom, enzyme"}
+{"id":"J33","name":"accessibility auditing engine (tooling)","def":"automated accessibility rule checks against rendered web UI; typical primaries: axe-core, pa11y, lighthouse a11y"}
+{"id":"J34","name":"headless DOM environment","def":"JavaScript implementation of DOM and HTML standards for running browser code in Node; typical primaries: jsdom, happy-dom, linkedom"}
+{"id":"J35","name":"regular expression engine","def":"alternative regex engine (e.g. linear-time, ReDoS-safe matching); typical primaries: re2js, re2, oniguruma"}
+{"id":"J36","name":"UI component framework","def":"declarative component model and its renderers; typical primaries: react, preact, vue, solid, svelte"}
+{"id":"J37","name":"recursive file deletion (tooling)","def":"cross-platform rm -rf for scripts; typical primaries: rimraf, del, fs-extra remove"}
+{"id":"J38","name":"CSS preprocessing","def":"parse, prefix and transform CSS strings via plugins; typical primaries: stylis, postcss, sass, less"}
+{"id":"J39","name":"TypeScript compiler and type checker (tooling)","def":"type-check and compile TypeScript; typical primaries: typescript, tsgo"}
+{"id":"J40","name":"Node.js platform type declarations","def":"type declarations for the Node.js runtime APIs"}
