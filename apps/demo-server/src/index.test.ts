@@ -163,6 +163,14 @@ describe('a document nested as deep as core reads', () => {
     expect(await read.json()).toEqual(nested(MAX_TREE_DEPTH))
   })
 
+  it('takes about as much room in the store as it did in the request', async () => {
+    const body = JSON.stringify(nested(MAX_TREE_DEPTH))
+    expect((await send('/api/forms/nested', 'PUT', body)).status).toBe(200)
+
+    const held = await readFile(store, 'utf8')
+    expect(held.length).toBeLessThan(2 * body.length)
+  })
+
   it('is refused by core, not by its JSON depth, one level past the tree limit', async () => {
     const response = await put('nested', nested(MAX_TREE_DEPTH + 1))
 

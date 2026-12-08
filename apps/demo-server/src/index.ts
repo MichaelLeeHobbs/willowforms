@@ -83,7 +83,8 @@ async function writeStoreNow(store: Store): Promise<void> {
    * `rename` is only atomic within one filesystem.
    */
   const temporary = new URL(STORE.href + '.tmp')
-  await writeFile(temporary, JSON.stringify(store, null, 2), 'utf8')
+  // Compact: indentation grows with nesting depth, so a deep document would grow with its square.
+  await writeFile(temporary, JSON.stringify(store), 'utf8')
   await rename(temporary, STORE)
 }
 
