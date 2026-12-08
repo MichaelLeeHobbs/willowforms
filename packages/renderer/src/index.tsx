@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { ComponentType, ErrorInfo, ReactNode } from 'react'
 import {
+  isRecord,
   MAX_ROWS,
   NO_ROWS,
   addressOf,
@@ -173,8 +174,8 @@ function readsData(node: ComponentNode): boolean {
   if (!props || typeof props !== 'object') return false
 
   return Object.values(props as Record<string, unknown>).some((value) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-    const kind: unknown = (value as { kind?: unknown }).kind
+    if (!isRecord(value)) return false
+    const kind: unknown = value['kind']
     return kind !== 'static' && kind !== 'i18n'
   })
 }
@@ -199,7 +200,7 @@ export function resolveProp(
   data: FormData,
   options: EvalOptions = {},
 ): JsonValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  if (!isRecord(value)) return null
 
   switch (value.kind) {
     case 'static':
@@ -234,7 +235,7 @@ function translateLabels(value: JsonValue, translations: Record<string, string>)
 
   let translated = false
   const entries = value.map((entry) => {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry
+    if (!isRecord(entry)) return entry
     const key = Object.hasOwn(entry, 'labelKey') ? entry['labelKey'] : undefined
     if (typeof key !== 'string' || !Object.hasOwn(translations, key)) return entry
     const text = translations[key]
@@ -253,8 +254,7 @@ function resolveProps(
 ): Record<string, JsonValue> {
   const out: Record<string, JsonValue> = {}
 
-  const props =
-    node.props && typeof node.props === 'object' && !Array.isArray(node.props) ? node.props : {}
+  const props = isRecord(node.props) ? node.props : {}
 
   for (const [name, value] of Object.entries(props)) {
     out[name] = translateLabels(resolveProp(value, translations, data, options), translations)
@@ -638,10 +638,7 @@ function contextWith(
   const write = (source: JsonValue | undefined, at: number): JsonValue => {
     const part = parts[at]
     if (!part) return value
-    const record =
-      source && typeof source === 'object' && !Array.isArray(source)
-        ? source
-        : ({} as Record<string, JsonValue>)
+    const record = isRecord(source) ? source : ({} as Record<string, JsonValue>)
     const next = at === parts.length - 1 ? value : write(record[part], at + 1)
     return { ...record, [part]: next }
   }
@@ -780,11 +777,9 @@ export function FormRenderer({
 }: FormRendererProps): ReactNode {
   const translations = useMemo(() => {
     const bundles: unknown = document.translations
-    if (!bundles || typeof bundles !== 'object' || Array.isArray(bundles)) return NO_TRANSLATIONS
-    const bundle: unknown = (bundles as Record<string, unknown>)[
-      language ?? document.defaultLanguage
-    ]
-    if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) return NO_TRANSLATIONS
+    if (!isRecord(bundles)) return NO_TRANSLATIONS
+    const bundle: unknown = bundles[language ?? document.defaultLanguage]
+    if (!isRecord(bundle)) return NO_TRANSLATIONS
 
     const strings: Record<string, string> = {}
     for (const [key, value] of Object.entries(bundle)) {
@@ -834,10 +829,7 @@ export function FormRenderer({
       const refs = node.events?.[event]
       if (!Array.isArray(refs) || refs.length === 0) return
       const stored: unknown = document.actions
-      const actions =
-        stored && typeof stored === 'object' && !Array.isArray(stored)
-          ? (stored as FormDocument['actions'])
-          : {}
+      const actions = isRecord(stored) ? (stored as FormDocument['actions']) : {}
       const invocation = {
         event,
         nodeKey: node.key,

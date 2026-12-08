@@ -1,4 +1,5 @@
 import type { ComponentDef } from './kit.js'
+import { isRecord } from './guards.js'
 import type { ComponentNode, FormDocument, JsonValue, PropValue } from './types.js'
 import { generateKey } from './tree.js'
 
@@ -28,7 +29,7 @@ export function instantiate(def: ComponentDef, root: ComponentNode): ComponentNo
   const built = Object.create(null) as Record<string, PropValue>
 
   for (const defaults of [def.defaultProps, def.initialProps]) {
-    if (defaults && typeof defaults === 'object' && !Array.isArray(defaults)) {
+    if (isRecord(defaults)) {
       for (const [name, value] of Object.entries(defaults)) {
         built[name] = prop(value)
       }

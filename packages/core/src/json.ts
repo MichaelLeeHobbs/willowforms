@@ -1,4 +1,5 @@
 import type { FormData, JsonValue } from './types.js'
+import { isRecord } from './guards.js'
 
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function jsonToString(value: JsonValue | undefined): string {
@@ -16,7 +17,7 @@ const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
   if (typeof option === 'string' || typeof option === 'number' || typeof option === 'boolean') {
     return { declared: option }
   }
-  if (option === null || typeof option !== 'object' || Array.isArray(option)) return undefined
+  if (!isRecord(option)) return undefined
   if (!Object.hasOwn(option, 'value')) return undefined
 
   const declared = (option as Record<string, JsonValue | undefined>)['value']
@@ -83,8 +84,7 @@ export function optionEntry(
   /** Without it, an option with no declared value can render the same value as another. */
   all?: readonly unknown[],
 ): { value: string; label: string } {
-  const record =
-    option !== null && typeof option === 'object' && !Array.isArray(option) ? option : undefined
+  const record = isRecord(option) ? option : undefined
 
   const value = all
     ? (valuesFor(all)[index] ?? String(index))
@@ -168,7 +168,7 @@ export function readPath(source: JsonValue | undefined, path: string): JsonValue
 
   for (const step of path.split('.')) {
     if (step === '') return undefined
-    if (current === null || typeof current !== 'object' || Array.isArray(current)) return undefined
+    if (!isRecord(current)) return undefined
     if (!Object.hasOwn(current, step)) return undefined
     current = current[step]
   }

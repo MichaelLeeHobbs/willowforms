@@ -7,6 +7,7 @@
  */
 
 import { MAX_CONDITION_DEPTH } from './condition.js'
+import { isRecord } from './guards.js'
 import { keyProblem } from './keys.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './nodes.js'
 import type { ComponentNode, Condition, FormData, JsonValue } from './types.js'
@@ -69,8 +70,7 @@ export interface RowContext {
 }
 
 export function rowContext(path: RowPath, value: JsonValue | undefined): RowContext {
-  const values: FormData =
-    value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  const values: FormData = isRecord(value) ? value : {}
   return { path, values }
 }
 
@@ -187,10 +187,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
     }
 
     if (enclosing) {
-      const props =
-        node.props && typeof node.props === 'object' && !Array.isArray(node.props)
-          ? Object.values(node.props)
-          : []
+      const props = isRecord(node.props) ? Object.values(node.props) : []
 
       const guards = validationsOf(node).map((rule) => rule?.when)
 
@@ -235,10 +232,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
     }
 
     if (!enclosing) {
-      const props =
-        node.props && typeof node.props === 'object' && !Array.isArray(node.props)
-          ? Object.values(node.props)
-          : []
+      const props = isRecord(node.props) ? Object.values(node.props) : []
       const guards = validationsOf(node).map((rule) => rule?.when)
 
       for (const value of [node.renderWhen, ...props, ...guards]) {
@@ -272,10 +266,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
     }
 
     if (enclosing) {
-      const props =
-        node.props && typeof node.props === 'object' && !Array.isArray(node.props)
-          ? Object.values(node.props)
-          : []
+      const props = isRecord(node.props) ? Object.values(node.props) : []
       const guards = validationsOf(node).map((rule) => rule?.when)
 
       for (const value of [node.renderWhen, ...props, ...guards]) {
@@ -396,7 +387,7 @@ export function applyChange(data: FormData, address: string, value: JsonValue): 
     if (!Array.isArray(list)) return undefined
 
     const row = list[frame.index]
-    if (row === undefined || row === null || typeof row !== 'object' || Array.isArray(row)) {
+    if (!isRecord(row)) {
       return undefined
     }
 

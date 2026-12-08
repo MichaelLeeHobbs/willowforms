@@ -48,6 +48,7 @@ export {
 export { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
 
 export { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, validationsOf } from './nodes.js'
+export { isRecord } from './guards.js'
 
 export { unreadableTag } from './exhaustive.js'
 

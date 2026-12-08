@@ -30,6 +30,7 @@ import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
 
 import {
+  isRecord,
   isRequired,
   itemLimits,
   jsonToString,
@@ -804,8 +805,7 @@ function BreadcrumbsNode({ props, nodeProps }: NodeRendererProps): ReactNode {
       maxItems={Math.max(items.length, 1)}
     >
       {items.map((item, i) => {
-        const entry =
-          item !== null && typeof item === 'object' && !Array.isArray(item) ? item : undefined
+        const entry = isRecord(item) ? item : undefined
         const text = typeof entry?.['label'] === 'string' ? entry['label'] : String(i + 1)
         const href = safeHref(entry?.['href'])
         return i === last || !href ? (

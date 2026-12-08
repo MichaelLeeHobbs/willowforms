@@ -1,4 +1,5 @@
 import { MAX_CONDITION_DEPTH, same } from './condition.js'
+import { isRecord } from './guards.js'
 import { readPath } from './json.js'
 import { MAX_TREE_DEPTH, validationsOf } from './nodes.js'
 import type {
@@ -53,10 +54,7 @@ export function contextKeys(root: ComponentNode): Set<string> {
 
     fromPropValue(node.renderWhen, keys)
 
-    const props =
-      node.props && typeof node.props === 'object' && !Array.isArray(node.props)
-        ? Object.values(node.props)
-        : []
+    const props = isRecord(node.props) ? Object.values(node.props) : []
     for (const value of props) fromPropValue(value, keys)
 
     const rules = validationsOf(node)
@@ -86,10 +84,7 @@ export function evaluatorKeys(root: ComponentNode): string[] {
 
     const needs = (value: PropValue | undefined): boolean => value?.kind === 'computed'
 
-    const props =
-      node.props && typeof node.props === 'object' && !Array.isArray(node.props)
-        ? Object.values(node.props)
-        : []
+    const props = isRecord(node.props) ? Object.values(node.props) : []
 
     const rules = validationsOf(node)
 
@@ -183,10 +178,7 @@ export function contextValues(root: ComponentNode, path: string): JsonValue[] {
 
     collect(node.renderWhen)
 
-    const props =
-      node.props && typeof node.props === 'object' && !Array.isArray(node.props)
-        ? Object.values(node.props)
-        : []
+    const props = isRecord(node.props) ? Object.values(node.props) : []
     for (const value of props) collect(value)
 
     const rules = validationsOf(node)

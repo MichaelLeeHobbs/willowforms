@@ -206,7 +206,7 @@ export function matchesFieldType(type: FieldSchema['type'], value: JsonValue | u
     case 'array':
       return Array.isArray(value)
     case 'object':
-      return typeof value === 'object' && value !== null && !Array.isArray(value)
+      return isRecord(value)
     default:
       return false
   }

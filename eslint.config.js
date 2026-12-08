@@ -94,7 +94,55 @@ const SHARED_HELPERS = {
     'copyText',
   ]),
   message:
-    'Import the shared helper instead of redeclaring it: isRecord from core src/guards.ts (core-internal), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts.',
+    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts.',
+}
+
+/**
+ * Both tests must be operands of one `&&` chain (`typeof === 'object'`, `!Array.isArray`) or
+ * one `||` chain (`typeof !== 'object'`, `Array.isArray`) of up to four operands, so an
+ * object-or-array check or a test inside a callback is not refused. It cannot see whether both
+ * tests name the same value. Attribute paths rather than `:has(> …)`: esquery matches nothing
+ * once two relative `:has` clauses with a nested step share a selector.
+ */
+const OPERANDS = ['right', 'left', 'left.right', 'left.left', 'left.left.right', 'left.left.left']
+
+const recordChecks = (operator, typeofTest, arrayTest) => {
+  const chain = `LogicalExpression[operator='${operator}']`
+  const through = (path) => {
+    const steps = path.split('.').slice(0, -1)
+    return steps
+      .map((_, i) => steps.slice(0, i + 1).join('.'))
+      .map((p) => `[${p}.type='LogicalExpression'][${p}.operator='${operator}']`)
+      .join('')
+  }
+  const at = (path, test) => through(path) + test(path)
+  const selectors = []
+  for (const a of OPERANDS) {
+    for (const b of OPERANDS) {
+      if (a !== b)
+        selectors.push(`:not(${chain}) > ${chain}${at(a, typeofTest)}${at(b, arrayTest)}`)
+    }
+  }
+  return selectors
+}
+
+const typeofObject = (comparison) => (p) =>
+  `[${p}.type='BinaryExpression'][${p}.operator='${comparison}'][${p}.left.operator='typeof'][${p}.right.value='object']`
+const isArrayCall = (p) =>
+  `[${p}.type='CallExpression'][${p}.callee.object.name='Array'][${p}.callee.property.name='isArray']`
+
+/** The `isRecord` check written inline, which no name-based selector can see. Joins lists as SHARED_HELPERS does. */
+const INLINE_RECORD_CHECK = {
+  selector: [
+    ...recordChecks(
+      '&&',
+      typeofObject('==='),
+      (p) => `[${p}.type='UnaryExpression'][${p}.operator='!']` + isArrayCall(p + '.argument'),
+    ),
+    ...recordChecks('||', typeofObject('!=='), isArrayCall),
+  ].join(', '),
+  message:
+    'Narrow to a plain record with isRecord from @willowforms/core (core src/guards.ts) instead of writing the typeof, null and Array.isArray check by hand.',
 }
 
 /**
@@ -128,6 +176,7 @@ const CORE_SYNTAX = [
     message: OPAQUE_MESSAGE(1, '@willowforms/core'),
   },
   SHARED_HELPERS,
+  INLINE_RECORD_CHECK,
 ]
 
 /** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
@@ -356,11 +405,13 @@ export default tseslint.config(
 
   {
     files: ['packages/renderer/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', SHARED_HELPERS] },
+    rules: { 'no-restricted-syntax': ['error', SHARED_HELPERS, INLINE_RECORD_CHECK] },
   },
   {
     files: ['packages/kit-*/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', SHARED_HELPERS, KIT_PROP_HELPERS] },
+    rules: {
+      'no-restricted-syntax': ['error', SHARED_HELPERS, KIT_PROP_HELPERS, INLINE_RECORD_CHECK],
+    },
   },
 
   // Build scripts report on stdout and stderr; the console is their only output channel.

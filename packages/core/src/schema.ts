@@ -5,6 +5,7 @@
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, validationsOf } from './nodes.js'
 import { flatten, walk } from './tree.js'
+import { isRecord } from './guards.js'
 import { hasUsableParameter, isReadableRule, isRowScope, offersChoices } from './validation.js'
 import type {
   ComponentNode,
@@ -243,7 +244,7 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
 
 function titleOf(node: ComponentNode): string | undefined {
   const props: unknown = node.props
-  if (!props || typeof props !== 'object' || Array.isArray(props)) return undefined
+  if (!isRecord(props)) return undefined
 
   // Own properties only, as `valueOf` and `readPath` read: a polluted or
   // non-null prototype must not supply a `label`.

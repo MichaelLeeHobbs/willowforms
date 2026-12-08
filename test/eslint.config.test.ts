@@ -231,6 +231,64 @@ const CASES: Case[] = [
     says: 'src/guards.ts',
   },
   {
+    what: 'core writing the plain-object guard inline, negated',
+    path: fixture('core', 'core_inline_record_check', 'ts'),
+    code: "export const no = (v: unknown): boolean => !v || typeof v !== 'object' || Array.isArray(v)\n",
+    rule: 'no-restricted-syntax',
+    says: 'isRecord from @willowforms/core',
+  },
+  {
+    what: 'the renderer writing the plain-object guard inline',
+    path: fixture('renderer', 'renderer_inline_record_check', 'ts'),
+    code:
+      'export const yes = (v: unknown): boolean =>\n' +
+      "  v !== null && typeof v === 'object' && !Array.isArray(v)\n",
+    rule: 'no-restricted-syntax',
+    says: 'isRecord from @willowforms/core',
+  },
+  {
+    what: 'a kit writing the plain-object guard inline',
+    path: fixture('kit-mui', 'kit_inline_record_check', 'ts'),
+    code:
+      'export const yes = (v: unknown): boolean =>\n' +
+      "  Boolean(v) && typeof v === 'object' && !Array.isArray(v)\n",
+    rule: 'no-restricted-syntax',
+    says: 'isRecord from @willowforms/core',
+  },
+  {
+    what: 'core checking for an object or an array',
+    path: fixture('core', 'core_object_or_array', 'ts'),
+    code:
+      'export const obj = (v: unknown): boolean =>\n' +
+      "  Array.isArray(v) || (typeof v === 'object' && v !== null)\n",
+    rule: null,
+  },
+  {
+    what: 'core testing one value for an object and another for an array',
+    path: fixture('core', 'core_object_and_other_array', 'ts'),
+    code:
+      'export const two = (v: unknown, w: unknown): boolean =>\n' +
+      "  typeof v === 'object' || Array.isArray(w)\n",
+    rule: null,
+  },
+  {
+    what: 'core testing objects inside a callback beside an array test',
+    path: fixture('core', 'core_object_in_callback', 'ts'),
+    code:
+      'export const each = (xs: unknown[], x: unknown): boolean =>\n' +
+      "  xs.every((v) => typeof v === 'object') && !Array.isArray(x)\n",
+    rule: null,
+  },
+  {
+    what: 'core writing the plain-object guard inline as a four-part negation',
+    path: fixture('core', 'core_inline_record_four', 'ts'),
+    code:
+      'export const no = (v: unknown): boolean =>\n' +
+      "  v === undefined || v === null || typeof v !== 'object' || Array.isArray(v)\n",
+    rule: 'no-restricted-syntax',
+    says: 'isRecord from @willowforms/core',
+  },
+  {
     what: 'the designer redeclaring a panel text helper',
     path: fixture('designer', 'designer_name_of_copy', 'ts'),
     code: 'export const nameOf = (v: { name?: unknown }): string => String(v.name)\n',

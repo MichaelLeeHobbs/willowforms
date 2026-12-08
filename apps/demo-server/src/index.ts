@@ -20,6 +20,7 @@ import {
   MAX_TREE_DEPTH,
   contextValues,
   evaluatorKeys,
+  isRecord,
   loadDocument,
   missingContext,
   submittedAcross,
@@ -56,10 +57,10 @@ async function readStore(): Promise<Store> {
 
   try {
     const parsed: unknown = JSON.parse(text)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (!isRecord(parsed)) {
       throw new Error('the store is not an object')
     }
-    return parsed as Store
+    return parsed
   } catch (error) {
     throw new Error(
       'Refusing to read ' +
@@ -379,7 +380,7 @@ app.post('/api/forms/:id/submit', async (c) => {
     const { message, status } = refusalOf(body.refused)
     return c.json({ error: message }, status)
   }
-  if (!body.value || typeof body.value !== 'object' || Array.isArray(body.value)) {
+  if (!isRecord(body.value)) {
     return c.json({ error: 'Send a JSON object of answers' }, 400)
   }
 

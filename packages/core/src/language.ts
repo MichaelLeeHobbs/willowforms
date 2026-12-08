@@ -1,4 +1,5 @@
 import type { FormDocument, Language } from './types.js'
+import { isRecord } from './guards.js'
 
 export function languageTag(language: Language): string {
   return typeof language.dialect === 'string' && language.dialect
@@ -16,7 +17,7 @@ export function findLanguage(languages: Language[], tag: string): Language | und
  * languages through this or `languagesOf`.
  */
 export function isLanguage(language: unknown): language is Language {
-  if (!language || typeof language !== 'object' || Array.isArray(language)) return false
+  if (!isRecord(language)) return false
 
   const shape = language as { code?: unknown; dialect?: unknown; name?: unknown; bidi?: unknown }
 

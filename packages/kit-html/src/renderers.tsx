@@ -2,6 +2,7 @@ import { Children, createContext, createElement, useContext, useId } from 'react
 import type { CSSProperties, ReactNode } from 'react'
 import { REPEATER_TEXT, STEP_TEXT, htmlKit } from './definitions.js'
 import {
+  isRecord,
   isRequired,
   itemLimits,
   jsonToString,
@@ -854,8 +855,7 @@ function BreadcrumbsNode({ props, nodeProps }: NodeRendererProps): ReactNode {
     <nav {...nodeProps} aria-label={str(props['label'], 'Breadcrumb')}>
       <ol className="fsh-breadcrumbs">
         {items.map((item, i) => {
-          const entry =
-            item !== null && typeof item === 'object' && !Array.isArray(item) ? item : undefined
+          const entry = isRecord(item) ? item : undefined
           const text = typeof entry?.['label'] === 'string' ? entry['label'] : String(i + 1)
           const href = safeHref(entry?.['href'])
           return (
