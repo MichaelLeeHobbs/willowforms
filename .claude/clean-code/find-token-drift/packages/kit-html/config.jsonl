@@ -1,0 +1,13 @@
+{"kind":"declared-scale","value":"docs/spec/11-theming.md:140","note":"spacing steps, deliberately not tokens; fed to a supplementary cluster pass only"}
+{"kind":"exclusion","value":"*.test.ts, *.test.tsx","reason":"test"}
+{"kind":"exclusion","value":"packages/kit-html outside src/ (package.json, tsconfig.json, README.md, LICENSE)","reason":"not style source"}
+{"kind":"extractor","value":"reused from the 2026-12-08 packages/designer run (itself from the 2026-11-25 whole-repo run), scope narrowed to ^packages/kit-html/src/; TypeScript 6.0.3, PostCSS 8.5.34, parse5 8.1.1"}
+{"kind":"mode","value":"default, dark, dark-system","note":"attribute and system dark blocks are separate modes: the tool rejects two records with one name and mode"}
+{"kind":"root-px","value":"16","note":"assumed: no rule sets a root font size"}
+{"kind":"scope","value":"packages/kit-html","prefix":"packages/kit-html/"}
+{"kind":"scope","value":"packages/kit-html/src/kit-html.css","prefix":"packages/kit-html/src/kit-html.css"}
+{"kind":"scope","value":"packages/kit-html/src/renderers.tsx","prefix":"packages/kit-html/src/renderers.tsx"}
+{"kind":"surface","value":"--fsh-surface"}
+{"kind":"syntax","value":"css"}
+{"kind":"syntax","value":"inline-style"}
+{"kind":"token-source","value":"packages/kit-html/src/kit-html.css"}

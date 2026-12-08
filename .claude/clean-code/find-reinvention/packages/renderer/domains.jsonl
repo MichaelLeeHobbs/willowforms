@@ -1,0 +1,10 @@
+{"id":"D0001","name":"form state","def":"The current state of a form or wizard, including ambient context, step navigation position, and validation error mappings."}
+{"id":"D0002","name":"component tree","def":"A renderable component node or hierarchy of nodes, along with its identifying signature."}
+{"id":"D0003","name":"component props","def":"The properties or inputs passed to a component for rendering or error-boundary handling."}
+{"id":"D0004","name":"property value","def":"A single value assigned to or bound to a named property or form field, including changed field values."}
+{"id":"D0005","name":"context value","def":"A value retrieved from a shared or nested context, possibly addressed by a path."}
+{"id":"D0006","name":"node event","def":"An event emitted by a component node or the set of handlers that respond to such events."}
+{"id":"D0007","name":"setting value","def":"A scalar configuration value such as a numeric amount, boolean toggle, or required flag."}
+{"id":"D0008","name":"list entries","def":"An ordered collection of items to be displayed or processed."}
+{"id":"D0009","name":"text template","def":"A string containing text with placeholders to be filled in."}
+{"id":"D0010","name":"render error","def":"An error raised during the rendering of a component."}

@@ -59,28 +59,24 @@ export function safeDeclarations(text: string | undefined): string | undefined {
 }
 
 /**
- * Stricter than `FORBIDDEN` because it judges one value, not a list: `;` would
- * start a second declaration, `!` an unasked `!important`, a control character
- * ends a CSS string, and a backslash can spell `url(` as `\75 rl(`.
+ * Added to everything `safeDeclarations` refuses, because this judges one value, not a
+ * list: `;` would start a second declaration, `!` an unasked `!important`, and a newline
+ * ends a CSS string.
  */
 // eslint-disable-next-line no-control-regex
-const FORBIDDEN_VALUE = /[{}<@;!\\]|\/\*|[\u0000-\u001f\u007f]/
+const FORBIDDEN_IN_VALUE = /[;!]|[\u0000-\u001f\u007f]/
 
 /** Resource-producing CSS functions, matched inside vendor-prefixed spellings too. */
 const FETCHING = /(url|image-set|element|cross-fade)\s*\(/i
 
 /**
  * Call at the sink, not at document load: a `computed` binding's value need not appear in
- * the document at all. Refuses rather than cleans up, as `safeDeclarations` does.
+ * the document at all. A host evaluator can hand back any type, and a non-string is refused.
  */
 export function safeStyleValue(value: string | undefined): string | undefined {
-  if (!value) return undefined
-  // A host evaluator can hand back any type; a non-string value is unusable.
-  if (typeof value !== 'string') return undefined
-  const trimmed = value.trim()
-  if (!trimmed) return undefined
-  if (FORBIDDEN_VALUE.test(trimmed) || FETCHING.test(trimmed)) return undefined
-  return trimmed
+  const declared = safeDeclarations(value)
+  if (declared === undefined || FORBIDDEN_IN_VALUE.test(declared)) return undefined
+  return declared
 }
 
 function escapeKey(key: string): string {

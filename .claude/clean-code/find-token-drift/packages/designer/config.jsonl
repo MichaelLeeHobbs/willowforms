@@ -1,0 +1,16 @@
+{"kind":"declared-scale","value":"docs/spec/11-theming.md:140","note":"spacing steps, deliberately not tokens; fed to a supplementary cluster pass only"}
+{"kind":"exclusion","value":"*.test.ts, *.test.tsx","reason":"test"}
+{"kind":"exclusion","value":"packages/designer outside src/ (package.json, tsconfig.json, README.md, LICENSE)","reason":"not style source"}
+{"kind":"extractor","value":"reused from the 2026-11-25 whole-repo run, scope narrowed to ^packages/designer/src/; TypeScript 6.0.3, PostCSS 8.5.34, parse5 8.1.1"}
+{"kind":"mode","value":"default, dark, dark-system","note":"attribute and system dark blocks are separate modes: the tool rejects two records with one name and mode"}
+{"kind":"root-px","value":"16","note":"assumed: no rule sets a root font size"}
+{"kind":"scope","value":"packages/designer","prefix":"packages/designer/"}
+{"kind":"scope","value":"packages/designer/src/designer.css","prefix":"packages/designer/src/designer.css"}
+{"kind":"scope","value":"packages/designer/src/panels","prefix":"packages/designer/src/panels/"}
+{"kind":"surface","value":"--fs-bg-app"}
+{"kind":"surface","value":"--fs-bg-panel"}
+{"kind":"surface","value":"--fs-bg-well"}
+{"kind":"syntax","value":"css"}
+{"kind":"syntax","value":"inline-style"}
+{"kind":"syntax","value":"svg"}
+{"kind":"token-source","value":"packages/designer/src/designer.css"}

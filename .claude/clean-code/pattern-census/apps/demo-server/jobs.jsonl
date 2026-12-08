@@ -1,0 +1,5 @@
+{"job":"context","grade":"partial","seed":"willow-pattern-census-apps-demo-server-1","net":["missingcontext","contextvalues","contextkeys","contextfor"]}
+{"job":"docload","grade":"partial","seed":"willow-pattern-census-apps-demo-server-1","net":["loaddocument","validatedocument","parsedocument","importdocument","storagefaults"]}
+{"job":"evalcode","grade":"partial","seed":"willow-pattern-census-apps-demo-server-1","net":["eval","function(","evaluat","runincontext"]}
+{"job":"log","grade":"closed","seed":"willow-pattern-census-apps-demo-server-1","net":["console","log(","warn(","error(","debug(","stdout","stderr"]}
+{"job":"subvalidate","grade":"partial","seed":"willow-pattern-census-apps-demo-server-1","net":["validateform","validateacross","submitteddata","submittedacross"]}
