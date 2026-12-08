@@ -26,8 +26,8 @@
   --fsh-font-size-xl: 20px;
   --fsh-font-size-2xl: 24px;
   --fsh-font-size-3xl: 32px;
-  /* Resolved here, so an author's `--fsh-muted` on a Box does not reach it. */
-  --fsh-surface-muted: var(--fsh-muted);
+  /* Unset, so secondary text falls back to --fsh-muted until an author sets it on a Box. */
+  --fsh-box-muted: initial;
 
   display: flex;
   flex-direction: column;
@@ -166,11 +166,10 @@
   font-weight: 600;
 }
 
-/* They paint their own surface, so their secondary text keeps the palette's muted colour. */
+/* They paint their own surface, so a Box's muted colour stops at them. */
 .fsh-input,
-.fsh-card,
-.fsh-alert {
-  --fsh-muted: var(--fsh-surface-muted);
+.fsh-card {
+  --fsh-box-muted: initial;
 }
 
 .fsh-input {
@@ -202,7 +201,7 @@
   margin: 0;
   font-size: var(--fsh-font-size-xs);
   line-height: 1.4;
-  color: var(--fsh-muted);
+  color: var(--fsh-box-muted, var(--fsh-muted));
 }
 
 .fsh-field__message:empty {
@@ -363,7 +362,7 @@
 
 .fsh-card__subtitle {
   margin: 0;
-  color: var(--fsh-muted);
+  color: var(--fsh-box-muted, var(--fsh-muted));
   font-size: var(--fsh-font-size-sm);
 }
 
@@ -376,7 +375,7 @@
 }
 
 .fsh-text--caption {
-  color: var(--fsh-muted);
+  color: var(--fsh-box-muted, var(--fsh-muted));
   font-size: var(--fsh-font-size-xs);
 }
 
@@ -628,7 +627,7 @@ fieldset.fsh-field {
 }
 
 .fsh-link.is-inert {
-  color: var(--fsh-muted);
+  color: var(--fsh-box-muted, var(--fsh-muted));
   text-decoration: none;
 }
 
@@ -644,7 +643,7 @@ fieldset.fsh-field {
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--fsh-muted);
+  color: var(--fsh-box-muted, var(--fsh-muted));
 }
 
 .fsh-breadcrumbs li + li::before {

@@ -74,7 +74,7 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
-// Neither palette's muted colour, and too light to read on a light card or field.
+// Neither palette's muted colour, so text that ignores the Box cannot match it by chance.
 const AUTHORED_MUTED = 'rgb(214, 204, 120)'
 const PALETTE_MUTED = { light: 'rgb(86, 94, 107)', dark: 'rgb(169, 177, 189)' }
 
@@ -96,7 +96,7 @@ for (const theme of ['light', 'dark'] as const) {
         key: 'section',
         type: 'Box',
         props: {},
-        css: { any: 'color: ' + AUTHORED + '; --fsh-muted: ' + AUTHORED_MUTED },
+        css: { any: 'color: ' + AUTHORED + '; --fsh-box-muted: ' + AUTHORED_MUTED },
         children: [
           make('Text', 'caption', { text: 'Doors open at nine.', variant: 'caption' }),
           make('TextField', 'field', {
@@ -109,6 +109,13 @@ for (const theme of ['light', 'dark'] as const) {
             children: [make('Text', 'cardCaption', { text: 'On the card', variant: 'caption' })],
           },
         ],
+      },
+      {
+        key: 'restyled',
+        type: 'Box',
+        props: {},
+        css: { any: '--fsh-muted: ' + AUTHORED_MUTED },
+        children: [make('Card', 'restyledCard', { title: 'Plan', subtitle: 'Bring a pen' })],
       },
     ]
     await page.emulateMedia({ colorScheme: theme })
@@ -142,5 +149,10 @@ for (const theme of ['light', 'dark'] as const) {
       .getByRole('textbox', { name: 'Name' })
       .evaluate((input) => getComputedStyle(input, '::placeholder').color)
     expect(placeholder).toBe(PALETTE_MUTED[theme])
+
+    // A section restyled through the token itself reaches its cards like any token override.
+    await expect(
+      page.locator('[data-fs-key="restyled"]').getByText('Bring a pen', { exact: true }),
+    ).toHaveCSS('color', AUTHORED_MUTED)
   })
 }
