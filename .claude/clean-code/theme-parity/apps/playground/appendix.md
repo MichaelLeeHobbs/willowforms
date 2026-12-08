@@ -1,185 +1,161 @@
 # Theme parity appendix: apps/playground
 
-Commit 6c3b1bf70d442a22c8f882fafa277fd27ed0fe86. Every figure is tool output. Sources are written `token@scope`; `literal:user-agent:::placeholder` is the browser's own placeholder colour, and `literal:emotion:<class>` is a Material UI style with its generated hash removed (`.emotion` when it has no label).
+Commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434. Every figure is tool output. Sources are written `token@scope`; `literal:emotion:<class>` is a Material UI style with its generated hash removed (`.emotion` when it has no label).
 
 ## Clusters
 
 | id | theme | text | background | pairs | screens | worst | need | status |
 |---|---|---|---|---|---|---|---|---|
-| C0001 | desert-dark | `literal:user-agent:::placeholder` | `--fs-bg-field@.fs-shell:where([data-fs-theme="dark"])` | 32 | 28 | 3.50 | 4.5 | PROVEN |
-| C0002 | desert-light | `literal:user-agent:::placeholder` | `--fs-bg-field@.fs-shell` | 32 | 28 | 4.25 | 4.5 | PROVEN |
-| C0003 | willow-dark | `literal:user-agent:::placeholder` | `--fs-bg-field@.fs-shell:where([data-fs-theme="dark"])` | 32 | 28 | 3.50 | 4.5 | PROVEN |
-| C0004 | willow-light | `literal:user-agent:::placeholder` | `--fs-bg-field@.fs-shell` | 32 | 28 | 4.25 | 4.5 | PROVEN |
-| C0005 | desert-dark | `literal:emotion:.MuiFormHelperText-root.Mui-error` | `literal:emotion:.emotion` | 1 | 1 | 4.26 | 4.5 | BLOCKED: no injection; predicted |
-| C0006 | desert-dark | `literal:user-agent:::placeholder` | `--pg-surface@.pg-app[data-pg-theme="dark"]` | 1 | 1 | 3.07 | 4.5 | PROVEN |
-| C0007 | desert-light | `literal:user-agent:::placeholder` | `--pg-surface@.pg-app` | 1 | 1 | 3.95 | 4.5 | PROVEN |
-| C0008 | willow-dark | `literal:emotion:.MuiFormHelperText-root.Mui-error` | `literal:emotion:.emotion` | 1 | 1 | 4.26 | 4.5 | BLOCKED: no injection; predicted |
-| C0009 | willow-dark | `literal:user-agent:::placeholder` | `--pg-surface@.pg-app[data-pg-theme="dark"]` | 1 | 1 | 3.07 | 4.5 | PROVEN |
-| C0010 | willow-light | `literal:user-agent:::placeholder` | `--pg-surface@.pg-app` | 1 | 1 | 3.95 | 4.5 | PROVEN |
+| C0001 | desert-dark | `literal:emotion:.MuiFormHelperText-root.Mui-error` | `literal:emotion:.emotion` | 1 | 1 | 4.26 | 4.5 | PROVEN (F1) |
+| C0002 | desert-dark | `literal:emotion:.MuiFormLabel-root-MuiInputLabel-root.Mui-error` | `literal:emotion:.emotion` | 1 | 1 | 4.26 | 4.5 | PROVEN (F1) |
+| C0003 | willow-dark | `literal:emotion:.MuiFormHelperText-root.Mui-error` | `literal:emotion:.emotion` | 1 | 1 | 4.26 | 4.5 | PROVEN (F1) |
+| C0004 | willow-dark | `literal:emotion:.MuiFormLabel-root-MuiInputLabel-root.Mui-error` | `literal:emotion:.emotion` | 1 | 1 | 4.26 | 4.5 | PROVEN (F1) |
 
-## Fix tables
+Resolved since 2026-11-25: C0001 to C0004 and C0006, C0007, C0009, C0010 of that run (`literal:user-agent:::placeholder` on the designer fields and the gallery search) have no failing rows; c831447 (#235) added the placeholder rules. That run's C0005 and C0008 are this run's C0001 and C0003.
 
-The `candidates` run over every row of the theme, on the rows this run collected.
+## Candidate tables
 
-- willow-light, `literal:user-agent:::placeholder`: before, 33 of 33 fail, worst 3.95
-  - --fs-text-muted and --pg-muted #58635c: fixed 33, regressed 0, still failing 0, worst 5.37
-  - --fs-text and --pg-text #28312d: fixed 33, regressed 0, still failing 0, worst 11.49
-- willow-dark, `literal:user-agent:::placeholder`: before, 33 of 33 fail, worst 3.07
-  - --fs-text-muted and --pg-muted #b0bfb0: fixed 33, regressed 0, still failing 0, worst 7.37
-  - --fs-text and --pg-text #e6eee2: fixed 33, regressed 0, still failing 0, worst 11.94
-- willow-dark, `literal:emotion:.MuiFormHelperText-root.Mui-error`: before, 1 of 45 fail, worst 4.26
-  - red[400] #ef5350: fixed 1, regressed 0, still failing 0, worst 4.50
-  - red[300] (error.light) #e57373: fixed 1, regressed 0, still failing 0, worst 5.25
-  - red[200] #ef9a9a: fixed 1, regressed 0, still failing 0, worst 7.29
-- willow-dark, `literal:emotion:.MuiFormLabel-root-MuiInputLabel-root.Mui-error`: before, 0 of 40 fail, worst 5.08
-  - red[400] #ef5350: fixed 0, regressed 0, still failing 0, worst 5.37
-  - red[300] (error.light) #e57373: fixed 0, regressed 0, still failing 0, worst 6.27
-  - red[200] #ef9a9a: fixed 0, regressed 0, still failing 0, worst 8.70
-- desert-light, `literal:user-agent:::placeholder`: before, 33 of 33 fail, worst 3.95
-  - --fs-text-muted and --pg-muted #58635c: fixed 33, regressed 0, still failing 0, worst 5.37
-  - --fs-text and --pg-text #28312d: fixed 33, regressed 0, still failing 0, worst 11.49
-- desert-dark, `literal:user-agent:::placeholder`: before, 33 of 33 fail, worst 3.07
-  - --fs-text-muted and --pg-muted #b0bfb0: fixed 33, regressed 0, still failing 0, worst 7.37
-  - --fs-text and --pg-text #e6eee2: fixed 33, regressed 0, still failing 0, worst 11.94
-- desert-dark, `literal:emotion:.MuiFormHelperText-root.Mui-error`: before, 1 of 45 fail, worst 4.26
-  - red[400] #ef5350: fixed 1, regressed 0, still failing 0, worst 4.50
-  - red[300] (error.light) #e57373: fixed 1, regressed 0, still failing 0, worst 5.25
-  - red[200] #ef9a9a: fixed 1, regressed 0, still failing 0, worst 7.29
-- desert-dark, `literal:emotion:.MuiFormLabel-root-MuiInputLabel-root.Mui-error`: before, 0 of 40 fail, worst 5.08
-  - red[400] #ef5350: fixed 0, regressed 0, still failing 0, worst 5.37
-  - red[300] (error.light) #e57373: fixed 0, regressed 0, still failing 0, worst 6.27
-  - red[200] #ef9a9a: fixed 0, regressed 0, still failing 0, worst 8.70
+The `candidates` run over the rows of the 8 D&D Material UI screens in the theme.
 
-## Proof runs (seed 20261125)
+```
+desert-dark literal:emotion:.MuiFormHelperText-root.Mui-error (rows of the 9 D&D Material UI screens)
+{"t":"before","affected":1,"fail":1,"worst":"4.26"}
+{"t":"candidate","name":"red[400]","color":"#ef5350","fixed":1,"regressed":0,"still_failing":0,"worst":"4.50"}
+{"t":"candidate","name":"red[300] (error.light)","color":"#e57373","fixed":1,"regressed":0,"still_failing":0,"worst":"5.25"}
+{"t":"candidate","name":"red[200]","color":"#ef9a9a","fixed":1,"regressed":0,"still_failing":0,"worst":"7.29"}
+desert-dark literal:emotion:.MuiFormLabel-root-MuiInputLabel-root.Mui-error (rows of the 9 D&D Material UI screens)
+{"t":"before","affected":1,"fail":1,"worst":"4.26"}
+{"t":"candidate","name":"red[400]","color":"#ef5350","fixed":1,"regressed":0,"still_failing":0,"worst":"4.50"}
+{"t":"candidate","name":"red[300] (error.light)","color":"#e57373","fixed":1,"regressed":0,"still_failing":0,"worst":"5.25"}
+{"t":"candidate","name":"red[200]","color":"#ef9a9a","fixed":1,"regressed":0,"still_failing":0,"worst":"7.29"}
+willow-dark literal:emotion:.MuiFormHelperText-root.Mui-error (rows of the 9 D&D Material UI screens)
+{"t":"before","affected":1,"fail":1,"worst":"4.26"}
+{"t":"candidate","name":"red[400]","color":"#ef5350","fixed":1,"regressed":0,"still_failing":0,"worst":"4.50"}
+{"t":"candidate","name":"red[300] (error.light)","color":"#e57373","fixed":1,"regressed":0,"still_failing":0,"worst":"5.25"}
+{"t":"candidate","name":"red[200]","color":"#ef9a9a","fixed":1,"regressed":0,"still_failing":0,"worst":"7.29"}
+willow-dark literal:emotion:.MuiFormLabel-root-MuiInputLabel-root.Mui-error (rows of the 9 D&D Material UI screens)
+{"t":"before","affected":1,"fail":1,"worst":"4.26"}
+{"t":"candidate","name":"red[400]","color":"#ef5350","fixed":1,"regressed":0,"still_failing":0,"worst":"4.50"}
+{"t":"candidate","name":"red[300] (error.light)","color":"#e57373","fixed":1,"regressed":0,"still_failing":0,"worst":"5.25"}
+{"t":"candidate","name":"red[200]","color":"#ef9a9a","fixed":1,"regressed":0,"still_failing":0,"worst":"7.29"}
+```
 
-| fix | pairs | now pass | failing screens | screens checked | screens using it | worst before | worst after | regressed | status |
-|---|---|---|---|---|---|---|---|---|---|
-| F1-willow-light | 32 | 32 | 28 | 33 | 33 | 4.25 | 5.77 | 0 | PROVEN |
-| F2-willow-light | 1 | 1 | 1 | 1 | 1 | 3.95 | 5.37 | 0 | PROVEN |
-| F1-willow-dark | 32 | 32 | 28 | 33 | 33 | 3.50 | 8.41 | 0 | PROVEN |
-| F2-willow-dark | 1 | 1 | 1 | 1 | 1 | 3.07 | 7.37 | 0 | PROVEN |
-| F1-desert-light | 32 | 32 | 28 | 33 | 33 | 4.25 | 5.77 | 0 | PROVEN |
-| F2-desert-light | 1 | 1 | 1 | 1 | 1 | 3.95 | 5.37 | 0 | PROVEN |
-| F1-desert-dark | 32 | 32 | 28 | 33 | 33 | 3.50 | 8.41 | 0 | PROVEN |
-| F2-desert-dark | 1 | 1 | 1 | 1 | 1 | 3.07 | 7.37 | 0 | PROVEN |
+## Proof runs
 
-Combined check (both fixes together on the screens they share): 4 renders, 0 regressions.
+Each screen rendered twice per dark theme, once as served and once with `character-theme.ts` served with the edit; rows compared by key.
+
+| value | screens rendered | cluster rows | now pass | worst before | worst after | regressed | unmatched | status |
+|---|---|---|---|---|---|---|---|---|
+| #ef5350 | 16 | 4 | 4 | 4.26 | 4.50 | 0 | 0 | PROVEN |
+| #e57373 | 16 | 4 | 4 | 4.26 | 5.25 | 0 | 0 | PROVEN |
+
+Rows whose colours changed, for `#ef5350`:
+
+```
+validated/dnd-character-sheet/mui|desert-dark|216-fix #f44336/#242321 4.26 -> #ef5350/#242321 4.50 PASS
+validated/dnd-character-sheet/mui|desert-dark|218-fix #f44336/#242321 4.26 -> #ef5350/#242321 4.50 PASS
+validated/dnd-character-sheet/mui|willow-dark|216-fix #f44336/#242321 4.26 -> #ef5350/#242321 4.50 PASS
+validated/dnd-character-sheet/mui|willow-dark|218-fix #f44336/#242321 4.26 -> #ef5350/#242321 4.50 PASS
+```
 
 ## Proof canary
 
 ```
-willow-dark
-{"t":"before","affected":1,"fail":1,"worst":"3.10"}
-{"t":"candidate","name":"#9ca3af","color":"#9ca3af","fixed":1,"regressed":0,"still_failing":0,"worst":"5.92"}
-{"t":"pair","id":"canary-token-willow-dark-proof","screen":"edit/draft/mui","theme":"willow-dark","key":"canary|token","bucket":"PASS","reason":"","ratio":"5.92","need":"4.5","large":false,"fg":"#9ca3af","bg":"#1e2735","fg_src":"--tp-canary-text@#tp-canaries","bg_src":"--tp-canary-card@#tp-canaries"}
 desert-dark
 {"t":"before","affected":1,"fail":1,"worst":"3.10"}
 {"t":"candidate","name":"#9ca3af","color":"#9ca3af","fixed":1,"regressed":0,"still_failing":0,"worst":"5.92"}
-{"t":"pair","id":"canary-token-desert-dark-proof","screen":"edit/draft/mui","theme":"desert-dark","key":"canary|token","bucket":"PASS","reason":"","ratio":"5.92","need":"4.5","large":false,"fg":"#9ca3af","bg":"#1e2735","fg_src":"--tp-canary-text@#tp-canaries","bg_src":"--tp-canary-card@#tp-canaries"}
+{"t":"pair","id":"canary-token-desert-dark-proof","screen":"edit/contact-request/html","theme":"desert-dark","key":"canary|token","bucket":"PASS","reason":"","ratio":"5.92","need":"4.5","large":false,"fg":"#9ca3af","bg":"#1e2735","fg_src":"--tp-canary-text@#tp-canaries","bg_src":"--tp-canary-card@#tp-canaries"}
+willow-dark
+{"t":"before","affected":1,"fail":1,"worst":"3.10"}
+{"t":"candidate","name":"#9ca3af","color":"#9ca3af","fixed":1,"regressed":0,"still_failing":0,"worst":"5.92"}
+{"t":"pair","id":"canary-token-willow-dark-proof","screen":"edit/contact-request/html","theme":"willow-dark","key":"canary|token","bucket":"PASS","reason":"","ratio":"5.92","need":"4.5","large":false,"fg":"#9ca3af","bg":"#1e2735","fg_src":"--tp-canary-text@#tp-canaries","bg_src":"--tp-canary-card@#tp-canaries"}
 ```
 
 ## Fixed colours
 
-All 33 are the same colour, `#757575`, on the text side, and all fail in every theme. No fixed colour passes in every theme.
-
-- `edit/contact-request/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/contact-request/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/customer-feedback/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/customer-feedback/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/dnd-character-sheet/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/dnd-character-sheet/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/draft/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/draft/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/equipment-inspection/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/equipment-inspection/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/event-registration/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/event-registration/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/expense-report/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/expense-report/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/job-application/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/job-application/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/project-brief/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/project-brief/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/volunteer-signup/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/volunteer-signup/mui` `section:1>div:1>input:2::placeholder` #757575
-- `edit/workshop-enrollment/html` `section:1>div:1>input:2::placeholder` #757575
-- `edit/workshop-enrollment/mui` `section:1>div:1>input:2::placeholder` #757575
-- `shell/gallery` `div:2>label:1>input:1::placeholder` #757575
-- `shell/inspector-style` `div:4>span:2>input:1::placeholder` #757575
-- `shell/inspector-style` `div:5>div:2>input:1::placeholder` #757575
-- `shell/inspector-style` `div:6>span:2>input:1::placeholder` #757575
-- `shell/presets` `section:1>div:1>input:2::placeholder` #757575
-- `shell/save-error` `section:1>div:1>input:2::placeholder` #757575
-- `shell/settings` `div:5>div:1>input:2::placeholder` #757575
-- `shell/settings` `div:5>div:2>input:2::placeholder` #757575
-- `shell/settings` `div:1>div:8>input:1::placeholder` #757575
-- `shell/viewport-fixed` `section:1>div:1>input:2::placeholder` #757575
-- `shell/viewport-mobile` `section:1>div:1>input:2::placeholder` #757575
+None: `parity` found no key whose text or background colour stays the same in all four themes.
 
 ## Undecided groups
 
 | theme | reason | background | pairs | screens |
 |---|---|---|---|---|
-| desert-dark | overlap | `--fs-bg-panel@.fs-shell:where([data-fs-theme="dark"])` | 222 | 6 |
-| desert-light | overlap | `--fs-bg-panel@.fs-shell` | 222 | 6 |
-| willow-dark | overlap | `--fs-bg-panel@.fs-shell:where([data-fs-theme="dark"])` | 222 | 6 |
-| willow-light | overlap | `--fs-bg-panel@.fs-shell` | 222 | 6 |
-| desert-dark | transform | `literal:emotion:.emotion` | 164 | 11 |
-| desert-light | transform | `literal:emotion:.emotion` | 164 | 11 |
-| willow-dark | transform | `literal:emotion:.emotion` | 164 | 11 |
-| willow-light | transform | `literal:emotion:.emotion` | 164 | 11 |
-| desert-dark | overlap | `literal:emotion:.emotion` | 54 | 6 |
-| desert-light | overlap | `literal:emotion:.emotion` | 54 | 6 |
-| willow-dark | overlap | `literal:emotion:.emotion` | 54 | 6 |
-| willow-light | overlap | `literal:emotion:.emotion` | 54 | 6 |
-| desert-dark | overlap | `--pg-surface@.pg-app[data-pg-theme="dark"]` | 36 | 6 |
-| desert-dark | transform | `--sheet-panel@[data-fs-scope][data-fs-key="root"]` | 36 | 3 |
-| desert-light | overlap | `--pg-surface@.pg-app` | 36 | 6 |
-| desert-light | transform | `--sheet-panel@[data-fs-scope][data-fs-key="root"]` | 36 | 3 |
-| willow-dark | overlap | `--pg-surface@.pg-app[data-pg-theme="dark"]` | 36 | 6 |
-| willow-dark | transform | `--sheet-panel@[data-fs-scope][data-fs-key="root"]` | 36 | 3 |
-| willow-light | overlap | `--pg-surface@.pg-app` | 36 | 6 |
-| willow-light | transform | `--sheet-panel@[data-fs-scope][data-fs-key="root"]` | 36 | 3 |
-| desert-dark | overlap | `--pg-soft@.pg-app[data-pg-theme="dark"]` | 12 | 6 |
-| desert-light | overlap | `--pg-soft@.pg-app` | 12 | 6 |
-| willow-dark | overlap | `--pg-soft@.pg-app[data-pg-theme="dark"]` | 12 | 6 |
-| willow-light | overlap | `--pg-soft@.pg-app` | 12 | 6 |
-| desert-dark | transform | `literal:emotion:.MuiPaper-root-MuiCard-root` | 9 | 8 |
-| desert-light | transform | `literal:emotion:.MuiPaper-root-MuiCard-root` | 9 | 8 |
-| willow-dark | transform | `literal:emotion:.MuiPaper-root-MuiCard-root` | 9 | 8 |
-| willow-light | transform | `literal:emotion:.MuiPaper-root-MuiCard-root` | 9 | 8 |
-| desert-dark | gradient | `--fsh-surface@.fsh-screen:where([data-fsh-theme="dark"])` | 6 | 3 |
+| desert-dark | gradient | `--fsh-surface@.fsh-screen:where([data-fsh-theme='dark'])` | 6 | 3 |
 | desert-dark | gradient | `literal:emotion:.emotion` | 6 | 3 |
-| desert-dark | overlap | `--variant-containedBg@.MuiButtonBase-root-MuiButton-root` | 6 | 6 |
 | desert-light | gradient | `--fsh-surface@.fsh-screen` | 6 | 3 |
 | desert-light | gradient | `literal:emotion:.emotion` | 6 | 3 |
-| desert-light | overlap | `--variant-containedBg@.MuiButtonBase-root-MuiButton-root` | 6 | 6 |
-| willow-dark | gradient | `--fsh-surface@.fsh-screen:where([data-fsh-theme="dark"])` | 6 | 3 |
+| willow-dark | gradient | `--fsh-surface@.fsh-screen:where([data-fsh-theme='dark'])` | 6 | 3 |
 | willow-dark | gradient | `literal:emotion:.emotion` | 6 | 3 |
-| willow-dark | overlap | `--variant-containedBg@.MuiButtonBase-root-MuiButton-root` | 6 | 6 |
 | willow-light | gradient | `--fsh-surface@.fsh-screen` | 6 | 3 |
 | willow-light | gradient | `literal:emotion:.emotion` | 6 | 3 |
-| willow-light | overlap | `--variant-containedBg@.MuiButtonBase-root-MuiButton-root` | 6 | 6 |
-| desert-dark | overlap | `--fs-bg-field@.fs-shell:where([data-fs-theme="dark"])` | 5 | 5 |
-| desert-dark | overlap | `--fs-primary@.pg-app[data-pg-palette="desert"] .fs-shell` | 5 | 5 |
-| desert-light | overlap | `--fs-bg-field@.fs-shell` | 5 | 5 |
-| desert-light | overlap | `--fs-primary@.pg-app[data-pg-palette="desert"] .fs-shell` | 5 | 5 |
-| willow-dark | overlap | `--fs-bg-field@.fs-shell:where([data-fs-theme="dark"])` | 5 | 5 |
-| willow-dark | overlap | `--fs-primary@.fs-shell:where([data-fs-theme="dark"])` | 5 | 5 |
-| willow-light | overlap | `--fs-bg-field@.fs-shell` | 5 | 5 |
-| willow-light | overlap | `--fs-primary@.fs-shell` | 5 | 5 |
 | desert-dark | gradient | `literal:emotion:.MuiPaper-root-MuiAlert-root` | 1 | 1 |
+| desert-dark | overlap | `--fs-bg-panel@.fs-shell:where([data-fs-theme='dark'])` | 1 | 1 |
+| desert-dark | overlap | `--fsh-surface@.fsh-screen:where([data-fsh-theme='dark'])` | 1 | 1 |
+| desert-dark | overlap | `literal:emotion:.emotion` | 1 | 1 |
+| desert-light | overlap | `--fs-bg-panel@.fs-shell` | 1 | 1 |
+| desert-light | overlap | `--fsh-surface@.fsh-screen` | 1 | 1 |
+| desert-light | overlap | `literal:emotion:.emotion` | 1 | 1 |
 | willow-dark | gradient | `literal:emotion:.MuiPaper-root-MuiAlert-root` | 1 | 1 |
+| willow-dark | overlap | `--fs-bg-panel@.fs-shell:where([data-fs-theme='dark'])` | 1 | 1 |
+| willow-dark | overlap | `--fsh-surface@.fsh-screen:where([data-fsh-theme='dark'])` | 1 | 1 |
+| willow-dark | overlap | `literal:emotion:.emotion` | 1 | 1 |
+| willow-light | overlap | `--fs-bg-panel@.fs-shell` | 1 | 1 |
+| willow-light | overlap | `--fsh-surface@.fsh-screen` | 1 | 1 |
+| willow-light | overlap | `literal:emotion:.emotion` | 1 | 1 |
 
 ## Supplementary `measure` summaries
 
-The last summary is the main rows read by the plain hit test, with no opacity-0 skip. None of these is the run's result.
+None of these is the run's result.
 
 ```
-without the 6 open-dialog screens {"t":"summary","nodes":100144,"PASS":20156,"FAIL":130,"UNDECIDED":886,"SKIPPED":78080,"EXEMPT":892,"undecided_by_reason":{"gradient":50,"transform":836},"undecided_share":"0.0418","colour_share":"0.0000","result":"PASS"}
-only the 6 open-dialog screens {"t":"summary","nodes":5092,"PASS":676,"FAIL":4,"UNDECIDED":1360,"SKIPPED":3004,"EXEMPT":48,"undecided_by_reason":{"overlap":1360},"undecided_share":"0.6666","colour_share":"0.0000","result":"FAIL"}
-without the D&D screens and dialogs {"t":"summary","nodes":77976,"PASS":14718,"FAIL":120,"UNDECIDED":102,"SKIPPED":62296,"EXEMPT":740,"undecided_by_reason":{"gradient":50,"transform":52},"undecided_share":"0.0068","colour_share":"0.0000","result":"PASS"}
-plain reading {"t":"summary","nodes":105236,"PASS":19736,"FAIL":134,"UNDECIDED":6026,"SKIPPED":78400,"EXEMPT":940,"undecided_by_reason":{"gradient":50,"overlap":5140,"transform":836},"undecided_share":"0.2327","colour_share":"0.0000","result":"FAIL"}
+inert rows 1408, scaled rows 852
+letter {"t":"summary","nodes":104916,"PASS":20704,"FAIL":2,"UNDECIDED":2318,"SKIPPED":81004,"EXEMPT":888,"undecided_by_reason":{"gradient":50,"overlap":1420,"transform":848},"undecided_share":"0.1006","colour_share":"0.0000","result":"FAIL"}
+inert rows as collected {"t":"summary","nodes":1408,"PASS":0,"FAIL":0,"UNDECIDED":0,"SKIPPED":1408,"EXEMPT":0,"undecided_by_reason":{},"undecided_share":"0.0000","colour_share":"0.0000","result":"FAIL"}
+```
+
+## Ground truth (seed 20261208)
+
+```
+preview/dnd-character-sheet/html/step-4|desert-dark|212 bg_src=--fs-bg-panel@.fs-shell:where([data-fs-theme='dark']) alpha=false computed=#202e27 pixel=rgb(32, 46, 39)
+preview/dnd-character-sheet/html/step-4|desert-dark|215 bg_src=--fsh-surface@.fsh-screen:where([data-fsh-theme='dark']) alpha=false computed=#16181d pixel=rgb(22, 24, 29)
+shell/save-error|desert-dark|205 bg_src=literal:emotion:.emotion alpha=false computed=#121212 pixel=rgb(18, 18, 18)
+shell/inspector-select-properties|desert-dark|181 bg_src=--fs-bg-panel@.fs-shell:where([data-fs-theme='dark']) alpha=true computed=#202e27 pixel=rgb(32, 46, 39)
+preview/dnd-character-sheet/mui|desert-dark|241 bg_src=--sheet-panel@[data-fs-scope="_r_6_"][data-fs-key="root"] alpha=true computed=#2b2927 pixel=rgb(42, 40, 38)
+edit/dnd-character-sheet/html|desert-dark|610 bg_src=--fsh-surface@.fsh-screen:where([data-fsh-theme='dark']) alpha=false computed=#16181d pixel=rgb(22, 24, 29)
+shell/json-dialog-errors|desert-dark|229 bg_src=--fs-bg-well@.fs-shell:where([data-fs-theme='dark']) alpha=false computed=#131d18 pixel=rgb(19, 29, 24)
+shell/settings|desert-dark|181 bg_src=--fs-primary@.pg-app[data-pg-palette='desert'] .fs-shell alpha=false computed=#d8a2bd pixel=rgb(216, 162, 189)
+validated/equipment-inspection/html|desert-dark|202 bg_src=--fs-bg-panel@.fs-shell:where([data-fs-theme='dark']) alpha=false computed=#202e27 pixel=rgb(32, 46, 39)
+edit/dnd-character-sheet/mui|desert-dark|597 bg_src=literal:emotion:.emotion alpha=false computed=#242321 pixel=rgb(36, 35, 33)
+shell/inspector-rules|desert-light|213 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+preview/job-application/html|desert-light|227 bg_src=--fsh-surface@.fsh-screen alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+preview/dnd-character-sheet/mui/step-4|desert-light|218 bg_src=literal:emotion:.emotion alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+edit/dnd-character-sheet/mui|desert-light|388 bg_src=--sheet-panel@[data-fs-scope="_r_6_"][data-fs-key="root"] alpha=true computed=#f8f8f8 pixel=rgb(248, 248, 248)
+edit/dnd-character-sheet/mui|desert-light|249 bg_src=--sheet-panel@[data-fs-scope="_r_6_"][data-fs-key="root"] alpha=true computed=#f8f8f8 pixel=rgb(248, 248, 248)
+edit/dnd-character-sheet/mui|desert-light|534 bg_src=literal:emotion:.emotion alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+shell/inspector-actions|desert-light|158 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+edit/dnd-character-sheet/html|desert-light|501 bg_src=--fsh-surface@.fsh-screen alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+validated/project-brief/html|desert-light|222 bg_src=--fsh-surface@.fsh-screen alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+preview/project-brief/mui/step-3|desert-light|222 bg_src=literal:emotion:.emotion alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+preview/dnd-character-sheet/html/step-6|willow-dark|201 bg_src=--fs-bg-panel@.fs-shell:where([data-fs-theme='dark']) alpha=false computed=#202e27 pixel=rgb(32, 46, 39)
+edit/dnd-character-sheet/html|willow-dark|490 bg_src=--fsh-surface@.fsh-screen:where([data-fsh-theme='dark']) alpha=false computed=#16181d pixel=rgb(22, 24, 29)
+edit/dnd-character-sheet/mui|willow-dark|471 bg_src=literal:emotion:.emotion alpha=false computed=#242321 pixel=rgb(36, 35, 33)
+preview/dnd-character-sheet/mui|willow-dark|261 bg_src=--sheet-panel@[data-fs-scope="_r_6_"][data-fs-key="root"] alpha=true computed=#2b2927 pixel=rgb(42, 40, 38)
+shell/inspector-style|willow-dark|177 bg_src=--fs-bg-panel@.fs-shell:where([data-fs-theme='dark']) alpha=true computed=#202e27 pixel=rgb(32, 46, 39)
+shell/gallery|willow-dark|38 bg_src=--pg-surface@.pg-app[data-pg-theme='dark'] alpha=false computed=#202e27 pixel=rgb(32, 46, 39)
+shell/gallery-empty|willow-dark|19 bg_src=--pg-soft@.pg-app[data-pg-theme='dark'] alpha=false computed=#18231f pixel=rgb(24, 35, 31)
+validated/equipment-inspection/html|willow-dark|148 bg_src=--fs-bg-panel@.fs-shell:where([data-fs-theme='dark']) alpha=false computed=#202e27 pixel=rgb(32, 46, 39)
+validated/volunteer-signup/html|willow-dark|213 bg_src=--fsh-surface@.fsh-screen:where([data-fsh-theme='dark']) alpha=false computed=#16181d pixel=rgb(22, 24, 29)
+edit/customer-feedback/html|willow-dark|0 bg_src=--pg-surface@.pg-app[data-pg-theme='dark'] alpha=false computed=#202e27 pixel=rgb(32, 46, 39)
+edit/customer-feedback/mui|willow-light|158 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+edit/expense-report/html|willow-light|225 bg_src=--fsh-surface@.fsh-screen alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+edit/dnd-character-sheet/mui|willow-light|291 bg_src=literal:emotion:.emotion alpha=false computed=#ffffff pixel=rgb(255, 255, 255)
+edit/dnd-character-sheet/mui|willow-light|181 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+shell/inspector-rules|willow-light|161 bg_src=--fs-bg-panel@.fs-shell alpha=true computed=#eceeed pixel=rgb(236, 238, 237)
+preview/dnd-character-sheet/mui|willow-light|257 bg_src=--sheet-panel@[data-fs-scope="_r_6_"][data-fs-key="root"] alpha=true computed=#f8f8f8 pixel=rgb(248, 248, 248)
+edit/project-brief/html|willow-light|3 bg_src=--pg-soft@.pg-app alpha=false computed=#e2e5e3 pixel=rgb(226, 229, 227)
+edit/event-registration/html|willow-light|198 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+edit/event-registration/html|willow-light|173 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+edit/customer-feedback/html|willow-light|196 bg_src=--fs-bg-panel@.fs-shell alpha=false computed=#eceeed pixel=rgb(236, 238, 237)
+{"t":"summary","samples":40,"off":0,"result":"PASS"}
 ```
 
 ## Blocked screens and routes not rendered
