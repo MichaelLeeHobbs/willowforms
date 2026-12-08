@@ -173,7 +173,7 @@ for (const kit of ['html', 'mui']) {
 }
 
 // From another container, so the slot is translated back into the row's real children.
-test('BUILD-DND-23: a tree row dropped into a row on a right-to-left canvas lands on the side of the pointer', async ({
+test('BUILD-DND-02: a tree row dropped into a row on a right-to-left canvas lands on the side of the pointer', async ({
   page,
 }) => {
   await open(page, 'html')

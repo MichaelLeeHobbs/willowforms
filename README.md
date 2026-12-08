@@ -35,7 +35,8 @@ licence for a drag-and-drop panel.
 ## What works
 
 - **Canvas.** Click a component to select it, with a selection frame and hover outline. Drag from the
-  palette onto the canvas, drag components to move them, reorder and reparent in the structure tree.
+  palette onto the canvas, drag components to move them, reorder and reparent in the structure tree,
+  and drag between the canvas and the tree in either direction.
   Drop indicators show exactly where a release lands. (The palette and the tree share a tabbed pane, so
   they are never on screen together and a palette drag has only the canvas to land on. What that cost
   and what would win it back: `docs/ideas.md`.)
