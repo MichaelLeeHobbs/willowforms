@@ -172,8 +172,9 @@ numeric value stays a number, and choosing that option submits the number. An ea
 any non-string value with its array index, so selecting the first option submitted `"0"` whatever it said.
 
 The `string` data type above is where a new `Select` or `RadioGroup` starts. The data type follows the
-choices whenever an author edits the options in the Inspector, in the same undo step, so a chosen number
-passes the [type check](08-validation.md#field-schemas-enforce-value-types) and the exported JSON Schema.
+choices whenever an author edits the options in the Inspector, or adds, removes, moves or changes the
+value of one of a group's `RadioItem`s, in the same undo step, so a chosen number passes the
+[type check](08-validation.md#field-schemas-enforce-value-types) and the exported JSON Schema.
 The choices are the options and, for a `RadioGroup`, its `RadioItem` children, each read as the value it
 submits; empty values do not count.
 

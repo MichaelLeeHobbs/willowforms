@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
   createDocument,
   dataKeyOf,
+  findNode,
   indexKit,
   instantiate,
   prop,
@@ -14,6 +15,8 @@ import type { RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import { Designer } from '../packages/designer/src/Designer.js'
+import { useDesigner } from '../packages/designer/src/store.js'
+import type { DesignerApi } from '../packages/designer/src/store.js'
 
 const kits: [Kit, RendererKit][] = [
   [htmlKit, htmlRendererKit],
@@ -172,3 +175,102 @@ for (const [kit, rendererKit] of kits) {
     })
   })
 }
+
+describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () => {
+  const definitions = indexKit(htmlKit)
+
+  function group(
+    document: FormDocument,
+    options: JsonValue,
+    type: FieldSchema['type'],
+    items: string[],
+  ): string {
+    const node = instantiate(definitions.get('RadioGroup')!, document.root)!
+    document.root.children = [
+      ...(document.root.children ?? []),
+      {
+        ...node,
+        props: { ...node.props, options: prop(options) },
+        schema: { ...node.schema!, type },
+        children: items.map((value) => ({
+          key: node.key + '_' + value,
+          type: 'RadioItem',
+          props: { label: prop(value), value: prop(value) },
+        })),
+      },
+    ]
+    return node.key
+  }
+
+  function open(document: FormDocument): {
+    api: () => DesignerApi
+    typeOf: (key: string) => FieldSchema['type'] | undefined
+    items: (key: string) => string[] | undefined
+  } {
+    const { result } = renderHook(() => useDesigner(document))
+    return {
+      api: () => result.current,
+      typeOf: (key: string) => findNode(result.current.document.root, key)?.schema?.type,
+      items: (key: string) =>
+        findNode(result.current.document.root, key)?.children?.map((child) => child.key),
+    }
+  }
+
+  it('adding one to a group with no choices makes the group text, in one undo step', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, [], 'number', [])
+    const form = open(document)
+
+    act(() => {
+      form.api().addComponent(definitions.get('RadioItem')!, radios)
+    })
+    expect(form.items(radios)).toHaveLength(1)
+    expect(form.typeOf(radios)).toBe('string')
+
+    act(() => form.api().undo())
+    expect(form.items(radios)).toEqual([])
+    expect(form.typeOf(radios)).toBe('number')
+  })
+
+  it('removing the one text item leaves the number options to decide, in one undo step', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, numbers, 'string', ['a'])
+    const form = open(document)
+
+    act(() => form.api().removeComponent(radios + '_a'))
+    expect(form.typeOf(radios)).toBe('number')
+    expect(validateForm(form.api().document.root, { [radios]: 2 })).toEqual({})
+
+    act(() => form.api().undo())
+    expect(form.items(radios)).toEqual([radios + '_a'])
+    expect(form.typeOf(radios)).toBe('string')
+  })
+
+  it('changing its value replaces a type chosen on the Rules tab, in one undo step', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, [], 'number', ['a'])
+    const form = open(document)
+
+    act(() => form.api().setProp(radios + '_a', 'value', prop('b')))
+    expect(form.typeOf(radios)).toBe('string')
+    expect(validateForm(form.api().document.root, { [radios]: 'b' })).toEqual({})
+
+    act(() => form.api().undo())
+    expect(findNode(form.api().document.root, radios + '_a')?.props['value']).toEqual(prop('a'))
+    expect(form.typeOf(radios)).toBe('number')
+  })
+
+  it('moving one re-derives the group it left and the group it joined', () => {
+    const document = createDocument('Choices', 'choices')
+    const from = group(document, numbers, 'string', ['a'])
+    const to = group(document, [], 'number', [])
+    const form = open(document)
+
+    act(() => {
+      form.api().moveComponent(from + '_a', to)
+    })
+    expect(form.items(to)).toEqual([from + '_a'])
+    expect(form.typeOf(from)).toBe('number')
+    expect(form.typeOf(to)).toBe('string')
+  })
+})

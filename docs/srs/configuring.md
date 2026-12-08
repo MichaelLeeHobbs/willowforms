@@ -73,7 +73,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-OPT-02: source: packages/designer/src/panels/OptionsEditor.tsx (Add option makes `optionN`, extended until no choice holds it). The code is the only source.
 - CONF-OPT-07: source: docs/spec/06-inspector.md "Choice options" ("unrelated option fields are preserved"); packages/designer/src/panels/OptionsEditor.test.tsx "preserves distinct JSON types and extra fields when their displayed values collide".
 - CONF-OPT-08: source: docs/spec/06-inspector.md "Choice options" ("Computed bindings retain their expression editor").
-- CONF-OPT-09: source: issue 256, where numeric choices on a `string` field failed VAL-RULE-06 while CONF-OPT-06 and FILL-ANS-07 required the number; docs/spec/03-components.md "Selection"; test/choice-data-type.test.tsx. A Radio group's choices include its Radio items, and a field with no choices returns to text (both in the same spec section). It unblocks the deferred CAT-CHO-02 and CAT-CHO-04.
+- CONF-OPT-09: source: issue 256, where numeric choices on a `string` field failed VAL-RULE-06 while CONF-OPT-06 and FILL-ANS-07 required the number; docs/spec/03-components.md "Selection"; test/choice-data-type.test.tsx. A Radio group's choices include its Radio items, and a field with no choices returns to text (both in the same spec section). Adding, removing, moving or changing the value of a Radio item is editing the choices (issue 289). It unblocks the deferred CAT-CHO-02 and CAT-CHO-04.
 
 ## Conditions (COND)
 
