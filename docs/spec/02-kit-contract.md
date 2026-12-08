@@ -49,7 +49,9 @@ they cannot be selected, moved, or dropped near, and the document's per-componen
 `data-fs-scope` says which rendered form the element belongs to, and it is per render rather than per
 document because the same document rendered twice has the same problem. A key is unique inside a document
 and nowhere else, so two forms on one page both have a `root` and usually an `email`. Per-component CSS
-is selected by key, so a kit that drops it lets the first form's styling reach into the second.
+is selected by key, so a kit that drops it lets the first form's styling reach into the second. How the
+renderer keeps the scope apart across separate React roots is in
+[06-inspector.md](06-inspector.md#it-applies-to-the-components-own-element-only).
 
 The root's `nodeProps` also carry `lang` and `dir` for the language the form is shown in (see
 [07-bindings.md](07-bindings.md#the-active-language)), so the same spread is what lays a right-to-left form

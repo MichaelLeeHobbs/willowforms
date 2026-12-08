@@ -106,7 +106,8 @@ export interface NodeAttributes {
   /**
    * A key is unique only within its document: without this, one form's stylesheet styles
    * another's nodes. Per rendered form, not per document, because the same document can be
-   * rendered twice.
+   * rendered twice. Two forms in separate React roots share one only when their stylesheets
+   * are the same, so it does not identify a form.
    */
   'data-fs-scope': string
   /**
@@ -766,6 +767,16 @@ export interface FormRendererProps {
   onChange: (address: string, value: JsonValue) => void
 }
 
+// 32-bit FNV-1a.
+function fingerprint(text: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
+}
+
 export function FormRenderer({
   document,
   kit,
@@ -803,9 +814,23 @@ export function FormRenderer({
   const lang = shown ? languageTag(shown) : undefined
   const dir = shown?.bidi
 
-  // Stable across renders, unique per instance, and the same on the server and
-  // the client, which a counter or a random string would not be.
-  const scope = useId()
+  // One stylesheet, not a `style` attribute per node: a kit owns its components' `style`.
+  const root: unknown = document.root
+  const rooted =
+    Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
+
+  /*
+   * The same on the server and the client, which a counter or a random string would not be.
+   * `useId` is unique only within one React root: two roots rendered separately on a server
+   * both start at the same id. The fingerprint separates them, and two forms it cannot
+   * separate have identical stylesheets, so neither changes how the other looks.
+   */
+  const instance = useId()
+  const unscoped = useMemo(
+    () => (rooted ? styleSheetFor(document.root, { device }) : ''),
+    [rooted, document.root, device],
+  )
+  const scope = instance + fingerprint(unscoped)
 
   const options = useMemo<EvalOptions>(() => ({ evaluate, context }), [evaluate, context])
   const nodeNavigation = useMemo(
@@ -885,11 +910,6 @@ export function FormRenderer({
       onError,
     ],
   )
-
-  // One stylesheet, not a `style` attribute per node: a kit owns its components' `style`.
-  const root: unknown = document.root
-  const rooted =
-    Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
 
   const sheet = useMemo(
     () => (rooted ? styleSheetFor(document.root, { device, scope }) : ''),

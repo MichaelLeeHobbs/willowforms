@@ -1,11 +1,20 @@
+import { fileURLToPath } from 'node:url'
+
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 import { willowformsAliases } from '../../aliases.js'
+
+const page = (name: string): string => fileURLToPath(new URL(name, import.meta.url))
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   // Distribution smoke builds resolve workspace packages through package exports.
   ...(mode === 'dist' ? {} : { resolve: { alias: willowformsAliases } }),
   server: { port: 5180, strictPort: true },
+  build: {
+    rolldownOptions: {
+      input: { main: page('index.html'), twoForms: page('two-forms.html') },
+    },
+  },
 }))

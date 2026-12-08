@@ -179,7 +179,10 @@ that already renders over a character in a name. `<` is escaped along with the q
 Rules are confined to one rendered form as well as to one component. A key is unique inside a document
 and nowhere else, so two forms on a page both have a `root`, and without a scope the first one's styling
 reaches into the second. The renderer stamps a per-instance `data-fs-scope` on every node and compounds
-it into every selector.
+it into every selector. The scope is React's `useId` followed by a fingerprint of the form's stylesheet:
+`useId` alone repeats across React roots, so two forms a server renders separately would share it. Two
+forms can share a scope only when their stylesheets are the same text, and then neither changes how the
+other looks. The value is the same on the server and the client, so hydration keeps it.
 
 What an author can still do is style that one element, which is the blast radius they can reason about.
 

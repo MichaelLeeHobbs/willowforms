@@ -3,6 +3,7 @@
  */
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import { expectCaughtError } from '../../../test/caught-error.js'
@@ -213,6 +214,24 @@ describe('two forms on one page', () => {
     expect(scopes).toHaveLength(2)
     expect(scopes[0]).toBeTruthy()
     expect(scopes[0]).not.toBe(scopes[1])
+  })
+
+  it('gives two forms a server renders separately their own scope', () => {
+    const styledRoot = documentOf([field('email')])
+    styledRoot.root.css = { any: 'color: rgb(4, 5, 6)' }
+    const scopeOf = (document: FormDocument): string | undefined => {
+      const host = window.document.createElement('div')
+      host.innerHTML = renderToString(
+        <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+      )
+      return host.querySelector('[data-fs-key="root"]')?.getAttribute('data-fs-scope') ?? undefined
+    }
+
+    const first = scopeOf(styled())
+    const second = scopeOf(styledRoot)
+
+    expect(first).toBeTruthy()
+    expect(first).not.toBe(second)
   })
 
   it('confines each stylesheet to the form that owns it', () => {
