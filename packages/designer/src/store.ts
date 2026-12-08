@@ -201,6 +201,14 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
 
 const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
 
+/** A host's document skips validation, and removing a node with no `props` is how it is repaired. */
+function ownProp(node: ComponentNode, name: string): PropValue | undefined {
+  const props: unknown = node.props
+  return props !== null && typeof props === 'object' && Object.hasOwn(props, name)
+    ? (props as Record<string, PropValue | undefined>)[name]
+    : undefined
+}
+
 /**
  * The one JSON type every non-empty choice reports, read as the kits read it: the
  * options, then any child carrying a `value` (a Radio group's Radio items), which
@@ -210,7 +218,7 @@ const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'numbe
 function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'] | undefined {
   if (!Array.isArray(options)) return undefined
   const items = (node.children ?? []).flatMap((child) => {
-    const value = child.props['value']
+    const value = ownProp(child, 'value')
     return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
   })
   const types = new Set(
@@ -233,17 +241,17 @@ function choiceSchema(node: ComponentNode, options: JsonValue): FieldSchema | un
 }
 
 const carriesChoice = (node: ComponentNode | undefined): boolean =>
-  node !== undefined && Object.hasOwn(node.props, 'value')
+  node !== undefined && ownProp(node, 'value') !== undefined
 
-/** Re-reads the choices of the field at `key` after one of its children changed. */
+/** Absent `options` are none: Reset deletes the property, and the kits render it as `[]`. */
 function withChoiceType(doc: FormDocument, key: string | undefined): FormDocument {
   if (key === undefined) return doc
   return withRoot(
     doc,
     updateNode(doc.root, key, (node) => {
-      const options = node.props['options']
-      if (options?.kind !== 'static') return node
-      const schema = choiceSchema(node, options.value)
+      const options = ownProp(node, 'options')
+      if (options !== undefined && options.kind !== 'static') return node
+      const schema = choiceSchema(node, options?.value ?? [])
       return schema && schema.type !== node.schema?.type ? { ...node, schema } : node
     }),
   )
@@ -474,9 +482,10 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const setChoices = useCallback(
     (key: string, name: string, value: PropValue | undefined) =>
-      writeProp(key, name, value, (node) =>
-        value?.kind === 'static' ? choiceSchema(node, value.value) : node.schema,
-      ),
+      writeProp(key, name, value, (node) => {
+        if (value === undefined) return choiceSchema(node, [])
+        return value.kind === 'static' ? choiceSchema(node, value.value) : node.schema
+      }),
     [writeProp],
   )
 

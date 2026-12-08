@@ -179,18 +179,20 @@ for (const [kit, rendererKit] of kits) {
 describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () => {
   const definitions = indexKit(htmlKit)
 
+  /** `options` undefined builds a group whose options were reset, which has none. */
   function group(
     document: FormDocument,
-    options: JsonValue,
+    options: JsonValue | undefined,
     type: FieldSchema['type'],
     items: string[],
   ): string {
     const node = instantiate(definitions.get('RadioGroup')!, document.root)!
+    const { options: _defaulted, ...rest } = node.props
     document.root.children = [
       ...(document.root.children ?? []),
       {
         ...node,
-        props: { ...node.props, options: prop(options) },
+        props: options === undefined ? rest : { ...rest, options: prop(options) },
         schema: { ...node.schema!, type },
         children: items.map((value) => ({
           key: node.key + '_' + value,
@@ -206,13 +208,16 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     api: () => DesignerApi
     typeOf: (key: string) => FieldSchema['type'] | undefined
     items: (key: string) => string[] | undefined
+    valueOf: (key: string) => unknown
   } {
     const { result } = renderHook(() => useDesigner(document))
+    const node = (key: string): ComponentNode | undefined =>
+      findNode(result.current.document.root, key)
     return {
       api: () => result.current,
-      typeOf: (key: string) => findNode(result.current.document.root, key)?.schema?.type,
-      items: (key: string) =>
-        findNode(result.current.document.root, key)?.children?.map((child) => child.key),
+      typeOf: (key) => node(key)?.schema?.type,
+      items: (key) => node(key)?.children?.map((child) => child.key),
+      valueOf: (key) => node(key)?.props['value'],
     }
   }
 
@@ -232,6 +237,19 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     expect(form.typeOf(radios)).toBe('number')
   })
 
+  it('duplicating one counts the copy in the same group', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, [], 'number', ['a'])
+    const form = open(document)
+
+    let copy: string | undefined
+    act(() => {
+      copy = form.api().duplicateComponent(radios + '_a')
+    })
+    expect(form.items(radios)).toEqual([radios + '_a', copy])
+    expect(form.typeOf(radios)).toBe('string')
+  })
+
   it('removing the one text item leaves the number options to decide, in one undo step', () => {
     const document = createDocument('Choices', 'choices')
     const radios = group(document, numbers, 'string', ['a'])
@@ -246,21 +264,40 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     expect(form.typeOf(radios)).toBe('string')
   })
 
-  it('changing its value replaces a type chosen on the Rules tab, in one undo step', () => {
+  it('changing its value to an option value makes every choice a number, in one undo step', () => {
     const document = createDocument('Choices', 'choices')
-    const radios = group(document, [], 'number', ['a'])
+    const radios = group(document, numbers, 'string', ['a'])
+    const form = open(document)
+
+    act(() => form.api().setProp(radios + '_a', 'value', prop('1')))
+    expect(form.valueOf(radios + '_a')).toEqual(prop('1'))
+    expect(form.typeOf(radios)).toBe('number')
+
+    act(() => form.api().undo())
+    expect(form.valueOf(radios + '_a')).toEqual(prop('a'))
+    expect(form.typeOf(radios)).toBe('string')
+  })
+
+  it('clearing its value drops it from the choices', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, numbers, 'string', ['a'])
+    const form = open(document)
+
+    act(() => form.api().setProp(radios + '_a', 'value', undefined))
+    expect(form.typeOf(radios)).toBe('number')
+  })
+
+  it('changing one under a group whose options were reset makes it text', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, undefined, 'number', ['a'])
     const form = open(document)
 
     act(() => form.api().setProp(radios + '_a', 'value', prop('b')))
     expect(form.typeOf(radios)).toBe('string')
     expect(validateForm(form.api().document.root, { [radios]: 'b' })).toEqual({})
-
-    act(() => form.api().undo())
-    expect(findNode(form.api().document.root, radios + '_a')?.props['value']).toEqual(prop('a'))
-    expect(form.typeOf(radios)).toBe('number')
   })
 
-  it('moving one re-derives the group it left and the group it joined', () => {
+  it('moving one re-derives the group it left and the group it joined, in one undo step', () => {
     const document = createDocument('Choices', 'choices')
     const from = group(document, numbers, 'string', ['a'])
     const to = group(document, [], 'number', [])
@@ -272,5 +309,30 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     expect(form.items(to)).toEqual([from + '_a'])
     expect(form.typeOf(from)).toBe('number')
     expect(form.typeOf(to)).toBe('string')
+
+    act(() => form.api().undo())
+    expect(form.items(from)).toEqual([from + '_a'])
+    expect(form.typeOf(from)).toBe('string')
+    expect(form.typeOf(to)).toBe('number')
+  })
+
+  it('resetting the options is an options edit, so the type follows the items', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, numbers, 'number', [])
+    const form = open(document)
+
+    act(() => form.api().setChoices(radios, 'options', undefined))
+    expect(form.typeOf(radios)).toBe('string')
+  })
+
+  it('removes a node a host saved without props', () => {
+    const document = createDocument('Choices', 'choices')
+    const radios = group(document, numbers, 'number', [])
+    const broken = { key: 'broken', type: 'RadioItem' } as unknown as ComponentNode
+    document.root.children!.find((child) => child.key === radios)!.children = [broken]
+    const form = open(document)
+
+    act(() => form.api().removeComponent('broken'))
+    expect(form.items(radios)).toEqual([])
   })
 })
