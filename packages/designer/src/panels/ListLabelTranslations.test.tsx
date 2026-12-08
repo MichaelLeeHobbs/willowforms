@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import { isRecord } from '@willowforms/core'
-import type { FormDocument, JsonValue, Kit } from '@willowforms/core'
+import type { ComponentNode, FormDocument, JsonValue, Kit } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { Designer } from '../Designer.js'
@@ -50,6 +50,7 @@ interface Start {
   options?: JsonValue[]
   items?: JsonValue[]
   translations?: FormDocument['translations']
+  others?: ComponentNode[]
 }
 
 function setup(start: Start = {}): {
@@ -74,6 +75,7 @@ function setup(start: Start = {}): {
             items: { kind: 'static', value: start.items ?? [{ label: 'Home', href: '/' }] },
           },
         },
+        ...(start.others ?? []),
       ],
     },
     actions: {},
@@ -152,6 +154,18 @@ describe('translating the labels in a list', () => {
       colour_options_3: 'Vert',
       colour_options_4: 'B',
     })
+  })
+
+  it('LOC-TRN-19: never seeds a key another component binds', async () => {
+    const { user, latest } = setup({
+      others: [
+        { key: 'size', type: 'Field', props: { label: { kind: 'i18n', key: 'colour_options_1' } } },
+      ],
+    })
+
+    await user.click(optionsSwitch())
+
+    expect(keysOf(latest(), 'options')).toEqual(['colour_options_2', 'colour_options_3'])
   })
 
   it('gives a copied entry a key of its own when it is translated', async () => {

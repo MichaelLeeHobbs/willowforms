@@ -117,7 +117,8 @@ for that language is empty.
 
 In the inspector, a list whose entries have labels offers **Translate each label in …**. Switching it on
 gives every entry a key seeded as `componentKey_propName_N`, numbered past the highest number the list uses
-and past every key any bundle holds, so text left by a removed entry never lands on another. It shows one
+and past every key any bundle holds or the form binds elsewhere, so text left by a removed entry never
+lands on another. It shows one
 field per language other than the default under each entry: the label itself is the default language's
 text. An entry whose key an earlier entry already holds, as a copied breadcrumb does, is treated as having
 none and gets its own key when it is translated. Switching it off removes the keys from the entries and

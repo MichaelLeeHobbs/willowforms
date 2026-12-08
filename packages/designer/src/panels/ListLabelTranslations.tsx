@@ -32,15 +32,14 @@ export function hasLabels(value: JsonValue | undefined): value is JsonValue[] {
   )
 }
 
+/** `inUse` is `keysInUse` of the document; `entries` may be a kit default the document does not hold. */
 function keyMaker(
   seed: string,
   entries: readonly JsonValue[],
-  translations: Record<string, Record<string, string>>,
+  inUse: ReadonlySet<string>,
 ): () => string {
-  const taken = new Set<string>(ownKeys(entries).filter((key) => key !== undefined))
-  for (const bundle of Object.values(translations ?? {})) {
-    if (bundle && typeof bundle === 'object') for (const key of Object.keys(bundle)) taken.add(key)
-  }
+  const taken = new Set<string>(inUse)
+  for (const key of ownKeys(entries)) if (key !== undefined) taken.add(key)
   let at = 0
   for (const key of taken) {
     const match = key.startsWith(seed + '_') ? /^\d+$/.exec(key.slice(seed.length + 1)) : null
@@ -65,6 +64,7 @@ export function ListLabelTranslations({
   languages,
   defaultLanguage,
   translations,
+  taken,
   onChange,
   onTranslate,
 }: {
@@ -76,6 +76,7 @@ export function ListLabelTranslations({
   languages: Language[]
   defaultLanguage: string
   translations: Record<string, Record<string, string>>
+  taken: ReadonlySet<string>
   onChange: (entries: JsonValue[]) => void
   onTranslate: (language: string, key: string, text: string) => void
 }): ReactNode {
@@ -86,7 +87,7 @@ export function ListLabelTranslations({
   const hintId = id + '-hint'
 
   const keyed = (): JsonValue[] => {
-    const next = keyMaker(seed, entries, translations)
+    const next = keyMaker(seed, entries, taken)
     return entries.map((entry, at) =>
       isRecord(entry) && keys[at] === undefined ? { ...entry, labelKey: next() } : entry,
     )
@@ -138,7 +139,7 @@ export function ListLabelTranslations({
                         placeholder={label}
                         value={key ? textFor(bundleFor(translations, tag), key) : ''}
                         onChange={(event) => {
-                          const target = key ?? keyMaker(seed, entries, translations)()
+                          const target = key ?? keyMaker(seed, entries, taken)()
                           if (!key) {
                             onChange(
                               entries.map((each, place) =>

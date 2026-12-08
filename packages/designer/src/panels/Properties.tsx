@@ -192,7 +192,7 @@ export function PropRows({
           value={node.props[schema.name]}
           defaultValue={defaults?.[schema.name]}
           componentKey={node.key}
-          translationSeed={freshKey(translationKey(node.key, schema.name), taken)}
+          taken={taken}
           dataKeys={dataKeys}
           {...(scopes.row ? { rowDataKeys: scopes.row } : {})}
 
@@ -268,7 +268,8 @@ interface PropRowProps {
   value: PropValue | undefined
   defaultValue: JsonValue | undefined
   componentKey: string
-  translationSeed: string
+  /** `keysInUse` of the document: a translation key seeded here passes all of them. */
+  taken: ReadonlySet<string>
   /** Form-scope data keys. */
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
@@ -286,7 +287,7 @@ function PropRow({
   value,
   defaultValue,
   componentKey,
-  translationSeed,
+  taken,
   dataKeys,
   rowDataKeys,
   languages,
@@ -310,7 +311,7 @@ function PropRow({
       id={id + '-mode'}
       schema={schema}
       value={value}
-      translationSeed={translationSeed}
+      translationSeed={freshKey(translationKey(componentKey, schema.name), taken)}
       {...(seedProps(dataKeys, rowDataKeys) ?? {})}
       onChange={onChange}
     />
@@ -487,6 +488,7 @@ function PropRow({
             languages={languages}
             defaultLanguage={defaultLanguage}
             translations={translations}
+            taken={taken}
             onChange={set}
             onTranslate={onTranslate}
           />
