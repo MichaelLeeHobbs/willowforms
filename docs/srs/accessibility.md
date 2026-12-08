@@ -105,6 +105,7 @@ What each keyboard operation does to the form belongs to `BUILD` (`BUILD-TREE`, 
 | A11Y-VIS-07 | The system should show where a dragged component will land by a signal other than colour alone.                                                                          | P3  | Test       | Accepted |
 | A11Y-VIS-08 | The system should keep a Switch's on or off state and a Progress bar's fill visible when the respondent's system forces its own colours.                                 | P2  | Test       | Accepted |
 | A11Y-VIS-09 | The system shall stop its own looping and moving animations, in the designer and in rendered forms, while the person's system asks for reduced motion.                   | P2  | Inspection | Accepted |
+| A11Y-VIS-10 | The system shall show an Alert's severity in every standard kit by a signal other than colour alone.                                                                     | P2  | Test       | Proposed |
 
 - A11Y-VIS-01, A11Y-VIS-02: source: docs/spec/11-theming.md "Contrast is enforced, not intended" ("4.5:1 for body text, 3:1 for large text, and 3:1 for interface component boundaries and focus indicators"); docs/accessibility.md "Contrast"; test/contrast.test.ts ("the focus ring is distinguishable from every surface it lands on", "the designer own controls have a visible boundary", "field text clears AA on the field background", "error text clears AA, since it is the one message that must be read" and the rest of its pairs). The MUI kit's colours are not measured from a stylesheet; its rendered catalogue is covered by the browser audit in `A11Y-TGT-04`. How light and dark are chosen belongs to `HOST`.
 - A11Y-VIS-03: source: docs/spec/11-theming.md "Scrollbars" ("holds the thumb at 3:1 against all three surfaces it can land on"); test/contrast.test.ts "the scrollbar thumb is visible on every surface that scrolls" and "the scrollbar thumb is visible against kit surfaces". Drawing thin scrollbars is `WORK-SHELL-08`.
@@ -114,6 +115,7 @@ What each keyboard operation does to the form belongs to `BUILD` (`BUILD-TREE`, 
 - A11Y-VIS-07: source: docs/accessibility.md "Known gaps" ("Colour is load-bearing in one place: the drop indicator during a drag is a coloured bar with no other signal"). Not built. The gap affects pointer users only; the keyboard route needs no indicator.
 - A11Y-VIS-08: source: e2e/forced-colors.spec.ts "a switch and a progress bar still show their state under forced colours". A test is the only source, and it runs the HTML kit only.
 - A11Y-VIS-09: source: docs/accessibility.md "Known gaps" (now "Reduced motion is only partly handled"); packages/kit-html/src/kit-html.css (stops the indeterminate Progress sweep). No test. The designer has no animation today. The Switch's short transitions in the HTML kit are not stopped, and the MUI kit's motion is not checked.
+- A11Y-VIS-10: source: discovered in the optimize-comments run on packages/kit-html (issue 396). test/kit-contract.test.tsx "draws each Alert severity with a glyph of its own". The MUI kit already drew an icon per severity; the HTML kit showed severity by the stripe colour alone.
 
 ## Rendered forms (FORM)
 

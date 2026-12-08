@@ -97,7 +97,6 @@ const SHEETS: [name: string, sheet: Sheet][] = [
       spacing: [
         // One border short of 10px.
         '.fsh-button 9px',
-        '.fsh-alert 14px',
       ],
     },
   ],
