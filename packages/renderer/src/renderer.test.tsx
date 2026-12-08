@@ -455,6 +455,43 @@ describe('revealing what a condition hides', () => {
     expect(['box', 'buried', 'inner', 'deeper'].map(mark)).toEqual(['true', 'true', 'true', 'true'])
     expect(mark('beside'), 'a sibling of the hidden container is shown').toBeNull()
   })
+
+  it('takes the mark off everything under a container once its condition shows it', () => {
+    const doc = documentOf([
+      field('open'),
+      {
+        key: 'box',
+        type: 'Screen',
+        props: {},
+        renderWhen: {
+          kind: 'condition',
+          condition: {
+            op: 'eq',
+            left: { kind: 'ref', dataKey: 'open' },
+            right: { kind: 'literal', value: 'yes' },
+          },
+        },
+        children: [field('buried')],
+      },
+    ])
+    const draw = (open: string): ReactNode => (
+      <FormRenderer
+        document={doc}
+        kit={kit}
+        data={{ open }}
+        revealHidden
+        onChange={() => undefined}
+      />
+    )
+    const view = render(draw('no'))
+    const mark = (): string | null | undefined =>
+      view.container.querySelector('[data-fs-key="buried"]')?.getAttribute('data-fs-hidden')
+    expect(mark(), 'the container is not hidden to begin with').toBe('true')
+
+    view.rerender(draw('yes'))
+
+    expect(mark()).toBeNull()
+  })
 })
 
 describe('a repeater', () => {
