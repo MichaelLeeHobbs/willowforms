@@ -2,6 +2,10 @@ packages:
   - 'packages/*'
   - 'apps/*'
 
+# Three days, in minutes: a compromised release is usually caught and pulled within that window.
+# A security fix younger than this goes under `minimumReleaseAgeExclude` as `name@version`.
+minimumReleaseAge: 4320
+
 # Strict peers refuse every install that resolves again, because this plugin declares TypeScript 6.
 # Remove it with the TypeScript 6 upgrade (#223).
 peerDependencyRules:
