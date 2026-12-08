@@ -116,6 +116,14 @@ function rulesOf(doc: FormDocument, key: string): ValidationRule[] {
   return doc.root.children?.find((c) => c.key === key)?.schema?.validations ?? []
 }
 
+function removeNames(container: HTMLElement): (string | null)[] {
+  const panel = container.querySelector<HTMLElement>('.fs-rules')
+  if (!panel) throw new Error('no Rules panel')
+  return within(panel)
+    .getAllByRole('button', { name: /^Remove / })
+    .map((button) => button.getAttribute('aria-label'))
+}
+
 describe('inspector tabs', () => {
   it('exposes a real tablist with linked panels', () => {
     const { view } = setup()
@@ -495,6 +503,48 @@ describe('rules editor', () => {
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'email' }])
   })
 
+  it('numbers two rules of one kind, so no two Remove buttons share a name', async () => {
+    const guard: PropValue = {
+      kind: 'condition',
+      condition: {
+        op: 'and',
+        conditions: [{ op: 'notEmpty', value: { kind: 'ref', dataKey: 'email' } }],
+      },
+    }
+    const { user, view, selectRow, openRules, latest } = setup([
+      { key: 'custom', expression: 'first', when: guard },
+      { key: 'required' },
+      { key: 'custom', expression: 'second', when: guard },
+    ])
+    await selectRow('email')
+    await openRules()
+
+    const headings = Array.from(
+      view.container.querySelectorAll('.fs-rule__name'),
+      (n) => n.textContent,
+    )
+    expect(headings).toEqual(['Custom expression 1', 'Required', 'Custom expression 2'])
+    expect(removeNames(view.container)).toEqual([
+      'Remove Custom expression 1',
+      'Remove Custom expression 1 condition 1',
+      'Remove Required',
+      'Remove Custom expression 2',
+      'Remove Custom expression 2 condition 1',
+    ])
+
+    await user.click(screen.getByRole('button', { name: 'Remove Custom expression 2' }))
+
+    expect(rulesOf(latest(), 'email')).toEqual([
+      { key: 'custom', expression: 'first', when: guard },
+      { key: 'required' },
+    ])
+    expect(removeNames(view.container)).toEqual([
+      'Remove Custom expression',
+      'Remove Custom expression condition 1',
+      'Remove Required',
+    ])
+  })
+
   it('does not offer a rule that is already applied', async () => {
     const { selectRow, openRules } = setup([{ key: 'required' }])
 
@@ -824,6 +874,34 @@ describe('a schema a paste can produce', () => {
       await user.click(within(row).getByRole('button', { name: /^Remove/ }))
 
       expect(rulesOf(latest(), 'email')).toEqual([{ key: 'email' }])
+    })
+
+    it.each([
+      [
+        'two of one unknown key',
+        [{ key: 'futureRule' }, { key: 'futureRule' }],
+        ['Unrecognised rule futureRule 1', 'Unrecognised rule futureRule 2'],
+      ],
+      [
+        'two entries that are not objects',
+        [null, 7],
+        ['Unrecognised rule 1', 'Unrecognised rule 2'],
+      ],
+      [
+        'a pattern it cannot read beside one it can',
+        [
+          { key: 'pattern', value: null },
+          { key: 'pattern', value: '^a' },
+        ],
+        ['Pattern 1', 'Pattern 2'],
+      ],
+    ])('numbers %s, so their Remove buttons differ', async (_what, validations, expected) => {
+      const { view } = await open(validations)
+
+      expect(
+        rows(view.container).map((row) => row.querySelector('.fs-rule__name')?.textContent),
+      ).toEqual(expected)
+      expect(removeNames(view.container)).toEqual(expected.map((name) => 'Remove ' + name))
     })
 
     it('CONF-RULE-19: does not say the field accepts any value while one is there', async () => {

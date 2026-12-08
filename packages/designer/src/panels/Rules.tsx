@@ -101,6 +101,42 @@ function usable(rule: unknown): rule is ValidationRule {
   return true
 }
 
+function unrecognisedName(rule: unknown): {
+  known: string | undefined
+  name: string
+  shown: string | undefined
+} {
+  const key = keyOf(rule)
+  const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
+  return {
+    known,
+    name: known ?? 'Unrecognised rule',
+    shown: known === undefined && key ? key : undefined,
+  }
+}
+
+function ruleName(rule: unknown): string {
+  if (usable(rule)) return BY_KEY.get(rule.key)?.label ?? rule.key
+  const { name, shown } = unrecognisedName(rule)
+  return shown === undefined ? name : name + ' ' + shown
+}
+
+/** Every rule whose name another shares is numbered, so no two Remove buttons read alike. */
+function ordinals(rules: unknown[]): (number | undefined)[] {
+  const names = rules.map(ruleName)
+  const seen = new Map<string, number>()
+  return names.map((name) => {
+    if (names.indexOf(name) === names.lastIndexOf(name)) return undefined
+    const ordinal = (seen.get(name) ?? 0) + 1
+    seen.set(name, ordinal)
+    return ordinal
+  })
+}
+
+function numbered(name: string, ordinal: number | undefined): string {
+  return ordinal === undefined ? name : name + ' ' + String(ordinal)
+}
+
 export function Rules({ api }: RulesProps): ReactNode {
   const idBase = useId()
   const node = api.selectedNode
@@ -140,6 +176,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   // A pattern the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
   const failsEmpty = stored.some(unreadable)
+  const ordinal = ordinals(stored)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
 
@@ -192,6 +229,7 @@ export function Rules({ api }: RulesProps): ReactNode {
                 key={rule.key + ':' + String(at)}
                 rule={rule}
                 index={at}
+                ordinal={ordinal[at]}
                 onChange={(next) =>
                   write({ validations: stored.map((r, i) => (i === at ? next : r)) })
                 }
@@ -209,6 +247,7 @@ export function Rules({ api }: RulesProps): ReactNode {
               <UnrecognisedRow
                 key={'unrecognised:' + String(at)}
                 rule={rule}
+                ordinal={ordinal[at]}
                 onRemove={() => remove(at)}
               />
             ),
@@ -259,11 +298,16 @@ export function Rules({ api }: RulesProps): ReactNode {
   )
 }
 
-function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => void }): ReactNode {
-  const key = keyOf(rule)
-  const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
-  const name = known ?? 'Unrecognised rule'
-  const shown = known === undefined && key ? key : undefined
+function UnrecognisedRow({
+  rule,
+  ordinal,
+  onRemove,
+}: {
+  rule: unknown
+  ordinal: number | undefined
+  onRemove: () => void
+}): ReactNode {
+  const { known, name, shown } = unrecognisedName(rule)
   // Core reads a guard before it looks at the rule, so a guarded one fails nothing while it is off.
   const when =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
@@ -281,10 +325,11 @@ function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => vo
               <code>{shown}</code>
             </>
           )}
+          {ordinal !== undefined && ' ' + String(ordinal)}
         </span>
         <RemoveButton
           className="fs-rule__remove"
-          name={shown === undefined ? name : name + ' ' + shown}
+          name={numbered(ruleName(rule), ordinal)}
           onClick={onRemove}
         />
       </div>
@@ -316,6 +361,7 @@ function isNumeric(rule: ValidationRule): rule is NumericRule {
 interface RuleRowProps {
   rule: ValidationRule
   index: number
+  ordinal: number | undefined
   onChange: (rule: ValidationRule) => void
   onRemove: () => void
   dataKeys: string[]
@@ -384,6 +430,7 @@ function NumberField({
 function RuleRow({
   rule,
   index,
+  ordinal,
   onChange,
   onRemove,
   dataKeys,
@@ -398,7 +445,7 @@ function RuleRow({
   const idBase = useId()
   const def = BY_KEY.get(rule.key)
   const id = idBase + '-fs-rule-' + String(index)
-  const label = def?.label ?? rule.key
+  const label = numbered(ruleName(rule), ordinal)
 
   return (
     <li className="fs-rule">
