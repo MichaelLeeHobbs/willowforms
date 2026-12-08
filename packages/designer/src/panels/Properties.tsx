@@ -21,12 +21,14 @@ import {
 } from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
+import { ColorInput } from './FriendlyStyle.js'
+import { GuardRow } from './GuardRow.js'
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
 import { BindingMode, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
 import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
-import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { ConditionEditor } from './ConditionEditor.js'
 import { bundleFor, textFor } from './translations.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
@@ -69,8 +71,13 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
         />
       )}
 
-      <VisibilityRow
+      <GuardRow
         key={node.key + ':renderWhen'}
+        label="Show when"
+        subject="Show when"
+        unrecognised="Always (unrecognised rule)"
+        expressionLabel="Show when"
+        withoutEvaluator="it resolves to nothing, which hides the component."
         value={node.renderWhen}
         dataKeys={withoutOwn(scopes.form, node)}
         {...(scopes.row ? { rowDataKeys: withoutOwn(scopes.row, node) } : {})}
@@ -156,92 +163,6 @@ function KeyField({
 }
 
 const trim = (text: string): string => text.trim()
-
-/** There is no translated mode, because a translation key is not a condition. */
-function VisibilityRow({
-  value,
-  dataKeys,
-  rowDataKeys,
-  onChange,
-}: {
-  value: PropValue | undefined
-  dataKeys: string[]
-  rowDataKeys?: string[] | undefined
-  onChange: (next: PropValue | undefined) => void
-}): ReactNode {
-  const idBase = useId()
-  const inRow = rowDataKeys?.[0]
-  const testable = (rowDataKeys?.length ?? 0) + dataKeys.length
-  const mode = guardMode(value)
-
-  return (
-    <div
-      className={
-        'fs-prop-row' +
-        (value ? ' is-set is-binding' : '') +
-        (mode === 'condition' || mode === 'computed' ? ' fs-prop-row--wide' : '')
-      }
-    >
-      <label htmlFor={idBase + '-fs-prop-renderwhen-mode'}>Show when</label>
-      <div className="fs-prop-row__control">
-        <select
-          id={idBase + '-fs-prop-renderwhen-mode'}
-          className="fs-binding__mode"
-          value={mode}
-          onChange={(e) => {
-            const chosen = e.target.value
-            if (chosen === 'always') return onChange(undefined)
-            if (chosen === 'never') return onChange({ kind: 'static', value: false })
-            if (chosen === 'computed') return onChange({ kind: 'computed', expression: '' })
-            if (chosen !== 'condition') return
-
-            if (inRow !== undefined) {
-              return onChange({ kind: 'condition', condition: emptyCondition(inRow, 'row') })
-            }
-            const first = dataKeys[0]
-            if (first) onChange({ kind: 'condition', condition: emptyCondition(first) })
-          }}
-        >
-          <option value="always">Always</option>
-          <option value="never">Never</option>
-          {mode === 'other' && <option value="other">Always (unrecognised rule)</option>}
-          {/* A condition naming no field is false and would hide the component for good. */}
-          <option value="condition" disabled={testable === 0}>
-            A condition
-          </option>
-          <option value="computed">An expression</option>
-        </select>
-
-        {value?.kind === 'condition' && (
-          <ConditionEditor
-            id={idBase + '-fs-prop-renderwhen'}
-            subject="Show when"
-            value={value.condition}
-            dataKeys={dataKeys}
-            rowDataKeys={rowDataKeys}
-            onChange={(condition) => onChange({ kind: 'condition', condition })}
-          />
-        )}
-
-        {value?.kind === 'computed' && (
-          <ComputedEditor
-            id={idBase + '-fs-prop-renderwhen'}
-            label="Show when"
-            value={value}
-            withoutEvaluator="it resolves to nothing, which hides the component."
-            onChange={onChange}
-          />
-        )}
-      </div>
-
-      {testable === 0 && (
-        <p className="fs-prop-row__hint">
-          No other component holds data yet, so there is nothing to test against.
-        </p>
-      )}
-    </div>
-  )
-}
 
 export function PropRows({
   api,
@@ -534,7 +455,12 @@ function PropRow({
         ) : schema.editor === 'json' ? (
           <JsonEditor id={id} value={raw} onChange={set} onClear={() => onChange(undefined)} />
         ) : schema.editor === 'color' ? (
-          <ColorEditor id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
+          <ColorInput
+            id={id}
+            label={schema.label}
+            value={typeof raw === 'string' ? raw : ''}
+            onChange={set}
+          />
         ) : schema.editor === 'icon' ? (
           <IconEditor id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
         ) : schema.editor === 'code' ? (
@@ -641,37 +567,6 @@ function JsonEditor({
         </p>
       )}
     </>
-  )
-}
-
-function ColorEditor({
-  id,
-  value,
-  onChange,
-}: {
-  id: string
-  value: string
-  onChange: (next: string) => void
-}): ReactNode {
-  const hex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000'
-  return (
-    <div className="fs-color">
-      <input
-        id={id}
-        type="text"
-        className="fs-color__text"
-        placeholder="var(--brand), #336699, transparent"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <input
-        type="color"
-        className="fs-color__swatch"
-        aria-label={'Pick a colour'}
-        value={hex}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
   )
 }
 

@@ -353,10 +353,11 @@ test('setting a property leaves its field where it was and as wide, with Reset u
 
   await select(page, 'box')
   await page.getByRole('tab', { name: 'Style', exact: true }).click()
-  await sets(['textbox', 'Background'], (field) => field.fill('#336699'), [
-    'spinbutton',
-    'Corner radius',
-  ])
+  await sets(
+    ['textbox', 'Background'],
+    (field) => field.fill('#336699').then(() => field.press('Enter')),
+    ['spinbutton', 'Corner radius'],
+  )
   // No binding picker, so Reset makes this row taller: the field still stays put.
   await sets(['combobox', 'Density'], (field) => field.selectOption('compact'))
 })
@@ -441,4 +442,23 @@ test('a refused value leaves its field as wide as it was, with the reason under 
   await select(page, 'trail')
   await page.getByRole('tab', { name: 'Properties', exact: true }).click()
   await refuses(panel.getByRole('textbox', { name: /^Items/ }), '[')
+})
+
+test('a colour property takes a custom property, which no swatch can show', async ({ page }) => {
+  await open(page)
+  const panel = panelOf(page)
+  await select(page, 'box')
+  await page.getByRole('tab', { name: 'Style', exact: true }).click()
+  const field = panel.getByRole('textbox', { name: /^Background( (modified))?$/ })
+
+  await field.fill('var(--brand)')
+  await field.press('Tab')
+
+  await expect(panel.getByRole('button', { name: 'Reset Background', exact: true })).toBeVisible()
+  await expect(panel.getByRole('alert')).toHaveCount(0)
+  await expect(field).toHaveValue('var(--brand)')
+
+  await field.fill('not a colour')
+  await field.press('Tab')
+  await expect(panel.getByRole('alert')).toHaveText('Enter a color name or choose a color.')
 })

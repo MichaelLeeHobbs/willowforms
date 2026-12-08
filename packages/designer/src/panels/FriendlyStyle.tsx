@@ -346,6 +346,27 @@ function Color({
   onChange: (value: string) => void
 }): ReactNode {
   const id = useId()
+  return (
+    <div className="fs-style-tools__field">
+      <label htmlFor={id}>{label}</label>
+      <ColorInput id={id} label={label} value={value} onChange={onChange} />
+    </div>
+  )
+}
+
+/** Commits only a colour the browser parses and the style sanitizer accepts. */
+export function ColorInput({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string
+  /** Names the swatch, since the visible label belongs to the text box. */
+  label: string
+  value: string
+  onChange: (value: string) => void
+}): ReactNode {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
   if (seen !== value) {
@@ -369,8 +390,7 @@ function Color({
     if (valid && draft !== value) onChange(draft)
   }
   return (
-    <div className="fs-style-tools__field">
-      <label htmlFor={id}>{label}</label>
+    <>
       <div className="fs-color">
         <input
           id={id}
@@ -401,6 +421,6 @@ function Color({
           Enter a color name or choose a color.
         </span>
       )}
-    </div>
+    </>
   )
 }
