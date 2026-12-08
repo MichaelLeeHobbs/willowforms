@@ -120,6 +120,8 @@ has no layout engine, so this is the only way any of it can be tested at all.
 2. Its children are compared against the pointer along whichever axis they are laid out on.
 3. The axis is **inferred from where the children actually are**, not from a prop name. A kit is free to
    call its direction property anything, or to use a grid and have no property at all.
+   Side by side, the first child sits at the container's start, read from its computed `direction`: on
+   the right in a right-to-left container, where the bar before a child is drawn at its right edge.
 4. The dragged node and its whole subtree are excluded, so nothing can be dropped inside itself.
 
 An empty container is outlined rather than showing a bar.

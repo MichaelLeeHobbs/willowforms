@@ -747,3 +747,95 @@ describe('a wrapping container, which both shipped kits have', () => {
     expect(resolveDrop(stacked, 50, 95)?.index).toBe(2)
   })
 })
+
+describe('a container laid out right to left', () => {
+  const child = (
+    key: string,
+    index: number,
+    left: number,
+    top: number,
+    width: number,
+  ): Candidate => ({
+    key,
+    parentKey: 'root',
+    index,
+    container: false,
+    depth: 1,
+    row: undefined,
+    rect: { top, left, width, height: 50 },
+  })
+
+  const root = (width: number, height: number): Candidate => ({
+    key: 'root',
+    parentKey: undefined,
+    index: 0,
+    container: true,
+    depth: 0,
+    row: undefined,
+    rect: { top: 0, left: 0, width, height },
+    direction: 'rtl',
+  })
+
+  /*
+   * One row, so the document's first child is on the right:
+   *
+   *     b (200..400)      a (600..800)
+   */
+  const row = (): Candidate[] => [
+    root(1000, 50),
+    child('a', 0, 600, 0, 200),
+    child('b', 1, 200, 0, 200),
+  ]
+
+  it.each([
+    ['before a, on its right half', 750, 0],
+    ['between a and b, on a’s left half', 650, 1],
+    ['between a and b, in the gap', 500, 1],
+    ['after b, on its left half', 250, 2],
+  ])('resolves %s', (_what, x, index) => {
+    expect(resolveDrop(row(), x, 25)?.index).toBe(index)
+  })
+
+  it.each([
+    ['at a’s right edge', 750, 800],
+    ['in the gap between a and b', 500, 500],
+    ['at b’s left edge', 250, 200],
+  ])('draws the bar %s', (_what, x, edge) => {
+    const bar = resolveDrop(row(), x, 25)?.indicator
+    expect(bar, 'no indicator was returned').toBeDefined()
+    expect((bar?.left ?? NaN) + (bar?.width ?? NaN) / 2).toBe(edge)
+  })
+
+  /*
+   * A wrapping 2x2 grid, mirrored:
+   *
+   *     b (0,0)      a (100,0)
+   *     d (0,50)     c (100,50)
+   */
+  const grid = (): Candidate[] => [
+    root(200, 100),
+    child('a', 0, 100, 0, 100),
+    child('b', 1, 0, 0, 100),
+    child('c', 2, 100, 50, 100),
+    child('d', 3, 0, 50, 100),
+  ]
+
+  it.each([
+    ['before a, top-right', 190, 10, 0],
+    ['between a and b', 90, 10, 1],
+    ['after b, end of the top line', 10, 10, 2],
+    ['before c, start of the bottom line', 190, 60, 2],
+    ['between c and d', 90, 60, 3],
+    ['after d, the end', 10, 60, 4],
+  ])('resolves %s in a wrapping grid', (_what, x, y, index) => {
+    expect(resolveDrop(grid(), x, y)?.index).toBe(index)
+  })
+
+  it('draws the bar at the left end of the pointer’s line in a wrapping grid', () => {
+    const bar = resolveDrop(grid(), 10, 60)?.indicator
+    expect(bar, 'no indicator was returned').toBeDefined()
+    expect((bar?.left ?? NaN) + (bar?.width ?? NaN) / 2).toBe(0)
+    expect(bar?.top).toBe(50)
+    expect(bar?.height).toBe(50)
+  })
+})

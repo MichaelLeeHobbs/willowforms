@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode, FormDocument } from '../packages/core/src/index.js'
+import { dragFrom, stableBox } from './harness.js'
 
 /*
  * The dialect keeps a language's tag apart from its code, and the default is listed second, so a
@@ -35,6 +36,12 @@ function bilingual(): FormDocument {
           schema: { type: 'string', validations: [] },
         },
       ],
+    },
+    {
+      key: 'names',
+      type: 'Stack',
+      props: { direction: prop('row'), gap: prop(16) },
+      children: [field('given'), field('family')],
     },
   ]
   return document
@@ -131,4 +138,45 @@ for (const kit of ['html', 'mui']) {
     await page.getByLabel('Canvas language', { exact: true }).selectOption('en-US')
     await expectDirection(page, 'ltr', 'en-US')
   })
+
+  // The target is the left-hand child, so its left edge is the end of the line.
+  for (const [container, target, landed] of [
+    ['a wrapping grid', 'second', ['pair', 'first', 'second', 'textField', 'choice']],
+    ['a row', 'family', ['names', 'given', 'family', 'textField']],
+  ] as const) {
+    test(`${kit} drops into ${container} on a right-to-left canvas on the side of the pointer`, async ({
+      page,
+    }) => {
+      await open(page, kit)
+      await page.getByRole('tab', { name: 'Components' }).click()
+      const end = page.locator(`[data-fs-key="${target}"]`)
+      await end.scrollIntoViewIfNeeded()
+      const start = await dragFrom(page.getByRole('button', { name: 'Text field', exact: true }))
+      const box = await stableBox(end)
+
+      await page.mouse.move(start.x + 40, start.y + start.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(start.x + 50, start.y + 12, { steps: 4 })
+      await page.mouse.move(box.x + 6, box.y + box.height / 2, { steps: 12 })
+
+      const bar = await stableBox(page.locator('.fs-drop--bar'))
+      expect(
+        Math.abs(bar.x + bar.width / 2 - box.x),
+        'the bar is not at the line end',
+      ).toBeLessThan(4)
+
+      await page.mouse.up()
+      const [parent, ...children] = landed
+      await expect.poll(() => childrenOf(page, parent)).toEqual(children)
+    })
+  }
+}
+
+async function childrenOf(page: Page, key: string): Promise<string[]> {
+  const saved = await page.evaluate(() => localStorage.getItem('willowforms.playground.document'))
+  if (!saved) throw new Error('The playground has not saved a document yet.')
+  const document = JSON.parse(saved) as FormDocument
+  const parent = document.root.children?.find((child) => child.key === key)
+  if (!parent) throw new Error(`The document has no ${key}.`)
+  return (parent.children ?? []).map((child) => child.key)
 }
