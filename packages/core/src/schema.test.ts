@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
+import { MAX_TREE_DEPTH } from './tree.js'
 import type { ComponentNode, FormDocument, ValidationRule } from './types.js'
 import { UNREADABLE_RULE, validateForm } from './validation.js'
 
@@ -1071,5 +1072,76 @@ describe('keywords a validator would ignore', () => {
     const property = schema.properties['x'] as Record<string, unknown>
 
     expect(property['minimum']).toBe(3)
+  })
+})
+
+/** `walk` and `flatten`, which the loss report reads, count the root as depth 0. */
+describe('how deep the export reaches, against the loss report', () => {
+  const at = (depth: number, ...leaves: ComponentNode[]): FormDocument => {
+    let children = leaves
+    for (let i = depth - 1; i >= 1; i -= 1) {
+      children = [{ key: 'box' + String(i), type: 'Box', props: {}, children }]
+    }
+    return documentOf({ key: 'root', type: 'Screen', props: {}, children })
+  }
+  const custom = (): ComponentNode => field('deep', 'string', [{ key: 'custom', expression: 'x' }])
+
+  it('exports and reports a field at the deepest level the report walks', () => {
+    const document = at(MAX_TREE_DEPTH, custom())
+
+    expect(Object.keys(toJsonSchema(document).properties)).toEqual(['deep'])
+    expect(unexportableRules(document)).toEqual([{ key: 'deep', rule: 'custom' }])
+  })
+
+  it('exports nothing one level past it, where the report sees nothing', () => {
+    const document = at(MAX_TREE_DEPTH + 1, custom())
+
+    expect(toJsonSchema(document).properties).toEqual({})
+    expect(unexportableRules(document)).toEqual([])
+  })
+
+  it('does not export a hidden required field past it as unconditionally required', () => {
+    const hidden = {
+      ...field('deep', 'string', [{ key: 'required' }]),
+      renderWhen: { kind: 'static' as const, value: false },
+    }
+
+    expect(toJsonSchema(at(MAX_TREE_DEPTH + 1, hidden)).required).toBeUndefined()
+    expect(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).required).toBeUndefined()
+    expect(unexportableRules(at(MAX_TREE_DEPTH, hidden))).toEqual([
+      { key: 'deep', rule: 'required' },
+    ])
+  })
+
+  it('reports a shared data key only where the export writes the property', () => {
+    const pair = (): ComponentNode[] => [
+      { ...field('personal', 'string'), dataKey: 'email' },
+      { ...field('work', 'string'), dataKey: 'email' },
+    ]
+
+    expect(unexportableRules(at(MAX_TREE_DEPTH, ...pair()))).toEqual([
+      { key: 'personal', rule: 'a schema for email' },
+    ])
+    expect(unexportableRules(at(MAX_TREE_DEPTH + 1, ...pair()))).toEqual([])
+  })
+
+  it("exports and reports a repeater's row at the deepest level, and not one past it", () => {
+    const list = (): ComponentNode => ({
+      key: 'addressList',
+      dataKey: 'addresses',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [custom()],
+    })
+    const rows = (document: FormDocument): string[] =>
+      Object.keys(toJsonSchema(document).properties['addresses']?.items?.properties ?? {})
+
+    expect(rows(at(MAX_TREE_DEPTH - 1, list()))).toEqual(['deep'])
+    expect(unexportableRules(at(MAX_TREE_DEPTH - 1, list()))).toEqual([
+      { key: 'deep', rule: 'custom' },
+    ])
+    expect(rows(at(MAX_TREE_DEPTH, list()))).toEqual([])
+    expect(unexportableRules(at(MAX_TREE_DEPTH, list()))).toEqual([])
   })
 })

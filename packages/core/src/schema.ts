@@ -162,13 +162,13 @@ function sharedDataKeys(
     if (earlier !== undefined) lossy.push({ key: earlier, rule: 'a schema for ' + name })
     owner.set(name, node.key)
     if (isRowScope(node)) {
-      sharedDataKeys(node, lossy, depth + 1)
+      sharedDataKeys(node, lossy, depth)
       return
     }
     for (const child of childNodesOf(node)) visit(child, depth + 1)
   }
   if (scope.schema && !isRowScope(scope)) visit(scope, from)
-  else for (const child of childNodesOf(scope)) visit(child, from)
+  else for (const child of childNodesOf(scope)) visit(child, from + 1)
 }
 
 function baseType(type: FieldSchema['type']): JsonSchemaProperty {
@@ -332,7 +332,7 @@ function objectFor(
     }
 
     if (isRowScope(node)) {
-      const row = objectFor(node, depth + 1, conditional)
+      const row = objectFor(node, depth, conditional)
       const items: JsonSchemaProperty = { type: 'object', properties: row.properties }
       if (row.required.length > 0) items.required = row.required
       properties[name] = { ...property, items }
@@ -343,10 +343,10 @@ function objectFor(
     for (const child of childNodesOf(node)) visit(child, depth + 1)
   }
 
-  // The document's root can itself be a field. Seeded from the caller's depth so nested
-  // repeaters share one bound.
+  // The document's root can itself be a field. `from` is `root`'s own depth, counted as
+  // `walk` counts it, so this reaches the nodes `unexportableRules` checks and no others.
   if (root.schema && !isRowScope(root)) visit(root, from)
-  else for (const child of childNodesOf(root)) visit(child, from)
+  else for (const child of childNodesOf(root)) visit(child, from + 1)
 
   // Spread on the way out, so a caller gets an ordinary object that still
   // holds a key named after something on `Object.prototype`.
