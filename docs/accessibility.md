@@ -14,26 +14,27 @@ Authors configure labels, help text, validation, image alternative text, and act
 
 These fail the build, not a review.
 
-| Check                                                                                              | Where                                               |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Contrast for both stylesheets, in both themes                                                      | `test/contrast.test.ts`                             |
-| Placeholder contrast in the designer's panels, in both themes                                      | `e2e/palettes.spec.ts`                              |
-| Placeholder contrast in the HTML kit's fields, in both themes                                      | `e2e/kit-html-placeholders.spec.ts`                 |
-| Every button in the designer shell has an accessible name                                          | `packages/designer/src/panels/Tree.test.tsx`        |
-| Every form control in the shell has a label                                                        | same                                                |
-| Landmarks carry accessible names                                                                   | same                                                |
-| One tab stop for the whole structure tree                                                          | same                                                |
-| Arrow-key navigation and keyboard moves                                                            | same, plus `packages/designer/src/keyboard.test.ts` |
-| The live region is polite, is a status region, and repeats identical messages                      | same                                                |
-| Every Remove in a nested condition has its own name, so a group's differs from its children's      | `packages/designer/src/panels/Properties.test.tsx`  |
-| Two rules of one kind are numbered, so their Removes have their own names                          | `packages/designer/src/panels/Rules.test.tsx`       |
-| Inspector tabs are a real tablist with roving tabindex and arrow keys                              | `packages/designer/src/panels/Rules.test.tsx`       |
-| axe-core over the whole designer in twelve states                                                  | `test/a11y.test.tsx`                                |
-| Focus really lands where it should, in a real browser                                              | `e2e/keyboard.spec.ts`                              |
-| The JSON dialog is modal, traps focus and closes on Escape                                         | `e2e/document.spec.ts`                              |
-| Conditional required state, translated help, and error recovery in both kits' repeated fields      | `test/kit-required.test.tsx`                        |
-| Translated repeater help, error recovery, and unique description IDs across two forms              | `test/kit-descriptions.test.tsx`                    |
-| Both runtime catalogues in light and dark mode, browser axe checks, and repeated-field focus order | `e2e/runtime-accessibility.spec.ts`                 |
+| Check                                                                                                   | Where                                               |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Contrast for both stylesheets, in both themes                                                           | `test/contrast.test.ts`                             |
+| Placeholder contrast in the designer's panels, in both themes                                           | `e2e/palettes.spec.ts`                              |
+| Placeholder contrast in the HTML kit's fields, in both themes                                           | `e2e/kit-html-placeholders.spec.ts`                 |
+| Every button in the designer shell has an accessible name                                               | `packages/designer/src/panels/Tree.test.tsx`        |
+| Every form control in the shell has a label                                                             | same                                                |
+| Landmarks carry accessible names                                                                        | same                                                |
+| One tab stop for the whole structure tree                                                               | same                                                |
+| Arrow-key navigation and keyboard moves                                                                 | same, plus `packages/designer/src/keyboard.test.ts` |
+| The live region is polite, is a status region, and repeats identical messages                           | same                                                |
+| Every Remove in a nested condition has its own name, so a group's differs from its children's           | `packages/designer/src/panels/Properties.test.tsx`  |
+| Two rules of one kind are numbered, so their Removes have their own names                               | `packages/designer/src/panels/Rules.test.tsx`       |
+| Each rule is a group named for the rule, so its Message or Apply when is told apart from another rule's | `packages/designer/src/panels/Rules.test.tsx`       |
+| Inspector tabs are a real tablist with roving tabindex and arrow keys                                   | `packages/designer/src/panels/Rules.test.tsx`       |
+| axe-core over the whole designer in twelve states                                                       | `test/a11y.test.tsx`                                |
+| Focus really lands where it should, in a real browser                                                   | `e2e/keyboard.spec.ts`                              |
+| The JSON dialog is modal, traps focus and closes on Escape                                              | `e2e/document.spec.ts`                              |
+| Conditional required state, translated help, and error recovery in both kits' repeated fields           | `test/kit-required.test.tsx`                        |
+| Translated repeater help, error recovery, and unique description IDs across two forms                   | `test/kit-descriptions.test.tsx`                    |
+| Both runtime catalogues in light and dark mode, browser axe checks, and repeated-field focus order      | `e2e/runtime-accessibility.spec.ts`                 |
 
 Two designer axe states use the MUI kit. A separate Chromium audit renders both complete runtime catalogues in light and dark mode, with labelled inputs, informative images, navigation, and populated repeated rows. That browser audit enables all axe rules tagged for WCAG 2.0–2.2 A/AA; it also checks repeated-field descriptions and keyboard focus order.
 

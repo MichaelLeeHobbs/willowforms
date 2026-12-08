@@ -233,7 +233,7 @@ rather than waiting for Validate. It was written by this checkbox and read by no
 recently, which made it a setting that did nothing. Each rule gets the
 parameter its type demands, a message that falls back to the built-in default, and a remove button. A
 rule already applied drops out of the add menu, except `custom`, where more than one is meaningful.
-Rules that would read alike are numbered in document order, such as Custom expression 1 and Custom expression 2, in the rule's name, its Remove and its guard's nested Removes, so no two Removes in the panel share a name. A pasted document can hold two of any kind, and they are numbered the same way.
+Rules that would read alike are numbered in document order, such as Custom expression 1 and Custom expression 2, in the rule's name, its Remove and its guard's nested Removes, so no two Removes in the panel share a name. A pasted document can hold two of any kind, and they are numbered the same way. Each rule is a group named by that name, so a screen reader announces which rule its Value, Message or Apply when belongs to.
 
 Three things the panel says out loud, because each is otherwise invisible:
 
