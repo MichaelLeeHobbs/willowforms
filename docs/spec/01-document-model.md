@@ -162,9 +162,8 @@ stating in full: an author who writes `background: url(/logo.png)` and sees the 
 otherwise find nothing in this document that says why.
 
 A single style _value_ is judged more strictly than a declaration list, by `safeStyleValue` in core.
-That one also refuses `;`, `!`, a comment, a backslash and anything that fetches, because a value on a
-prop whose editor is `color` has no use for them and `url(https://…)` on a page collecting answers is an
-exfiltration channel rather than a broken rule.
+It refuses everything a declaration list refuses, and also `;`, `!` and control characters, because a
+value on a prop whose editor is `color` has no use for them.
 
 ### events
 

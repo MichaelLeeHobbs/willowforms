@@ -312,6 +312,9 @@ describe('safeStyleValue', () => {
     ['a second declaration', 'red;position:fixed'],
     ['an importance flag', 'red !important'],
     ['a comment opener', 'red/*'],
+    ['a comment closer', 'red */'],
+    ['an unclosed double quote', '"red'],
+    ['an unclosed single quote', "'red"],
     ['a NUL', 'red\u0000'],
     ['a newline', 'red\nposition:fixed'],
     ['a backslash escape', '\\75 rl(https://evil.example/p.png)'],
@@ -343,6 +346,8 @@ describe('safeStyleValue', () => {
     'currentColor',
     'linear-gradient(to right, red, blue)',
     'var(--brand)',
+    'var(--brand, "x")',
+    `"it's", serif`,
   ])('keeps the legitimate value %s', (value) => {
     expect(safeStyleValue(value)).toBe(value)
   })
