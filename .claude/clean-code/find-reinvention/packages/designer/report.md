@@ -1,4 +1,4 @@
-**This run failed its check: Canaries.** The planted VARIANT copy of `slugify` was described with the input "title" where its source reads "document name", the map step put the two in different domains, so grouping never put them together and the judge never compared them. Run beside its source, the planted difference showed. This is the same grouping gap the whole-repo run hit: a renamed copy whose input is worded differently is missed.
+**This run failed its check: Canaries.** A positive canary was not grouped with its source: its input was described in other words, which the map step put in a different domain, so the judge never compared the two. This is the same grouping gap the whole-repo run hit.
 
 Open from the last run (R12): no `settled.jsonl` exists, so the whole-repo report's decision items 2 and 3, both about this package's `commit` closures, are still open or settled without a record. The owner says which. Item 1 below carries them forward.
 

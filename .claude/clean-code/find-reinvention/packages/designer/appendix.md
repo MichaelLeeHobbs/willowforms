@@ -4,7 +4,7 @@ Run at commit 56c96fc. Canary rows are left out of every list below. Table cells
 
 ## Judged groups
 
-Every line of `judged.jsonl` in file order, canary rows left out: 116 lines. A job marked "counted" is one of the 20 counted jobs. Lines whose only real member is the anchor once canaries are removed are listed with no verdicts. Table cells longer than 240 characters are cut, marked with an ellipsis.
+Every line of `judged.jsonl` in file order that judges a real function: 112 lines (50 groups, 62 residuals). A job marked "counted" is one of the 20 counted jobs. Table cells longer than 240 characters are cut, marked with an ellipsis.
 
 ### G0001 (group), counted: job:D0001>none+stem:commit
 
@@ -104,16 +104,6 @@ Predicted table (sonnet):
 - empty input: `DocumentDialog.tsx:116:download` downloads an empty file; `DocumentDialog.tsx:69:refuse` errors set to [], counter +1
 - null input: `DocumentDialog.tsx:116:download` downloads a file containing 'null'; `DocumentDialog.tsx:69:refuse` errors set to null, counter +1
 - arbitrary text: `DocumentDialog.tsx:116:download` downloaded as given, type application/json; `DocumentDialog.tsx:69:refuse` ['x'] stored as errors, counter +1
-
-### G0004 (group): job:D0003>text
-
-Anchor `packages/designer/src/clipboard.ts:8:copyText`. 0 SAME, 0 VARIANT, 0 DIFFERENT.
-
-
-### G0006 (group): job:D0004>text
-
-Anchor `packages/designer/src/FixedCanvas.tsx:34:deviceAtWidth`. 0 SAME, 0 VARIANT, 0 DIFFERENT.
-
 
 ### G0007 (group): job:D0006>boolean
 
@@ -845,11 +835,6 @@ Predicted table (sonnet):
 - key present with value undefined: `Rules.tsx:131:write` writes schema with that property set to undefined; `store.ts:762:setCodeActions` name counts as present in actions with value undefined; it does not trigger ref stripping and appears in the label
 - units or ordering: keys supplied as b, a: `Rules.tsx:131:write` writes merged schema; no sorting or label; `store.ts:762:setCodeActions` actions stored as given; label 'document-actions:a,b'
 
-### G0026 (group): job:D0012>text
-
-Anchor `packages/designer/src/panels/text.ts:6:paramsText`. 0 SAME, 0 VARIANT, 0 DIFFERENT.
-
-
 ### G0027 (group), counted: job:D0013>boolean
 
 Anchor `packages/designer/src/panels/Rules.tsx:94:usable`. 0 SAME, 1 VARIANT, 1 DIFFERENT.
@@ -1079,11 +1064,6 @@ Anchor `packages/designer/src/language.ts:3:nameOf`. 0 SAME, 0 VARIANT, 2 DIFFER
 Anchor `packages/designer/src/panels/translations.ts:16:textFor`. 0 SAME, 0 VARIANT, 1 DIFFERENT.
 
 - DIFFERENT `packages/designer/src/panels/ListLabelTranslations.tsx:51:keyMaker`
-
-### G0032.R.R (residual): job:D0014>text
-
-Anchor `packages/designer/src/panels/ListLabelTranslations.tsx:51:keyMaker`. 0 SAME, 0 VARIANT, 0 DIFFERENT.
-
 
 ### G0033 (group): job:D0015>boolean
 
