@@ -11,7 +11,9 @@ import type { EmotionCache } from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
 import { render } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
+import rtlPlugin from '@mui/stylis-plugin-rtl'
 import type { ReactNode } from 'react'
+import { prefixer } from 'stylis'
 import { describe, expect, it } from 'vitest'
 import type { ComponentNode, FormDocument } from '@willowforms/core'
 import { prop } from '@willowforms/core'
@@ -232,35 +234,35 @@ describe('a Box under a host theme', () => {
   })
 })
 
-describe('a right-to-left form under a host Emotion cache', () => {
-  const bilingual: FormDocument = {
-    ...documentOf({
-      key: 'root',
-      type: 'Stack',
-      props: {},
-      children: [{ key: 'name', type: 'TextField', props: { label: prop('name') } }],
-    }),
-    languages: [
-      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
-      { code: 'ar', dialect: 'EG', name: 'Arabic', bidi: 'rtl' },
-    ],
-    defaultLanguage: 'ar-EG',
-  }
+const bilingual: FormDocument = {
+  ...documentOf({
+    key: 'root',
+    type: 'Stack',
+    props: {},
+    children: [{ key: 'name', type: 'TextField', props: { label: prop('name') } }],
+  }),
+  languages: [
+    { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+    { code: 'ar', dialect: 'EG', name: 'Arabic', bidi: 'rtl' },
+  ],
+  defaultLanguage: 'ar-EG',
+}
 
+const form = (host: EmotionCache, language: string): ReactNode => (
+  <CacheProvider value={host}>
+    <FormRenderer
+      document={bilingual}
+      kit={muiRendererKit}
+      data={{}}
+      language={language}
+      onChange={() => undefined}
+    />
+  </CacheProvider>
+)
+
+describe('a right-to-left form under a host Emotion cache', () => {
   const flippedTags = (): Element[] =>
     Array.from(document.querySelectorAll('style[data-emotion="muirtl"]'))
-
-  const form = (host: EmotionCache, language: string): ReactNode => (
-    <CacheProvider value={host}>
-      <FormRenderer
-        document={bilingual}
-        kit={muiRendererKit}
-        data={{}}
-        language={language}
-        onChange={() => undefined}
-      />
-    </CacheProvider>
-  )
 
   /** Only the tags this render wrote: an earlier test's may still be in the document. */
   function flippedUnder(host: EmotionCache, language = 'ar-EG'): Element[] {
@@ -320,6 +322,62 @@ describe('a right-to-left form under a host Emotion cache', () => {
     rerender(form(host, 'en-US'))
 
     expect(container.querySelector('[data-fs-key="root"]')?.getAttribute('dir')).toBe('ltr')
+    expect(container.querySelector('[data-fs-key="name"] input')).toBe(input)
+  })
+})
+
+describe('a form under a right-to-left host set up as MUI documents', () => {
+  /** The style tags this render wrote, by cache key: an earlier test's may still be here. */
+  function drawnUnder(key: string, language: string): Map<string, Element[]> {
+    const all = (): Element[] => Array.from(document.querySelectorAll('style[data-emotion]'))
+    const before = new Set(all())
+    const host = createCache({ key, nonce: key + '-nonce', stylisPlugins: [prefixer, rtlPlugin] })
+    render(
+      <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+        {form(host, language)}
+      </ThemeProvider>,
+    )
+    const written = new Map<string, Element[]>()
+    for (const tag of all().filter((each) => !before.has(each))) {
+      const owner = tag.getAttribute('data-emotion') ?? ''
+      written.set(owner, [...(written.get(owner) ?? []), tag])
+    }
+    return written
+  }
+
+  it('draws a left-to-right form through its own unflipped styles, under the host nonce', () => {
+    const tags = drawnUnder('hostltrform', 'en-US').get('muiltr') ?? []
+
+    expect(tags.length, 'no left-to-right styles were written').toBeGreaterThan(0)
+    for (const tag of tags) expect(tag.getAttribute('nonce')).toBe('hostltrform-nonce')
+    const text = tags.map((tag) => tag.textContent ?? '').join('')
+    expect(text, 'a label was not drawn from the left').toMatch(/transform-origin:\s*top left/)
+    expect(text).not.toMatch(/transform-origin:\s*top right/)
+  })
+
+  it('adds nothing for a right-to-left form, which the host already flips', () => {
+    const written = drawnUnder('hostrtlform', 'ar-EG')
+
+    expect(written.get('hostrtlform')?.length, 'the host drew nothing').toBeGreaterThan(0)
+    // Older MUI also writes the host's global styles under `<key>-global`.
+    const others = [...written.keys()].filter((owner) => !/^hostrtlform(-global)?$/.test(owner))
+    expect(others, 'styles came from a cache other than the host').toEqual([])
+  })
+
+  it('keeps the form mounted when its language changes direction', () => {
+    const host = createCache({ key: 'hostswitch', stylisPlugins: [prefixer, rtlPlugin] })
+    const underHost = (language: string): ReactNode => (
+      <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+        {form(host, language)}
+      </ThemeProvider>
+    )
+    const { container, rerender } = render(underHost('en-US'))
+    const input = container.querySelector('[data-fs-key="name"] input')
+    expect(input, 'the field was never drawn').not.toBeNull()
+
+    rerender(underHost('ar-EG'))
+
+    expect(container.querySelector('[data-fs-key="root"]')?.getAttribute('dir')).toBe('rtl')
     expect(container.querySelector('[data-fs-key="name"] input')).toBe(input)
   })
 })

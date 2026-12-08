@@ -112,9 +112,9 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 | ID         | Requirement                                                                                                                     | Pri | Verify | Status   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
 | CAT-CHO-01 | The system shall offer Select, Checkbox, Radio group, Radio item and Switch components in both standard kits.                   | P1  | Test   | Accepted |
-| CAT-CHO-02 | The system shall let a respondent choose one of a Select's authored options from a drop-down list.                              | P1  | Test   | Deferred |
+| CAT-CHO-02 | The system shall let a respondent choose one of a Select's authored options from a drop-down list.                              | P1  | Test   | Accepted |
 | CAT-CHO-03 | The system shall offer an empty first choice in a Select, labelled by its placeholder, until the respondent picks an option.    | P2  | Test   | Accepted |
-| CAT-CHO-04 | The system shall let a respondent choose exactly one of a Radio group's authored options.                                       | P1  | Test   | Deferred |
+| CAT-CHO-04 | The system shall let a respondent choose exactly one of a Radio group's authored options.                                       | P1  | Test   | Accepted |
 | CAT-CHO-05 | The system shall treat each Radio item inside a Radio group as a further option of that group.                                  | P2  | Test   | Accepted |
 | CAT-CHO-06 | The system shall show as chosen the option whose value equals the stored answer, whatever that value's JSON type.               | P1  | Test   | Accepted |
 | CAT-CHO-07 | The system shall show no option as chosen when the stored answer matches none of the options.                                   | P1  | Test   | Accepted |
@@ -125,7 +125,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 | CAT-CHO-12 | The system shall show a Checkbox or Switch as off when its stored answer is anything other than true.                           | P2  | Test   | Accepted |
 
 - CAT-CHO-01: source: docs/spec/03-components.md "Selection"; test/kit-contract.test.tsx "offers the same component types".
-- CAT-CHO-02, CAT-CHO-04: source: docs/spec/03-components.md "Selection". The chosen option's reported value and type are `FILL-ANS-07`. Deferred 2026-11-25 until the spec decides the data type (issue 256).
+- CAT-CHO-02, CAT-CHO-04: source: docs/spec/03-components.md "Selection". The chosen option's reported value and type are `FILL-ANS-07`. Deferred 2026-11-25 until the spec decided the data type (issue 256); docs/spec/03-components.md "Selection" and CONF-OPT-09 decided it, and both were accepted 2026-12-08.
 - CAT-CHO-03: source: docs/spec/03-components.md "Selection" (`placeholder`); packages/kit-html/src/definitions.ts (placeholder hint "The empty choice, shown until somebody picks one").
 - CAT-CHO-05: source: docs/spec/03-components.md "Selection" ("`RadioGroup` takes `options` and also accepts `RadioItem` children"); docs/spec/02-kit-contract.md "Reference-kit verification" ("A RadioItem child can be selected in its group").
 - CAT-CHO-06, CAT-CHO-07: source: docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A select holding a number shows the option the data names" and "A select shows nothing when the data names no option").

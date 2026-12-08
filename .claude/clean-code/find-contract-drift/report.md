@@ -1,32 +1,36 @@
 # Contract drift audit: willow-forms
 
-**No drift found.** Everything the last run confirmed was fixed by #211, and nothing new has drifted. The three differences the tool flagged were refuted by a type check.
+**No drift found, for the second run running.** The 15 groups of duplicated shapes are the same 15 families as last time. Three cells the tool could not resolve were refuted by the compiler, and every rename candidate was judged not a rename. The run passed its checks.
+
+Settled-decision check (R12): the last run's decision list was empty and there is no `settled.jsonl`, so nothing is open or unrecorded.
 
 ```
-Contract drift audit: willow-forms  commit 4ef2525a7e30856ceafe0d82ab7d5b725a469905  2026-11-25
+Contract drift audit: willow-forms  commit 56c96fcc6831eda08b7a3f9764a464f2d1e2a434  2026-12-08
 Catalog: .claude/clean-code/find-contract-drift/   Work folder: outside the repo (session scratchpad)
 Routed: none (no spec versions, generated clients, protobuf or GraphQL). test/docs.test.ts pins the field names of every interface in docs/spec; it does not cover type aliases, prop tables, docs/ARCHITECTURE.md, or any field's type or optionality
-Coverage: 1.0000 over 109 files (0 adjusted: none)   PASS
-Shapes: 111 (client 65, server 1, shared 29, spec 16; hand 111)   Excluded: 37 (derived 8, mixed_union 1, not_a_shape 1, tests 27)   Unparsed: none
+Coverage: 1.0000 over 114 files (0 adjusted: none)   PASS
+Shapes: 113 (client 67, server 1, shared 29, spec 16; hand 113)   Excluded: 37 (derived 1, mixed_union 1, not_a_shape 1, tests 34)   Unparsed: none
 Groups: 15; judged 4, reused 0, cut by cap 0
 Cells: 0 breaking, 0 disagree, 3 unresolved, 0 latent, 0 loose
 Unresolved causes: local: 3 cells, all refuted by a type check; no fix needed
 Evidence: 0 confirmed, 3 refuted, 0 blocked (sample 0, documented-default 0)
-Spend: $3.73 of $7.00 cap (estimated from tokens)
-Canaries: 7 of 7 as expected   PASS
-Network off during proof: yes
+Spend: $3.73 of $6.00 cap (estimated from tokens)
+Canaries: 7 of 7 as expected   PASS   (planted in the work folder, run in a separate pass with the real rows; evidence basis typecheck against Hono c.json output)
+Network off during proof: no (the platform cannot switch it off for one process; the harness opened no socket: Hono's app.request runs in process)
 Since last run: 0 verdicts reused, 0 accepts reopened
 ```
 
 How the run was set up, and its limits:
 
-- **Reuse was 0 of 4.** Verdict reuse matches `path:line:name` and the source hash. Two groups' members changed or moved (`Snapshot` by one line, `ValidationRule` because #211 removed the architecture copy), one changed source (`NodeRendererProps` in spec 02), and one (`DesignerProps`) only because this run hashes the prop table's text and the last run did not.
-- **What is a spec shape:** the TypeScript fences in tracked Markdown files and the two `| Prop | Type | Required |` tables in `docs/spec/12-api.md` (own count pattern `^\|\s*Prop\s*\|\s*Type\s*\|\s*Required\s*\|`). Prose and other tables are not parsed.
-- **Unions:** a union of object types is one shape, and a field is required when every variant requires it. To cover what that hides, the compiler also compared the TypeScript copies of each contract both ways (see "Whole-type check").
-- **Validators written as code are not shapes.** `storageFaults` (`apps/demo-server/src/index.ts`) checks all nine `FormDocument` fields by hand, and `validateDocument` (`packages/core/src/tree.ts`) checks them separately and accepts a document without `settings` or `actions`, as the server's comment says. The tool cannot see either.
-- **Wire:** one HTTP producer, the demo server. Two bindings (`GET /api/forms/{}`, `PUT /api/forms/{}`), both core's `FormDocument`, with no hand-written client copy. No serializer, interceptor or naming config exists, so there are no real `config` rows.
-- **Judge words:** `NOT_A_DIFFERENCE` and `NOT_RENAME` are this run's additions to the brief, not the skill's. Unlike last time, calibration tested both, twice, and both runs agreed with the settled answers.
-- **Canaries:** the planted files got explicit config lines after the expected results were written and before the first pass over them; the expected results did not change. Their consumers have no validator library, so the basis is `typecheck` on real serializer output, and the 11 producer instances gave the same text through the installed Hono `c.json`.
+- **Independence.** Config extraction ran in two fresh workers on a cheaper model, and calibration and judging in fresh workers on the most capable model. The proof harness ran in the coordinator's own context, not a fresh one.
+- **Reuse was 0 of 4.** Reuse matches `path:line:name`, and every judged group's members moved by at least one line (`NodeRendererProps` 64 to 69 and 59 to 63, `DesignerProps` 46 to 50 and 29 to 28, `DesignerApi` 97 to 101, `Snapshot` 84 to 86, core `ValidationRule` 121 to 80). The source hashes of `Snapshot` (both), `ValidationRule` (both) and the spec `NodeRendererProps` are unchanged, so their verdicts would have carried over under a line-independent key.
+- **What is a spec shape:** the TypeScript fences in tracked Markdown files outside `.claude/`, and the two `| Prop | Type | Required |` tables in `docs/spec/12-api.md` (own count pattern `^\|\s*Prop\s*\|\s*Type\s*\|\s*Required\s*\|`). In Markdown files the TypeScript count patterns run only on fence lines. Prose and other tables are not parsed.
+- **Unions:** a union of object types is one shape, and a field is required when every variant requires it. A union holding every JSON kind (`JsonValue`) maps to `any`; `ReactNode` and a union of a string with an object (`string | PropValue`) stay `unknown`, which is where the three unresolved cells come from.
+- **Exclusions differ from last run's counts** (derived 8 and tests 27 then, derived 1 and tests 34 now) because this run counts every candidate inside a test file as `tests` before any other reason, and treats aliases of maps or enums (`Partial<Record<...>>`, `Readonly<Record<...>>`, `Exclude<Device, 'any'>`) as not shapes rather than as derived shapes. The one derived shape is `NumericRule` (`Extract<ValidationRule, ...>`, `packages/designer/src/panels/Rules.tsx:300`).
+- **Parser fixed mid-run.** The first pass showed the parser did not substitute a generic alias's arguments (`Nullable<string>`). It now does, and it resolves indexed access on a named shape (`FieldSchema['type']`), which turned `ComponentDef.dataType` from `unknown` into the same enum on both sides and removed a fourth unresolved cell. Every pass was rerun with the fixed parser; the canary expectations were written before the first pass and did not change.
+- **Wire:** one HTTP producer, the demo server. Two bindings to a declared shape (`GET /api/forms/{}` produces and `PUT /api/forms/{}` consumes core's `FormDocument`), with no hand-written client copy, so no group is directional. The other routes send inline objects or `FormData`, a map alias.
+- **Config:** one stated row, `unknown_enum` `fail` scoped to `shape:packages/core/src/types.ts:125:FormDocument`, citing `tree.ts:724`: `inspectDocument`'s `oneOf` reports a value outside its list as malformed, reached from `loadDocument` through `validateDocument`, which is how the server reads a `PUT` body. It changes no cell: the tool reads `unknown_enum` only for a server-side consumer in a directional group, and core's `FormDocument` is shared and only in a peer group. No serializer naming, inclusion, unknown-property or date setting is stated anywhere, so every field's wire name is its declared name with note `naming_unknown`.
+- **Judge words:** `NOT_A_DIFFERENCE` and `NOT_RENAME` are this run's additions to the brief, as last run. Calibration (two `SAME_CONTRACT` pairs, one `PROJECTION`, one `DIFFERENT` entity, and one `NOT_A_DIFFERENCE` cell) ran twice with fresh judges; both runs matched the settled answers on the first try.
 
 ## Decision list
 
@@ -37,41 +41,34 @@ None. No cell is REAL.
 No BREAKING or DISAGREE cell. The judged groups:
 
 ```
-G0008  DesignerProps   anchor docs/spec/12-api.md:46   Designer.tsx:29 SAME_CONTRACT; store.ts:97 DesignerApi DIFFERENT (entity)
-  initialDocument / document   rename candidate   NOT_RENAME: the prop is read once at mount, the API field is the current document
-G0011  NodeRendererProps   anchor docs/spec/02-kit-contract.md:64   renderer index.tsx:59 SAME_CONTRACT
+G0008  DesignerProps   anchor docs/spec/12-api.md:50   Designer.tsx:28 SAME_CONTRACT; store.ts:101 DesignerApi DIFFERENT (entity)
+  initialDocument / document   rename candidate   NOT_RENAME (12-api.md:52, store.ts:102)
+  nonce / selectedKey          rename candidate   NOT_RENAME (12-api.md:59, store.ts:103)
+G0011  NodeRendererProps   anchor docs/spec/02-kit-contract.md:69   renderer index.tsx:63 SAME_CONTRACT
   children   ReactNode on both sides   TYPE UNRESOLVED   REFUTED typecheck
-G0014  Snapshot   Canvas.tsx:84 and Tree.tsx:33   DIFFERENT (entity): one holds drop candidates, the other tree rows
+G0014  Snapshot   Canvas.tsx:86 and Tree.tsx:33   DIFFERENT (entity): one holds drop candidates, the other tree rows
   candidates / rows   rename candidate   NOT_RENAME
-G0015  ValidationRule   anchor docs/spec/08-validation.md:47   core types.ts:121 SAME_CONTRACT
+G0015  ValidationRule   anchor docs/spec/08-validation.md:47   core types.ts:80 SAME_CONTRACT
   message   string | PropValue on both sides   TYPE UNRESOLVED   REFUTED typecheck
-  value     number, or string for pattern, in the same variants on both sides   TYPE UNRESOLVED   REFUTED typecheck
+  value     number, or string for pattern, on both sides   TYPE UNRESOLVED   REFUTED typecheck
 ```
 
-Not judged because the diff has no cell: G0001 to G0007, G0009, G0010, G0012, G0013 (Condition, FormDocument, Effect, ActionRef, CodeAction, ComponentDef, ComponentNode, EvalOptions, FormRendererProps, Operand, PropValue). None has an unmatched field.
+Not judged because the diff has no cell: G0001 to G0007, G0009, G0010, G0012, G0013 (Condition, FormDocument, Effect, ActionRef, CodeAction, ComponentDef, ComponentNode, EvalOptions, FormRendererProps, Operand, PropValue). The diff printed no cell and no rename for them.
 
 ## Findings 11 to 40
 
 None.
 
-## Whole-type check (extra, not part of the skill)
+## Since the last run (4ef2525)
 
-The TypeScript compiler, with the repo's strictness, compared the TypeScript copies of each contract in both directions. It settles what merged unions hide. Members judged a different entity (`Snapshot`, and `DesignerApi` in G0008) were not compared, and the prop tables were compared by field rather than compiled.
-
-- **Assignable both ways:** Condition, FormDocument, Effect, ActionRef, CodeAction, ComponentDef, ComponentNode, Operand, PropValue (all four copies), ValidationRule.
-- **`EvalOptions` and `NodeRendererProps`:** spec to code passes, code to spec fails. The code writes `| undefined` on optional fields (`packages/core/src/validation.ts:53`; `required`, `itemLimits`, `events`, `navigation` in `packages/renderer/src/index.tsx:59`) and the spec shortens it to `?`. `validation.ts:50` gives the reason: callers forward their own optional prop under `exactOptionalPropertyTypes`. Not drift; a spec reader loses only that detail.
-- **`DesignerProps` and `FormRendererProps`:** field names, presence and non-function types match. Callback signatures were not compared, because the prop tables write some of them without parameter names.
-
-## Since the last run (b94443d)
-
-- Fixed by #211: `ValidationRule.message` in `docs/ARCHITECTURE.md` (that copy is now a link), and the missing fields in spec 02 `NodeRendererProps` and spec 08 `EvalOptions`. `docs.test.ts` now fails when a spec interface misses a field.
-- The `region` field noted last time is a test defect, not only a naming slip: the broken-draft case in `e2e/document.spec.ts:86` is refused for three reasons, so it would stay green if core accepted a bad `root`. Filed as #252.
+- Same 15 families. New since last run: the `nonce` / `selectedKey` rename candidate in G0008, judged not a rename.
+- `ComponentDef.dataType` (`FieldSchema['type']`) now resolves on both sides and agrees.
 
 ## Prevention drafts
 
-- **Unions have no guard.** `docs.test.ts` pins interfaces by field name, so `Condition`, `Operand`, `PropValue` (three doc copies), `Effect` and `ValidationRule` could drift unnoticed, and so could the two aliases in spec 09 that are not object shapes (`ActionEvaluator`, `EventName`); they agree today because someone kept them in step. A guard would compile the spec's fences and assert each declaration is assignable to and from the exported type. This run's whole-type check did exactly that.
-- **Fewer copies:** `PropValue` is written out four times (`docs/ARCHITECTURE.md:75`, `docs/spec/01-document-model.md:251`, `docs/spec/07-bindings.md:12`, `packages/core/src/types.ts:22`). Linking two of the doc copies to spec 01, as #211 did for `ValidationRule`, leaves one to keep true.
+- **Unions still have no guard.** `test/docs.test.ts:221` pins the interfaces a spec page declares by field name only. The spec's type aliases (`Condition`, `Operand`, `PropValue` in three doc copies, `Effect`, `ValidationRule`) and the two prop tables could drift unnoticed; they agree today, as this run's type check shows for `ValidationRule`. A guard would compile each spec fence and assert each declaration is assignable to and from the exported type, as the proof harness did.
+- **Fewer copies:** `PropValue` is still written out four times (`docs/ARCHITECTURE.md:73`, `docs/spec/01-document-model.md:251`, `docs/spec/07-bindings.md:12`, `packages/core/src/types.ts:7`). Linking the `ARCHITECTURE.md` and `07-bindings.md` copies to spec 01 leaves one doc copy to keep true.
 
 ## Appendix
 
-`verdicts.jsonl`: the four judged groups. `configs.jsonl`: empty (no real config row). LATENT and LOOSE counts per group: 0. Accepts reopened: none.
+`verdicts.jsonl`: the four judged groups with member and cell verdicts and evidence. `configs.jsonl`: the one stated config row. LATENT and LOOSE counts per group: 0. Accepts reopened: none (no `accepted.jsonl`).

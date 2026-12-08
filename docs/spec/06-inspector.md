@@ -233,10 +233,12 @@ parameter its type demands, a message that falls back to the built-in default, a
 rule already applied drops out of the add menu, except `custom`, where more than one is meaningful.
 Rules that would read alike are numbered in document order, such as Custom expression 1 and Custom expression 2, in the rule's name, its Remove and its guard's nested Removes, so no two Removes in the panel share a name. A pasted document can hold two of any kind, and they are numbered the same way.
 
-Two things the panel says out loud, because both are otherwise invisible:
+Three things the panel says out loud, because each is otherwise invisible:
 
 - as soon as a field has rules but no `required`, that it stays valid while empty
 - on a `custom` rule, that it passes rather than fails when no evaluator is injected
+- under the data type, each choice that type refuses and, when the choices mix types, that no data type
+  accepts them all ([03-components.md](03-components.md#selection))
 
 A component that holds no form data says so instead of showing an empty rule list.
 

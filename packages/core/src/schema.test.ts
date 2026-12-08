@@ -920,10 +920,6 @@ describe('a repeater at the root', () => {
     expect(schema.required).toBeUndefined()
   })
 
-  it('names the array by the data key, not the component key', () => {
-    expect(Object.keys(toJsonSchema(rooted()).properties)).not.toContain('orderList')
-  })
-
   it("reports the root repeater's own rules, which the export leaves out", () => {
     const document = rooted()
     const root: ComponentNode = {

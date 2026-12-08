@@ -1,0 +1,1 @@
+{"skill":"type-rhythm","scope":"packages/kit-html","at":"2026-12-08T14:57:35Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"fail","degraded":false,"metric":"sizes_off","value":3,"comparable":"mode=full;plan=ebac85cf28fd;scale=f2e4aa0614bd","report":".claude/clean-code/type-rhythm/packages/kit-html/report.md"}

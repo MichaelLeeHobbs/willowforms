@@ -28,6 +28,8 @@ interface Form {
   remove: (at: number) => void
   undo: () => void
   redo: () => void
+  /** Opens the Rules tab, leaving the options editor, and reads what describes the Data type. */
+  typeNote: () => string
   key: string
   root: () => ComponentNode
   node: () => ComponentNode
@@ -69,11 +71,8 @@ function open(kit: Kit, rendererKit: RendererKit, setup: Setup): Form {
     />,
   )
   fireEvent.click(view.container.querySelector(`[data-fs-key="${node.key}"]`)!)
-  const editor = within(
-    within(screen.getByRole('complementary', { name: 'Component properties' })).getByRole('group', {
-      name: 'Options',
-    }),
-  )
+  const inspector = within(screen.getByRole('complementary', { name: 'Component properties' }))
+  const editor = within(inspector.getByRole('group', { name: 'Options' }))
   const toolbar = within(view.container.querySelector<HTMLElement>('.fs-toolbar')!)
   const setValue = (at: number, type: 'string' | 'number', value: string): void => {
     const row = within(editor.getByRole('group', { name: `Option ${at}` }))
@@ -87,6 +86,15 @@ function open(kit: Kit, rendererKit: RendererKit, setup: Setup): Form {
     remove: (at) => fireEvent.click(editor.getByRole('button', { name: `Remove option ${at}` })),
     undo: () => fireEvent.click(toolbar.getByRole('button', { name: 'Undo' })),
     redo: () => fireEvent.click(toolbar.getByRole('button', { name: 'Redo' })),
+    typeNote: () => {
+      fireEvent.click(inspector.getByRole('tab', { name: 'Rules' }))
+      const ids = inspector.getByLabelText('Data type').getAttribute('aria-describedby') ?? ''
+      return ids
+        .split(' ')
+        .filter(Boolean)
+        .map((id) => window.document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+    },
     key: dataKeyOf(node),
     root: () => latest.root,
     node: () => latest.root.children![0]!,
@@ -172,6 +180,49 @@ for (const [kit, rendererKit] of kits) {
       })
       form.remove(1)
       expect(form.node().schema?.type).toBe('string')
+    })
+
+    it('CONF-OPT-10, CONF-OPT-11: names the Radio item a number data type refuses when the choices mix types', () => {
+      const form = open(kit, rendererKit, {
+        type: 'RadioGroup',
+        options: numbers,
+        schemaType: 'number',
+        items: ['a'],
+      })
+      expect(validateForm(form.root(), { [form.key]: 'a' })).not.toEqual({})
+      const note = form.typeNote()
+      expect(note).toMatch(/mix text and number/)
+      expect(note).toMatch(/number data type refuses “a”/)
+    })
+
+    it('CONF-OPT-10: names only the options the data type refuses after an edit mixes them', () => {
+      const form = open(kit, rendererKit, {
+        type: 'Select',
+        options: numbers,
+        schemaType: 'number',
+      })
+      form.setValue(1, 'string', 'one')
+      expect(form.node().schema?.type).toBe('number')
+      const note = form.typeNote()
+      expect(note).toMatch(/refuses “one”:/)
+      expect(note).not.toMatch(/\b2\b/)
+    })
+
+    it('CONF-OPT-10, CONF-OPT-11: names every choice a data type chosen on the Rules tab refuses', () => {
+      const form = open(kit, rendererKit, { type: 'Select', options: words, schemaType: 'number' })
+      const note = form.typeNote()
+      expect(note).not.toMatch(/mix/)
+      expect(note).toMatch(/refuses “one” and “two”/)
+    })
+
+    it('CONF-OPT-10: says nothing when the data type accepts every choice', () => {
+      const form = open(kit, rendererKit, {
+        type: 'RadioGroup',
+        options: numbers,
+        schemaType: 'number',
+      })
+      expect(form.typeNote()).toBe('')
+      expect(screen.queryByText(/refuses/)).toBeNull()
     })
   })
 }

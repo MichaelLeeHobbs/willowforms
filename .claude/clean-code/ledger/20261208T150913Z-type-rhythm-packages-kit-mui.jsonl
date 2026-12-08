@@ -1,0 +1,1 @@
+{"skill":"type-rhythm","scope":"packages/kit-mui","at":"2026-12-08T15:09:13Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"fail","degraded":false,"metric":"sizes_off","value":4,"comparable":"mode=full;plan=272ca3624301;scale=9ee7a50a1075","report":".claude/clean-code/type-rhythm/packages/kit-mui/report.md"}

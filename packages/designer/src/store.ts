@@ -216,31 +216,50 @@ function ownProp(node: ComponentNode, name: string): PropValue | undefined {
 }
 
 /**
- * The one JSON type every non-empty choice reports, read as the kits read it: the
- * options, then any child carrying a `value` (a Radio group's Radio items), which
- * the kits submit through `optionValue` as well. With no choice at all, `string`,
- * the type a kit submits for a choice that declares no value.
+ * Every non-empty choice as the kits submit it: the options, then any child carrying
+ * a `value` (a Radio group's Radio items), which the kits submit through `optionValue`
+ * as well.
  */
-function choiceType(node: ComponentNode, options: JsonValue): FieldSchema['type'] | undefined {
+function choiceValues(node: ComponentNode, options: JsonValue): JsonValue[] | undefined {
   if (!Array.isArray(options)) return undefined
   const items = (node.children ?? []).flatMap((child) => {
     const value = ownProp(child, 'value')
     return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
   })
-  const types = new Set(
-    options
-      .map((option, index) => optionValue(options, optionEntry(option, index, options).value))
-      .concat(items)
-      .filter((value) => !isEmpty(value))
-      .map((value) => typeof value as FieldSchema['type']),
-  )
+  return options
+    .map((option, index) => optionValue(options, optionEntry(option, index, options).value))
+    .concat(items)
+    .filter((value) => !isEmpty(value))
+}
+
+/**
+ * The choices of a node's property named `options`, which is all a child's edit or the
+ * Rules tab can read without a kit. Absent `options` are none: Reset deletes the
+ * property, and the kits render it as `[]`. Undefined while they are not a fixed list.
+ */
+export function choicesOf(node: ComponentNode): JsonValue[] | undefined {
+  const options = ownProp(node, 'options')
+  if (options !== undefined && options.kind !== 'static') return undefined
+  return choiceValues(node, options?.value ?? [])
+}
+
+/**
+ * The one JSON type every choice reports. With no choice at all, `string`, the type a
+ * kit submits for a choice that declares no value.
+ */
+function choiceType(choices: JsonValue[] | undefined): FieldSchema['type'] | undefined {
+  if (!choices) return undefined
+  const types = new Set(choices.map((value) => typeof value as FieldSchema['type']))
   if (types.size === 0) return 'string'
   const [only] = types
   return types.size === 1 && only && SCALAR_TYPES.has(only) ? only : undefined
 }
 
-function choiceSchema(node: ComponentNode, options: JsonValue): FieldSchema | undefined {
-  const type = choiceType(node, options)
+function choiceSchema(
+  node: ComponentNode,
+  choices: JsonValue[] | undefined,
+): FieldSchema | undefined {
+  const type = choiceType(choices)
   return node.schema && type && SCALAR_TYPES.has(node.schema.type)
     ? { ...node.schema, type }
     : node.schema
@@ -249,15 +268,12 @@ function choiceSchema(node: ComponentNode, options: JsonValue): FieldSchema | un
 const carriesChoice = (node: ComponentNode | undefined): boolean =>
   node !== undefined && ownProp(node, 'value') !== undefined
 
-/** Absent `options` are none: Reset deletes the property, and the kits render it as `[]`. */
 function withChoiceType(doc: FormDocument, key: string | undefined): FormDocument {
   if (key === undefined) return doc
   return withRoot(
     doc,
     updateNode(doc.root, key, (node) => {
-      const options = ownProp(node, 'options')
-      if (options !== undefined && options.kind !== 'static') return node
-      const schema = choiceSchema(node, options?.value ?? [])
+      const schema = choiceSchema(node, choicesOf(node))
       return schema && schema.type !== node.schema?.type ? { ...node, schema } : node
     }),
   )
@@ -512,8 +528,10 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setChoices = useCallback(
     (key: string, name: string, value: PropValue | undefined) =>
       writeProp(key, name, value, (node) => {
-        if (value === undefined) return choiceSchema(node, [])
-        return value.kind === 'static' ? choiceSchema(node, value.value) : node.schema
+        if (value === undefined) return choiceSchema(node, choiceValues(node, []))
+        return value.kind === 'static'
+          ? choiceSchema(node, choiceValues(node, value.value))
+          : node.schema
       }),
     [writeProp],
   )
