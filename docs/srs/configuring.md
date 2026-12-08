@@ -68,12 +68,15 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 | CONF-OPT-07 | The system shall keep a choice's other fields when the author edits its label or value.                                                 | P2  | Test   | Accepted |
 | CONF-OPT-08 | The system shall keep the expression editor for choices that are bound to an expression.                                                | P2  | Test   | Accepted |
 | CONF-OPT-09 | The system shall set a text, number or yes/no field's data type to the type all its non-empty choices share when the author edits them. | P1  | Test   | Accepted |
+| CONF-OPT-10 | The system shall name, beside a field's data type, each of the field's choices that the data type refuses.                              | P1  | Test   | Proposed |
+| CONF-OPT-11 | The system shall tell the author, beside a field's data type, when the field's choices mix types that no one data type accepts.         | P2  | Test   | Proposed |
 
 - CONF-OPT-01, CONF-OPT-03, CONF-OPT-04, CONF-OPT-05, CONF-OPT-06: source: docs/spec/06-inspector.md "Choice options"; e2e/options-editor.spec.ts "authors choice labels, typed values, and order without JSON". That edits after a sort return the order picker to manual is in the same section; no row is written for it.
 - CONF-OPT-02: source: packages/designer/src/panels/OptionsEditor.tsx (Add option makes `optionN`, extended until no choice holds it). The code is the only source.
 - CONF-OPT-07: source: docs/spec/06-inspector.md "Choice options" ("unrelated option fields are preserved"); packages/designer/src/panels/OptionsEditor.test.tsx "preserves distinct JSON types and extra fields when their displayed values collide".
 - CONF-OPT-08: source: docs/spec/06-inspector.md "Choice options" ("Computed bindings retain their expression editor").
 - CONF-OPT-09: source: issue 256, where numeric choices on a `string` field failed VAL-RULE-06 while CONF-OPT-06 and FILL-ANS-07 required the number; docs/spec/03-components.md "Selection"; test/choice-data-type.test.tsx. A Radio group's choices include its Radio items, and a field with no choices returns to text (both in the same spec section). Adding, removing, moving or changing the value of a Radio item is editing the choices (issue 289). It unblocks the deferred CAT-CHO-02 and CAT-CHO-04.
+- CONF-OPT-10, CONF-OPT-11: source: issue 326, where a Radio group with number options and a text Radio item kept the `number` type that CONF-OPT-09 leaves alone for mixed choices, so VAL-RULE-06 refused the text choice on submit and nothing told the author; docs/spec/03-components.md "Selection" and docs/spec/06-inspector.md "Rules"; test/choice-data-type.test.tsx. A warning rather than a conversion, because CONF-OPT-06 keeps each value's type and VAL-RULE-06 refuses a mismatch, so no data type or conversion makes a mixed set pass. It also names choices refused by a data type chosen on the Rules tab, which CONF-OPT-09 replaces only at the next edit. A repeater's components are not choices, though one such as Progress carries a `value`, so a repeater shows no such note.
 
 ## Conditions (COND)
 

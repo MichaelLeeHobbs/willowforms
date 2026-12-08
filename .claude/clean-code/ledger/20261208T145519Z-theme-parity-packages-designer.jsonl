@@ -1,0 +1,1 @@
+{"skill":"theme-parity","scope":"packages/designer","at":"2026-12-08T14:55:19Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"fail","degraded":false,"metric":"clusters","value":0,"comparable":"mode=full;level=AA;screens=bc0d18122b1e;themes=dark+light","report":".claude/clean-code/theme-parity/packages/designer/report.md"}

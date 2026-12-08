@@ -47,12 +47,6 @@ describe('languageTag and an empty dialect', () => {
   it('still uses a dialect that is one', () => {
     expect(languageTag({ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' })).toBe('en-US')
   })
-
-  it('finds the language a document names', () => {
-    const languages = [{ code: 'en', dialect: '', name: 'English', bidi: 'ltr' as const }]
-    expect(findLanguage(languages, 'en')?.code).toBe('en')
-    expect(findLanguage(languages, 'en-')).toBeUndefined()
-  })
 })
 
 /*

@@ -11,6 +11,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import vitest from '@vitest/eslint-plugin'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
 
 /**
  * Bare names: as gitignore patterns `@mui` matches `@mui/*` and `antd` does not match
@@ -366,4 +367,15 @@ export default tseslint.config(
   },
 
   prettier,
+
+  {
+    files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
+    plugins: { '@eslint-community/eslint-comments': eslintComments },
+    rules: {
+      complexity: ['error', 20],
+      'max-depth': ['error', 4],
+      '@eslint-community/eslint-comments/require-description': 'error',
+      '@eslint-community/eslint-comments/no-unlimited-disable': 'error',
+    },
+  },
 )

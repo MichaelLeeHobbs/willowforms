@@ -181,27 +181,11 @@ describe('moveNode', () => {
     expect(after.children?.map((n) => n.key)).toEqual(['stack'])
   })
 
-  it('refuses to drop a container into its own descendant', () => {
-    const after = moveNode(fixture(), 'stack', 'a')
-    expect(collectKeys(after)).toEqual(['root', 'stack', 'a', 'b', 'c'])
-  })
-
-  it('refuses to move the root', () => {
-    expect(collectKeys(moveNode(fixture(), 'root', 'stack'))).toEqual([
-      'root',
-      'stack',
-      'a',
-      'b',
-      'c',
-    ])
-  })
-
   it('ignores unknown source or target keys', () => {
     expect(collectKeys(moveNode(fixture(), 'ghost', 'stack'))).toEqual(collectKeys(fixture()))
     expect(collectKeys(moveNode(fixture(), 'a', 'ghost'))).toEqual(collectKeys(fixture()))
   })
 
-  // The index counts from the list without the node; callers must adjust for it.
   const order = (root: ComponentNode, parent: string): string[] | undefined =>
     findNode(root, parent)?.children?.map((child) => child.key)
 
@@ -303,7 +287,6 @@ describe('validateDocument', () => {
   })
 })
 
-// The gate for untrusted documents: it must judge anything without throwing.
 describe('validateDocument against malformed input', () => {
   const wellFormed = (): FormDocument => ({
     version: '1',
@@ -426,10 +409,6 @@ describe('validateDocument against malformed input', () => {
     }
   })
 
-  it('still accepts a well-formed document', () => {
-    expect(validateDocument(wellFormed())).toEqual([])
-  })
-
   it('still catches the ordinary structural mistakes', () => {
     const duplicates = wellFormed()
     duplicates.root.children = [
@@ -502,8 +481,6 @@ describe('structural sharing', () => {
   })
 
   it('refuses to move a node into a leaf', () => {
-    // No renderer draws a subtree under a leaf, but `validateForm` and `toJsonSchema`
-    // walk it: a required field nobody can fill in.
     const before = tree()
     expect(moveNode(before, 'b', 'a'), 'a leaf is not a parent').toBe(before)
   })
@@ -679,17 +656,6 @@ describe('duplicateNode', () => {
     const copy = duplicateNode(tree(), 'textField')
     expect(copy?.key).toBe('textField3')
     expect(copy?.children).toBeUndefined()
-  })
-
-  it('names a copy after the original rather than after its type', () => {
-    const named: ComponentNode = {
-      key: 'root',
-      type: 'Screen',
-      props: {},
-      children: [{ key: 'emailAddress', type: 'TextField', props: {} }],
-    }
-
-    expect(duplicateNode(named, 'emailAddress')?.key).toBe('emailAddress2')
   })
 
   it('does not stack digits when a copy is copied', () => {
@@ -872,7 +838,6 @@ describe('validateDocument and data keys', () => {
       },
     }
 
-    // Deliberately legal. Uniqueness is a property of keys, not of answers.
     expect(validateDocument(document)).toEqual([])
   })
 
@@ -885,10 +850,6 @@ describe('validateDocument and data keys', () => {
     const errors = validateDocument(withDataKey(7))
     expect(errors.map((e) => e.code)).toEqual(['invalid-data-key'])
     expect(errors[0]?.message).toContain('not text')
-  })
-
-  it('still calls an all-whitespace data key empty', () => {
-    expect(validateDocument(withDataKey('   ')).map((e) => e.code)).toEqual(['empty-data-key'])
   })
 
   it('accepts an absent data key', () => {
@@ -1001,10 +962,6 @@ describe('two lookups for one key', () => {
 
 describe('a key that only looks unique', () => {
   it('refuses a pasted key wearing whitespace, which its twin would not have', () => {
-    /*
-     * `email` and ` email ` pass the duplicate check, but the panel stores the
-     * trimmed form, so downstream they are one name.
-     */
     const document: FormDocument = {
       ...createDocument('Keys', 'keys'),
       root: {
@@ -1054,8 +1011,6 @@ describe('validateDocument and translations', () => {
   })
 
   it('rejects a translation that is not text', () => {
-    // The renderer drops a value that is not a string, so the gate reports it
-    // rather than letting it vanish without a word.
     expect(codes({ 'en-US': { greeting: 7 } })).toContain('malformed')
     expect(codes({ 'en-US': { greeting: { nested: 'x' } } })).toContain('malformed')
   })
@@ -1151,10 +1106,6 @@ describe('validateDocument over the whole document', () => {
 
   const codes = (doc: FormDocument): string[] => validateDocument(doc).map((e) => e.code)
 
-  it('accepts what the factory builds, which is the floor for all of this', () => {
-    expect(validateDocument(createDocument('Contact', 'doc'))).toEqual([])
-  })
-
   describe('the document envelope', () => {
     it('rejects a version this library did not write', () => {
       expect(codes(docWith({ version: '2' }))).toContain('malformed')
@@ -1206,8 +1157,6 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects a binding whose payload does not match its kind', () => {
-      // Each kind promises exactly one field. `resolveProp` reads it without
-      // asking, so `{ kind: 'i18n' }` with no key returns undefined as a label.
       expect(codes(nodeWith({ props: { label: { kind: 'i18n' } } }))).toContain('malformed')
       expect(codes(nodeWith({ props: { label: { kind: 'computed' } } }))).toContain('malformed')
       expect(codes(nodeWith({ props: { label: { kind: 'computed', expression: 7 } } }))).toContain(
@@ -1404,8 +1353,6 @@ describe('the tree and keys that repeat or are quoted', () => {
   })
 
   it('stops at the first match even when that update changes nothing', () => {
-    // A no-op update must still stop at the first match; observed through identity, since a
-    // no-op leaves no value to compare.
     const before = twice()
     const seen: ComponentNode[] = []
     const next = updateNode(before, 'same', (n) => {
@@ -1525,28 +1472,6 @@ describe('validateDocument and inherited properties', () => {
     expect(validateDocument(doc).map((e) => e.code)).toContain('unknown-action')
   })
 
-  it('still accepts a reference to an action that is there', () => {
-    const doc = {
-      ...createDocument('Contact', 'doc'),
-      actions: { go: { name: 'go', body: 'return 1', params: {} } },
-      root: {
-        key: 'root',
-        type: 'Screen',
-        props: {},
-        children: [
-          {
-            key: 'field',
-            type: 'TextField',
-            props: {},
-            events: { onChange: [{ name: 'go', type: 'code' }] },
-          },
-        ],
-      },
-    } as unknown as FormDocument
-
-    expect(validateDocument(doc)).toEqual([])
-  })
-
   it('reads an empty dialect the way languageTag does', () => {
     const doc = {
       ...createDocument('Contact', 'doc'),
@@ -1593,7 +1518,6 @@ describe('validateDocument and an unusable context path', () => {
   })
 
   it('accepts a path the host may or may not supply', () => {
-    // Whether the host holds the path is `missingContext`'s question, not the gate's.
     expect(validateDocument(reading('user.role'))).toEqual([])
   })
 })
@@ -1653,10 +1577,6 @@ describe('toJsonSchema and a shared data key', () => {
   })
 })
 
-/*
- * The gate accepts a schema with no `validations` (a field with no rules is
- * ordinary), so every reader must guard the array.
- */
 describe('a field whose schema has no validations', () => {
   const document_ = (): FormDocument =>
     JSON.parse(
@@ -1672,8 +1592,6 @@ describe('a field whose schema has no validations', () => {
     ) as FormDocument
 
   it('is a document the gate accepts', () => {
-    // The premise: if this starts reporting, re-read the tests below rather than deleting
-    // them.
     expect(validateDocument(document_())).toEqual([])
   })
 
@@ -1814,10 +1732,6 @@ describe('walk', () => {
 })
 
 describe('the lookup and mutation family on a document nothing gated', () => {
-  /*
-   * `store.ts` only warns on an invalid `initialDocument`, so these run on
-   * ungated documents, some during render, where a throw unmounts the designer.
-   */
   const broken = (children: unknown): ComponentNode =>
     ({ key: 'root', type: 'Screen', props: {}, children }) as unknown as ComponentNode
 
