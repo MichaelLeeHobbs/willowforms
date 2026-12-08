@@ -236,12 +236,15 @@ describe.each(
   })
 
   it('placeholder text clears AA on the field it sits in', () => {
-    const declared = styleRules(kitCss)
-      .find(({ selector }) => selector === '.fsh-input::placeholder')
-      ?.declarations.find(([property]) => property === 'color')?.[1]
-    const token = /^var\((--fsh-[a-z0-9-]+)\)$/.exec(declared ?? '')?.[1]
+    const declarations = new Map(
+      styleRules(kitCss).find(({ selector }) => selector === '.fsh-input::placeholder')
+        ?.declarations,
+    )
+    const token = /^var\((--fsh-[a-z0-9-]+)\)$/.exec(declarations.get('color') ?? '')?.[1]
     if (!token) throw new Error('kit-html.css gives .fsh-input::placeholder no colour token')
 
+    // Firefox fades a placeholder by default, and Chromium, which the browser test runs, does not.
+    expect(declarations.get('opacity'), 'the measured colour is drawn faded').toBe('1')
     expect(on(token, '--fsh-field')).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
