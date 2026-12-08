@@ -427,7 +427,7 @@ const CONTRACT_RULES = 27
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 35
+const CONTRACT_RULES_PER_KIT = 37
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']

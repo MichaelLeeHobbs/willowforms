@@ -455,7 +455,7 @@ export const muiKit: Kit = {
       label: 'Image',
       icon: 'image',
       group: 'display',
-      defaultProps: { src: '', alt: '', fit: 'cover', width: 0, height: 0 },
+      defaultProps: { src: '', alt: '', decorative: false, fit: 'cover', width: 0, height: 0 },
       props: [
         {
           name: 'src',
@@ -467,7 +467,14 @@ export const muiKit: Kit = {
           label: 'Alt text',
           editor: 'string',
           localizable: true,
-          hint: 'What the image says. Empty means decorative, which is a choice, not an omission.',
+          requiredUnless: 'decorative',
+          hint: 'What the image says to someone who cannot see it.',
+        },
+        {
+          name: 'decorative',
+          label: 'Decorative',
+          editor: 'boolean',
+          hint: 'Needs no description, so empty alt text here is deliberate.',
         },
         {
           name: 'fit',

@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ComponentNode,
+  FormDocument,
   IconName,
   JsonValue,
   KeyScopes,
@@ -25,6 +26,7 @@ import { Icon, ICON_NAMES } from '../Icon.js'
 import { BindingMode, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
 import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { bundleFor, textFor } from './translations.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
 export interface PropertiesProps {
@@ -367,10 +369,36 @@ export function PropRows({
           }
           onTranslate={api.setTranslation}
           batch={api.batch}
+          missing={missingText(schema, schemas, node.props, defaults, api.document)}
         />
       ))}
     </>
   )
+}
+
+/** A computed or conditional value is not flagged: what it resolves to is unknown until the form runs. */
+function missingText(
+  schema: PropSchema,
+  schemas: PropSchema[],
+  props: Record<string, PropValue>,
+  defaults: Record<string, JsonValue> | undefined,
+  document: Pick<FormDocument, 'translations' | 'defaultLanguage'>,
+): string | undefined {
+  const waiver = schema.requiredUnless
+  if (waiver === undefined) return undefined
+  const own = props[schema.name]
+  let current: JsonValue | undefined
+  if (own === undefined) current = defaults?.[schema.name]
+  else if (own.kind === 'static') current = own.value
+  else if (own.kind === 'i18n')
+    current = textFor(bundleFor(document.translations, document.defaultLanguage), own.key)
+  else return undefined
+  if (typeof current === 'string' ? current.trim() !== '' : current != null) return undefined
+  const off = props[waiver]
+  if (off === undefined ? defaults?.[waiver] === true : off.kind !== 'static' || off.value === true)
+    return undefined
+  const waiverLabel = schemas.find((other) => other.name === waiver)?.label ?? waiver
+  return schema.label + ' is empty. Fill it in, or turn on ' + waiverLabel + '.'
 }
 
 /**
@@ -410,6 +438,7 @@ interface PropRowProps {
   onChange: (value: PropValue | undefined) => void
   onTranslate: (language: string, key: string, text: string) => void
   batch: (run: () => void) => void
+  missing?: string | undefined
 }
 
 function PropRow({
@@ -425,9 +454,13 @@ function PropRow({
   onChange,
   onTranslate,
   batch,
+  missing,
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
+  const flagged = missing
+    ? { 'aria-invalid': true as const, 'aria-describedby': id + '-missing' }
+    : {}
   const isSet = value !== undefined
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
 
@@ -480,6 +513,11 @@ function PropRow({
             batch={batch}
           />
         </div>
+        {missing && (
+          <p id={id + '-missing'} className="fs-prop-row__hint is-error">
+            {missing}
+          </p>
+        )}
       </div>
     )
   }
@@ -531,6 +569,7 @@ function PropRow({
           <textarea
             id={id}
             rows={3}
+            {...flagged}
             value={typeof raw === 'string' ? raw : ''}
             onChange={(e) => set(e.target.value)}
           />
@@ -589,6 +628,7 @@ function PropRow({
             id={id}
             type="text"
             value={typeof raw === 'string' ? raw : ''}
+            {...flagged}
             onChange={(e) => set(e.target.value)}
           />
         )}
@@ -608,6 +648,11 @@ function PropRow({
       </div>
 
       {isSet && !wide && reset}
+      {missing && (
+        <p id={id + '-missing'} className="fs-prop-row__hint is-error">
+          {missing}
+        </p>
+      )}
       {schema.hint && <p className="fs-prop-row__hint">{schema.hint}</p>}
     </div>
   )

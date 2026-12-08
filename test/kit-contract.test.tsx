@@ -1028,6 +1028,25 @@ describe('a document value a kit puts somewhere structural', () => {
     expect(img?.getAttribute('src')).toBe('https://example.com/a.png')
   })
 
+  const imageIn = (element: Element): Element | null =>
+    element.tagName === 'IMG' ? element : element.querySelector('img')
+
+  it.each(KITS)('$name hides an image that has no alt text', ({ renderers }) => {
+    const img = imageIn(
+      draw(renderers, nodeWith('Image', { src: 'https://example.com/a.png', alt: '' })),
+    )
+
+    expect(img?.getAttribute('alt')).toBe('')
+  })
+
+  it.each(KITS)('$name offers Decorative as a switch a new Image starts without', ({ kit }) => {
+    const image = indexKit(kit).get('Image')
+
+    expect(image?.props.find((schema) => schema.name === 'decorative')?.editor).toBe('boolean')
+    expect(image?.defaultProps['decorative']).toBe(false)
+    expect(image?.props.find((schema) => schema.name === 'alt')?.requiredUnless).toBe('decorative')
+  })
+
   it.each(
     KITS.flatMap((entry) => ['script', 'iframe', 'img'].map((level) => ({ ...entry, level }))),
   )('$name builds a Heading level of $level as h2', ({ renderers, level }) => {

@@ -130,6 +130,10 @@ an element with no role, so it announced nothing at all while looking handled. a
 
 An unset property displays its effective value from the component definition's `defaultProps`. It has no modified marker or Reset button because the document stores no override. The shipped kits apply these defaults when a resolved property is absent, so Reset restores the same value in the inspector and rendered form. Explicit values, including empty strings and `null`, override the default. Custom kits must keep their declared defaults and runtime behavior aligned.
 
+### A property required unless a switch waives it
+
+**Status: built.** A `PropSchema` with `requiredUnless` names a boolean property of the same component. While the property's value is empty or blank, and that switch is off, the row says `<label> is empty. Fill it in, or turn on <switch label>.` and marks a text box invalid. A translated value is read in the form's default language. A computed or conditional value is not flagged, nor is a switch bound to anything but a static value: what either resolves to is unknown while editing. Both shipped kits use it for an Image's alt text, waived by Decorative. It is a prompt to the author, not a validation rule: nothing stops the document from being saved or rendered.
+
 ## Style
 
 **Status: built.** The three questions this section used to leave open are answered below, and the answers

@@ -114,12 +114,12 @@ no index is ever authored. See [Repeated scope](#repeated-scope).
 
 ### Display
 
-| Component | Status | Data-bound | Properties                             |
-| --------- | ------ | ---------- | -------------------------------------- |
-| `Heading` | Built  | no         | `text`, `level`                        |
-| `Text`    | Built  | no         | `text`, `variant`, `align`             |
-| `Divider` | Built  | no         | `orientation`                          |
-| `Image`   | Built  | no         | `src`, `alt`, `fit`, `width`, `height` |
+| Component | Status | Data-bound | Properties                                           |
+| --------- | ------ | ---------- | ---------------------------------------------------- |
+| `Heading` | Built  | no         | `text`, `level`                                      |
+| `Text`    | Built  | no         | `text`, `variant`, `align`                           |
+| `Divider` | Built  | no         | `orientation`                                        |
+| `Image`   | Built  | no         | `src`, `alt`, `decorative`, `fit`, `width`, `height` |
 
 `Text.align` is `start`, `center` or `end` of the line in the form's writing direction, so a right-to-left form aligns `start` to the right.
 
@@ -131,8 +131,7 @@ boundary core refuses to cross anywhere else. `safeHref` allows http, https, mai
 addresses, and strips nothing: an address that fails renders as plain text rather than as a link that
 does nothing.
 
-`Image` requires `alt`. A decorative image passes an empty string deliberately, which is a different
-statement from having forgotten.
+`Image` requires `alt`. A decorative image says so with its Decorative switch, which is a different statement from having forgotten: the inspector flags an Image whose alt text is empty while Decorative is off. The switch changes nothing the form renders. Alt text, when there is any, is the image's accessible name, and empty alt text renders an empty `alt`, so the form never announces an image as unlabelled.
 
 ### Inputs
 

@@ -69,6 +69,18 @@ const kit: Kit = {
       events: ['onChange'],
     },
     {
+      type: 'Picture',
+      label: 'Picture',
+      icon: 'image',
+      group: 'display',
+      defaultProps: { alt: '', decorative: false },
+      props: [
+        { name: 'alt', label: 'Alt text', editor: 'string', requiredUnless: 'decorative' },
+        { name: 'decorative', label: 'Decorative', editor: 'boolean' },
+      ],
+      events: [],
+    },
+    {
       type: 'Row',
       label: 'Row',
       icon: 'stack',
@@ -101,7 +113,11 @@ interface Harness {
   node: (key: string) => ComponentNode | undefined
 }
 
-function setup(node: ComponentNode, siblings: ComponentNode[] = []): Harness {
+function setup(
+  node: ComponentNode,
+  siblings: ComponentNode[] = [],
+  translations: FormDocument['translations'] = {},
+): Harness {
   const user = userEvent.setup()
   let current: FormDocument = {
     version: '1',
@@ -113,7 +129,7 @@ function setup(node: ComponentNode, siblings: ComponentNode[] = []): Harness {
     // code are the same string (Trap 5 in the write-tests skill).
     languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
     defaultLanguage: 'en-US',
-    translations: {},
+    translations,
     settings: {},
   }
 
@@ -1865,5 +1881,84 @@ describe('the number editor, which the fixture kit declares and nothing drove', 
     await user.clear(numberBox())
 
     expect(latest()?.props['padding']).toBeUndefined()
+  })
+})
+
+describe('a property the kit requires unless a switch waives it', () => {
+  const picture = (props: Record<string, PropValue> = {}): ComponentNode => ({
+    key: 'art',
+    type: 'Picture',
+    props,
+  })
+  const altBox = (): HTMLElement => screen.getByRole('textbox', { name: /^Alt text/ })
+  const flag = (): string | undefined => {
+    const ids = altBox().getAttribute('aria-describedby')?.split(' ') ?? []
+    return ids
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .find((text) => text.includes('is empty'))
+  }
+
+  it('flags it while it is empty and the switch is off', async () => {
+    const { select } = setup(picture())
+    await select()
+
+    expect(flag()).toBe('Alt text is empty. Fill it in, or turn on Decorative.')
+    expect(altBox().getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('stops flagging it once it has a value', async () => {
+    const { user, select } = setup(picture())
+    await select()
+
+    expect(flag()).toBeDefined()
+    await user.type(altBox(), 'A heron')
+
+    expect(flag()).toBeUndefined()
+    expect(altBox().hasAttribute('aria-invalid')).toBe(false)
+  })
+
+  it('stops flagging it once the switch is on', async () => {
+    const { user, select } = setup(picture())
+    await select()
+
+    expect(flag()).toBeDefined()
+    await user.click(screen.getByRole('checkbox', { name: /^Decorative/ }))
+
+    expect(flag()).toBeUndefined()
+  })
+
+  it('flags a value that is only spaces', async () => {
+    const { select } = setup(picture({ alt: { kind: 'static', value: '   ' } }))
+    await select()
+
+    expect(flag()).toBe('Alt text is empty. Fill it in, or turn on Decorative.')
+  })
+
+  const flagText = (): string | undefined =>
+    [...document.querySelectorAll('.fs-prop-row__hint.is-error')]
+      .map((element) => element.textContent ?? '')
+      .find((text) => text.includes('is empty'))
+
+  it('flags a translated value with no text in the default language', async () => {
+    const { select } = setup(picture({ alt: { kind: 'i18n', key: 'art.alt' } }))
+    await select()
+
+    expect(flagText()).toBe('Alt text is empty. Fill it in, or turn on Decorative.')
+  })
+
+  it('does not flag a translated value with text in the default language', async () => {
+    const { select } = setup(picture({ alt: { kind: 'i18n', key: 'art.alt' } }), [], {
+      'en-US': { 'art.alt': 'A heron' },
+    })
+    await select()
+
+    expect(flagText()).toBeUndefined()
+  })
+
+  it('does not flag a computed value, which only the running form can read', async () => {
+    const { select } = setup(picture({ alt: { kind: 'computed', expression: 'name' } }))
+    await select()
+
+    expect(flagText()).toBeUndefined()
   })
 })

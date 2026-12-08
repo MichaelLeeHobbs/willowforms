@@ -65,6 +65,11 @@ export interface PropSchema {
   localizable?: boolean
   /** Only for a property that takes a boolean, since a condition resolves to one. */
   conditional?: boolean
+  /**
+   * The inspector flags this property while its value is empty, unless the boolean property
+   * named here is on: an Image's alt text, which Decorative waives.
+   */
+  requiredUnless?: string
   /** Defaults to 'main'. */
   section?: 'main' | 'style' | 'advanced'
 }
