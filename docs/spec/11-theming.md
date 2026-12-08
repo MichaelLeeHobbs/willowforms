@@ -76,7 +76,7 @@ fighting specificity.
 | `--fs-accent`                            | Drop indicators                                     |
 | `--fs-danger`                            | Errors and destructive actions                      |
 | `--fs-radius`                            | Corner radius                                       |
-| `--fs-radius-sm`                         | Half of it, for chrome over the form or in a panel  |
+| `--fs-radius-sm`                         | Half of it, for chrome on the form and nested boxes |
 | `--fs-panel-width`                       | Side pane width                                     |
 | `--fs-scrollbar-thumb`                   | Scrollbar thumb; the track is transparent           |
 | `--fs-shadow-drag`                       | The shadow under the drag label                     |

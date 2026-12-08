@@ -35,9 +35,9 @@ test('the HTML kit sizes card and text styles from its own scale, not the host r
   const elements = {
     title: card.locator('.fsh-card__title'),
     subtitle: card.locator('.fsh-card__subtitle'),
-    body: page.locator('[data-fs-key="body"]'),
-    small: page.locator('[data-fs-key="small"]'),
-    caption: page.locator('[data-fs-key="caption"]'),
+    body: card.locator('[data-fs-key="body"]'),
+    small: card.locator('[data-fs-key="small"]'),
+    caption: card.locator('[data-fs-key="caption"]'),
   }
   const sizes = async (): Promise<Record<keyof typeof elements, number>> => {
     const entries = await Promise.all(
