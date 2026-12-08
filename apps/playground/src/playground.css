@@ -1,4 +1,4 @@
-/* Playground chrome only. The designer and the kits bring their own styles. */
+/* Playground chrome only: never style designer or kit markup here. */
 .pg-app {
   --pg-surface: #eceeed;
   --pg-text: #28312d;
@@ -455,7 +455,6 @@
     gap: 10px;
   }
 
-  /* On a phone the header shares the height with the form, so Kit and Palette share a row. */
   .pg-kit-switch {
     padding: 10px 16px;
     gap: 8px 12px;
