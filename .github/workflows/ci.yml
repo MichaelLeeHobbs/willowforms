@@ -51,8 +51,9 @@ jobs:
       - name: Import cycles
         run: pnpm lint:cycles
 
-      # Fails on a clone missing from .jscpd-baseline.json. After removing a listed clone, run
-      # `pnpm lint:copies:baseline` so the baseline stops excusing a copy that comes back.
+      # Fails on a clone missing from .jscpd-baseline.json, which includes a listed clone whose text
+      # changed: remove the copy, or run `pnpm lint:copies:baseline`. Run that too after removing a
+      # listed clone, or the baseline keeps excusing it if it comes back.
       - name: Copied blocks
         run: pnpm lint:copies
 
