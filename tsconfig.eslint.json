@@ -20,7 +20,8 @@
     "moduleResolution": "bundler",
     "allowJs": true,
     "checkJs": false,
-    "baseUrl": ".",
+    // `vite/client` declares the stylesheet imports in the playground and examples.
+    "types": ["node", "vite/client"],
     "paths": {
       "@willowforms/core": ["./packages/core/src/index.ts"],
       "@willowforms/renderer": ["./packages/renderer/src/index.tsx"],
