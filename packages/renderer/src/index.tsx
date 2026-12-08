@@ -663,8 +663,11 @@ function navigationFor(
   onNavigate: (value: JsonValue) => void,
 ): ReadonlyMap<string, NodeNavigation> {
   const entries: { key: string; value: JsonValue }[] = []
+  const lineage = new Map<ComponentNode, readonly ComponentNode[]>()
 
-  walk(root, (node) => {
+  walk(root, (node, parent) => {
+    const chain = parent ? [...(lineage.get(parent) ?? []), node] : [node]
+    lineage.set(node, chain)
     if (!node.renderWhen) return
     const shell: ComponentNode = {
       key: node.key,
@@ -674,7 +677,9 @@ function navigationFor(
     }
     for (const value of contextValues(shell, path)) {
       const candidate = contextWith(context, path, value)
-      if (!candidate || !isVisible(node, data, { context: candidate })) continue
+      // `validateForm` skips a hidden container's whole subtree, so a step under one is
+      // neither checked nor reachable.
+      if (!candidate || !chain.every((n) => isVisible(n, data, { context: candidate }))) continue
       if (!entries.some((entry) => entry.key === node.key && same(entry.value, value))) {
         entries.push({ key: node.key, value })
       }

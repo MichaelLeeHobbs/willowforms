@@ -15,7 +15,7 @@ import type {
   FormDocument,
   PropValue,
 } from '@willowforms/core'
-import { MAX_ROWS, applyChange } from '@willowforms/core'
+import { MAX_ROWS, applyChange, contextValues, validateAcross } from '@willowforms/core'
 
 import { FormRenderer, resolveProp } from './index.js'
 import type { FormRendererProps, NodeRenderer, NodeRendererProps, RendererKit } from './index.js'
@@ -2595,5 +2595,89 @@ describe('an answer under a condition that flips back', () => {
       view.container.querySelector('[data-fs-key="detail"]')?.getAttribute('data-fs-hidden'),
       'the fixture is not actually hidden, so this proves nothing',
     ).toBe('true')
+  })
+})
+
+describe('a step inside a container', () => {
+  const onStep = (step: string): NonNullable<ComponentNode['renderWhen']> => ({
+    kind: 'condition',
+    condition: {
+      op: 'eq',
+      left: { kind: 'context', path: 'step' },
+      right: { kind: 'literal', value: step },
+    },
+  })
+
+  const ALWAYS_HIDDEN: NonNullable<ComponentNode['renderWhen']> = { kind: 'static', value: false }
+  const ALWAYS_SHOWN: NonNullable<ComponentNode['renderWhen']> = { kind: 'static', value: true }
+
+  const wrapped = (containerWhen: NonNullable<ComponentNode['renderWhen']>): FormDocument =>
+    documentOf([
+      {
+        key: 'wrapper',
+        type: 'Screen',
+        props: {},
+        renderWhen: containerWhen,
+        children: [
+          {
+            key: 'first',
+            type: 'Screen',
+            props: {},
+            renderWhen: onStep('first'),
+            children: [
+              {
+                ...field('buried'),
+                schema: { type: 'string', validations: [{ key: 'required' }] },
+              },
+            ],
+          },
+        ],
+      },
+      { key: 'second', type: 'Screen', props: {}, renderWhen: onStep('second') },
+    ])
+
+  const Navigating = ({ nodeProps, navigation, children }: NodeRendererProps): ReactNode => (
+    <div
+      {...nodeProps}
+      data-position={navigation?.position}
+      data-back={navigation?.back ? 'yes' : 'no'}
+    >
+      {children}
+    </div>
+  )
+
+  const secondStep = (document: FormDocument): { position: string | null; back: string | null } => {
+    const view = render(
+      <FormRenderer
+        document={document}
+        kit={{ id: 'navigating', renderers: { Screen: Navigating, Field } }}
+        data={{}}
+        context={{ step: 'second' }}
+        navigation={{ onNavigate: () => undefined }}
+        onChange={() => undefined}
+      />,
+    )
+    const step = view.container.querySelector('[data-fs-key="second"]')
+    if (!step) throw new Error('the second step is not on the page')
+    return { position: step.getAttribute('data-position'), back: step.getAttribute('data-back') }
+  }
+
+  it('does not count a step whose container is always hidden, which validation never checks', () => {
+    const document = wrapped(ALWAYS_HIDDEN)
+    const scopes = contextValues(document.root, 'step').map((step) => ({ context: { step } }))
+    expect(
+      validateAcross(document.root, {}, scopes),
+      'core checks the buried required field, so the step is reachable after all',
+    ).toEqual({})
+
+    expect(secondStep(document)).toEqual({ position: '1', back: 'no' })
+  })
+
+  it('counts a step whose container is shown, which validation checks', () => {
+    const document = wrapped(ALWAYS_SHOWN)
+    const scopes = contextValues(document.root, 'step').map((step) => ({ context: { step } }))
+    expect(Object.keys(validateAcross(document.root, {}, scopes))).toEqual(['buried'])
+
+    expect(secondStep(document)).toEqual({ position: '2', back: 'yes' })
   })
 })
