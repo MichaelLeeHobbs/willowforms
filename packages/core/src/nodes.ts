@@ -21,5 +21,5 @@ export function validationsOf(node: ComponentNode): ValidationRule[] {
   return Array.isArray(rules) ? rules : []
 }
 
-/** How deep a document this gate will walk before refusing it. */
+/** How deep a tree core walks; `validateDocument` refuses a document nested deeper. */
 export const MAX_TREE_DEPTH = 500
