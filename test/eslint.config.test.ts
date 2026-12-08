@@ -275,6 +275,26 @@ const CASES: Case[] = [
     rule: null,
   },
   {
+    what: 'core reading a Node-only global',
+    path: fixture('core', 'core_node_buffer', 'ts'),
+    code: "export const size = (text: string): number => Buffer.byteLength(text, 'utf8')\n",
+    rule: 'no-restricted-globals',
+    says: 'TextEncoder',
+  },
+  {
+    what: 'core reading process.env',
+    path: fixture('core', 'core_node_process', 'ts'),
+    code: "export const debug = (): boolean => process.env['DEBUG'] === '1'\n",
+    rule: 'no-restricted-globals',
+    says: 'argument',
+  },
+  {
+    what: 'core reading the Web-standard equivalent',
+    path: fixture('core', 'core_web_encoder', 'ts'),
+    code: 'export const size = (text: string): number => new TextEncoder().encode(text).length\n',
+    rule: null,
+  },
+  {
     // Without a case that reports nothing, a config erroring on every file would pass.
     what: 'core importing something it is allowed to import',
     path: fixture('core', 'core_allowed', 'ts'),
@@ -405,6 +425,18 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
     },
     120_000,
   )
+
+  it('refuses Node-only globals in core source but not in its unit tests, which run in Node', async () => {
+    const eslint = new ESLint({ cwd: fileURLToPath(root) })
+    const rulesFor = async (path: string): Promise<Record<string, unknown>> =>
+      ((await eslint.calculateConfigForFile(abs(path))) as { rules?: Record<string, unknown> })
+        .rules ?? {}
+
+    expect((await rulesFor('packages/core/src/css.ts'))['no-restricted-globals']).toBeDefined()
+    expect(
+      (await rulesFor('packages/core/src/image.test.ts'))['no-restricted-globals'],
+    ).toBeUndefined()
+  })
 
   it('fails the build on a warning, not only on an error', () => {
     const manifest: unknown = JSON.parse(readFileSync(abs('package.json'), 'utf8'))
