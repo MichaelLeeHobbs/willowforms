@@ -777,12 +777,28 @@ function DatePickerNode({
   )
 }
 
+const SEVERITIES = ['info', 'success', 'warning', 'error'] as const
+
+// A shape per severity, so a reader who cannot tell the stripe colours apart can (WCAG 1.4.1).
+const SEVERITY_GLYPHS: Record<(typeof SEVERITIES)[number], ReactNode> = {
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6M12 7.5v.5" />
+    </>
+  ),
+  success: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12.5 2.5 2.5 5.5-5.5" />
+    </>
+  ),
+  warning: <path d="M12 3.5 2.5 20h19zM12 10v4.5M12 17v.5" />,
+  error: <path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3zM9 9l6 6M15 9l-6 6" />,
+}
+
 function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
-  const severity = oneOf(
-    props['severity'],
-    ['info', 'success', 'warning', 'error'] as const,
-    'info',
-  )
+  const severity = oneOf(props['severity'], SEVERITIES, 'info')
   const title = str(props['title'])
   // Only an error is `role="alert"`: an authored alert is on screen from first
   // paint, and announcing them all would read every notice before the form.
@@ -792,8 +808,13 @@ function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
       className={'fsh-alert fsh-alert--' + severity}
       {...(severity === 'error' ? { role: 'alert' as const } : { role: 'note' as const })}
     >
-      {title && <strong className="fsh-alert__title">{title}</strong>}
-      <span>{str(props['text'])}</span>
+      <svg className="fsh-alert__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {SEVERITY_GLYPHS[severity]}
+      </svg>
+      <div className="fsh-alert__body">
+        {title && <strong className="fsh-alert__title">{title}</strong>}
+        <span>{str(props['text'])}</span>
+      </div>
     </div>
   )
 }

@@ -212,8 +212,9 @@ describe.each(
   })
 
   it('the state colours on an alert are distinguishable from the surface', () => {
-    // The stripe is the only thing distinguishing one alert from another, which
-    // makes it a user interface component: 3:1.
+    // The stripe and the icon are drawn in these, and the icon is a graphic that
+    // identifies the severity: 3:1.
+    expect(on('--fsh-accent', '--fsh-surface')).toBeGreaterThanOrEqual(AA_LARGE)
     expect(on('--fsh-success', '--fsh-surface')).toBeGreaterThanOrEqual(AA_LARGE)
     expect(on('--fsh-warning', '--fsh-surface')).toBeGreaterThanOrEqual(AA_LARGE)
     expect(on('--fsh-danger', '--fsh-surface')).toBeGreaterThanOrEqual(AA_LARGE)
