@@ -4,6 +4,7 @@ import type {
   FieldSchema,
   JsonValue,
   PropSchema,
+  PropValue,
   ValidationKey,
   ValidationRule,
 } from '@willowforms/core'
@@ -631,6 +632,12 @@ const MESSAGE: PropSchema = {
   computable: false,
 }
 
+/** Core reads an empty message as the default, so the row shows it unset. */
+function messageValue(message: ValidationRule['message']): PropValue | undefined {
+  if (typeof message === 'string') return message ? { kind: 'static', value: message } : undefined
+  return message?.kind === 'static' && message.value === '' ? undefined : message
+}
+
 function RuleMessage({
   rule,
   componentKey,
@@ -654,17 +661,16 @@ function RuleMessage({
   | 'batch'
   | 'onChange'
 > & { rule: ValidationRule }): ReactNode {
-  const message = rule.message
+  const value = messageValue(rule.message)
   return (
     <PropRow
-      schema={MESSAGE}
-      value={
-        typeof message === 'string'
-          ? message
-            ? { kind: 'static', value: message }
-            : undefined
-          : message
-      }
+      // A stored expression or condition, which the row does not offer, still names itself in the picker.
+      schema={{
+        ...MESSAGE,
+        computable: value?.kind === 'computed',
+        conditional: value?.kind === 'condition',
+      }}
+      value={value}
       defaultValue={undefined}
       placeholder={DEFAULT_MESSAGES[rule.key]}
       componentKey={componentKey}

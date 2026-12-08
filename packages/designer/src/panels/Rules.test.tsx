@@ -493,6 +493,33 @@ describe('rules editor', () => {
     expect(messageBox(rule).value).toBe('')
   })
 
+  it('reads a plain-text message as custom text and an empty one as the default', async () => {
+    const { view, selectRow, openRules } = setup([
+      { key: 'required', message: 'Needed' },
+      { key: 'email', message: { kind: 'static', value: '' } },
+    ])
+
+    await selectRow('email')
+    await openRules()
+    const [required, email] = ruleRows(view.container)
+
+    expect(messageBox(required).value).toBe('Needed')
+    expect(within(required).getByRole('button', { name: 'Reset Message' })).toBeTruthy()
+    expect(messageBox(email).value).toBe('')
+    expect(within(email).queryByRole('button', { name: 'Reset Message' })).toBeNull()
+  })
+
+  it('names a stored expression message in the picker rather than offering it as text', async () => {
+    const { selectRow, openRules } = setup([
+      { key: 'required', message: { kind: 'computed', expression: "'Needed'" } },
+    ])
+
+    await selectRow('email')
+    await openRules()
+
+    expect(screen.getByLabelText<HTMLSelectElement>('Message binding').value).toBe('computed')
+  })
+
   it('drops the message key rather than storing an empty string', async () => {
     const { user, selectRow, openRules, latest } = setup([{ key: 'required', message: 'Needed' }])
 
@@ -930,7 +957,7 @@ describe('a schema a paste can produce', () => {
         { key: 'required' },
         { key: 'futureRule' },
         { key: 'pattern', value: null },
-        { key: 'email', message: { kind: 'static', value: expect.any(String) } },
+        { key: 'email', message: { kind: 'static', value: '!' } },
       ])
     })
 
