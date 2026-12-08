@@ -59,8 +59,8 @@ function Stack({ props, nodeProps, children }: NodeRendererProps): ReactNode {
   )
 }
 
-// `children` is already expanded, one entry per row. Add or remove a row by writing the whole
-// list.
+// `children` is already expanded: one entry per row up to the renderer's `MAX_ROWS`, or one
+// placeholder row for an empty list on the canvas. Add or remove a row by writing the whole list.
 function Repeater({
   node,
   itemLimits: limits = itemLimits(node),
@@ -175,8 +175,8 @@ function isLevel(value: string): value is Level {
 }
 
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
-  // Checked, not cast: `level` is document data, and a capitalised string would
-  // render as a component reference.
+  // Checked, not cast: `level` is document data, and `createElement` builds
+  // whatever tag it is handed, `script` and `iframe` included.
   // `h2` when the document names no rank, as in kit-mui: rank is the outline a
   // screen reader navigates, so both kits must agree.
   const raw = str(props['level'], 'h2')

@@ -7,6 +7,7 @@ import { MAX_CONDITION_DEPTH } from './condition.js'
 import { BUILTIN_ACTION_NAMES } from './actions.js'
 import { isRecord } from './guards.js'
 import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
+import { languageTag } from './language.js'
 import { rowScopeProblems } from './rows.js'
 import type {
   ActionRef,
@@ -607,10 +608,6 @@ function inspectDocument(doc: unknown): StructuralError[] {
   const actions = isRecord(candidate['actions']) ? candidate['actions'] : undefined
   if (candidate['actions'] !== undefined && !actions) malformed('actions must be an object.')
 
-  /*
-   * An action is JavaScript the host will run in its sandbox. A `body` that is
-   * not a string reaches that sandbox as whatever it is.
-   */
   for (const [name, action] of Object.entries(actions ?? {})) {
     if (!isRecord(action)) {
       malformed('actions.' + name + ' is not an action.')
@@ -785,7 +782,8 @@ function inspectDocument(doc: unknown): StructuralError[] {
       if (value['kind'] === 'context') {
         /*
          * Non-empty, unlike other strings here: `readPath(context, '')` is always
-         * undefined, so the condition is always false, and `contextKeys` skips it.
+         * undefined, so the operand reads as unanswered whatever the host supplies,
+         * and `contextKeys` skips it, so `missingContext` never reports it.
          */
         const path = value['path']
         if (typeof path !== 'string' || path === '') {
@@ -898,8 +896,8 @@ function inspectDocument(doc: unknown): StructuralError[] {
       if (!oneOf(rule['key'], RULE_KEYS, 'a rule key')) continue
 
       /*
-       * A wrong parameter type fails quietly: a string bound compares
-       * lexicographically, and `pattern` goes to `RegExp`.
+       * A wrong parameter type does not say so at run time: a string bound
+       * compares lexicographically, and a non-string `pattern` fails every answer.
        */
       const k = rule['key']
       if (
@@ -1023,14 +1021,8 @@ function inspectDocument(doc: unknown): StructuralError[] {
           ', and a language reads left to right or right to left.',
       )
     }
-    /*
-     * Must match `languageTag`: an empty dialect is no dialect. Spelled out
-     * because that function takes a typed `Language`.
-     */
-    const dialect = language['dialect']
-    return typeof dialect === 'string' && dialect
-      ? language['code'] + '-' + dialect
-      : language['code']
+    // `languageTag` reads only `code`, checked above, and a `dialect` it guards itself.
+    return languageTag(language as unknown as Language)
   })
 
   if (tags.some((tag) => tag === undefined)) malformed('every language needs a string code.')

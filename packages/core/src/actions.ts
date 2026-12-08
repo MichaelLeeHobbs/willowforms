@@ -28,7 +28,7 @@ export type ActionEvaluator = (
 export type ActionRunResult =
   { ok: true; effects: Effect[] } | { ok: false; error: string; action?: string }
 
-/** Most JSON values one action parameter or effect payload may contain. */
+/** Most JSON values one action's whole parameter object, or one effect payload, may contain. */
 const ACTION_VALUE_LIMIT = 10_000
 
 export type JsonShape = 'json' | 'not-json' | 'too-large'

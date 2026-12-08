@@ -70,7 +70,6 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
   const conditional = conditionalKeys(document.root)
 
   const FORMAT_RULES = new Set(['email', 'url', 'uuid'])
-  const claimed = new Set<string>()
 
   walk(document.root, (node) => {
     for (const rule of ruleObjectsOf(node)) {
@@ -100,25 +99,65 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
       }
       if ((rule.key === 'min' || rule.key === 'max') && !numeric) {
         lossy.push({ key: node.key, rule: rule.key })
+        continue
+      }
+      if (rule.key === 'pattern' && exported !== 'string') {
+        lossy.push({ key: node.key, rule: rule.key })
       }
     }
 
     // `email`, `url` and `uuid` each write `format`, and a property has one, so
-    // all but the last are lost.
-    const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key))
+    // of the rules the export writes, all but the last are lost.
+    if (conditional.has(node.key)) return
+    const formats = ruleObjectsOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
     for (const rule of formats.slice(0, -1)) {
       lossy.push({ key: node.key, rule: rule.key })
     }
-
-    // Sharing a `dataKey` is legal (opposite guards writing one answer), but a
-    // JSON Schema property is one property, so the last one visited wins.
-    if (!node.schema) return
-    const name = dataKeyOf(node)
-    if (claimed.has(name)) lossy.push({ key: node.key, rule: 'a schema for ' + name })
-    claimed.add(name)
   })
 
+  // `toJsonSchema` exports only a root repeater's rows, never its own rules.
+  if (isRowScope(document.root)) {
+    for (const rule of ruleObjectsOf(document.root)) {
+      if (!lossy.some((l) => l.key === document.root.key && l.rule === rule.key)) {
+        lossy.push({ key: document.root.key, rule: rule.key })
+      }
+    }
+  }
+
+  sharedDataKeys(document.root, lossy)
   return lossy
+}
+
+/**
+ * Sharing a `dataKey` is legal (opposite guards writing one answer), but a JSON
+ * Schema property is one property, so in each object the last node `objectFor`
+ * visits wins and the earlier ones are lost. A row is an object of its own.
+ */
+function sharedDataKeys(
+  scope: ComponentNode,
+  lossy: { key: string; rule: string }[],
+  from = 0,
+): void {
+  if (!scope || typeof scope !== 'object') return
+  const owner = new Map<string, string>()
+  const visit = (node: ComponentNode, depth: number): void => {
+    if (!node || typeof node !== 'object' || depth > MAX_TREE_DEPTH) return
+    if (!node.schema) {
+      for (const child of childNodesOf(node)) visit(child, depth + 1)
+      return
+    }
+    const name = dataKeyOf(node)
+    const earlier = owner.get(name)
+    if (earlier !== undefined) lossy.push({ key: earlier, rule: 'a schema for ' + name })
+    owner.set(name, node.key)
+    if (isRowScope(node)) {
+      sharedDataKeys(node, lossy, depth + 1)
+      return
+    }
+    for (const child of childNodesOf(node)) visit(child, depth + 1)
+  }
+  if (scope.schema && !isRowScope(scope)) visit(scope, from)
+  else for (const child of childNodesOf(scope)) visit(child, from)
 }
 
 function baseType(type: FieldSchema['type']): JsonSchemaProperty {
@@ -173,7 +212,7 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
       if (!comparable) return property
       return { ...property, maximum: rule.value }
     case 'pattern':
-      return { ...property, pattern: rule.value }
+      return property.type === 'string' ? { ...property, pattern: rule.value } : property
     case 'email':
       return { ...property, format: 'email' }
     case 'url':

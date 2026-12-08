@@ -118,7 +118,10 @@ than leaving the loss unmentioned. Losses include:
   for numbers, and `minLength`/`maxLength` need something with a length. `min` on a string or `minLength`
   on a boolean exports to a keyword every validator ignores, so it is dropped and reported rather than
   written down where it would look enforced. Asked on the exported type, not the declared one: `date` and
-  `file` are declared as themselves and export as `string`.
+  `file` are declared as themselves and export as `string`. `pattern` applies only to strings, so a
+  `pattern` on any other exported type is dropped and reported the same way.
+- **The rules on a repeater that is the document's root.** The export describes its rows, and the list
+  itself has no property to carry `required` or a count, so each of its own rules is reported.
 - **Two format rules on one field.** `email`, `url` and `uuid` each write `format`, and a property has
   one. A field carrying two exported only the last, silently, while the dialog called the export
   lossless. Which of two formats an answer really has is not a question the exporter can answer, so all

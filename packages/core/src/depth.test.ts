@@ -1,9 +1,11 @@
 /**
- * Every recursive walker that crosses a condition, driven past its bound.
+ * Recursive walkers driven past their bound: `MAX_CONDITION_DEPTH` for a
+ * condition, `MAX_TREE_DEPTH` for the tree. `context.test.ts` covers
+ * `contextKeys` and `contextValues`.
  *
  * A document's nesting is whatever somebody stored, and a `RangeError` out of
  * any of these is an unhandled 500 on submit or a blank form in the browser. A
- * new walker that crosses a condition gets a row here.
+ * new walker gets a row here.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -195,12 +197,29 @@ const WALKERS: Walker[] = [
     answer: true,
   },
   {
-    name: 'submittedData, through the same tree',
-    drive: () => submittedData(deepTree(DEPTH), {}),
-    // The projection stops rather than refusing, so there is no payload to
-    // assert beyond "it returned an object".
-    read: (result) => typeof result === 'object' && result !== null,
-    answer: true,
+    name: 'submittedData, through the same tree beside a shallow field',
+    // The projection stops rather than refusing: it keeps what it reached and
+    // drops the leaf past the bound.
+    drive: () =>
+      submittedData(
+        {
+          key: 'root',
+          type: 'Screen',
+          props: {},
+          children: [
+            {
+              key: 'near',
+              type: 'TextField',
+              props: {},
+              schema: { type: 'string', validations: [] },
+            },
+            deepTree(DEPTH),
+          ],
+        },
+        { near: 'a', leaf: 'b' },
+      ),
+    read: (result) => result,
+    answer: { near: 'a' },
   },
 ]
 

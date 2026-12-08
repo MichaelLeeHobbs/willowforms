@@ -123,8 +123,8 @@ describe('mutations: what they return, and what they leave alone', () => {
 
   it('clamps a negative index to the front', () => {
     /*
-     * `splice` already clamps a start below `-length` to 0, so only an index like
-     * `-1` on three children shows whether `Math.max` clamps.
+     * `splice` already clamps a start below `-length` to 0, so only an index
+     * between `-length` and 0 shows whether `Math.max` clamps.
      */
     const wide = container('root', [container('stack', [leaf('a'), leaf('b'), leaf('c')])])
 
@@ -1012,7 +1012,6 @@ describe('a key that only looks unique', () => {
   })
 })
 
-// The renderer reads `translations[tag]` unguarded, so the gate checks its shape.
 describe('validateDocument and translations', () => {
   const withTranslations = (translations: unknown): FormDocument =>
     ({ ...createDocument('Contact', 'doc'), translations }) as unknown as FormDocument
@@ -1045,8 +1044,8 @@ describe('validateDocument and translations', () => {
   })
 
   it('rejects a translation that is not text', () => {
-    // `resolveProp` returns this straight to a kit as a label. A number renders;
-    // an object renders as [object Object], and a React element would throw.
+    // The renderer drops a value that is not a string, so the gate reports it
+    // rather than letting it vanish without a word.
     expect(codes({ 'en-US': { greeting: 7 } })).toContain('malformed')
     expect(codes({ 'en-US': { greeting: { nested: 'x' } } })).toContain('malformed')
   })
@@ -1638,8 +1637,9 @@ describe('toJsonSchema and a shared data key', () => {
       },
     }) as unknown as FormDocument
 
-  it('reports the collapse rather than performing it silently', () => {
-    expect(unexportableRules(shared()).map((entry) => entry.key)).toContain('work')
+  it('reports the component whose schema the collapse discards', () => {
+    expect(toJsonSchema(shared()).properties['email']?.minLength).toBe(5)
+    expect(unexportableRules(shared()).map((entry) => entry.key)).toEqual(['personal'])
   })
 })
 
@@ -1782,8 +1782,6 @@ describe('flatten', () => {
   })
 
   it('gives the nodes themselves, not copies of them', () => {
-    // Callers compare identity: the tree panel keys rows on the node, and a
-    // fresh object per call would make every row new on every render.
     const tree = fixture()
     expect(flatten(tree)[0]?.node).toBe(tree)
   })

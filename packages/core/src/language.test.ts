@@ -56,8 +56,8 @@ describe('languageTag and an empty dialect', () => {
 })
 
 /*
- * Two dialects of one code, as `createDocument` produces (`en-US`): only then do
- * the tag and the code differ.
+ * A dialect makes the tag (`en-US`) differ from the code. With two dialects of
+ * one code, matching on the code would pick the wrong entry.
  */
 describe('findLanguage across dialects of one code', () => {
   const languages = [

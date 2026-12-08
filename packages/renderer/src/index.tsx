@@ -616,6 +616,8 @@ export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
 
 const EMPTY_ROWS: FormData[] = []
 
+// Module-level: `Row` memoises its context on the row's `value`, so a fresh `{}`
+// would hand every child a new context on each render.
 const AUTHORED_ROW: FormData[] = [{}]
 
 export interface FormNavigation {

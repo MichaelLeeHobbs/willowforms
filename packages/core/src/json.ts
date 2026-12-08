@@ -24,8 +24,6 @@ const declaredOf = (option: unknown): { declared: JsonValue } | undefined => {
 }
 
 export function optionValues(options: readonly unknown[]): string[] {
-  // `Array.from`, so a hole becomes `undefined` rather than staying a hole:
-  // `map` preserves holes and every read below is by index.
   const declared = Array.from(options, declaredOf)
 
   // Every declared spelling, so a position can be seen to collide with one that
