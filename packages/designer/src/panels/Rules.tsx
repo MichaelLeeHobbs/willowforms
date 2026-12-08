@@ -1,7 +1,13 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FieldSchema, ValidationKey, ValidationRule } from '@willowforms/core'
-import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@willowforms/core'
+import {
+  DEFAULT_MESSAGES,
+  isReadableRule,
+  keyScopesFor,
+  languagesOf,
+  patternProblem,
+} from '@willowforms/core'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
@@ -76,29 +82,60 @@ export interface RulesProps {
   api: DesignerApi
 }
 
-// Core's own rule list, the one `validateForm` checks, so the two cannot drift.
-const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
-
 function keyOf(rule: unknown): string | undefined {
   if (!rule || typeof rule !== 'object') return undefined
   const key = (rule as { key?: unknown }).key
   return typeof key === 'string' ? key : undefined
 }
 
-/** Core fails every answer under it while it applies, an empty one included (`UNREADABLE_RULE`). */
-function unreadable(rule: unknown): boolean {
-  const key = keyOf(rule)
-  return key === undefined || !KNOWN_RULES.has(key)
-}
-
 function usable(rule: unknown): rule is ValidationRule {
-  if (unreadable(rule)) return false
+  if (!isReadableRule(rule)) return false
 
-  // The only row that reads the value as text. The numeric rules coerce, and
-  // the valueless ones never look.
-  if (keyOf(rule) === 'pattern') return typeof (rule as { value?: unknown }).value === 'string'
+  // Core fails every answer that is not empty under a pattern that is not text or a bound that is
+  // not a finite number, and does not coerce.
+  const value = (rule as { value?: unknown }).value
+  if (keyOf(rule) === 'pattern') return typeof value === 'string'
+  if (isNumeric(rule)) return typeof value === 'number' && Number.isFinite(value)
 
   return true
+}
+
+function unrecognisedName(rule: unknown): {
+  known: string | undefined
+  name: string
+  shown: string | undefined
+} {
+  const key = keyOf(rule)
+  const known = !isReadableRule(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
+  return {
+    known,
+    name: known ?? 'Unrecognised rule',
+    shown: known === undefined && key ? key : undefined,
+  }
+}
+
+function ruleName(rule: unknown): string {
+  if (usable(rule)) return BY_KEY.get(rule.key)?.label ?? rule.key
+  const { name, shown } = unrecognisedName(rule)
+  return shown === undefined ? name : name + ' ' + shown
+}
+
+/** So no two Remove buttons read alike. A pasted key can already read like a number, as `x 1`. */
+function ordinals(rules: unknown[]): (number | undefined)[] {
+  const names = rules.map(ruleName)
+  const taken = new Set(names)
+  const last = new Map<string, number>()
+  return names.map((name) => {
+    if (names.indexOf(name) === names.lastIndexOf(name)) return undefined
+    let ordinal = (last.get(name) ?? 0) + 1
+    while (taken.has(numbered(name, ordinal))) ordinal++
+    last.set(name, ordinal)
+    return ordinal
+  })
+}
+
+function numbered(name: string, ordinal: number | undefined): string {
+  return ordinal === undefined ? name : name + ' ' + String(ordinal)
 }
 
 export function Rules({ api }: RulesProps): ReactNode {
@@ -137,9 +174,10 @@ export function Rules({ api }: RulesProps): ReactNode {
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
 
-  // A pattern the panel cannot draw counts as applied, so a second one is not offered.
+  // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
-  const failsEmpty = stored.some(unreadable)
+  const failsEmpty = stored.some((rule) => !isReadableRule(rule))
+  const ordinal = ordinals(stored)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
 
@@ -192,6 +230,7 @@ export function Rules({ api }: RulesProps): ReactNode {
                 key={rule.key + ':' + String(at)}
                 rule={rule}
                 index={at}
+                ordinal={ordinal[at]}
                 onChange={(next) =>
                   write({ validations: stored.map((r, i) => (i === at ? next : r)) })
                 }
@@ -209,6 +248,7 @@ export function Rules({ api }: RulesProps): ReactNode {
               <UnrecognisedRow
                 key={'unrecognised:' + String(at)}
                 rule={rule}
+                ordinal={ordinal[at]}
                 onRemove={() => remove(at)}
               />
             ),
@@ -259,11 +299,16 @@ export function Rules({ api }: RulesProps): ReactNode {
   )
 }
 
-function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => void }): ReactNode {
-  const key = keyOf(rule)
-  const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
-  const name = known ?? 'Unrecognised rule'
-  const shown = known === undefined && key ? key : undefined
+function UnrecognisedRow({
+  rule,
+  ordinal,
+  onRemove,
+}: {
+  rule: unknown
+  ordinal: number | undefined
+  onRemove: () => void
+}): ReactNode {
+  const { known, name, shown } = unrecognisedName(rule)
   // Core reads a guard before it looks at the rule, so a guarded one fails nothing while it is off.
   const when =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
@@ -281,10 +326,11 @@ function UnrecognisedRow({ rule, onRemove }: { rule: unknown; onRemove: () => vo
               <code>{shown}</code>
             </>
           )}
+          {ordinal !== undefined && ' ' + String(ordinal)}
         </span>
         <RemoveButton
           className="fs-rule__remove"
-          name={shown === undefined ? name : name + ' ' + shown}
+          name={numbered(ruleName(rule), ordinal)}
           onClick={onRemove}
         />
       </div>
@@ -316,6 +362,7 @@ function isNumeric(rule: ValidationRule): rule is NumericRule {
 interface RuleRowProps {
   rule: ValidationRule
   index: number
+  ordinal: number | undefined
   onChange: (rule: ValidationRule) => void
   onRemove: () => void
   dataKeys: string[]
@@ -384,6 +431,7 @@ function NumberField({
 function RuleRow({
   rule,
   index,
+  ordinal,
   onChange,
   onRemove,
   dataKeys,
@@ -398,7 +446,7 @@ function RuleRow({
   const idBase = useId()
   const def = BY_KEY.get(rule.key)
   const id = idBase + '-fs-rule-' + String(index)
-  const label = def?.label ?? rule.key
+  const label = numbered(ruleName(rule), ordinal)
 
   return (
     <li className="fs-rule">

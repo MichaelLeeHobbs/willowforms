@@ -309,7 +309,7 @@ describe('validateDocument against malformed input', () => {
     version: '1',
     id: 'doc',
     name: 'Doc',
-    root: { key: 'root', type: 'Screen', props: {} },
+    root: { key: 'root', type: 'Screen', props: {}, children: [] },
     actions: {},
     // `en-US`, as `createDocument` produces: with no dialect, tag and code are
     // the same string and the language checks prove nothing.
@@ -339,6 +339,11 @@ describe('validateDocument against malformed input', () => {
       'a string for children',
       (d: Record<string, unknown>) => ((d['root'] as Record<string, unknown>)['children'] = 'abc'),
       'root.children must be an array.',
+    ],
+    [
+      'a root with no children',
+      (d: Record<string, unknown>) => delete (d['root'] as Record<string, unknown>)['children'],
+      'root needs a children array, even an empty one.',
     ],
     [
       'a null root',
@@ -407,6 +412,11 @@ describe('validateDocument against malformed input', () => {
       errors.map((error) => error.message),
       'reported, but not for the reason this row is about',
     ).toContain(expected)
+  })
+
+  it('reports a non-array root children once, not also as missing', () => {
+    const errors = judge((d) => ((d['root'] as Record<string, unknown>)['children'] = null))
+    expect(errors.map((error) => error.message)).toEqual(['root.children must be an array.'])
   })
 
   it('survives values that are not objects at all', () => {

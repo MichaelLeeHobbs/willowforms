@@ -39,6 +39,25 @@ describe('loadDocument', () => {
     )
   })
 
+  it('DOC-LOAD-17: rejects a root with no children, which nothing could be added to', () => {
+    const document = createDocument('Contact', 'contact')
+    const { children: _children, ...childless } = document.root
+
+    const result = loadDocument({ ...document, root: childless })
+
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors.map((error) => error.message)).toEqual([
+      'root needs a children array, even an empty one.',
+    ])
+  })
+
+  it('DOC-LOAD-17: loads a root whose children array is empty', () => {
+    const document = createDocument('Contact', 'contact')
+
+    expect(loadDocument({ ...document, root: { ...document.root, children: [] } }).ok).toBe(true)
+  })
+
   it('rejects a version for which no migration exists', () => {
     const input = { ...createDocument('Contact', 'contact'), version: '2' }
 

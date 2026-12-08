@@ -1,0 +1,9 @@
+{"kind":"exclusion","value":"*.test.ts","reason":"test"}
+{"kind":"exclusion","value":"packages/core/README.md, LICENSE, package.json, tsconfig.json","reason":"not style source"}
+{"kind":"extractor","value":"reused from the 2026-12-08 apps/playground run (from the kit-mui, kit-html, designer and whole-repo runs), scope narrowed to ^packages/core/; TypeScript 6.0.3"}
+{"kind":"root-px","value":"16","note":"assumed: packages/core sets no root font size"}
+{"kind":"scope","value":"packages/core","prefix":"packages/core/"}
+{"kind":"surface","value":"none","note":"packages/core declares no token; measure assumes white and black"}
+{"kind":"syntax","value":"inline-style"}
+{"kind":"syntax","value":"media-string"}
+{"kind":"token-source","value":"none"}

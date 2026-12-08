@@ -1,0 +1,1 @@
+{"skill":"debt-ledger","scope":".","at":"2026-12-08T05:50:51Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"pass","degraded":false,"metric":"blanket","value":1,"comparable":"mode=full;patterns=a6db23bdb0ace83e7c6897de9c8b4b41ef4f9e10d5c97343c152bf34564dd127;spec=1","report":".claude/clean-code/debt-ledger/report.md"}

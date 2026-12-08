@@ -1,0 +1,1 @@
+{"skill":"type-rhythm","scope":"apps/playground","at":"2026-12-08T08:07:33Z","commit":"56c96fcc6831eda08b7a3f9764a464f2d1e2a434","check":"fail","degraded":false,"metric":"sizes_off","value":3,"comparable":"mode=full;plan=cb9f6c877b9d;scale=0f56a020f958","report":".claude/clean-code/type-rhythm/apps/playground/report.md"}

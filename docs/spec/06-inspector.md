@@ -179,7 +179,12 @@ that already renders over a character in a name. `<` is escaped along with the q
 Rules are confined to one rendered form as well as to one component. A key is unique inside a document
 and nowhere else, so two forms on a page both have a `root`, and without a scope the first one's styling
 reaches into the second. The renderer stamps a per-instance `data-fs-scope` on every node and compounds
-it into every selector.
+it into every selector. The scope is React's `useId` followed by the first 128 bits of the SHA-256 of the
+form's stylesheet: `useId` alone repeats across React roots, so two forms a server renders separately, or
+two copies of React on one page, would share it. Two forms can share a scope only when their stylesheets
+are the same text, so each brings the other only rules it already has; the digest is cryptographic so a
+hostile document cannot choose a stylesheet that matches another form's. The value is the same on the
+server and the client, so hydration keeps it, and it changes when the form's styling changes.
 
 What an author can still do is style that one element, which is the blast radius they can reason about.
 
@@ -226,6 +231,7 @@ rather than waiting for Validate. It was written by this checkbox and read by no
 recently, which made it a setting that did nothing. Each rule gets the
 parameter its type demands, a message that falls back to the built-in default, and a remove button. A
 rule already applied drops out of the add menu, except `custom`, where more than one is meaningful.
+Rules that would read alike are numbered in document order, such as Custom expression 1 and Custom expression 2, in the rule's name, its Remove and its guard's nested Removes, so no two Removes in the panel share a name. A pasted document can hold two of any kind, and they are numbered the same way.
 
 Two things the panel says out loud, because both are otherwise invisible:
 
@@ -234,7 +240,7 @@ Two things the panel says out loud, because both are otherwise invisible:
 
 A component that holds no form data says so instead of showing an empty rule list.
 
-A hand-edited or host document can hold a rule the panel cannot draw: an unknown key, an entry that is not an object, or a pattern whose value is not text. Core fails answers under each (`applyRule` in `packages/core/src/validation.ts`; [08-validation.md](08-validation.md) covers the unknown key), so the panel shows each as a row with a remove button and a note saying which answers fail, counts it, and writes it back in place when the author edits the other rules. An unknown rule or a non-object entry is named "Unrecognised rule" and fails every answer while it applies, so while one is present the panel does not say the field accepts any value or stays valid while empty. A pattern it cannot read keeps its name and stays out of the add menu; it passes an empty answer like any pattern.
+A hand-edited or host document can hold a rule the panel cannot draw: an unknown key, an entry that is not an object, a pattern whose value is not text, or a length, item-count, Minimum or Maximum rule whose value is not a finite number. Core fails answers under each (`applyRule` in `packages/core/src/validation.ts`; [08-validation.md](08-validation.md) covers the unknown key), so the panel shows each as a row with a remove button and a note saying which answers fail, counts it, and writes it back in place when the author edits the other rules. An unknown rule or a non-object entry is named "Unrecognised rule" and fails every answer while it applies, so while one is present the panel does not say the field accepts any value or stays valid while empty. A pattern or numeric rule it cannot read keeps its name and stays out of the add menu; it passes an empty answer like any known rule but `required`. Core does not coerce a numeric value written as text, so `{ key: 'minLength', value: '5' }` fails every answer that is not empty.
 
 Each rule has an **Apply when** editor for always, never, structured conditions, or a host-evaluated
 expression. Structured conditions use the same closed editor as component visibility. It reads a guard
