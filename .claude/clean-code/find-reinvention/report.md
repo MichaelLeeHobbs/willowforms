@@ -14,7 +14,9 @@ Executed: 10 of 10 top groups   Network off: yes
 Jobs implemented 2+ times: 48 (last run: 49 under the clean-code skill, not comparable)
 ```
 
-Each cap overshot by its last call, as the tool documents. Most of the judging spend went to residual groups whose members were nearly all judged DIFFERENT again; that and the low estimates are filed on the factory as MichaelLeeHobbs/software-factory#60 and #61.
+Each cap overshot by its last call, as the tool documents. Most of the judging spend went to residual groups whose members were nearly all judged DIFFERENT again; that and the low estimates are reported to the tool's maintainers.
+
+Every path, line number and content hash below is at the run's commit, ad265c3. Main has moved since (54 source files changed), so line numbers differ on main, a draft accepted line whose member changed will not close its group, and `apps/demo-server/src/index.ts` `fault` (G0055) no longer exists. Re-run before acting on a group whose files changed.
 
 The appendix (every judged group and its table, draft accepted.jsonl lines, per-key hits, the domain mapping) is [appendix.md](appendix.md).
 
@@ -35,7 +37,7 @@ Cells marked run come from the side-by-side runs; every other cell is the judge'
 6. A function and its own wrapper counted as a job (G0008, G0010, G0011, G0014, G0018, G0020, G0025, G0035, G0044, G0047.R.R.R, G0050, G0053, G0057, G0061, G0063, G0063.R, G0064, G0067, G0073, G0077, G0079, G0087). In each, one member calls the other: `isJsonValue` wraps `jsonValue` in try/catch, `writeNode` calls `updateNode` at depth 0, `freeKey` and `copyKey` call `numberedKey`, `isMissing` adds a documented `false` case to `isEmpty`. Their differences are the wrapper's job (run on G0008, G0011, G0050, G0053).
    Default: accept each with its draft line from the appendix, bucket `accepted`, reason "<wrapper> calls <function>".
 
-SAME copies need a merge, not a decision: G0055 (`packages/core/src/tree.ts:578` `malformed`, `apps/demo-server/src/index.ts:123` `fault`), G0062 (`packages/designer/src/dnd.ts:48` `forbiddenKeys`, `:406` `treeForbidden`) and the Properties pair in item 3.
+SAME copies need a merge, not a decision: G0055 (`packages/core/src/tree.ts:578` `malformed`, `apps/demo-server/src/index.ts:123` `fault`; main has since removed `fault`), G0062 (`packages/designer/src/dnd.ts:48` `forbiddenKeys`, `:406` `treeForbidden`) and the Properties pair in item 3.
 
 ## Top 10 groups
 
