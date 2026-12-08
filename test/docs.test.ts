@@ -915,33 +915,48 @@ interface TraceSource {
 }
 
 const TRACE_PATH = /^(?:(?:docs|e2e|test|packages|apps|scripts|\.claude)\/[\w./-]*\w|[A-Z_]+\.md)/
+// A spec page is often named without its folder.
+const SPEC_PAGE = /^\d\d-[\w-]+\.md/
+
+/** The path a source starts with at `i`, and how many characters name it. */
+function pathAt(line: string, i: number): { path: string; length: number } | null {
+  const rest = line.slice(i)
+  const full = TRACE_PATH.exec(rest)?.[0]
+  if (full) return { path: full, length: full.length }
+  const page = SPEC_PAGE.exec(rest)?.[0]
+  return page ? { path: 'docs/spec/' + page, length: page.length } : null
+}
 
 /**
  * A source note names a file, then quoted headings or test names, then
  * bracketed quotes from them: `docs/spec/04-shell.md "Layout" ("Toolbar
  * controls ... wrap")`. A quote after any other word is prose, such as `says
- * only "bounded JSON"`, and is not read.
+ * only "bounded JSON"`, and is not read. A source may itself sit in brackets.
  */
 function traceSources(line: string): TraceSource[] {
   const found: TraceSource[] = []
-  let current: TraceSource | null = null
+  let current: { source: TraceSource; depth: number } | null = null
   let depth = 0
 
   for (let i = 0; i < line.length; i++) {
     const char = line[i] ?? ''
+    const inside = current !== null && depth > current.depth
     if (char === '"') {
       const quote = quoteAt(line, i)
-      current?.[depth ? 'phrases' : 'names'].push(quote)
+      current?.source[inside ? 'phrases' : 'names'].push(quote)
       i += quote.length + 1
     } else if (char === '(') depth++
-    else if (char === ')') depth = Math.max(0, depth - 1)
-    else if (depth === 0 && endsSource(line, i)) current = null
-    else if (depth === 0 && /[\s(]/.test(line[i - 1] ?? ' ')) {
-      const path = TRACE_PATH.exec(line.slice(i))?.[0]
-      if (path) {
-        current = { path, names: [], phrases: [] }
-        found.push(current)
-        i += path.length - 1
+    else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+      if (current && depth < current.depth) current = null
+    } else if (inside) continue
+    else if (endsSource(line, i)) current = null
+    else if (/[\s(]/.test(line[i - 1] ?? ' ')) {
+      const at = pathAt(line, i)
+      if (at) {
+        current = { source: { path: at.path, names: [], phrases: [] }, depth }
+        found.push(current.source)
+        i += at.length - 1
       } else if (/^[A-Za-z]/.test(char) && !line.startsWith('and ', i)) current = null
     }
   }
@@ -981,12 +996,17 @@ function markdownSection(text: string, heading: string): string | null {
   return lines.slice(start, end < 0 ? undefined : end).join('\n')
 }
 
-/** A test named in a template literal matches any value in its placeholders. */
+/**
+ * A test named in a template literal matches any value in its placeholders.
+ * A template that is nearly all placeholders, such as `${a}, ${b}`, would
+ * match any name, so it counts for nothing.
+ */
 function namedIn(source: string, name: string): boolean {
   if (plain(source).includes(plain(name))) return true
   return [...source.matchAll(/`([^`]*\$\{[^`]*)`/g)].some((match) => {
-    const pattern = plain(match[1] ?? '')
-      .split(/\$\{[^}]*\}/)
+    const parts = plain(match[1] ?? '').split(/\$\{[^}]*\}/)
+    if (parts.join('').replace(/[^a-z]/g, '').length < 8) return false
+    const pattern = parts
       .map((part) => part.replace(/[.*+?^()|[\]\\{}$]/g, '\\$&').replace(/ /g, '\\s*'))
       .join('.*')
     return new RegExp('^' + pattern + '$').test(plain(name))
@@ -998,21 +1018,44 @@ describe('an SRS source note', () => {
     read(file)
       .split(/\r?\n/)
       .flatMap((line, index) =>
-        /^- [A-Z0-9, -]+: source:/.test(line) ? [{ at: `${file}:${index + 1}`, line }] : [],
+        /^- [A-Z][^:]*: source:/.test(line) ? [{ at: `${file}:${index + 1}`, line }] : [],
       ),
   )
-
-  it('finds notes to check', () => {
-    expect(notes.length).toBeGreaterThan(300)
-  })
-
   // Product code is left out: a note quoting a comment there would fail every
   // comment trim, which is not drift in the requirement.
+  const checked = notes.flatMap(({ at, line }) =>
+    traceSources(line)
+      .filter(({ path }) => /\.md$|\.(?:test|spec)\.tsx?$/.test(path))
+      .map((source) => ({ at, source })),
+  )
+
+  it('finds quotes to check', () => {
+    expect(notes.length).toBeGreaterThan(300)
+    const quotes = checked.reduce(
+      (sum, { source }) => sum + source.names.length + source.phrases.length,
+      0,
+    )
+    expect(quotes, 'the parser found almost nothing, so this compared nothing').toBeGreaterThan(
+      1000,
+    )
+  })
+
+  it('reports a quote its file no longer holds', () => {
+    const stale = traceSources(
+      '- X-Y-01: source: 04-shell.md "Layout" ("toolbar controls never wrap") and "Gone"; ' +
+        'e2e/layout.spec.ts "no test is called this"; prose that says "anything".',
+    ).flatMap(staleQuotes)
+
+    expect(stale).toEqual([
+      'docs/spec/04-shell.md has no heading "Gone"',
+      'docs/spec/04-shell.md "Layout", "Gone" does not say "toolbar controls never wrap"',
+      'e2e/layout.spec.ts has no "no test is called this"',
+    ])
+  })
+
   it('quotes only headings, test names and text that still exist where it says', () => {
-    const stale = notes.flatMap(({ at, line }) =>
-      traceSources(line)
-        .filter(({ path }) => /\.md$|\.(?:test|spec)\.tsx?$/.test(path))
-        .flatMap((source) => staleQuotes(source).map((problem) => `${at}: ${problem}`)),
+    const stale = checked.flatMap(({ at, source }) =>
+      staleQuotes(source).map((problem) => `${at}: ${problem}`),
     )
     expect(stale).toEqual([])
   })
