@@ -18,4 +18,4 @@ Further approved boundaries keep import/export to versioned WillowForms JSON, re
 
 Attachments belong to host-configured custom or community components, using ordinary package dependencies and the existing kit interface. There is no plugin marketplace, dynamic loader, or upload backend commitment.
 
-The remaining [specification scope review](SPEC_SCOPE_REVIEW.md) proposals concern ordinary authoring and advanced surfaces. They are not additional implementation commitments until decided.
+The [specification scope review](SPEC_SCOPE_REVIEW.md) proposals on ordinary authoring and advanced surfaces are decided. The structured choices editor, structured action parameters and plain style controls are built; the host switch for advanced authoring surfaces is accepted as HOST-DSGN-08 to HOST-DSGN-17 in [the embedding requirements](srs/embedding.md) and not built yet.
