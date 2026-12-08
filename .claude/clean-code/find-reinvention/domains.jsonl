@@ -47,3 +47,19 @@
 {"id":"D0047","name":"server lifecycle","def":"A server handle and its exit callback."}
 {"id":"D0048","name":"property binding","def":"A binding of a component property to data or a condition."}
 {"id":"D0049","name":"render surface / zone","def":"A rendering surface or zone, possibly with an element, key or resolver."}
+{"id":"D0050","name":"error boundary state","def":"Props and internal state of a UI error boundary component."}
+{"id":"D0051","name":"side effect","def":"A candidate side effect or effect descriptor to inspect, schedule or run."}
+{"id":"D0052","name":"click suppression flag","def":"A flag or set of flags that suppress an upcoming click after a drag or other gesture."}
+{"id":"D0053","name":"component theme settings","def":"Theme settings such as colours, spacing or variants applied to rendered form components."}
+{"id":"D0054","name":"field layout settings","def":"Layout settings for a field, such as width, label placement or alignment."}
+{"id":"D0055","name":"field schema change set","def":"A set of changes to field definitions or schema between document versions."}
+{"id":"D0056","name":"filesystem path","def":"An absolute or relative file or folder path, or a folder name, on disk or in the repository."}
+{"id":"D0057","name":"form step flow","def":"The ordered steps or pages of a multi-step form and navigation between them."}
+{"id":"D0058","name":"invariant assertion","def":"An invariant or assertion code number with the subject it concerns."}
+{"id":"D0059","name":"tooling configuration","def":"Configuration for build or development tools, such as lint rule settings."}
+{"id":"D0060","name":"module name","def":"A module or package import name, name prefix or list of module names."}
+{"id":"D0061","name":"package version / release","def":"A package or npm version, release tag or release metadata."}
+{"id":"D0062","name":"optional list","def":"A list that may be missing or undefined, to be normalised to an array."}
+{"id":"D0063","name":"persisted preference","def":"A key or value for a user preference saved in local storage or similar."}
+{"id":"D0064","name":"ordered value pair","def":"Two values compared or ordered, such as the arguments to a sort comparator."}
+{"id":"D0065","name":"text caret layout","def":"Wrapped visual lines of text with a caret or cursor position within them."}

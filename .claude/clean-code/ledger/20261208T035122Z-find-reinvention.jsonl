@@ -1,0 +1,1 @@
+{"skill":"find-reinvention","scope":".","at":"2026-12-08T03:51:22Z","commit":"ad265c3fb1d5388220a9301627e465eeb4b12b66","check":"fail","degraded":false,"metric":"jobs_2plus","value":48,"comparable":"mode=full;accepted=0;domains=65;nojob=1","report":".claude/clean-code/find-reinvention/report.md","tokens":4021038}
