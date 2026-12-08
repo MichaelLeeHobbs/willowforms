@@ -220,10 +220,12 @@ const WALKERS: Walker[] = [
 ]
 
 describe('a recursive walker driven past its bound', () => {
-  it.each(WALKERS)('$name answers instead of throwing', ({ drive, read, answer }) => {
-    expect(drive).not.toThrow()
-    expect(read(drive())).toEqual(answer)
-  })
+  for (const { name, drive, read, answer } of WALKERS) {
+    it(name + ' answers instead of throwing', () => {
+      expect(drive).not.toThrow()
+      expect(read(drive())).toEqual(answer)
+    })
+  }
 
   it('still walks everything a person would author', () => {
     expect(evaluateCondition(deepAnd(MAX_CONDITION_DEPTH - 1), {})).toBe(true)
