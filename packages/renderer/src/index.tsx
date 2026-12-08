@@ -661,13 +661,18 @@ function navigationFor(
   context: FormContext | undefined,
   path: string,
   onNavigate: (value: JsonValue) => void,
+  evaluate: Evaluator | undefined,
 ): ReadonlyMap<string, NodeNavigation> {
   const entries: { key: string; value: JsonValue }[] = []
-  const lineage = new Map<ComponentNode, readonly ComponentNode[]>()
+  // Each node's enclosing components that read the form rather than a repeater row: a
+  // container inside a row has no row to be evaluated against here.
+  const enclosingOf = new Map<ComponentNode, { chain: readonly ComponentNode[]; inRows: boolean }>()
 
   walk(root, (node, parent) => {
-    const chain = parent ? [...(lineage.get(parent) ?? []), node] : [node]
-    lineage.set(node, chain)
+    const above = parent ? enclosingOf.get(parent) : undefined
+    const enclosing = above?.chain ?? []
+    const inRows = Boolean(above?.inRows) || (parent !== undefined && isRowScope(parent))
+    enclosingOf.set(node, { chain: inRows ? enclosing : [...enclosing, node], inRows })
     if (!node.renderWhen) return
     const shell: ComponentNode = {
       key: node.key,
@@ -677,9 +682,13 @@ function navigationFor(
     }
     for (const value of contextValues(shell, path)) {
       const candidate = contextWith(context, path, value)
+      if (!candidate) continue
+      const scope: EvalOptions = { evaluate, context: candidate }
       // `validateForm` skips a hidden container's whole subtree, so a step under one is
       // neither checked nor reachable.
-      if (!candidate || !chain.every((n) => isVisible(n, data, { context: candidate }))) continue
+      if (!isVisible(node, data, scope) || !enclosing.every((n) => isVisible(n, data, scope))) {
+        continue
+      }
       if (!entries.some((entry) => entry.key === node.key && same(entry.value, value))) {
         entries.push({ key: node.key, value })
       }
@@ -808,9 +817,10 @@ export function FormRenderer({
             context,
             navigation.path ?? 'step',
             navigation.onNavigate,
+            evaluate,
           )
         : NO_NAVIGATION,
-    [document.root, data, context, navigation],
+    [document.root, data, context, navigation, evaluate],
   )
   const dispatch = useCallback(
     (node: ComponentNode, event: EventName, address: string, value?: JsonValue): void => {

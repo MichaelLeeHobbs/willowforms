@@ -2646,7 +2646,10 @@ describe('a step inside a container', () => {
     </div>
   )
 
-  const secondStep = (document: FormDocument): { position: string | null; back: string | null } => {
+  const secondStep = (
+    document: FormDocument,
+    extra: Partial<Pick<FormRendererProps, 'data' | 'evaluate'>> = {},
+  ): { position: string | null; back: string | null } => {
     const view = render(
       <FormRenderer
         document={document}
@@ -2655,6 +2658,7 @@ describe('a step inside a container', () => {
         context={{ step: 'second' }}
         navigation={{ onNavigate: () => undefined }}
         onChange={() => undefined}
+        {...extra}
       />,
     )
     const step = view.container.querySelector('[data-fs-key="second"]')
@@ -2679,5 +2683,64 @@ describe('a step inside a container', () => {
     expect(Object.keys(validateAcross(document.root, {}, scopes))).toEqual(['buried'])
 
     expect(secondStep(document)).toEqual({ position: '2', back: 'yes' })
+  })
+
+  it('counts a step whose container an evaluator shows, as validation with that evaluator does', () => {
+    const document = wrapped({ kind: 'computed', expression: 'shown' })
+    const evaluate = (): boolean => true
+    const scopes = contextValues(document.root, 'step').map((step) => ({
+      evaluate,
+      context: { step },
+    }))
+    expect(Object.keys(validateAcross(document.root, {}, scopes))).toEqual(['buried'])
+
+    expect(secondStep(document, { evaluate })).toEqual({ position: '2', back: 'yes' })
+  })
+
+  it('counts a step under a container that a repeater row shows, as validation of that row does', () => {
+    const document = documentOf([
+      {
+        key: 'itemList',
+        dataKey: 'items',
+        type: 'Screen',
+        props: {},
+        schema: { type: 'array', validations: [] },
+        children: [
+          {
+            key: 'wrapper',
+            type: 'Screen',
+            props: {},
+            renderWhen: {
+              kind: 'condition',
+              condition: {
+                op: 'eq',
+                left: { kind: 'ref', dataKey: 'kind', scope: 'row' },
+                right: { kind: 'literal', value: 'x' },
+              },
+            },
+            children: [
+              {
+                key: 'first',
+                type: 'Screen',
+                props: {},
+                renderWhen: onStep('first'),
+                children: [
+                  {
+                    ...field('buried'),
+                    schema: { type: 'string', validations: [{ key: 'required' }] },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { key: 'second', type: 'Screen', props: {}, renderWhen: onStep('second') },
+    ])
+    const data = { items: [{ kind: 'x' }] }
+    const scopes = contextValues(document.root, 'step').map((step) => ({ context: { step } }))
+    expect(Object.keys(validateAcross(document.root, data, scopes))).toEqual(['items[0].buried'])
+
+    expect(secondStep(document, { data })).toEqual({ position: '2', back: 'yes' })
   })
 })
