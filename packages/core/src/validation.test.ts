@@ -9,7 +9,7 @@ import type {
   ValidationRule,
 } from './types.js'
 import { contextValues } from './context.js'
-import { MAX_TREE_DEPTH } from './tree.js'
+import { MAX_TREE_DEPTH } from './nodes.js'
 import type { EvalOptions, Evaluator } from './validation.js'
 import {
   DEFAULT_MESSAGES,

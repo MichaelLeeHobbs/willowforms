@@ -36,7 +36,7 @@ implies for `Designer`.
 imported value goes through `loadDocument` first, which migrates it, fills its defaults and then calls
 `validateDocument` (see [01-document-model.md](01-document-model.md#versioning-and-migration)).
 
-The hook's `addPreset(id, kit, parentKey?)` inserts one of the built-in authoring compositions (`'section'`, `'statistics'`, or `'entry'`, exported as `PresetId`). It returns whether insertion succeeded and creates one history entry. The kit must support the composition; an unavailable preset or refused insertion leaves the document, selection, and history unchanged.
+The hook's `addPreset(id, kit, parentKey?)` inserts one of the built-in authoring compositions (`'section'`, `'statistics'`, or `'entry'`, exported as `PresetId`). It returns whether insertion succeeded and creates one history entry. The kit must support the composition; an unavailable preset or refused insertion leaves the document, selection, and history unchanged. Both `addPreset` and `addComponent` throw the error of a kit `defaultRenderWhen` that throws, with the document, selection, and history likewise unchanged ([03-components.md](03-components.md)).
 
 ## Embedding the designer
 
@@ -205,13 +205,13 @@ submits without it. See [03-components.md](03-components.md#steps).
 
 `contextValues(root, path)` enumerates the distinct JSON comparison values authored for that context path in structured conditions. A host can use the declared `step` values to construct the explicit scopes passed to `validateAcross` and `submittedAcross`; this function does not read live context or repeated-row answers. It returns at most `MAX_CONTEXT_VALUES` values, so a result that long may be missing some, and a host that validates per step refuses the document rather than leaving those steps unchecked.
 
-`evaluatorKeys(root)` names every node that cannot be evaluated without a sandbox, and it is a startup
-question rather than a runtime one. A `computed` binding with no evaluator makes `isVisible` answer
+`evaluatorKeys(root)` names every node that cannot be evaluated without a sandbox, and it is a question
+about the document rather than about one evaluation. A `computed` binding with no evaluator makes `isVisible` answer
 false, so the node and its subtree leave `validateForm` entirely. A host can inject an evaluator in the
 browser and not on the server: the browser then shows a section, validates it and submits, and the server
 validates nothing beneath it and answers that the form is fine. Nothing at evaluation time can notice,
-which is why a host asks this once, at startup, and refuses to run without an evaluator if the answer is
-not empty.
+which is why a host asks this when it takes a document into use (at startup for one it holds from boot,
+at intake for one that arrives later) and refuses that document if the answer is not empty.
 
 ### State that is not an answer
 
@@ -299,7 +299,8 @@ advisory, on the server.
 
 Nothing at evaluation time can fix that. Core cannot tell an unwired host from a context that genuinely
 has no such key, and the form still has to render for the person filling it in either way. But wiring is
-a boot-time question, so it gets a boot-time answer:
+known when the host takes a document into use (at startup for one it holds from boot, at intake for one
+that arrives later), so it gets its answer there:
 
 ```ts
 const missing = missingContext(document.root, context)
@@ -313,14 +314,14 @@ string of JavaScript reads is the evaluator's business, and core does not parse 
 
 #### A row's own scope
 
-**Status: built.** A condition inside a repeater says which scope it means: `scope: 'row'` reads the enclosing row, and the absence of it reads the form, which is what every document written before rows existed already meant. `validateDocument` reports the four mismatches at boot, under the `row-scope` code, rather than letting a condition read nothing and quietly hide a component:
+**Status: built.** A condition inside a repeater says which scope it means: `scope: 'row'` reads the enclosing row, and the absence of it reads the form, which is what every document written before rows existed already meant. `validateDocument` reports the four mismatches when a host takes the document in, under the `row-scope` code, rather than letting a condition read nothing and quietly hide a component:
 
 - a form-scoped ref to an answer the enclosing row holds and the form does not;
 - a row-scoped ref outside every repeater;
 - a row-scoped ref to an answer the form holds and the enclosing row does not;
 - a ref at either scope, in a nested repeater, to an answer that only an outer row holds.
 
-The check itself is `rowScopeProblems`, which is internal on purpose: a host has one boot-time gate to
+The check itself is `rowScopeProblems`, which is internal on purpose: a host has one gate to
 call and `validateDocument` runs this inside it. An earlier version of this page named that function as
 though a host called it directly, and it is not exported.
 

@@ -31,8 +31,7 @@ selector for free.
 Three things fall out of that:
 
 - **Adding a kit is a new package.** A `@willowforms/kit-shadcn` would implement the same two exports, with no change to core, renderer, or designer.
-- **Core runs in Node.** No React import anywhere in `@willowforms/core`, so the same validation runs on a
-  server. `apps/demo-server` exists to prove that, not because WillowForms needs a backend.
+- **Core runs in Node and in the browser.** No React import anywhere in `@willowforms/core`, so the same validation runs on a server. `apps/demo-server` exists to prove that, not because WillowForms needs a backend. Core source imports no Node built-in module and reads no Node-only global such as `process` or `Buffer`, so the renderer and designer can load it in a browser.
 - **Runtime ships without the designer.** Most consumers embed a form and never embed a builder. They
   pay for `@willowforms/renderer` plus their kit, and nothing else.
 

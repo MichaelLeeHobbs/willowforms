@@ -45,6 +45,12 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Unused exports and dependencies
+        run: pnpm lint:dead
+
+      - name: Import cycles
+        run: pnpm lint:cycles
+
       # Covers the test files too, which the per-package build configs exclude.
       - name: Typecheck
         run: pnpm typecheck

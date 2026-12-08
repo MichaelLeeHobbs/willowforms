@@ -13,7 +13,7 @@ import { FIXTURE_PREFIX } from './fixtures.js'
 const root = new URL('../', import.meta.url)
 const abs = (path: string): string => fileURLToPath(new URL(path, root))
 
-const fixture = (pkg: string, name: string, ext: 'ts' | 'tsx'): string =>
+const fixture = (pkg: string, name: string, ext: 'ts' | 'tsx' | 'test.ts'): string =>
   'packages/' + pkg + '/src/' + FIXTURE_PREFIX + name + '__.' + ext
 
 interface Case {
@@ -251,6 +251,121 @@ const CASES: Case[] = [
     rule: 'no-restricted-syntax',
   },
   {
+    what: 'a kit redeclaring the JSON display-text helper',
+    path: fixture('kit-html', 'kit_json_to_string_copy', 'ts'),
+    code: 'export const jsonToString = (v: unknown): string => String(v)\n',
+    rule: 'no-restricted-syntax',
+    says: 'jsonToString from @willowforms/core',
+  },
+  {
+    what: 'the renderer redeclaring the child-node reader',
+    path: fixture('renderer', 'renderer_child_nodes_copy', 'ts'),
+    code: 'export function childNodesOf(v: { children?: unknown[] }): unknown[] {\n  return v.children ?? []\n}\n',
+    rule: 'no-restricted-syntax',
+    says: 'childNodesOf and jsonToString from @willowforms/core',
+  },
+  {
+    what: 'the designer redeclaring the clipboard writer',
+    path: fixture('designer', 'designer_copy_text_copy', 'ts'),
+    code: 'export const copyText = (text: string): Promise<void> => navigator.clipboard.writeText(text)\n',
+    rule: 'no-restricted-syntax',
+    says: 'copyText from designer src/clipboard.ts',
+  },
+  {
+    what: 'the designer importing an icon library',
+    path: fixture('designer', 'designer_lucide', 'tsx'),
+    code: "import { Trash } from 'lucide-react'\nexport const T = Trash\n",
+    rule: 'no-restricted-imports',
+    says: '11-theming.md',
+  },
+  {
+    what: 'the designer importing an icon library through a scoped subpath',
+    path: fixture('designer', 'designer_heroicons', 'ts'),
+    code: "import { TrashIcon } from '@heroicons/react/24/outline'\nexport const T = TrashIcon\n",
+    rule: 'no-restricted-imports',
+  },
+  // One case per remaining list entry, so deleting any one of them fails.
+  ...[
+    'lucide',
+    'react-feather',
+    '@tabler/icons-react',
+    '@tabler/icons/outline/trash.svg?raw',
+    '@fortawesome/react-fontawesome',
+    '@phosphor-icons/react',
+    '@ant-design/icons',
+    '@iconify/react',
+  ].map((specifier): Case => ({
+    what: 'the designer importing ' + specifier,
+    path: fixture('designer', 'designer_icon_' + specifier.replace(/[^a-z]+/g, '_'), 'ts'),
+    code: "import '" + specifier + "'\nexport {}\n",
+    rule: 'no-restricted-imports',
+  })),
+  {
+    what: 'the designer reaching an icon library through a dynamic import',
+    path: fixture('designer', 'designer_dynamic_react_icons', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('react-icons/fa')\n",
+    rule: 'no-restricted-syntax',
+    says: '11-theming.md',
+  },
+  {
+    what: 'core importing a Node built-in by its node: name',
+    path: fixture('core', 'core_node_prefix_import', 'ts'),
+    code: "import { Buffer } from 'node:buffer'\nexport const b = Buffer\n",
+    rule: 'no-restricted-imports',
+    says: 'browser',
+  },
+  {
+    what: 'core importing a Node built-in by its bare name',
+    path: fixture('core', 'core_node_bare_import', 'ts'),
+    code: "import { readFile } from 'fs/promises'\nexport const r = readFile\n",
+    rule: 'no-restricted-imports',
+  },
+  {
+    // `fs/promises` is itself a listed name; this subpath is not.
+    what: 'core importing an unlisted subpath of a Node built-in',
+    path: fixture('core', 'core_node_unlisted_subpath', 'ts'),
+    code: "import 'fs/not-a-listed-subpath'\nexport {}\n",
+    rule: 'no-restricted-imports',
+  },
+  {
+    what: 'core dynamically importing a Node built-in by its node: name',
+    path: fixture('core', 'core_dynamic_node_prefix', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('node:fs')\n",
+    rule: 'no-restricted-syntax',
+    says: 'browser',
+  },
+  {
+    what: 'core dynamically importing a Node built-in by its bare name',
+    path: fixture('core', 'core_dynamic_node_bare', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('path')\n",
+    rule: 'no-restricted-syntax',
+  },
+  {
+    // The Node built-in refusal joins core's React and component-library lists
+    // rather than replacing them.
+    what: 'core source importing React after the Node built-in rule',
+    path: fixture('core', 'core_react_with_node_rule', 'ts'),
+    code: "import { useState } from 'react'\nexport const u = useState\n",
+    rule: 'no-restricted-imports',
+    says: 'Invariant 1',
+  },
+  {
+    // Near misses: a built-in's name as a relative module or as a package prefix.
+    what: 'core importing a module whose name only resembles a Node built-in',
+    path: fixture('core', 'core_node_near_miss', 'ts'),
+    code:
+      "import type { A } from './path.js'\n" +
+      "import type { B } from 'pathe'\n" +
+      'export type AB = [A, B]\n',
+    rule: null,
+  },
+  {
+    what: 'a core unit test importing a Node built-in, since the tests run in Node',
+    path: fixture('core', 'core_test_node_fs', 'test.ts'),
+    code: "import { readFileSync } from 'node:fs'\nexport const r = readFileSync\n",
+    rule: null,
+  },
+  {
     what: 'a kit exporting a prop helper copy as a function',
     path: fixture('kit-mui', 'kit_num_copy', 'ts'),
     code: 'export function num(v: unknown): number {\n  return Number(v)\n}\n',
@@ -298,7 +413,7 @@ const CASES: Case[] = [
     // Without a case that reports nothing, a config erroring on every file would pass.
     what: 'core importing something it is allowed to import',
     path: fixture('core', 'core_allowed', 'ts'),
-    code: "import { readFileSync } from 'node:fs'\nexport const r = readFileSync\n",
+    code: "import { RE2JS } from 're2js'\nexport const r = RE2JS\n",
     rule: null,
   },
   {
@@ -306,7 +421,7 @@ const CASES: Case[] = [
     // still pass every case above.
     what: 'core dynamically importing something it is allowed to import',
     path: fixture('core', 'core_dynamic_allowed', 'ts'),
-    code: "export const load = (): Promise<unknown> => import('node:fs')\n",
+    code: "export const load = (): Promise<unknown> => import('re2js')\n",
     rule: null,
   },
   {

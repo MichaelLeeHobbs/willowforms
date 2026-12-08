@@ -97,7 +97,9 @@ export interface DesignerApi {
 
   select: (key: string | undefined) => void
 
+  /** Throws a kit's `defaultRenderWhen` error, leaving the document, selection and history unchanged. */
   addComponent: (def: ComponentDef, parentKey?: string, index?: number) => boolean
+  /** Throws a kit's `defaultRenderWhen` error, leaving the document, selection and history unchanged. */
   addPreset: (id: PresetId, kit: Kit, parentKey?: string) => boolean
   setProp: (key: string, name: string, value: PropValue | undefined) => void
   /**

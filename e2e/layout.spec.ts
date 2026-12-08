@@ -79,6 +79,51 @@ test('pane handles remove the panes from layout and restore them', async ({ desi
   await expect(right).toHaveCSS('display', 'flex')
 })
 
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`each pane grip points its chevron the way its pane will move: ${dir}`, async ({
+    designer,
+  }) => {
+    const { page } = designer
+    await page.evaluate((value) => {
+      document.documentElement.dir = value
+    }, dir)
+
+    // -1 for left and 1 for right on screen: the chevron from the drawn path and every CSS
+    // transform above it, and the grip's side from its centre against the canvas's.
+    const grip = (name: string): Promise<{ pointing: number; side: number }> =>
+      page.getByRole('button', { name, exact: true }).evaluate((button) => {
+        const path = button.querySelector('path')
+        const canvas = document.querySelector('.fs-canvas__surface')
+        if (!path || !canvas) return { pointing: 0, side: 0 }
+        const start = path.getPointAtLength(0)
+        const tip = path.getPointAtLength(path.getTotalLength() / 2)
+        let matrix = new DOMMatrix()
+        for (let element: Element | null = path; element && element !== button;) {
+          const transform = getComputedStyle(element).transform
+          if (transform !== 'none') matrix = new DOMMatrix(transform).multiply(matrix)
+          element = element.parentElement
+        }
+        const centre = (rect: DOMRect): number => rect.left + rect.width / 2
+        return {
+          pointing: Math.sign(matrix.transformPoint(new DOMPoint(tip.x - start.x, 0, 0, 0)).x),
+          side: Math.sign(
+            centre(button.getBoundingClientRect()) - centre(canvas.getBoundingClientRect()),
+          ),
+        }
+      })
+
+    const start = dir === 'ltr' ? -1 : 1
+    expect(await grip('Hide Components and structure')).toEqual({ pointing: start, side: start })
+    expect(await grip('Hide Component properties')).toEqual({ pointing: -start, side: -start })
+
+    await page.getByRole('button', { name: 'Hide Components and structure' }).click()
+    await page.getByRole('button', { name: 'Hide Component properties' }).click()
+
+    expect(await grip('Show Components and structure')).toEqual({ pointing: -start, side: start })
+    expect(await grip('Show Component properties')).toEqual({ pointing: start, side: -start })
+  })
+}
+
 test('setting a boolean property leaves its checkbox visible beside the reset action', async ({
   designer,
 }) => {
