@@ -120,6 +120,7 @@ than leaving the loss unmentioned. Losses include:
   written down where it would look enforced. Asked on the exported type, not the declared one: `date` and
   `file` are declared as themselves and export as `string`. `pattern` and `format` apply only to strings,
   so `pattern`, `email`, `url` or `uuid` on any other exported type is dropped and reported the same way.
+- **An unreadable rule.** A host can export a document that skipped `validateDocument`, so a `validations` entry may not be an object, or may carry a key core does not know. Validation fails every answer under one ([08-validation.md](08-validation.md)), and JSON Schema has no keyword for it. It is reported as `an unreadable rule` rather than exported as a property that accepts nothing: like every other loss here, the export is left more permissive than the form and the loss is named, and a schema that rejects every submission would describe a broken form rather than the form the author meant.
 - **The rules on a repeater that is the document's root.** The export writes only the schema of its rows,
   not the list's own rules, so each of those is reported.
 - **Two format rules on one field.** `email`, `url` and `uuid` each write `format`, and a property has

@@ -3,6 +3,7 @@
  */
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import { expectCaughtError } from '../../../test/caught-error.js'
@@ -15,7 +16,7 @@ import type {
   FormDocument,
   PropValue,
 } from '@willowforms/core'
-import { MAX_ROWS, applyChange } from '@willowforms/core'
+import { MAX_ROWS, applyChange, contextValues, validateAcross } from '@willowforms/core'
 
 import { FormRenderer, resolveProp } from './index.js'
 import type { FormRendererProps, NodeRenderer, NodeRendererProps, RendererKit } from './index.js'
@@ -213,6 +214,24 @@ describe('two forms on one page', () => {
     expect(scopes).toHaveLength(2)
     expect(scopes[0]).toBeTruthy()
     expect(scopes[0]).not.toBe(scopes[1])
+  })
+
+  it('gives two forms a server renders separately their own scope', () => {
+    const styledRoot = documentOf([field('email')])
+    styledRoot.root.css = { any: 'color: rgb(4, 5, 6)' }
+    const scopeOf = (document: FormDocument): string | undefined => {
+      const host = window.document.createElement('div')
+      host.innerHTML = renderToString(
+        <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+      )
+      return host.querySelector('[data-fs-key="root"]')?.getAttribute('data-fs-scope') ?? undefined
+    }
+
+    const first = scopeOf(styled())
+    const second = scopeOf(styledRoot)
+
+    expect(first).toBeTruthy()
+    expect(first).not.toBe(second)
   })
 
   it('confines each stylesheet to the form that owns it', () => {
@@ -2593,5 +2612,152 @@ describe('an answer under a condition that flips back', () => {
       view.container.querySelector('[data-fs-key="detail"]')?.getAttribute('data-fs-hidden'),
       'the fixture is not actually hidden, so this proves nothing',
     ).toBe('true')
+  })
+})
+
+describe('a step inside a container', () => {
+  const onStep = (step: string): NonNullable<ComponentNode['renderWhen']> => ({
+    kind: 'condition',
+    condition: {
+      op: 'eq',
+      left: { kind: 'context', path: 'step' },
+      right: { kind: 'literal', value: step },
+    },
+  })
+
+  const ALWAYS_HIDDEN: NonNullable<ComponentNode['renderWhen']> = { kind: 'static', value: false }
+  const ALWAYS_SHOWN: NonNullable<ComponentNode['renderWhen']> = { kind: 'static', value: true }
+
+  const wrapped = (containerWhen: NonNullable<ComponentNode['renderWhen']>): FormDocument =>
+    documentOf([
+      {
+        key: 'wrapper',
+        type: 'Screen',
+        props: {},
+        renderWhen: containerWhen,
+        children: [
+          {
+            key: 'first',
+            type: 'Screen',
+            props: {},
+            renderWhen: onStep('first'),
+            children: [
+              {
+                ...field('buried'),
+                schema: { type: 'string', validations: [{ key: 'required' }] },
+              },
+            ],
+          },
+        ],
+      },
+      { key: 'second', type: 'Screen', props: {}, renderWhen: onStep('second') },
+    ])
+
+  const Navigating = ({ nodeProps, navigation, children }: NodeRendererProps): ReactNode => (
+    <div
+      {...nodeProps}
+      data-position={navigation?.position}
+      data-back={navigation?.back ? 'yes' : 'no'}
+    >
+      {children}
+    </div>
+  )
+
+  const secondStep = (
+    document: FormDocument,
+    extra: Partial<Pick<FormRendererProps, 'data' | 'evaluate'>> = {},
+  ): { position: string | null; back: string | null } => {
+    const view = render(
+      <FormRenderer
+        document={document}
+        kit={{ id: 'navigating', renderers: { Screen: Navigating, Field } }}
+        data={{}}
+        context={{ step: 'second' }}
+        navigation={{ onNavigate: () => undefined }}
+        onChange={() => undefined}
+        {...extra}
+      />,
+    )
+    const step = view.container.querySelector('[data-fs-key="second"]')
+    if (!step) throw new Error('the second step is not on the page')
+    return { position: step.getAttribute('data-position'), back: step.getAttribute('data-back') }
+  }
+
+  it('does not count a step whose container is always hidden, which validation never checks', () => {
+    const document = wrapped(ALWAYS_HIDDEN)
+    const scopes = contextValues(document.root, 'step').map((step) => ({ context: { step } }))
+    expect(
+      validateAcross(document.root, {}, scopes),
+      'core checks the buried required field, so the step is reachable after all',
+    ).toEqual({})
+
+    expect(secondStep(document)).toEqual({ position: '1', back: 'no' })
+  })
+
+  it('counts a step whose container is shown, which validation checks', () => {
+    const document = wrapped(ALWAYS_SHOWN)
+    const scopes = contextValues(document.root, 'step').map((step) => ({ context: { step } }))
+    expect(Object.keys(validateAcross(document.root, {}, scopes))).toEqual(['buried'])
+
+    expect(secondStep(document)).toEqual({ position: '2', back: 'yes' })
+  })
+
+  it('counts a step whose container an evaluator shows, as validation with that evaluator does', () => {
+    const document = wrapped({ kind: 'computed', expression: 'shown' })
+    const evaluate = (): boolean => true
+    const scopes = contextValues(document.root, 'step').map((step) => ({
+      evaluate,
+      context: { step },
+    }))
+    expect(Object.keys(validateAcross(document.root, {}, scopes))).toEqual(['buried'])
+
+    expect(secondStep(document, { evaluate })).toEqual({ position: '2', back: 'yes' })
+  })
+
+  it('counts a step under a container that a repeater row shows, as validation of that row does', () => {
+    const document = documentOf([
+      {
+        key: 'itemList',
+        dataKey: 'items',
+        type: 'Screen',
+        props: {},
+        schema: { type: 'array', validations: [] },
+        children: [
+          {
+            key: 'wrapper',
+            type: 'Screen',
+            props: {},
+            renderWhen: {
+              kind: 'condition',
+              condition: {
+                op: 'eq',
+                left: { kind: 'ref', dataKey: 'kind', scope: 'row' },
+                right: { kind: 'literal', value: 'x' },
+              },
+            },
+            children: [
+              {
+                key: 'first',
+                type: 'Screen',
+                props: {},
+                renderWhen: onStep('first'),
+                children: [
+                  {
+                    ...field('buried'),
+                    schema: { type: 'string', validations: [{ key: 'required' }] },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { key: 'second', type: 'Screen', props: {}, renderWhen: onStep('second') },
+    ])
+    const data = { items: [{ kind: 'x' }] }
+    const scopes = contextValues(document.root, 'step').map((step) => ({ context: { step } }))
+    expect(Object.keys(validateAcross(document.root, data, scopes))).toEqual(['items[0].buried'])
+
+    expect(secondStep(document, { data })).toEqual({ position: '2', back: 'yes' })
   })
 })

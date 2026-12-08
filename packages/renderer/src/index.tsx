@@ -56,6 +56,8 @@ import type {
   PropValue,
 } from '@willowforms/core'
 
+import { sha256Hex } from './digest.js'
+
 export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
 
 export type FormDensity = 'comfortable' | 'compact'
@@ -104,7 +106,8 @@ export interface NodeAttributes {
   /**
    * A key is unique only within its document: without this, one form's stylesheet styles
    * another's nodes. Per rendered form, not per document, because the same document can be
-   * rendered twice.
+   * rendered twice. Two forms in separate React roots share one only when their stylesheets
+   * are the same, so it does not identify a form.
    */
   'data-fs-scope': string
   /**
@@ -655,10 +658,18 @@ function navigationFor(
   context: FormContext | undefined,
   path: string,
   onNavigate: (value: JsonValue) => void,
+  evaluate: Evaluator | undefined,
 ): ReadonlyMap<string, NodeNavigation> {
   const entries: { key: string; value: JsonValue }[] = []
+  // Each node's enclosing components that read the form rather than a repeater row: a
+  // container inside a row has no row to be evaluated against here.
+  const enclosingOf = new Map<ComponentNode, { chain: readonly ComponentNode[]; inRows: boolean }>()
 
-  walk(root, (node) => {
+  walk(root, (node, parent) => {
+    const above = parent ? enclosingOf.get(parent) : undefined
+    const enclosing = above?.chain ?? []
+    const inRows = Boolean(above?.inRows) || (parent !== undefined && isRowScope(parent))
+    enclosingOf.set(node, { chain: inRows ? enclosing : [...enclosing, node], inRows })
     if (!node.renderWhen) return
     const shell: ComponentNode = {
       key: node.key,
@@ -668,7 +679,13 @@ function navigationFor(
     }
     for (const value of contextValues(shell, path)) {
       const candidate = contextWith(context, path, value)
-      if (!candidate || !isVisible(node, data, { context: candidate })) continue
+      if (!candidate) continue
+      const scope: EvalOptions = { evaluate, context: candidate }
+      // `validateForm` skips a hidden container's whole subtree, so a step under one is
+      // neither checked nor reachable.
+      if (!isVisible(node, data, scope) || !enclosing.every((n) => isVisible(n, data, scope))) {
+        continue
+      }
       if (!entries.some((entry) => entry.key === node.key && same(entry.value, value))) {
         entries.push({ key: node.key, value })
       }
@@ -783,8 +800,22 @@ export function FormRenderer({
   const lang = shown ? languageTag(shown) : undefined
   const dir = shown?.bidi
 
-  // The same on the server and the client, which a counter or a random string would not be.
-  const scope = useId()
+  const root: unknown = document.root
+  const rooted =
+    Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
+
+  /*
+   * The same on the server and the client, which a counter or a random string would not be.
+   * `useId` repeats across React roots: two a server renders separately both start at the
+   * same id. The digest of the stylesheet separates them unless the two stylesheets are the
+   * same text, and it is cryptographic so that a hostile document cannot match another's.
+   */
+  const instance = useId()
+  const digest = useMemo(
+    () => sha256Hex(rooted ? styleSheetFor(document.root, { device }) : '').slice(0, 32),
+    [rooted, document.root, device],
+  )
+  const scope = instance + digest
 
   const options = useMemo<EvalOptions>(() => ({ evaluate, context }), [evaluate, context])
   const nodeNavigation = useMemo(
@@ -796,9 +827,10 @@ export function FormRenderer({
             context,
             navigation.path ?? 'step',
             navigation.onNavigate,
+            evaluate,
           )
         : NO_NAVIGATION,
-    [document.root, data, context, navigation],
+    [document.root, data, context, navigation, evaluate],
   )
   const dispatch = useCallback(
     (node: ComponentNode, event: EventName, address: string, value?: JsonValue): void => {
@@ -865,10 +897,6 @@ export function FormRenderer({
   )
 
   // One stylesheet, not a `style` attribute per node: a kit owns its components' `style`.
-  const root: unknown = document.root
-  const rooted =
-    Boolean(root) && typeof root === 'object' && typeof (root as { key?: unknown }).key === 'string'
-
   const sheet = useMemo(
     () => (rooted ? styleSheetFor(document.root, { device, scope }) : ''),
     [rooted, document.root, device, scope],
