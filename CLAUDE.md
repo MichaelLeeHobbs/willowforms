@@ -87,4 +87,6 @@ Search for an existing helper by what it does before writing one. These each had
 - `paramsText` (designer `src/panels/text.ts`), `nameOf` (designer `src/language.ts`), `copyText` (designer `src/clipboard.ts`): designer-internal.
 - `bundleFor`, `textFor` (designer `src/panels/translations.ts`): one language's bundle from a document's translations, and one key's text in it, both guarded against a malformed document.
 - `DraftInput` (designer `src/panels/DraftInput.tsx`, internal): a text box or textarea edited as a draft, committed on blur or Enter and restored on Escape, with its refusal shown beneath it. Every designer field that commits a typed value uses it.
+- `ColorInput` (designer `src/panels/FriendlyStyle.tsx`, internal): a colour text box with a swatch, committing only a colour the browser and the style sanitizer accept.
+- `GuardRow` (designer `src/panels/GuardRow.tsx`, internal): the Always / Never / condition / expression row behind Show when and a rule's Apply when.
 - `guardMode` (designer `src/panels/ConditionEditor.tsx`, internal): how Show when and Apply when read a guard, matching core: any falsy static is Never.

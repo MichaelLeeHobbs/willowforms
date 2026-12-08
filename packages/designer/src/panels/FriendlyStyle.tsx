@@ -355,6 +355,7 @@ function Color({
 }
 
 /** Commits only a colour the browser parses and the style sanitizer accepts. */
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function ColorInput({
   id,
   label,

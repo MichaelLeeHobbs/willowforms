@@ -23,6 +23,7 @@ export interface GuardRowProps {
 }
 
 /** There is no translated mode, because a translation key is not a condition. */
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function GuardRow({
   label,
   subject,
