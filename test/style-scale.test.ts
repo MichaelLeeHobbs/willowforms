@@ -1,5 +1,5 @@
 /**
- * The type and spacing scales of `docs/spec/11-theming.md`, held against the two stylesheets. Each
+ * The type, spacing and radius scales of `docs/spec/11-theming.md`, held against the two stylesheets. Each
  * list of exceptions must match exactly, so a value that moves onto a step leaves its list too.
  */
 
@@ -27,6 +27,7 @@ const SPACING = /^(?:margin|padding)(?:-|$)|(?:^|-)gap$/
 interface Sheet {
   css: string
   sizeToken: RegExp
+  radiusToken: string
   fontSizes: string[]
   spacing: string[]
 }
@@ -37,6 +38,7 @@ const SHEETS: [name: string, sheet: Sheet][] = [
     {
       css: read('../packages/designer/src/designer.css'),
       sizeToken: /^--fs-font-size(?:-|$)/,
+      radiusToken: '--fs-radius',
       fontSizes: [
         '.fs-toolbar__title 17px',
         '.fs-canvas__notice:not(:empty) 13px',
@@ -71,13 +73,8 @@ const SHEETS: [name: string, sheet: Sheet][] = [
     {
       css: read('../packages/kit-html/src/kit-html.css'),
       sizeToken: /^--fsh-font-size(?:-|$)/,
-      fontSizes: [
-        // All four are issue 229.
-        '.fsh-card__title 1.05rem',
-        '.fsh-card__subtitle 0.875rem',
-        '.fsh-text--small 0.875rem',
-        '.fsh-text--caption 0.8125rem',
-      ],
+      radiusToken: '--fsh-radius',
+      fontSizes: [],
       spacing: [
         // One border short of 10px.
         '.fsh-button 9px',
@@ -144,6 +141,20 @@ describe.each(SHEETS)('the scale of %s', (_name, sheet) => {
     expect(weights).toHaveLength(2)
     expect(used.length).toBeGreaterThan(2)
     expect(used.filter(({ value }) => !weights.includes(value))).toEqual([])
+  })
+
+  it('rounds a corner only from its radius token, or not at all, or fully', () => {
+    const shapes = new Set(['0', 'inherit', '50%', '999px'])
+    const radii = declarations.filter(
+      ({ property }) => !property.startsWith('--') && property.endsWith('radius'),
+    )
+
+    expect(radii.length).toBeGreaterThan(5)
+    expect(
+      radii
+        .filter(({ value }) => !shapes.has(value) && !value.includes('var(' + sheet.radiusToken))
+        .map(({ selector, value }) => selector + ' ' + value),
+    ).toEqual([])
   })
 
   it('declares no margin, padding or gap off the spacing steps beyond the listed ones', () => {
