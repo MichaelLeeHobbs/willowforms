@@ -644,12 +644,19 @@ function RuleGuard({
         )}
 
         {when?.kind === 'computed' && (
-          <textarea
-            aria-label="Guard expression"
-            rows={2}
-            value={when.expression}
-            onChange={(event) => setWhen({ kind: 'computed', expression: event.target.value })}
-          />
+          <>
+            <textarea
+              aria-label="Guard expression"
+              aria-describedby={id + '-computed-hint'}
+              rows={2}
+              value={when.expression}
+              onChange={(event) => setWhen({ kind: 'computed', expression: event.target.value })}
+            />
+            <p id={id + '-computed-hint'} className="fs-prop-row__hint">
+              Runs through the evaluator the host injects. With no evaluator injected, the rule is
+              skipped.
+            </p>
+          </>
         )}
       </div>
     </div>

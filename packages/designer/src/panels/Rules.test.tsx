@@ -399,6 +399,22 @@ describe('rules editor', () => {
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 
+  it('CONF-RULE-12: says beside an expression guard that no evaluator skips the rule', async () => {
+    const { user, selectRow, openRules } = setup([{ key: 'required' }])
+
+    await selectRow('email')
+    await openRules()
+    await user.selectOptions(screen.getByLabelText('Apply when'), 'computed')
+
+    const box = screen.getByLabelText('Guard expression')
+    const described = (box.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    expect(described).toMatch(/no evaluator/i)
+    expect(described).toMatch(/skipped/i)
+  })
+
   it.each([[false], [0], [''], [null]])(
     'reads a guard whose static value is %j as Never, since the rule never applies',
     async (value) => {
