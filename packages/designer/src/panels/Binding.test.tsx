@@ -566,11 +566,12 @@ describe('the translation key field', () => {
 
   it('LOC-TRN-09: keeps the text the new key already holds', async () => {
     const harness = setup(LANGUAGES, { 'en-US': { emailLabel: 'Email address' } })
-    await renameAfterTranslating(harness)
+    const before = await renameAfterTranslating(harness)
     const { translations } = harness.latest()
 
     expect(translations['en-US']?.['emailLabel']).toBe('Email address')
     expect(translations['fr']?.['emailLabel']).toBe('Courriel')
+    expect(translations['en-US']?.[before]).toBe('Email')
   })
 
   it('shows what is being typed rather than re-deriving it', async () => {
