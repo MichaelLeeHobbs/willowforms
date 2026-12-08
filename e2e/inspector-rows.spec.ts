@@ -449,7 +449,7 @@ test('a colour property takes a custom property, which no swatch can show', asyn
   const panel = panelOf(page)
   await select(page, 'box')
   await page.getByRole('tab', { name: 'Style', exact: true }).click()
-  const field = panel.getByRole('textbox', { name: /^Background( (modified))?$/ })
+  const field = panel.getByRole('textbox', { name: /^Background( \(modified\))?$/ })
 
   await field.fill('var(--brand)')
   await field.press('Tab')
