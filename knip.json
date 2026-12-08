@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs",
+        "examples/**/*.tsx",
+        "test/fixtures/console-gate/vitest.config.ts"
+      ],
+      "project": [
+        "scripts/**/*.mjs",
+        "test/**/*.{ts,tsx}",
+        "e2e/**/*.ts",
+        "e2e-dist/**/*.ts",
+        "examples/**/*.tsx",
+        "*.ts"
+      ]
+    },
+    "packages/*": {
+      "entry": ["src/index.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "apps/playground": {
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "apps/demo-server": {
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "rules": {
+    "cycles": "error"
+  }
+}

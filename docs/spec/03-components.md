@@ -185,7 +185,7 @@ options, so it counts as an options edit and leaves the items as the only choice
 
 - Every choice of one type, text, number or yes/no: the data type becomes that type.
 - No choices: the data type becomes `string`, the type a `RadioItem` added later submits.
-- Choices of mixed types: the data type is left as it is.
+- Choices of mixed types: the data type is left as it is, since no data type accepts them all.
 - A data type other than `string`, `number` or `boolean`, chosen on the Rules tab: left as it is.
 
 A `string`, `number` or `boolean` chosen on the Rules tab is replaced at the next options edit when the
@@ -193,6 +193,13 @@ choices share another type, because no choice could pass it. Any component whose
 `options` editor gets the same treatment when that property is edited, including one from a custom kit.
 A child's edit re-reads only a property named `options`, because the designer's store has no kit to ask
 which property holds the choices.
+
+A choice the data type refuses fails the [type check](08-validation.md#field-schemas-enforce-value-types)
+when somebody picks it, so the Rules tab names such choices under the data type (beyond five, the first four
+and a count of the rest), and says when the choices mix types. The values are not converted to fit: a value
+keeps the type its author gave it. The Rules tab reads the same choices as a child's edit: the `options`
+property and the direct children carrying a `value`. It says nothing on a repeater, whose rows are not
+choices.
 
 `RadioGroup` takes `options` and also accepts `RadioItem` children, for the case where an option needs
 its own layout. Both kits render the simple case from `options`. A `RadioItem` outside a `RadioGroup` is
@@ -415,7 +422,7 @@ NumberField and Select offer **Inline label** and **Input width** on the Style t
 
 ### Controlled navigation
 
-Advancing a step is navigation, so the host still owns the current value in `context` and receives each destination through `FormRenderer.navigation.onNavigate`. When that controlled prop is supplied, both kits draw Back and Next controls. The renderer discovers step nodes from their own context conditions, evaluates each candidate against current data to skip inactive branches, and reports a one-based position without claiming a total that can change as answers change. Nodes sharing the same destination value belong to one page: conditional introductory text and other shared content do not add positions or make Back/Next return to the current page. All navigation controls on that page receive the same position and adjacent destinations.
+Advancing a step is navigation, so the host still owns the current value in `context` and receives each destination through `FormRenderer.navigation.onNavigate`. When that controlled prop is supplied, both kits draw Back and Next controls. The renderer discovers step nodes from their own context conditions, evaluates each candidate against current data to skip inactive branches, skips a step whose enclosing component is hidden for that candidate, as `validateForm` skips that whole subtree (a component inside a repeater row is not judged, because navigation has no row to read), and reports a one-based position without claiming a total that can change as answers change. Nodes sharing the same destination value belong to one page: conditional introductory text and other shared content do not add positions or make Back/Next return to the current page. All navigation controls on that page receive the same position and adjacent destinations.
 
 The `Step` palette entry is built. Both kits ship one, and it is the first use of `defaultRenderWhen` on
 `ComponentDef` — a visibility rule a freshly dropped instance starts with, generated from the node's own

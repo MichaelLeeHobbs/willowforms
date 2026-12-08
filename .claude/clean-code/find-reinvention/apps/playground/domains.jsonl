@@ -1,0 +1,16 @@
+{"id":"D0001","name":"style declarations","def":"CSS property-value declarations to apply as styling."}
+{"id":"D0002","name":"URL query string","def":"The query-parameter portion of a URL to be parsed or read."}
+{"id":"D0003","name":"field label","def":"The human-readable label text for a form input such as a text, date, email, checkbox, or text-area field."}
+{"id":"D0004","name":"theme mode","def":"The selected color theme setting, such as light or dark."}
+{"id":"D0005","name":"component specification","def":"A declarative description of a single UI or form component, including form field components and their configuration."}
+{"id":"D0006","name":"component children","def":"A collection of child component nodes nested within a container, tree, grid, or layout component."}
+{"id":"D0007","name":"layout component","def":"A component whose role is arranging other components on the page."}
+{"id":"D0008","name":"grid track layout","def":"The column or row track sizing definition for a grid layout."}
+{"id":"D0009","name":"example identifier","def":"A key or name identifying an example, kit, or demo session to load or reference."}
+{"id":"D0010","name":"form document","def":"The complete content of a form definition document describing a whole form."}
+{"id":"D0011","name":"numeric bounds","def":"The minimum and maximum limits allowed for a numeric field."}
+{"id":"D0012","name":"page nonce","def":"A security nonce value read from page metadata."}
+{"id":"D0013","name":"section content","def":"The body content of a grouped portion of a form, such as a section, sheet section, wizard step, two-column step, or repeating row."}
+{"id":"D0014","name":"preference key","def":"The storage key under which a user preference is saved."}
+{"id":"D0015","name":"option labels","def":"The list of display labels for the choices in a select input."}
+{"id":"D0016","name":"condition value","def":"The value a visibility condition compares against to decide whether something is shown."}

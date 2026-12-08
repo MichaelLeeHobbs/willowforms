@@ -896,8 +896,8 @@ function inspectDocument(doc: unknown): StructuralError[] {
       if (!oneOf(rule['key'], RULE_KEYS, 'a rule key')) continue
 
       /*
-       * A wrong parameter type does not say so at run time: a string bound
-       * compares lexicographically, and a non-string `pattern` fails every answer.
+       * A wrong parameter type does not say so at run time: a bound that is not
+       * a number, or a `pattern` that is not text, fails every answer that is not empty.
        */
       const k = rule['key']
       if (

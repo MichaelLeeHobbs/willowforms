@@ -12,6 +12,7 @@ export const characterTheme = createTheme({
     dark: {
       palette: {
         primary: { main: '#dfb990' },
+        error: { main: '#e57373' },
         background: { default: '#242321', paper: '#242321' },
         text: { primary: '#f1eee9', secondary: '#c8c2b9' },
       },

@@ -1,7 +1,15 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { FieldSchema, ValidationKey, ValidationRule } from '@willowforms/core'
-import { DEFAULT_MESSAGES, keyScopesFor, languagesOf, patternProblem } from '@willowforms/core'
+import type { FieldSchema, JsonValue, ValidationKey, ValidationRule } from '@willowforms/core'
+import {
+  DEFAULT_MESSAGES,
+  isReadableRule,
+  keyScopesFor,
+  languagesOf,
+  matchesFieldType,
+  patternProblem,
+} from '@willowforms/core'
+import { choicesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
@@ -76,27 +84,20 @@ export interface RulesProps {
   api: DesignerApi
 }
 
-// Core's own rule list, the one `validateForm` checks, so the two cannot drift.
-const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
-
 function keyOf(rule: unknown): string | undefined {
   if (!rule || typeof rule !== 'object') return undefined
   const key = (rule as { key?: unknown }).key
   return typeof key === 'string' ? key : undefined
 }
 
-/** Core fails every answer under it while it applies, an empty one included (`UNREADABLE_RULE`). */
-function unreadable(rule: unknown): boolean {
-  const key = keyOf(rule)
-  return key === undefined || !KNOWN_RULES.has(key)
-}
-
 function usable(rule: unknown): rule is ValidationRule {
-  if (unreadable(rule)) return false
+  if (!isReadableRule(rule)) return false
 
-  // The only row that reads the value as text. The numeric rules coerce, and
-  // the valueless ones never look.
-  if (keyOf(rule) === 'pattern') return typeof (rule as { value?: unknown }).value === 'string'
+  // Core fails every answer that is not empty under a pattern that is not text or a bound that is
+  // not a finite number, and does not coerce.
+  const value = (rule as { value?: unknown }).value
+  if (keyOf(rule) === 'pattern') return typeof value === 'string'
+  if (isNumeric(rule)) return typeof value === 'number' && Number.isFinite(value)
 
   return true
 }
@@ -107,7 +108,7 @@ function unrecognisedName(rule: unknown): {
   shown: string | undefined
 } {
   const key = keyOf(rule)
-  const known = unreadable(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
+  const known = !isReadableRule(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
   return {
     known,
     name: known ?? 'Unrecognised rule',
@@ -137,6 +138,44 @@ function ordinals(rules: unknown[]): (number | undefined)[] {
 
 function numbered(name: string, ordinal: number | undefined): string {
   return ordinal === undefined ? name : name + ' ' + String(ordinal)
+}
+
+// The options editor's Value type choices, lower-cased and in its order.
+const KINDS = ['text', 'number', 'yes / no', 'JSON']
+const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes / no' }
+
+// The note is the Data type select's description, read out on every focus.
+const MAX_NAMED = 5
+
+const kindOf = (value: JsonValue): string => KIND_NAMES[typeof value] ?? 'JSON'
+
+function shown(value: JsonValue): string {
+  if (typeof value === 'string') return '“' + value + '”'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  return JSON.stringify(value)
+}
+
+function listed(words: string[]): string {
+  return words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1)
+}
+
+/** Each choice it names fails core's type check on submit, so its respondent is stuck. */
+function refusedChoicesNote(
+  type: FieldSchema['type'],
+  choices: JsonValue[] | undefined,
+): string | undefined {
+  const refused = [...new Set(choices?.filter((c) => !matchesFieldType(type, c)).map(shown))]
+  if (!choices || refused.length === 0) return undefined
+  const present = new Set(choices.map(kindOf))
+  const kinds = KINDS.filter((kind) => present.has(kind))
+  const mix =
+    kinds.length > 1 ? `The choices mix ${listed(kinds)}, so no data type accepts them all. ` : ''
+  const who = refused.length > 1 ? 'one' : 'it'
+  const named =
+    refused.length > MAX_NAMED
+      ? [...refused.slice(0, MAX_NAMED - 1), `${refused.length - MAX_NAMED + 1} more`]
+      : refused
+  return `${mix}The ${type} data type refuses ${listed(named)}: anyone who picks ${who} cannot submit the form.`
 }
 
 export function Rules({ api }: RulesProps): ReactNode {
@@ -174,10 +213,15 @@ export function Rules({ api }: RulesProps): ReactNode {
   // type silently stops the rows and empties every row-scoped condition inside.
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
+  // A row's components are not choices, though a Progress among them carries a `value`.
+  const refusedNote = repeats ? undefined : refusedChoicesNote(schema.type, choicesOf(node))
+  const typeNote = repeats
+    ? idBase + '-fs-field-type-note'
+    : refusedNote && idBase + '-fs-field-type-refused'
 
-  // A pattern the panel cannot draw counts as applied, so a second one is not offered.
+  // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
-  const failsEmpty = stored.some(unreadable)
+  const failsEmpty = stored.some((rule) => !isReadableRule(rule))
   const ordinal = ordinals(stored)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
@@ -190,7 +234,7 @@ export function Rules({ api }: RulesProps): ReactNode {
           id={idBase + '-fs-field-type'}
           value={schema.type}
           onChange={(e) => write({ type: e.target.value as FieldSchema['type'] })}
-          aria-describedby={repeats ? idBase + '-fs-field-type-note' : undefined}
+          aria-describedby={typeNote}
         >
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -203,6 +247,11 @@ export function Rules({ api }: RulesProps): ReactNode {
             This component repeats its contents once per row because it holds a list. Changing the
             type away from <code>array</code> stops that, and any condition inside that reads
             &ldquo;this row&rdquo; will read nothing.
+          </p>
+        )}
+        {refusedNote && (
+          <p id={idBase + '-fs-field-type-refused'} className="fs-prop-row__hint">
+            {refusedNote}
           </p>
         )}
       </div>

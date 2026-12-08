@@ -11,6 +11,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import vitest from '@vitest/eslint-plugin'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
 
 /**
  * Bare names: as gitignore patterns `@mui` matches `@mui/*` and `antd` does not match
@@ -65,9 +66,10 @@ const SHARED_HELPERS = {
     'guardMode',
     'bundleFor',
     'textFor',
+    'isReadableRule',
   ]),
   message:
-    'Import the shared helper instead of redeclaring it: isRecord from core src/guards.ts (core-internal), expressionData from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts.',
+    'Import the shared helper instead of redeclaring it: isRecord from core src/guards.ts (core-internal), expressionData and isReadableRule from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts.',
 }
 
 /** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
@@ -243,6 +245,33 @@ export default tseslint.config(
     },
   },
 
+  /*
+   * The shared language options declare Node's globals everywhere, and core's tsconfig loads
+   * Node's types for `URL`, so neither tsc nor core's unit tests, which run in Node, notice a
+   * Node global in core.
+   */
+  {
+    files: ['packages/core/src/**/*.ts', 'packages/core/src/**/*.tsx'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          ['process', 'take the setting as an argument'],
+          ['Buffer', 'use TextEncoder, TextDecoder, Uint8Array, atob or btoa'],
+          ['__dirname', 'use import.meta.url'],
+          ['__filename', 'use import.meta.url'],
+          ['require', 'use an import'],
+          ['module', 'use an export'],
+          ['global', 'use globalThis'],
+        ].map(([name, instead]) => ({
+          name,
+          message: `@willowforms/core also runs in the browser, where ${name} is undefined: ${instead}.`,
+        })),
+      ],
+    },
+  },
+
   {
     files: ['packages/designer/src/**/*.ts', 'packages/designer/src/**/*.tsx'],
     rules: {
@@ -338,4 +367,15 @@ export default tseslint.config(
   },
 
   prettier,
+
+  {
+    files: ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
+    plugins: { '@eslint-community/eslint-comments': eslintComments },
+    rules: {
+      complexity: ['error', 20],
+      'max-depth': ['error', 4],
+      '@eslint-community/eslint-comments/require-description': 'error',
+      '@eslint-community/eslint-comments/no-unlimited-disable': 'error',
+    },
+  },
 )
