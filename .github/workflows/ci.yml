@@ -51,6 +51,11 @@ jobs:
       - name: Import cycles
         run: pnpm lint:cycles
 
+      # Fails on a clone missing from .jscpd-baseline.json. After removing a listed clone, run
+      # `pnpm lint:copies:baseline` so the baseline stops excusing a copy that comes back.
+      - name: Copied blocks
+        run: pnpm lint:copies
+
       # Covers the test files too, which the per-package build configs exclude.
       - name: Typecheck
         run: pnpm typecheck
@@ -65,6 +70,35 @@ jobs:
         with:
           name: test-reports-${{ github.job }}-${{ github.run_attempt }}
           path: test-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Fails when the guard tests stop killing mutants: stryker.config.mjs sets the floor.
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Mutation test the guards
+        run: pnpm test:mutation
+
+      - name: Keep the mutation report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report-${{ github.run_attempt }}
+          path: reports/mutation/
           if-no-files-found: warn
           retention-days: 14
 

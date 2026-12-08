@@ -11,6 +11,10 @@ coverage/
 # Per-test results, written when CI is set
 /test-reports/
 
+# Stryker's sandbox and report
+/.stryker-tmp/
+/reports/
+
 # Playwright
 /test-results/
 /playwright-report/

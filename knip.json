@@ -5,7 +5,8 @@
       "entry": [
         "scripts/*.mjs",
         "examples/**/*.tsx",
-        "test/fixtures/console-gate/vitest.config.ts"
+        "test/fixtures/console-gate/vitest.config.ts",
+        "vitest.mutation.config.ts"
       ],
       "project": [
         "scripts/**/*.mjs",

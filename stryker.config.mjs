@@ -1,0 +1,24 @@
+// The controls docs/THREAT_MODEL.md requires of core and the demo server, mutated against their own suites.
+export default {
+  // Named, because pnpm's layout hides the runner from Stryker's default `@stryker-mutator/*` scan.
+  plugins: ['@stryker-mutator/vitest-runner'],
+  testRunner: 'vitest',
+  vitest: { configFile: 'vitest.mutation.config.ts' },
+  coverageAnalysis: 'perTest',
+  mutate: [
+    'packages/core/src/json.ts',
+    'packages/core/src/css.ts',
+    'packages/core/src/image.ts',
+    'packages/core/src/background.ts',
+    'apps/demo-server/src/index.ts',
+  ],
+  ignoreStatic: true,
+  /*
+   * `break` is today's score, so one more surviving mutant fails CI. Raise it when a test kills
+   * survivors; mark a mutant no test can kill with `// Stryker disable next-line <mutator>: <reason>`.
+   */
+  thresholds: { high: 90, low: 80, break: 78.9 },
+  reporters: ['clear-text', 'progress', 'json', 'html'],
+  jsonReporter: { fileName: 'reports/mutation/mutation.json' },
+  htmlReporter: { fileName: 'reports/mutation/mutation.html' },
+}
