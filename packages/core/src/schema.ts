@@ -4,7 +4,7 @@
  */
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, flatten, validationsOf, walk } from './tree.js'
-import { isReadableRule, isRowScope, offersChoices } from './validation.js'
+import { hasUsableParameter, isReadableRule, isRowScope, offersChoices } from './validation.js'
 import type {
   ComponentNode,
   FieldSchema,
@@ -84,6 +84,10 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     for (const rule of validationsOf(node)) {
       if (!isReadableRule(rule)) {
         lossy.push({ key: node.key, rule: UNREADABLE })
+        continue
+      }
+      if (!hasUsableParameter(rule)) {
+        lossy.push({ key: node.key, rule: rule.key })
         continue
       }
       if (rule.key === 'custom' || rule.key === 'matches' || rule.key === 'after') {
@@ -191,6 +195,7 @@ function baseType(type: FieldSchema['type']): JsonSchemaProperty {
  * `minLength` on an array, so a length rule on a list becomes `minItems`.
  */
 function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchemaProperty {
+  if (!hasUsableParameter(rule)) return property
   const counting = property.type === 'array'
 
   const measurable = property.type === 'array' || property.type === 'string'

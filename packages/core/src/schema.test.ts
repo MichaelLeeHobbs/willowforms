@@ -438,6 +438,38 @@ describe('unexportableRules', () => {
   })
 })
 
+describe('a known rule whose parameter validation cannot use', () => {
+  it.each([
+    ['a pattern with no value', 'string', { key: 'pattern' }, 'x'],
+    ['a pattern the bounded matcher refuses', 'string', { key: 'pattern', value: '(?=a)a' }, 'a'],
+    ['a length given as a string', 'string', { key: 'minLength', value: '3' }, 'abcd'],
+    ['a length that is not finite', 'string', { key: 'maxLength', value: Infinity }, 'a'],
+    ['a bound that is NaN', 'number', { key: 'min', value: NaN }, 5],
+    ['a bound that is null', 'number', { key: 'max', value: null }, 5],
+  ] as const)('reports %s and exports no keyword for it', (_, type, rule, answer) => {
+    const document = doc([field('a', type, [rule] as unknown as ValidationRule[])])
+
+    expect(validateForm(document.root, { a: answer })).toHaveProperty('a')
+    expect(toJsonSchema(document).properties['a']).toStrictEqual({ type })
+    expect(unexportableRules(document)).toEqual([{ key: 'a', rule: rule.key }])
+  })
+
+  it('still exports and does not report the same rules with a usable parameter', () => {
+    const rules: ValidationRule[] = [
+      { key: 'pattern', value: '^a' },
+      { key: 'minLength', value: 1 },
+    ]
+    const document = doc([field('a', 'string', rules)])
+
+    expect(toJsonSchema(document).properties['a']).toEqual({
+      type: 'string',
+      pattern: '^a',
+      minLength: 1,
+    })
+    expect(unexportableRules(document)).toEqual([])
+  })
+})
+
 describe('unexportableRules and a shared data key', () => {
   it('reports the earlier component, whose schema the later one replaces', () => {
     const a = { ...field('personalEmail', 'string', [{ key: 'email' }]), dataKey: 'email' }

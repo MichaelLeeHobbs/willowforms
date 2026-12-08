@@ -139,6 +139,26 @@ export function patternProblem(pattern: string): string | undefined {
   return 'problem' in compiled ? compiled.problem : undefined
 }
 
+/**
+ * False for a rule an unvalidated document carries with a parameter `checkRule` cannot
+ * use, so it fails every non-empty answer.
+ */
+export function hasUsableParameter(rule: ValidationRule): boolean {
+  switch (rule.key) {
+    case 'minLength':
+    case 'maxLength':
+    case 'minItems':
+    case 'maxItems':
+    case 'min':
+    case 'max':
+      return typeof rule.value === 'number' && Number.isFinite(rule.value)
+    case 'pattern':
+      return typeof rule.value === 'string' && patternProblem(rule.value) === undefined
+    default:
+      return true
+  }
+}
+
 function matchesPattern(pattern: string, value: string): boolean {
   if (value.length > PATTERN_INPUT_LIMIT) return false
   const compiled = compiledPattern(pattern)
@@ -290,29 +310,24 @@ function checkRule(
 
   if (rule.key === 'required') return isMissing(value, choosing) ? fail() : undefined
   if (isEmpty(value)) return undefined
-
-  const measurable = (bound: number): boolean => typeof bound === 'number' && Number.isFinite(bound)
+  if (!hasUsableParameter(rule)) return fail()
 
   switch (rule.key) {
     case 'minLength':
-      if (!measurable(rule.value)) return fail()
       return lengthOf(value) < rule.value ? fail() : undefined
     case 'maxLength':
-      if (!measurable(rule.value)) return fail()
       return lengthOf(value) > rule.value ? fail() : undefined
     case 'minItems':
-      if (!measurable(rule.value) || !Array.isArray(value)) return fail()
+      if (!Array.isArray(value)) return fail()
       return value.length < rule.value ? fail() : undefined
     case 'maxItems':
-      if (!measurable(rule.value) || !Array.isArray(value)) return fail()
+      if (!Array.isArray(value)) return fail()
       return value.length > rule.value ? fail() : undefined
     case 'min': {
-      if (!measurable(rule.value)) return fail()
       const held = comparableNumber(value)
       return held === undefined || held < rule.value ? fail() : undefined
     }
     case 'max': {
-      if (!measurable(rule.value)) return fail()
       const held = comparableNumber(value)
       return held === undefined || held > rule.value ? fail() : undefined
     }
@@ -335,9 +350,6 @@ function checkRule(
       return fail()
     }
     case 'pattern':
-      // An unvalidated document can hold a pattern rule with no `value`; what cannot be
-      // checked has not been satisfied.
-      if (typeof rule.value !== 'string') return fail()
       return matchesPattern(rule.value, jsonToString(value)) ? undefined : fail()
     case 'email':
       return EMAIL.test(jsonToString(value)) ? undefined : fail()
