@@ -907,3 +907,144 @@ describe('the server parity section and the server it cites', () => {
     ).toBe(false)
   })
 })
+
+interface TraceSource {
+  path: string
+  names: string[]
+  phrases: string[]
+}
+
+const TRACE_PATH = /^(?:(?:docs|e2e|test|packages|apps|scripts|\.claude)\/[\w./-]*\w|[A-Z_]+\.md)/
+
+/**
+ * A source note names a file, then quoted headings or test names, then
+ * bracketed quotes from them: `docs/spec/04-shell.md "Layout" ("Toolbar
+ * controls ... wrap")`. A quote after any other word is prose, such as `says
+ * only "bounded JSON"`, and is not read.
+ */
+function traceSources(line: string): TraceSource[] {
+  const found: TraceSource[] = []
+  let current: TraceSource | null = null
+  let depth = 0
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i] ?? ''
+    if (char === '"') {
+      const quote = quoteAt(line, i)
+      current?.[depth ? 'phrases' : 'names'].push(quote)
+      i += quote.length + 1
+    } else if (char === '(') depth++
+    else if (char === ')') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && endsSource(line, i)) current = null
+    else if (depth === 0 && /[\s(]/.test(line[i - 1] ?? ' ')) {
+      const path = TRACE_PATH.exec(line.slice(i))?.[0]
+      if (path) {
+        current = { path, names: [], phrases: [] }
+        found.push(current)
+        i += path.length - 1
+      } else if (/^[A-Za-z]/.test(char) && !line.startsWith('and ', i)) current = null
+    }
+  }
+  return found
+}
+
+/** The quote opening at `start`; a `"` inside backticks does not close it. */
+function quoteAt(line: string, start: number): string {
+  let inCode = false
+  for (let i = start + 1; i < line.length; i++) {
+    if (line[i] === '`') inCode = !inCode
+    else if (line[i] === '"' && !inCode) return line.slice(start + 1, i)
+  }
+  return line.slice(start + 1)
+}
+
+const endsSource = (line: string, i: number): boolean =>
+  line[i] === ';' || (line[i] === '.' && line[i + 1] === ' ')
+
+const plain = (text: string): string =>
+  text
+    .replace(/[`*\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+
+function markdownSection(text: string, heading: string): string | null {
+  const lines = text.split(/\r?\n/)
+  const level = (line: string): number => /^(#{1,6}) /.exec(line)?.[1]?.length ?? 0
+  const start = lines.findIndex(
+    (line) => level(line) > 0 && plain(line.replace(/^#+ /, '')) === plain(heading),
+  )
+  if (start < 0) return null
+  const end = lines.findIndex(
+    (line, i) => i > start && level(line) > 0 && level(line) <= level(lines[start] ?? ''),
+  )
+  return lines.slice(start, end < 0 ? undefined : end).join('\n')
+}
+
+/** A test named in a template literal matches any value in its placeholders. */
+function namedIn(source: string, name: string): boolean {
+  if (plain(source).includes(plain(name))) return true
+  return [...source.matchAll(/`([^`]*\$\{[^`]*)`/g)].some((match) => {
+    const pattern = plain(match[1] ?? '')
+      .split(/\$\{[^}]*\}/)
+      .map((part) => part.replace(/[.*+?^()|[\]\\{}$]/g, '\\$&').replace(/ /g, '\\s*'))
+      .join('.*')
+    return new RegExp('^' + pattern + '$').test(plain(name))
+  })
+}
+
+describe('an SRS source note', () => {
+  const notes = filesUnder('docs/srs', /\.md$/).flatMap((file) =>
+    read(file)
+      .split(/\r?\n/)
+      .flatMap((line, index) =>
+        /^- [A-Z0-9, -]+: source:/.test(line) ? [{ at: `${file}:${index + 1}`, line }] : [],
+      ),
+  )
+
+  it('finds notes to check', () => {
+    expect(notes.length).toBeGreaterThan(300)
+  })
+
+  // Product code is left out: a note quoting a comment there would fail every
+  // comment trim, which is not drift in the requirement.
+  it('quotes only headings, test names and text that still exist where it says', () => {
+    const stale = notes.flatMap(({ at, line }) =>
+      traceSources(line)
+        .filter(({ path }) => /\.md$|\.(?:test|spec)\.tsx?$/.test(path))
+        .flatMap((source) => staleQuotes(source).map((problem) => `${at}: ${problem}`)),
+    )
+    expect(stale).toEqual([])
+  })
+})
+
+function staleQuotes({ path, names, phrases }: TraceSource): string[] {
+  let text: string
+  try {
+    text = read(path)
+  } catch {
+    return [`${path} does not exist`]
+  }
+
+  if (!path.endsWith('.md')) {
+    return [...names, ...phrases]
+      .filter((name) => !namedIn(text, name))
+      .map((name) => `${path} has no "${name}"`)
+  }
+
+  const stale: string[] = []
+  const sections: string[] = []
+  for (const name of names) {
+    const section = markdownSection(text, name)
+    if (section === null) stale.push(`${path} has no heading "${name}"`)
+    else sections.push(section)
+  }
+  const scope = plain(sections.length > 0 ? sections.join('\n') : text)
+  for (const phrase of phrases) {
+    const parts = phrase.split(/\s*\.\.\.\s*/).filter(Boolean)
+    if (!parts.every((part) => scope.includes(plain(part)))) {
+      stale.push(`${path} "${names.join('", "')}" does not say "${phrase}"`)
+    }
+  }
+  return stale
+}
