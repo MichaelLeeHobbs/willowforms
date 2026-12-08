@@ -1,0 +1,11 @@
+{"value":"HTTP request body","domain":"D0001"}
+{"value":"body refusal reason","domain":"D0002"}
+{"value":"form document","domain":"D0003"}
+{"value":"form id","domain":"D0004"}
+{"value":"form store","domain":"D0005"}
+{"value":"form store file","domain":"D0005"}
+{"value":"nested JSON value","domain":"D0003"}
+{"value":"no input","domain":"D0007"}
+{"value":"server and exit callback","domain":"D0006"}
+{"value":"store change callback","domain":"D0006"}
+{"value":"stored form value","domain":"D0003"}

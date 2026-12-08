@@ -1,0 +1,2 @@
+{"path":"apps/demo-server/src/index.ts","check":"describe","hash":"d94808f2b66c17993f274ac8a9e6b439df2ea6cbf034b3a3d2a01e3597549814","method":"describe-1","result":"described"}
+{"path":"apps/demo-server/src/index.ts","check":"judge","hash":"d94808f2b66c17993f274ac8a9e6b439df2ea6cbf034b3a3d2a01e3597549814","method":"judge-1","result":"judged"}

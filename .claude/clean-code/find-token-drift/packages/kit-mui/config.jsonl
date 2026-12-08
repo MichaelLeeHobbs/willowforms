@@ -1,0 +1,14 @@
+{"kind":"comparison-pass","value":"no tokens","note":"the whole-repo run measured kit-mui against its own tokens, of which it had none; rerun for the comparable figure"}
+{"kind":"exclusion","value":"*.test.ts, *.test.tsx","reason":"test"}
+{"kind":"exclusion","value":"packages/kit-mui outside src/ (package.json, tsconfig.json, README.md, LICENSE)","reason":"not style source"}
+{"kind":"extractor","value":"reused from the 2026-12-08 packages/kit-html run (from the designer and whole-repo runs), scope narrowed to ^packages/kit-mui/src/; TypeScript 6.0.3, PostCSS 8.5.34, parse5 8.1.1"}
+{"kind":"mode","value":"default, dark","note":"MUI light palette is mode default"}
+{"kind":"root-px","value":"16","note":"assumed: no rule sets a root font size; MUI typography htmlFontSize is 16"}
+{"kind":"scope","value":"packages/kit-mui","prefix":"packages/kit-mui/"}
+{"kind":"scope","value":"packages/kit-mui/src/DensityTheme.tsx","prefix":"packages/kit-mui/src/DensityTheme.tsx"}
+{"kind":"scope","value":"packages/kit-mui/src/renderers.tsx","prefix":"packages/kit-mui/src/renderers.tsx"}
+{"kind":"surface","value":"background.default"}
+{"kind":"syntax","value":"mui-sx"}
+{"kind":"syntax","value":"mui-theme"}
+{"kind":"token-source","value":"@mui/material@9.6.0 createTheme() defaults","note":"the host-owned MUI theme the kit reads (docs/spec/11-theming.md:21); spacing unit, shape.borderRadius, typography font sizes, text.primary and background.default in light and dark"}
+{"kind":"token-source","value":"packages/kit-mui/src/renderers.tsx:50","note":"GAP, the one named style constant in the kit"}

@@ -1,0 +1,5 @@
+{"job":"docload","grade":"partial","seed":"willow-pattern-census-apps-playground-1","net":["loaddocument","validatedocument","parsedocument","importdocument"]}
+{"job":"evalcode","grade":"partial","seed":"willow-pattern-census-apps-playground-1","net":["eval","function(","evaluat","runincontext"]}
+{"job":"log","grade":"closed","seed":"willow-pattern-census-apps-playground-1","net":["console","log(","warn(","error(","debug(","stdout","stderr"]}
+{"job":"themebridge","grade":"partial","seed":"willow-pattern-census-apps-playground-1","net":["setmode","colorscheme","settheme","onthemechange"]}
+{"job":"translation","grade":"partial","seed":"willow-pattern-census-apps-playground-1","net":["bundlefor","textfor","translations","translate"]}

@@ -1,0 +1,31 @@
+{"value":"CSS declarations","domain":"D0001"}
+{"value":"URL query string","domain":"D0002"}
+{"value":"checkbox label","domain":"D0003"}
+{"value":"color theme mode","domain":"D0004"}
+{"value":"component specification","domain":"D0005"}
+{"value":"component tree nodes","domain":"D0006"}
+{"value":"current example session","domain":"D0009"}
+{"value":"date field label","domain":"D0003"}
+{"value":"email field label","domain":"D0003"}
+{"value":"example identifier","domain":"D0009"}
+{"value":"form definition content","domain":"D0010"}
+{"value":"form document","domain":"D0010"}
+{"value":"form field component","domain":"D0005"}
+{"value":"form field specification","domain":"D0005"}
+{"value":"grid child components","domain":"D0006"}
+{"value":"grid track layout","domain":"D0008"}
+{"value":"kit identifier","domain":"D0009"}
+{"value":"layout component","domain":"D0007"}
+{"value":"numeric field bounds","domain":"D0011"}
+{"value":"page nonce meta","domain":"D0012"}
+{"value":"repeating row content","domain":"D0013"}
+{"value":"saved preference key","domain":"D0014"}
+{"value":"section content","domain":"D0013"}
+{"value":"select option labels","domain":"D0015"}
+{"value":"sheet section content","domain":"D0013"}
+{"value":"text area label","domain":"D0003"}
+{"value":"text field label","domain":"D0003"}
+{"value":"two-column step content","domain":"D0013"}
+{"value":"visibility condition value","domain":"D0016"}
+{"value":"wizard step content","domain":"D0013"}
+{"value":"workshop form document","domain":"D0010"}

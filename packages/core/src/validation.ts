@@ -38,7 +38,6 @@ export type Evaluator = (expression: string, data: FormData, context?: FormConte
 export interface EvalOptions {
   evaluate?: Evaluator | undefined
   context?: FormContext | undefined
-  /** Active-language strings used by localized validation messages. */
   messages?: Record<string, string> | undefined
   /** Set by the walk that enters a row, never by a host. */
   row?: RowContext | undefined
@@ -76,6 +75,12 @@ export const UNREADABLE_RULE = 'This field could not be checked. The form has an
 export const INVALID_TYPE = 'This value does not match the field type.'
 
 const KNOWN_RULES: ReadonlySet<string> = new Set(Object.keys(DEFAULT_MESSAGES))
+
+/** False for an entry `checkRule` answers with `UNREADABLE_RULE` whenever its guard passes. */
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
+export function isReadableRule(rule: unknown): rule is ValidationRule {
+  return isRecord(rule) && typeof rule['key'] === 'string' && KNOWN_RULES.has(rule['key'])
+}
 
 const PATTERN_SOURCE_LIMIT = 1024
 const PATTERN_INPUT_LIMIT = 4096
@@ -171,7 +176,7 @@ function asNumber(value: JsonValue | undefined): number {
   return typeof value === 'number' ? value : Number(value)
 }
 
-function matchesFieldType(type: FieldSchema['type'], value: JsonValue | undefined): boolean {
+export function matchesFieldType(type: FieldSchema['type'], value: JsonValue | undefined): boolean {
   if (isEmpty(value)) return true
 
   switch (type) {
@@ -252,7 +257,7 @@ function checkRule(
 
   // Before the empty short-circuit: a mistyped `required` arrives with an empty
   // value and must still fail.
-  if (!KNOWN_RULES.has(rule.key)) return UNREADABLE_RULE
+  if (!isReadableRule(rule)) return UNREADABLE_RULE
 
   const fail = (): string => {
     const fallback = DEFAULT_MESSAGES[rule.key]

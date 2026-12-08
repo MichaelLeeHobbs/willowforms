@@ -34,7 +34,7 @@ repository enforces rather than aspires to.
 | Refusals that give no reason             | Every refusal names its reason. The JSON dialog reports every problem at once, not the first. |
 | Icon buttons with no accessible name     | Zero, enforced by a test that walks the shell.                                                |
 | Tab strips that are not real tablists    | Real tablists with roving tabindex, arrow keys, and panels linked both ways.                  |
-| Missing page landmarks                   | `header`, `main`, and named `aside` regions, checked by test.                                 |
+| Missing page landmarks                   | `header`, `main`, and named `aside` regions; a test checks `main` and the `aside` names.      |
 | Low-contrast primary actions             | Contrast computed from the stylesheets in CI, by `test/contrast.test.ts`.                     |
 | Format rules that fail on an empty value | Only `required` fails on an empty value. A core validation test pins it.                      |
 | Destructive actions with no way back     | Undo and redo cover every operation, which beats a dialog nobody reads.                       |

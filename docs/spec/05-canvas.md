@@ -102,6 +102,10 @@ drag-and-drop was rejected: no control over the drag image, and close to unusabl
 | Palette | Canvas | Insert a new component |
 | Canvas  | Canvas | Move                   |
 | Tree    | Tree   | Reorder or reparent    |
+| Canvas  | Tree   | Move                   |
+| Tree    | Canvas | Move                   |
+
+A move between the canvas and the tree is deliberate. The tree is where a component goes inside a container the canvas makes hard to aim at, and the canvas is where it is placed by sight, so a drag may start in either and end in the other. The drop resolves against whichever one is under the pointer at release, exactly as a drag that began there would, and Escape abandons it the same way. Pressing a tree row starts no text selection, so a drag out of the tree does not sweep a highlight across the page. The keyboard route to the same moves is the tree's Alt and arrow keys; see [accessibility.md](../accessibility.md#keyboard).
 
 Palette to tree used to work and no longer can: the two are on separate tabs in the left pane, so they
 are never on screen at the same time. The drop zone still exists and would resolve correctly if they

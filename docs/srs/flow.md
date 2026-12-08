@@ -110,7 +110,7 @@ Dragging into a Repeater or a Step on the canvas belongs to `BUILD`. Step naviga
 - FLOW-STEP-08: source: docs/spec/03-components.md "Controlled navigation" and "Branching needs no new vocabulary"; test/kit-contract.test.tsx "counts shared page content once and navigates through reachable branches".
 - FLOW-STEP-09: source: test/kit-contract.test.tsx "counts shared page content once and navigates through reachable branches". A test is the only source; the spec says only that Back leads to the previous reachable step.
 - FLOW-STEP-10: source: test/kit-contract.test.tsx "counts shared page content once and navigates through reachable branches". A test is the only source; the spec says only that Next leads to the next reachable step.
-- FLOW-STEP-11: source: docs/spec/03-components.md "Controlled navigation" ("reports a one-based position").
+- FLOW-STEP-11: source: docs/spec/03-components.md "Controlled navigation" ("reports a one-based position"); packages/renderer/src/renderer.test.tsx "does not count a step whose container is always hidden, which validation never checks".
 - FLOW-STEP-12: source: docs/spec/03-components.md "Branching needs no new vocabulary" ("Progress must be truthful"); docs/spec/12-api.md "Rendering a form". A host may still show a known total for a fixed linear form; that display is the host's.
 - FLOW-STEP-13: source: docs/spec/03-components.md "Controlled navigation" ("Nodes sharing the same destination value belong to one page"); test/kit-contract.test.tsx "counts shared page content once and navigates through reachable branches".
 - FLOW-STEP-14: source: docs/spec/12-api.md "Rendering a form" ("Its optional `path` defaults to `step`").
