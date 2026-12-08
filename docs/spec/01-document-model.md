@@ -29,6 +29,11 @@ interface FormDocument {
 }
 ```
 
+A root without a `children` array does not load. A node is a container only while it has one, so such a
+root would open as a form nothing can be added to. The loader refuses it rather than adding an empty
+array, because no writer in this library leaves it out, and a serializer that drops empty arrays would
+also have turned every empty container inside the form into a leaf, which filling in the root would hide.
+
 ### Language identity is a tag, never a code
 
 **Status: built.**
