@@ -25,7 +25,16 @@ function bilingual(): FormDocument {
       key: 'pair',
       type: 'Grid',
       props: { columns: prop(2), gap: prop(16) },
-      children: [field('first'), field('second')],
+      children: [
+        field('first'),
+        field('second'),
+        {
+          key: 'choice',
+          type: 'Select',
+          props: { label: prop('choice'), options: prop(['one', 'two']) },
+          schema: { type: 'string', validations: [] },
+        },
+      ],
     },
   ]
   return document
@@ -59,6 +68,49 @@ async function expectDirection(page: Page, dir: 'rtl' | 'ltr', lang: string): Pr
   if (dir === 'rtl') expect(first).toBeGreaterThan(second)
   else expect(first).toBeLessThan(second)
 }
+
+async function span(target: Locator): Promise<{ centre: number; right: number }> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('That part of the field was never drawn.')
+  return { centre: box.x + box.width / 2, right: box.x + box.width }
+}
+
+async function expectAtRightEdge(part: Locator, outline: Locator, what: string): Promise<void> {
+  const field = await span(outline)
+  const drawn = await span(part)
+  expect(drawn.centre, what + ' is in the left half').toBeGreaterThan(field.centre)
+  expect(drawn.right, what + ' overhangs the right edge').toBeLessThanOrEqual(field.right)
+}
+
+test('mui draws a right-to-left field with its label and outline notch at the right edge', async ({
+  page,
+}) => {
+  await open(page, 'mui')
+  const field = page.locator('[data-fs-key="first"]')
+  const outline = field.locator('.MuiOutlinedInput-root')
+  await outline.scrollIntoViewIfNeeded()
+
+  await expectAtRightEdge(field.locator('label'), outline, 'the resting label')
+
+  await field.getByRole('textbox').fill('نص')
+  await field.getByRole('textbox').blur()
+  await expectAtRightEdge(field.locator('label'), outline, 'the raised label')
+  await expectAtRightEdge(field.locator('legend'), outline, 'the notch')
+})
+
+test('mui opens a right-to-left select menu right to left', async ({ page }) => {
+  await open(page, 'mui')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Back to editing' })).toBeVisible()
+
+  const choice = page.locator('[data-fs-key="choice"]').getByRole('combobox')
+  await choice.scrollIntoViewIfNeeded()
+  await choice.click()
+
+  const menu = page.getByRole('listbox')
+  await expect(menu).toBeVisible()
+  expect(await menu.evaluate((element) => getComputedStyle(element).direction)).toBe('rtl')
+})
 
 for (const kit of ['html', 'mui']) {
   test(`${kit} draws a right-to-left form right to left, in its language, on the canvas and in Preview`, async ({

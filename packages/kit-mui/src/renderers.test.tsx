@@ -6,8 +6,12 @@
 // `borderRadius` by `theme.shape.borderRadius`), so an authored length must reach it as
 // pixels.
 
+import createCache from '@emotion/cache'
+import type { EmotionCache } from '@emotion/cache'
+import { CacheProvider } from '@emotion/react'
 import { fireEvent, render } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { ComponentNode, FormDocument } from '@willowforms/core'
 import { prop } from '@willowforms/core'
@@ -241,5 +245,97 @@ describe('a Box under a host theme', () => {
 
     expect(rule).toContain('border-radius:24px')
     expect(rule).toContain('padding:8px')
+  })
+})
+
+describe('a right-to-left form under a host Emotion cache', () => {
+  const bilingual: FormDocument = {
+    ...documentOf({
+      key: 'root',
+      type: 'Stack',
+      props: {},
+      children: [{ key: 'name', type: 'TextField', props: { label: prop('name') } }],
+    }),
+    languages: [
+      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+      { code: 'ar', dialect: 'EG', name: 'Arabic', bidi: 'rtl' },
+    ],
+    defaultLanguage: 'ar-EG',
+  }
+
+  const flippedTags = (): Element[] =>
+    Array.from(document.querySelectorAll('style[data-emotion="muirtl"]'))
+
+  const form = (host: EmotionCache, language: string): ReactNode => (
+    <CacheProvider value={host}>
+      <FormRenderer
+        document={bilingual}
+        kit={muiRendererKit}
+        data={{}}
+        language={language}
+        onChange={() => undefined}
+      />
+    </CacheProvider>
+  )
+
+  /** Only the tags this render wrote: an earlier test's may still be in the document. */
+  function flippedUnder(host: EmotionCache, language = 'ar-EG'): Element[] {
+    const before = new Set(flippedTags())
+    render(form(host, language))
+    return flippedTags().filter((tag) => !before.has(tag))
+  }
+
+  const precedes = (a: Node, b: Node): boolean =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+  it('writes them into its container, ahead of the host CSS, under its nonce', () => {
+    const container = document.createElement('div')
+    const own = document.createElement('style')
+    container.append(own)
+    document.body.append(container)
+
+    const flipped = flippedUnder(
+      createCache({ key: 'host', nonce: 'host-nonce', container, prepend: true }),
+    )
+
+    expect(flipped.length, 'no right-to-left styles were written').toBeGreaterThan(0)
+    for (const tag of flipped) {
+      expect(tag.parentNode).toBe(container)
+      expect(tag.getAttribute('nonce')).toBe('host-nonce')
+      expect(precedes(tag, own), 'written after the host CSS').toBe(true)
+    }
+    container.remove()
+  })
+
+  it('writes them at its insertion point', () => {
+    const point = document.createElement('meta')
+    const own = document.createElement('style')
+    document.head.append(point, own)
+
+    const flipped = flippedUnder(createCache({ key: 'host', insertionPoint: point }))
+
+    expect(flipped.length, 'no right-to-left styles were written').toBeGreaterThan(0)
+    for (const tag of flipped) {
+      expect(precedes(point, tag), 'written before the insertion point').toBe(true)
+      expect(precedes(tag, own), 'written after the host CSS').toBe(true)
+    }
+    point.remove()
+    own.remove()
+  })
+
+  it('writes no flipped styles for the same form shown left to right', () => {
+    expect(flippedUnder(createCache({ key: 'host' }), 'en-US')).toEqual([])
+  })
+
+  it('keeps the form mounted when its language changes direction', () => {
+    const host = createCache({ key: 'host' })
+    const { container, rerender } = render(form(host, 'ar-EG'))
+    const input = container.querySelector('[data-fs-key="name"] input')
+    expect(input, 'the field was never drawn').not.toBeNull()
+
+    rerender(form(host, 'en-US'))
+
+    expect(container.querySelector('[data-fs-key="root"]')?.getAttribute('dir')).toBe('ltr')
+    expect(container.querySelector('[data-fs-key="name"] input')).toBe(input)
   })
 })

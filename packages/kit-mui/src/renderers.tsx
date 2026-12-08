@@ -27,6 +27,7 @@ import { Children, useId } from 'react'
 import type { ReactNode } from 'react'
 import { muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
+import { FormDirection } from './FormDirection.js'
 
 import {
   isRequired,
@@ -871,10 +872,17 @@ export const muiRendererKit: RendererKit = {
             props['gap'] = 12
           const rendered = <Renderer {...input} props={props} />
           const density = input.props['density']
-          return density === 'compact' || density === 'comfortable' ? (
-            <DensityTheme density={density}>{rendered}</DensityTheme>
+          const sized =
+            density === 'compact' || density === 'comfortable' ? (
+              <DensityTheme density={density}>{rendered}</DensityTheme>
+            ) : (
+              rendered
+            )
+          const dir = input.nodeProps.dir
+          return dir === undefined ? (
+            sized
           ) : (
-            rendered
+            <FormDirection rtl={dir === 'rtl'}>{sized}</FormDirection>
           )
         },
       ]
