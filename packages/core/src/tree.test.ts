@@ -7,6 +7,7 @@ import { validateForm } from './validation.js'
 import type { ComponentDef } from './kit.js'
 import type { ComponentNode, FormDocument } from './types.js'
 import {
+  childNodesOf,
   collectKeys,
   dataKeyOf,
   duplicateNode,
@@ -60,6 +61,18 @@ describe('traversal', () => {
   it('returns the full path to a node, and an empty path for a miss', () => {
     expect(pathTo(fixture(), 'b')).toEqual(['root', 'stack', 'b'])
     expect(pathTo(fixture(), 'nope')).toEqual([])
+  })
+
+  it('takes the object children of a node and leaves out arrays and other junk', () => {
+    const kept = { key: 'f1', type: 'TextField', props: {} }
+    const node = {
+      key: 'root',
+      type: 'Screen',
+      props: {},
+      children: [kept, [{ key: 'f2', type: 'TextField', props: {} }], null, 'f3', 4],
+    } as unknown as ComponentNode
+
+    expect(childNodesOf(node)).toEqual([kept])
   })
 })
 

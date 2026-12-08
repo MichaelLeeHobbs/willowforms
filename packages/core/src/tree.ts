@@ -37,9 +37,7 @@ export function isRowScope(node: ComponentNode): boolean {
 
 export function childNodesOf(node: ComponentNode): ComponentNode[] {
   if (!Array.isArray(node.children)) return []
-  return node.children.filter(
-    (child): child is ComponentNode => Boolean(child) && typeof child === 'object',
-  )
+  return node.children.filter((child): child is ComponentNode => isRecord(child))
 }
 
 export function findNode(root: ComponentNode, key: string, depth = 0): ComponentNode | undefined {

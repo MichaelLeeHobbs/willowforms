@@ -80,7 +80,7 @@ Search for an existing helper by what it does before writing one. These each had
 - `jsonToString` (`@willowforms/core`): display text of a JSON value; `''` for null, undefined, objects and arrays.
 - `expressionData` (`@willowforms/core`, `src/rows.ts`): the answers a computed expression reads, with the enclosing row's over the form's.
 - `isReadableRule` (`@willowforms/core`, `src/validation.ts`): false for a `validations` entry validation answers with `UNREADABLE_RULE` (not an object, or a key core does not know).
-- `childNodesOf` (core `src/tree.ts`): a node's children that are objects.
+- `childNodesOf` (`@willowforms/core`, `src/tree.ts`): a node's children that are objects, never arrays. The renderer narrows it to keyed children rather than copying it.
 - `str`, `num`, `bool`, `changed`, `requiredProps` (`@willowforms/renderer`): kit prop readers.
 - `fillText` (`@willowforms/renderer`): replaces `{name}` placeholders in a document's text; unknown ones stay as written.
 - `paramsText` (designer `src/panels/text.ts`), `nameOf` (designer `src/language.ts`), `copyText` (designer `src/clipboard.ts`): designer-internal.
