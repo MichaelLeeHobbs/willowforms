@@ -21,7 +21,6 @@ function headings(text: string): string[] {
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 
-/** Splits at `separator` where no bracket of any kind is open. */
 function splitTopLevel(text: string, separator: string): string[] {
   const parts: string[] = []
   let depth = 0
@@ -29,6 +28,7 @@ function splitTopLevel(text: string, separator: string): string[] {
   for (let at = 0; at < text.length; at += 1) {
     const char = text[at] ?? ''
     if ('{([<'.includes(char)) depth += 1
+    // The `>` of an arrow `=>` closes nothing.
     else if ('})]>'.includes(char) && text[at - 1] !== '=') depth -= 1
     else if (char === separator && depth === 0) {
       parts.push(text.slice(from, at))
@@ -40,9 +40,11 @@ function splitTopLevel(text: string, separator: string): string[] {
 }
 
 /**
- * A type alias as names only, like the interface check: per union member, its
- * string literals (the tags) and its field or parameter names. A spec block
- * may shorten a type, but not drop a member, a tag or a field.
+ * A type alias as names, like the interface check: per union member, its
+ * string literals (the tags) and its field names, optional ones marked `?`. A
+ * spec block may shorten a type, but not drop a member, a tag or a field. A
+ * function type keeps its parameters in order, and its return type, since
+ * position is its contract; a member that is only a named type is that name.
  */
 function aliasShape(text: string, name: string): string[] {
   const open = new RegExp('\\btype ' + name + '\\b[^=\\n]*=').exec(text)
@@ -52,8 +54,13 @@ function aliasShape(text: string, name: string): string[] {
   const body = withoutComments(end === -1 ? rest : rest.slice(0, end))
   return splitTopLevel(body, '|')
     .map((member) => {
+      if (member.startsWith('(')) {
+        const params = [...member.matchAll(/(\w+)\??\s*:/g)].map((match) => match[1] ?? '')
+        return '(' + params.join(' ') + ') => ' + member.slice(member.lastIndexOf('=>') + 2).trim()
+      }
       const tags = [...member.matchAll(/'([^']*)'/g)].map((match) => match[1] ?? '').sort()
-      const fields = [...member.matchAll(/(\w+)\??\s*:/g)].map((match) => match[1] ?? '').sort()
+      const fields = [...member.matchAll(/(\w+\??)\s*:/g)].map((match) => match[1] ?? '').sort()
+      if (tags.length === 0 && fields.length === 0) return member
       return tags.join(' ') + ' / ' + fields.join(' ')
     })
     .sort()
@@ -82,10 +89,13 @@ function propTable(text: string, heading: string): string[] {
     .slice(from + 1, end === -1 ? undefined : from + 1 + end)
     .split('\n')
     .slice(2)
-  return rows
-    .map((row) => row.split('|').map((cell) => cell.trim()))
-    .map((cells) => (cells[1] ?? '').replace(/`/g, '') + (cells[3] === 'yes' ? '' : '?'))
-    .sort()
+  return (
+    rows
+      // A `\|` is a union inside the Type cell, not a column.
+      .map((row) => row.split(/(?<!\\)\|/).map((cell) => cell.trim()))
+      .map((cells) => (cells[1] ?? '').replace(/`/g, '') + (cells[3] === 'yes' ? '' : '?'))
+      .sort()
+  )
 }
 
 /**
