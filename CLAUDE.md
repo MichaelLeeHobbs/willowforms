@@ -80,5 +80,6 @@ Search for an existing helper by what it does before writing one. These each had
 - `expressionData` (`@willowforms/core`, `src/rows.ts`): the answers a computed expression reads, with the enclosing row's over the form's.
 - `childNodesOf` (core `src/tree.ts`): a node's children that are objects.
 - `str`, `num`, `bool`, `changed`, `requiredProps` (`@willowforms/renderer`): kit prop readers.
+- `fillText` (`@willowforms/renderer`): replaces `{name}` placeholders in a document's text; unknown ones stay as written.
 - `paramsText` (designer `src/panels/text.ts`), `nameOf` (designer `src/language.ts`), `copyText` (designer `src/clipboard.ts`): designer-internal.
 - `guardMode` (designer `src/panels/ConditionEditor.tsx`, internal): how Show when and Apply when read a guard, matching core: any falsy static is Never.

@@ -81,17 +81,19 @@ uses it.
 
 ### Layout
 
-| Component  | Status | Container | Properties                                                  |
-| ---------- | ------ | --------- | ----------------------------------------------------------- |
-| `Screen`   | Built  | yes       | `maxWidth`, `gap`                                           |
-| `Step`     | Built  | yes       | `gap`; ships with a `renderWhen` on `context.step`          |
-| `Stack`    | Built  | yes       | `direction`, `gap`                                          |
-| `Grid`     | Built  | yes       | `columns`, `gap`, `minColumnWidth`, `fillWidth`             |
-| `Box`      | Built  | yes       | `padding`, `background`, `radius`                           |
-| `Card`     | Built  | yes       | `title`, `subtitle`, `variant`                              |
-| `Repeater` | Built  | yes       | `label`, `helperText`, `gap`; its value is the list of rows |
+| Component  | Status | Container | Properties                                                                                         |
+| ---------- | ------ | --------- | -------------------------------------------------------------------------------------------------- |
+| `Screen`   | Built  | yes       | `maxWidth`, `gap`                                                                                  |
+| `Step`     | Built  | yes       | `gap`, `backText`, `nextText`, `positionText`; ships with a `renderWhen` on `context.step`         |
+| `Stack`    | Built  | yes       | `direction`, `gap`                                                                                 |
+| `Grid`     | Built  | yes       | `columns`, `gap`, `minColumnWidth`, `fillWidth`                                                    |
+| `Box`      | Built  | yes       | `padding`, `background`, `radius`                                                                  |
+| `Card`     | Built  | yes       | `title`, `subtitle`, `variant`                                                                     |
+| `Repeater` | Built  | yes       | `label`, `helperText`, `addText`, `removeText`, `removeName`, `gap`; its value is the list of rows |
 
-`Screen` is the root and is never in the palette. `Grid` is specified as intrinsic columns rather than a
+`Screen` is the root and is never in the palette.
+
+The words the kits draw around a repeater and a step are properties like any other text, so a translator can translate them: `addText` (default `Add {label}`), `removeText` (`Remove`), `removeName`, the accessible name of each Remove button (`Remove {label} item {number}`), `backText` (`Back`), `nextText` (`Next`) and `positionText` (`Step {number}`). `{label}` is replaced by the repeater's label and `{number}` by the one-based position; a placeholder with no value stays as written. A document that sets none of them gets those defaults. `Grid` is specified as intrinsic columns rather than a
 twelve-column system: a form author thinks "two side by side", not "six of twelve".
 
 All seven layout components expose `backgroundImage`, `backgroundFit`, `backgroundPosition`, and `backgroundOverlay` on Style. The [image controls](06-inspector.md#image-sources-and-decorative-backgrounds) define their source and rendering policy.

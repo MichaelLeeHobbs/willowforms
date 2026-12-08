@@ -56,7 +56,7 @@ import type {
   PropValue,
 } from '@willowforms/core'
 
-export { bool, changed, num, requiredProps, str } from './kit-props.js'
+export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
 
 export type FormDensity = 'comfortable' | 'compact'
 

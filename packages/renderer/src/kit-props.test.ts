@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { JsonValue } from '@willowforms/core'
 // Through the public entry: these are exported for third-party kits.
-import { bool, changed, num, requiredProps, str } from './index.js'
+import { bool, changed, fillText, num, requiredProps, str } from './index.js'
 import type { NodeEventHandlers } from './index.js'
+
+describe('fillText', () => {
+  it('replaces every placeholder it has a value for, wherever it sits', () => {
+    expect(fillText('{number}. {label}, encore {label}', { label: 'invité', number: '2' })).toBe(
+      '2. invité, encore invité',
+    )
+  })
+
+  it('leaves a placeholder it has no value for as written', () => {
+    expect(fillText('Étape {numero}', { number: '1' })).toBe('Étape {numero}')
+  })
+
+  it('does not read a placeholder off the prototype', () => {
+    expect(fillText('{toString}', {})).toBe('{toString}')
+  })
+})
 
 describe('str', () => {
   it('returns a non-empty string as itself', () => {

@@ -25,7 +25,7 @@ import type { TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { Children, useId } from 'react'
 import type { ReactNode } from 'react'
-import { muiKit } from './definitions.js'
+import { REPEATER_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
 
@@ -40,7 +40,7 @@ import {
   backgroundImageStyle,
   safeStyleValue,
 } from '@willowforms/core'
-import { bool, changed, num, requiredProps, str } from '@willowforms/renderer'
+import { bool, changed, fillText, num, requiredProps, str } from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 type Variant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
@@ -176,10 +176,13 @@ function RepeaterNode({
                 size="small"
                 sx={{ alignSelf: 'flex-start' }}
                 disabled={rows.length <= limits.min}
-                aria-label={`Remove ${name} item ${String(index + 1)}`}
+                aria-label={fillText(str(props['removeName'], REPEATER_TEXT.removeName), {
+                  label: name,
+                  number: String(index + 1),
+                })}
                 onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
               >
-                Remove
+                {str(props['removeText'], REPEATER_TEXT.removeText)}
               </Button>
             )}
           </Stack>
@@ -191,7 +194,7 @@ function RepeaterNode({
         disabled={rows.length >= limits.max}
         onClick={() => onChange([...rows, {}])}
       >
-        Add {name}
+        {fillText(str(props['addText'], REPEATER_TEXT.addText), { label: name })}
       </Button>
       <FormHelperText id={messageId} error={Boolean(error)} {...alertWhenError(error)}>
         {message(error, str(props['helperText']))}
@@ -215,10 +218,12 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
           sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
         >
           <Button type="button" size="small" disabled={!navigation.back} onClick={navigation.back}>
-            Back
+            {str(props['backText'], STEP_TEXT.backText)}
           </Button>
           <Typography component="span" variant="body2" aria-live="polite">
-            Step {navigation.position}
+            {fillText(str(props['positionText'], STEP_TEXT.positionText), {
+              number: String(navigation.position),
+            })}
           </Typography>
           <Button
             type="button"
@@ -227,7 +232,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
             disabled={!navigation.next}
             onClick={navigation.next}
           >
-            Next
+            {str(props['nextText'], STEP_TEXT.nextText)}
           </Button>
         </Stack>
       )}

@@ -5,7 +5,7 @@
 
 import { Children, createContext, createElement, useContext, useId } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { htmlKit } from './definitions.js'
+import { REPEATER_TEXT, STEP_TEXT, htmlKit } from './definitions.js'
 import {
   isRequired,
   itemLimits,
@@ -18,7 +18,7 @@ import {
   safeStyleValue,
 } from '@willowforms/core'
 import type { JsonValue } from '@willowforms/core'
-import { bool, changed, num, requiredProps, str } from '@willowforms/renderer'
+import { bool, changed, fillText, num, requiredProps, str } from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 type Level = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
@@ -96,10 +96,13 @@ function Repeater({
                 type="button"
                 className="fsh-button fsh-button--plain fsh-repeater__remove"
                 disabled={rows.length <= limits.min}
-                aria-label={`Remove ${label} item ${String(index + 1)}`}
+                aria-label={fillText(str(props['removeName'], REPEATER_TEXT.removeName), {
+                  label,
+                  number: String(index + 1),
+                })}
                 onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
               >
-                Remove
+                {str(props['removeText'], REPEATER_TEXT.removeText)}
               </button>
             )}
           </div>
@@ -111,7 +114,7 @@ function Repeater({
         disabled={rows.length >= limits.max}
         onClick={() => onChange([...rows, {}])}
       >
-        Add {label}
+        {fillText(str(props['addText'], REPEATER_TEXT.addText), { label })}
       </button>
       <p
         id={messageId}
@@ -144,16 +147,20 @@ function Step({ props, nodeProps, children, navigation }: NodeRendererProps): Re
             disabled={!navigation.back}
             onClick={navigation.back}
           >
-            Back
+            {str(props['backText'], STEP_TEXT.backText)}
           </button>
-          <span aria-live="polite">Step {navigation.position}</span>
+          <span aria-live="polite">
+            {fillText(str(props['positionText'], STEP_TEXT.positionText), {
+              number: String(navigation.position),
+            })}
+          </span>
           <button
             type="button"
             className="fsh-button fsh-button--outline"
             disabled={!navigation.next}
             onClick={navigation.next}
           >
-            Next
+            {str(props['nextText'], STEP_TEXT.nextText)}
           </button>
         </div>
       )}
