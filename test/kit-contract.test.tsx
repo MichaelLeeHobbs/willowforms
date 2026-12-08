@@ -880,6 +880,20 @@ describe('a document value a kit puts somewhere structural', () => {
     expect(element.getAttribute('role')).toBe('alert')
   })
 
+  it.each(KITS)('$name draws each Alert severity with a glyph of its own', ({ renderers }) => {
+    const glyphs = (['info', 'success', 'warning', 'error'] as const).map((severity) => {
+      const glyph = draw(
+        renderers,
+        nodeWith('Alert', { text: 'Something happened', severity }),
+      ).querySelector('svg')
+      if (!glyph) throw new Error('the ' + severity + ' Alert draws no glyph')
+      expect(glyph.getAttribute('aria-hidden'), severity).toBe('true')
+      return glyph.innerHTML
+    })
+
+    expect(new Set(glyphs).size, 'two severities share a glyph').toBe(glyphs.length)
+  })
+
   it.each(KITS)('$name does not put an arbitrary scheme in an image src', ({ renderers }) => {
     const refused = [
       'javascript:alert(1)',

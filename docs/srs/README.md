@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-08: Proposed A11Y-VIS-10 (issue 396).
 - 2026-12-08: Accepted CAT-CHO-02, CAT-CHO-04, deferred since 2026-11-25 until the choice data type was decided (issue 256, now decided by CONF-OPT-09). "Accept both"
 - 2026-12-08: Accepted CONF-OPT-09, CONF-RULE-16, CONF-RULE-17, CONF-RULE-18, CONF-RULE-19, CONF-RULE-20. "Yes, go ahead with all three"
 - 2026-12-08: Superseded DOC-SCH-06 by DOC-SCH-10, relayed by the manager session (issue 288). "Yes, accept both"
