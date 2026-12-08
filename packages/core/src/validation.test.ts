@@ -78,12 +78,12 @@ describe('required', () => {
       type: 'RadioGroup',
       props: {},
       schema: required,
-      children: yesNo.map((choice, index) => ({
+      children: yesNo.map((option, index) => ({
         key: 'item' + String(index),
         type: 'RadioItem',
         props: {
-          label: { kind: 'static', value: choice.label },
-          value: { kind: 'static', value: choice.value },
+          label: { kind: 'static', value: option.label },
+          value: { kind: 'static', value: option.value },
         },
       })),
     }
@@ -1550,7 +1550,7 @@ describe('a repeater with more rows than will be checked', () => {
     expect(errors).toEqual({ addressList: TOO_MANY_ROWS })
   })
 
-  it('checks a list exactly at the cap', () => {
+  it('checks a list exactly at the limit', () => {
     const full = rows(MAX_ROWS)
     expect(validateForm(root, full)).toEqual({})
 
@@ -1562,7 +1562,7 @@ describe('a repeater with more rows than will be checked', () => {
   })
 })
 
-describe('a repeater failing its own rule and the row cap at once', () => {
+describe('a repeater failing its own rule and the row limit at once', () => {
   const root: ComponentNode = {
     key: 'root',
     type: 'Screen',
@@ -1587,13 +1587,13 @@ describe('a repeater failing its own rule and the row cap at once', () => {
     ],
   }
 
-  it('keeps the rule failure rather than replacing it with the cap', () => {
+  it('keeps the rule failure rather than replacing it with the limit', () => {
     const rows = { addresses: Array.from({ length: MAX_ROWS + 1 }, () => ({ line1: 'x' })) }
 
     expect(validateForm(root, rows)).toEqual({ addressList: DEFAULT_MESSAGES.maxLength })
   })
 
-  it('still reports the cap when the repeater own rules pass', () => {
+  it('still reports the limit when the repeater own rules pass', () => {
     const root2: ComponentNode = {
       ...root,
       children: [
@@ -1796,7 +1796,7 @@ describe('a rule with no value to check against', () => {
   })
 })
 
-describe('the row cap on the projection', () => {
+describe('the row limit on the projection', () => {
   const repeater: ComponentNode = {
     key: 'addressList',
     dataKey: 'addresses',
@@ -1810,13 +1810,13 @@ describe('the row cap on the projection', () => {
 
   const root: ComponentNode = { key: 'root', type: 'Screen', props: {}, children: [repeater] }
 
-  it('drops a list past the cap rather than projecting it', () => {
+  it('drops a list past the limit rather than projecting it', () => {
     const over = { addresses: Array.from({ length: MAX_ROWS + 1 }, () => ({ line1: 'x' })) }
 
     expect(submittedData(root, over)).toEqual({})
   })
 
-  it('still projects a list under the cap', () => {
+  it('still projects a list under the limit', () => {
     const under = { addresses: [{ line1: 'x' }, { line1: 'y' }] }
 
     expect(submittedData(root, under)).toEqual(under)

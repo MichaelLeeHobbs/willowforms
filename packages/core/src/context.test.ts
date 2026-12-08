@@ -603,7 +603,7 @@ describe('the boot-time walkers, driven deep through the branch a panel produces
   })
 })
 
-describe('the cap on how many values one path reports', () => {
+describe('the limit on how many values one path reports', () => {
   const withSteps = (count: number): ComponentNode => ({
     key: 'root',
     type: 'Screen',
@@ -623,7 +623,7 @@ describe('the cap on how many values one path reports', () => {
     })),
   })
 
-  it('reports exactly the cap when a document names more than it', () => {
+  it('reports exactly the limit when a document names more than it', () => {
     const values = contextValues(withSteps(MAX_CONTEXT_VALUES + 50), 'step')
 
     expect(values).toHaveLength(MAX_CONTEXT_VALUES)

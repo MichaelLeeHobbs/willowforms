@@ -540,7 +540,7 @@ const BUILTIN_ACTIONS: ReadonlySet<string> = new Set(BUILTIN_ACTION_NAMES)
 const BIDI: ReadonlySet<string> = new Set(BIDI_LIST)
 const ROW_SCOPES: ReadonlySet<string> = new Set(ROW_SCOPE_LIST)
 
-function inspectDocument(doc: unknown): StructuralError[] {
+function inspectDocument(document: unknown): StructuralError[] {
   const errors: StructuralError[] = []
   const seen = new Set<string>()
 
@@ -548,7 +548,7 @@ function inspectDocument(doc: unknown): StructuralError[] {
     errors.push({ code: 'malformed', message })
   }
 
-  const candidate: unknown = doc
+  const candidate: unknown = document
   if (!isRecord(candidate)) {
     malformed('A form document must be an object.')
     return errors
@@ -822,10 +822,10 @@ function inspectDocument(doc: unknown): StructuralError[] {
     const css = node['css']
     if (css !== undefined) {
       if (!isRecord(css)) {
-        malformed(where('css') + ' must be an object keyed by breakpoint.')
+        malformed(where('css') + ' must be an object keyed by device.')
       } else {
         for (const [device, declarations] of Object.entries(css)) {
-          oneOf(device, DEVICES, 'a css breakpoint')
+          oneOf(device, DEVICES, 'a css device')
           /*
            * Text only. Safety is `safeDeclarations`' job at render time: refusing
            * unsafe CSS here would stop the Style tab opening the document to fix it.
@@ -1011,9 +1011,9 @@ function inspectDocument(doc: unknown): StructuralError[] {
 }
 
 /** Never throws, even on unreadable objects. */
-export function validateDocument(doc: unknown): StructuralError[] {
+export function validateDocument(document: unknown): StructuralError[] {
   try {
-    return inspectDocument(doc)
+    return inspectDocument(document)
   } catch {
     return [{ code: 'malformed', message: 'The form document could not be read safely.' }]
   }

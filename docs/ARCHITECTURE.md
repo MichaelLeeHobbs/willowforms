@@ -32,7 +32,7 @@ Three things fall out of that:
 
 - **Adding a kit is a new package.** A `@willowforms/kit-shadcn` would implement the same two exports, with no change to core, renderer, or designer.
 - **Core runs in Node and in the browser.** No React import anywhere in `@willowforms/core`, so the same validation runs on a server. `apps/demo-server` exists to prove that, not because WillowForms needs a backend. Core source imports no Node built-in module and reads no Node-only global such as `process` or `Buffer`, so the renderer and designer can load it in a browser.
-- **Runtime ships without the designer.** Most consumers embed a form and never embed a builder. They
+- **The form renderer ships without the designer.** Most consumers embed a form and never embed the designer. They
   pay for `@willowforms/renderer` plus their kit, and nothing else.
 
 The counter-argument was to hardcode MUI and move faster. Rejected because the designer would then be
@@ -111,7 +111,7 @@ layout, which is what a scope is for. What is forbidden is reaching _through_ it
 the rule the invariant was written about: the first build used `.fs-shell input { padding: 5px 8px; ... }`,
 which reached straight into the MUI components on the canvas, overrode their padding, and broke the
 notched outline so every field label sat on top of its own border. The canvas hosts the kit's components
-and must inherit nothing from the builder.
+and must inherit nothing from the designer.
 
 Two scopes under `.fs-canvas` are the designer's own chrome rather than the form -- `.fs-canvas__bar` and `.fs-canvas__data`, with what is inside them -- and `designer.css.test.ts` holds them as an allowlist. A third cannot arrive without somebody adding it there, which is the direction that matters: a guard that lists the scopes containing the form stops noticing when the form moves into a new wrapper, and that is exactly how `.fs-canvas__frame input` once passed every assertion in the file.
 
@@ -141,14 +141,14 @@ control interactive, because while editing the canvas stops `mousedown`, `click`
 Any future exception has to clear the same bar: restore a default that was taken away, never make an
 appearance decision.
 
-Theming is custom properties on `.fs-shell`, so a host restyles the builder by overriding tokens rather
+Theming is custom properties on `.fs-shell`, so a host restyles the designer by overriding tokens rather
 than fighting specificity. Light is the base; dark is a token swap under both `prefers-color-scheme` and
 an explicit `[data-fs-theme]` attribute, so a host managing its own theme can force either.
 
 ## Code execution is a privilege boundary
 
 Computed properties, custom validation rules, and code actions all execute author-supplied JavaScript.
-In a single-user builder that is fine. In any multi-user deployment it is remote code execution by
+In a single-user designer that is fine. In any multi-user deployment it is remote code execution by
 design.
 
 Core deliberately does not ship an evaluator. The host injects one and owns the sandbox (worker or

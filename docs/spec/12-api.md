@@ -12,11 +12,11 @@ in the project as the only undocumented one.
 
 ## Three packages, three audiences
 
-| Package                 | Installed by                      | Brings                                  |
-| ----------------------- | --------------------------------- | --------------------------------------- |
-| `@willowforms/core`     | anyone, including a server        | types, tree ops, validation             |
-| `@willowforms/renderer` | anyone rendering a form           | `FormRenderer`, kit types, prop helpers |
-| `@willowforms/designer` | only a host embedding the builder | `Designer`                              |
+| Package                 | Installed by                       | Brings                                  |
+| ----------------------- | ---------------------------------- | --------------------------------------- |
+| `@willowforms/core`     | anyone, including a server         | types, tree ops, validation             |
+| `@willowforms/renderer` | anyone rendering a form            | `FormRenderer`, kit types, prop helpers |
+| `@willowforms/designer` | only a host embedding the designer | `Designer`                              |
 
 A kit package brings its own two halves and depends on the first two. Most consumers never install the
 designer, which is the point of the split.
@@ -178,7 +178,7 @@ The host decides whether to honour it, and `autoValidateKeys(root)` names the fi
 ### Four core functions a host has to call
 
 **Status: built.** This file opens by saying none of the other twelve said what a consumer imports, and
-then omitted these four functions and the cap on the third. All are exported from `@willowforms/core` and
+then omitted these four functions and the limit on the third. All are exported from `@willowforms/core` and
 all four functions are used by the reference server.
 
 ```ts

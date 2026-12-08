@@ -1,6 +1,6 @@
 import type { ComponentNode } from '@willowforms/core'
 import { prop } from '@willowforms/core'
-import { check, choices, node, number, required, text } from './builders.js'
+import { check, select, node, number, required, text } from './builders.js'
 import { grid, notes, repeat, section, step, styled } from './character-layout.js'
 
 export const ABILITIES = [
@@ -74,7 +74,7 @@ export const playSheet = step('play', '1 · Character and combat', [
           .map((skill) => {
             const key = skill.replaceAll(' ', '')
             const training = inline(
-              choices(key + 'Training', skill + ' training', [
+              select(key + 'Training', skill + ' training', [
                 'None',
                 'Proficient',
                 'Expertise',

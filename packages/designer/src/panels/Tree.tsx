@@ -262,7 +262,7 @@ export function Tree({
     <section className="fs-tree">
       <ul
         role="tree"
-        aria-label="Form structure"
+        aria-label="Structure tree"
         className="fs-tree__list"
         ref={listRef}
         onPointerMove={() => {

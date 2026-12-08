@@ -3,10 +3,10 @@
  * docs/ARCHITECTURE.md.
  */
 
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, validationsOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
 import { flatten, walk } from './tree.js'
 import { isRecord } from './guards.js'
-import { hasUsableParameter, isReadableRule, isRowScope, offersChoices } from './validation.js'
+import { hasUsableParameter, isReadableRule, isRowScope, offersOptions } from './validation.js'
 import type {
   ComponentNode,
   FieldSchema,
@@ -51,7 +51,7 @@ const DRAFT = 'https://json-schema.org/draft/2020-12/schema'
  * Schema has no keyword for it, so the export leaves it out and reports it.
  */
 function readableRulesOf(node: ComponentNode): ValidationRule[] {
-  return validationsOf(node).filter(isReadableRule)
+  return rulesOf(node).filter(isReadableRule)
 }
 
 const UNREADABLE = 'an unreadable rule'
@@ -83,7 +83,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     // `string`.
     const exported = node.schema ? baseType(node.schema.type).type : undefined
 
-    for (const rule of validationsOf(node)) {
+    for (const rule of rulesOf(node)) {
       if (!isReadableRule(rule)) {
         lossy.push({ key: node.key, rule: UNREADABLE })
         continue
@@ -321,7 +321,7 @@ function objectFor(
       property = withRule(property, rule)
       if (rule.key === 'required') {
         if (!required.includes(name)) required.push(name)
-        if (property.type === 'boolean' && !offersChoices(node)) {
+        if (property.type === 'boolean' && !offersOptions(node)) {
           property = { ...property, const: true }
         }
       }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { choiceItemsOf, selectedOption } from './choices.js'
+import { optionItemsOf, selectedOption } from './options.js'
 import { optionEntry } from './json.js'
 import type { ComponentNode, JsonValue } from './types.js'
 
@@ -39,7 +39,7 @@ describe('selectedOption', () => {
   })
 })
 
-describe('choiceItemsOf', () => {
+describe('optionItemsOf', () => {
   const item = (key: string): ComponentNode => ({ key, type: 'RadioItem', props: {} })
 
   it('finds Radio items at any depth, but not other components or a nested group', () => {
@@ -55,6 +55,6 @@ describe('choiceItemsOf', () => {
         item('last'),
       ],
     }
-    expect(choiceItemsOf(group).map((node) => node.key)).toEqual(['direct', 'nested', 'last'])
+    expect(optionItemsOf(group).map((node) => node.key)).toEqual(['direct', 'nested', 'last'])
   })
 })

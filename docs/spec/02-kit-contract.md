@@ -27,7 +27,7 @@ Three things follow:
   changed. It did change build configuration, the playground that demonstrates switching kits, and one
   bug in `@willowforms/kit-mui` that the new contract test exposed.
 - **Core runs in Node.** No React anywhere in `@willowforms/core`, so the same validation runs on a server.
-- **The runtime ships without the designer.** Most consumers embed a form and never embed a builder.
+- **The form renderer ships without the designer.** Most consumers embed a form and never embed the designer.
 
 ## The one obligation
 

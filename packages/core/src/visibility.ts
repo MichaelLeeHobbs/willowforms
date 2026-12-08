@@ -22,17 +22,17 @@ function runs(
 export function isVisible(node: ComponentNode, data: FormData, options: EvalOptions = {}): boolean {
   if (!node || typeof node !== 'object') return true
 
-  const when = node.renderWhen
-  if (!when) return true
+  const visibility = node.renderWhen
+  if (!visibility) return true
 
-  switch (when.kind) {
+  switch (visibility.kind) {
     case 'static':
-      return Boolean(when.value)
+      return Boolean(visibility.value)
 
     // Hidden without an evaluator: the renderer calls this function too, and
     // `validateForm` must not check a field no person can see.
     case 'computed':
-      return options.evaluate ? runs(options.evaluate, when.expression, data, options) : false
+      return options.evaluate ? runs(options.evaluate, visibility.expression, data, options) : false
 
     // A translation key is not a condition: treating it as one would hide a component whenever
     // its bundle is missing.
@@ -40,8 +40,8 @@ export function isVisible(node: ComponentNode, data: FormData, options: EvalOpti
       return true
 
     case 'condition':
-      if (!when.condition) return true
-      return evaluateCondition(when.condition, data, options.context, options.row)
+      if (!visibility.condition) return true
+      return evaluateCondition(visibility.condition, data, options.context, options.row)
 
     /*
      * An unreadable kind expresses no condition, so shown, as for `i18n`.
@@ -50,6 +50,6 @@ export function isVisible(node: ComponentNode, data: FormData, options: EvalOpti
      * validation over a typo.
      */
     default:
-      return unreadableTag(when, true)
+      return unreadableTag(visibility, true)
   }
 }

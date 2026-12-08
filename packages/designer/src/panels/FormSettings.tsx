@@ -84,27 +84,29 @@ function CodeActionEditor({
 
 export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
   const idBase = useId()
-  const { document: doc } = api
+  const { document } = api
   const supportsDensity =
     kit &&
     indexKit(kit)
-      .get(doc.root.type)
+      .get(document.root.type)
       ?.props.some((entry) => entry.name === 'density')
-  const authoredDensity = doc.root.props['density']
+  const authoredDensity = document.root.props['density']
   const density =
     authoredDensity?.kind === 'static' &&
     (authoredDensity.value === 'compact' || authoredDensity.value === 'comfortable')
       ? authoredDensity.value
       : 'inherit'
 
-  const languages = languagesOf(doc)
+  const languages = languagesOf(document)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useAnnouncement()
   const [actionName, setActionName] = useState('')
   const [actionError, setActionError] = useAnnouncement()
   const actions =
-    doc.actions && typeof doc.actions === 'object' && !Array.isArray(doc.actions) ? doc.actions : {}
+    document.actions && typeof document.actions === 'object' && !Array.isArray(document.actions)
+      ? document.actions
+      : {}
 
   const addAction = (): void => {
     const nextName = actionName.trim()
@@ -168,7 +170,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         <input
           id={idBase + '-fs-form-name'}
           type="text"
-          value={doc.name}
+          value={document.name}
           onChange={(e) => api.renameDocument(e.target.value)}
         />
       </div>
@@ -182,7 +184,11 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
             onChange={(event) => {
               const value = event.target.value
               if (value === 'compact' || value === 'comfortable' || value === 'inherit')
-                api.setProp(doc.root.key, 'density', value === 'inherit' ? undefined : prop(value))
+                api.setProp(
+                  document.root.key,
+                  'density',
+                  value === 'inherit' ? undefined : prop(value),
+                )
             }}
           >
             <option value="inherit">Host default</option>
@@ -199,7 +205,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
       <ul className="fs-languages">
         {languages.map((language, at) => {
           const tag = languageTag(language)
-          const isDefault = tag === doc.defaultLanguage
+          const isDefault = tag === document.defaultLanguage
           return (
             // Keyed by position and tag: a document can hold one tag twice, and a duplicated React
             // key can drop a row.

@@ -107,9 +107,9 @@ What makes that space meaningful is **viewport simulation**. The canvas becomes 
 | Mobile   | 390px | Centred, with the frame visible         |
 
 The margins stop being wasted and become the device. `Device` is already in the document model,
-declared as `'any' | 'desktop' | 'tablet' | 'mobile'`, and is what per-breakpoint CSS keys on, so this
+declared as `'any' | 'desktop' | 'tablet' | 'mobile'`, and is what per-device CSS keys on, so this
 is also a prerequisite for the Style tab. See [06-inspector.md](06-inspector.md#style). The designer
-works in `Viewport`, which is `Device` without `any`: `any` is the base layer per-breakpoint CSS falls
+works in `Viewport`, which is `Device` without `any`: `any` is the base layer per-device CSS falls
 back to, not something anyone can look at.
 
 Viewport is a view preference, not part of the document. Two people editing one form must not disagree
@@ -193,7 +193,7 @@ component twice and needed two undos. Any new shell-level shortcut has to consid
 
 **Shell-level, not window-level.** `Designer.tsx` attaches the handler to `shell.current`, and this said
 `window` twice. On `window` the designer claimed Ctrl+Z, Delete, Backspace and Escape for the whole host
-page, so a builder embedded in an admin panel took that page's undo away and gave nothing back. A
+page, so a designer embedded in an admin panel took that page's undo away and gave nothing back. A
 contributor following the old wording would have bound to `window` and put it back.
 
 ## The live region

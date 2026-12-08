@@ -1,6 +1,6 @@
 # WillowForms
 
-An MIT-licensed visual form designer and runtime renderer for React.
+An MIT-licensed visual form designer and form renderer for React.
 
 ## Mission
 
@@ -68,8 +68,8 @@ Undo and redo cover all of it.
 | Package                 | What it is                                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------- |
 | `@willowforms/core`     | Document model, kit contract, tree operations, validation, JSON Schema export. No UI, runs in Node. |
-| `@willowforms/renderer` | Runtime renderer. Embed a form without shipping the designer.                                       |
-| `@willowforms/designer` | The visual builder. No UI-library dependency; chrome is plain CSS custom properties.                |
+| `@willowforms/renderer` | Form renderer. Embed a form without shipping the designer.                                          |
+| `@willowforms/designer` | The visual designer. No UI-library dependency; chrome is plain CSS custom properties.               |
 | `@willowforms/kit-mui`  | Material UI kit. The reference implementation of the kit contract.                                  |
 | `@willowforms/kit-html` | Dependency-free HTML kit. Copy it to build your own.                                                |
 
@@ -119,7 +119,7 @@ import '@willowforms/designer/styles.css'
 />
 ```
 
-Runtime only, no designer:
+Form renderer only, no designer:
 
 ```tsx
 import { FormRenderer } from '@willowforms/renderer'

@@ -6,7 +6,7 @@ The playground keeps its host-owned MUI palette aligned with the toolbar choice 
 preview modes.
 
 Two independent theme systems, deliberately. The designer's chrome and the form on the canvas are
-different things owned by different people, and a host that restyles its builder has not thereby restyled
+different things owned by different people, and a host that restyles its designer has not thereby restyled
 every form it produces.
 
 ## The two systems
@@ -15,7 +15,7 @@ every form it produces.
 
 |                 | Prefix   | Scope         | Owned by                          |
 | --------------- | -------- | ------------- | --------------------------------- |
-| Designer chrome | `--fs-`  | `.fs-shell`   | The host embedding the builder    |
+| Designer chrome | `--fs-`  | `.fs-shell`   | The host embedding the designer   |
 | HTML kit        | `--fsh-` | `.fsh-screen` | The host, or the form's own brand |
 
 A kit brings its own theming or inherits its component library's. `@willowforms/kit-mui` has no tokens of
@@ -117,7 +117,7 @@ however thoroughly a host restyled the rest.
 
 **Status: partial.** The steps are declared and `test/style-scale.test.ts` refuses a new value off them. The values that are still off a step are listed there, and the questions under Undecided below are open.
 
-The designer and the HTML kit each have their own type scale, because a host that restyles its builder has not restyled its forms. Both use one set of spacing steps. The scales cover the two published stylesheets only: a kit built on a component library keeps that library's sizes, and an example document's authored styles are its author's.
+The designer and the HTML kit each have their own type scale, because a host that restyles its designer has not restyled its forms. Both use one set of spacing steps. The scales cover the two published stylesheets only: a kit built on a component library keeps that library's sizes, and an example document's authored styles are its author's.
 
 | Text                                              | Designer                   | HTML kit                     |
 | ------------------------------------------------- | -------------------------- | ---------------------------- |
@@ -208,7 +208,7 @@ shipped those. `test/contrast.test.ts` holds the thumb at 3:1 against all three 
 
 The interesting part is what it took to stay inside invariant 3. Both standard properties **inherit**, so
 setting them on the canvas surface pushes the designer's scrollbars into any scrollable region the kit
-renders inside the form: a dark builder wrapped around a light form would have given that form dark
+renders inside the form: a dark designer wrapped around a light form would have given that form dark
 scrollbars. `.fs-canvas__surface [data-fs-key]` resets both to `auto`, which is the second rule in the
 stylesheet that reaches into a kit component and, like the first, exists to give the component something
 back rather than to style it. `designer.css.test.ts` pins each exception to the exact properties it may
@@ -252,5 +252,5 @@ vocabulary outside the built-in palette.
 **Status: built.**
 
 The designer's **layout** is not a token. Pane widths are, but the three-pane arrangement is not
-configurable and should not be: a builder whose layout varies per host is a builder nobody can write
+configurable and should not be: a designer whose layout varies per host is a designer nobody can write
 documentation or a tutorial for.

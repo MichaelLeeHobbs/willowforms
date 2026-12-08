@@ -127,12 +127,12 @@ function setup(): Harness {
   }
 }
 
-function parentOf(doc: FormDocument, key: string): string | undefined {
-  return flatten(doc.root).find((r) => r.node.key === key)?.parentKey
+function parentOf(document: FormDocument, key: string): string | undefined {
+  return flatten(document.root).find((r) => r.node.key === key)?.parentKey
 }
 
-function childrenOf(doc: FormDocument, key: string): string[] {
-  const node = flatten(doc.root).find((r) => r.node.key === key)?.node
+function childrenOf(document: FormDocument, key: string): string[] {
+  const node = flatten(document.root).find((r) => r.node.key === key)?.node
   return (node?.children ?? []).map((c) => c.key)
 }
 
@@ -382,7 +382,7 @@ describe('landmarks and names', () => {
   it('gives every region an accessible name', () => {
     setup()
 
-    expect(screen.getByRole('tree', { name: 'Form structure' })).toBeTruthy()
+    expect(screen.getByRole('tree', { name: 'Structure tree' })).toBeTruthy()
     expect(screen.getByRole('main', { name: 'Form canvas' })).toBeTruthy()
     expect(screen.getByRole('complementary', { name: 'Components and structure' })).toBeTruthy()
     expect(screen.getByRole('complementary', { name: 'Component properties' })).toBeTruthy()

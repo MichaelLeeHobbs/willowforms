@@ -1,5 +1,5 @@
 import { prop } from '@willowforms/core'
-import { check, choices, date, form, node, number, required, text, when } from './builders.js'
+import { check, select, date, form, node, number, required, text, visibleIf } from './builders.js'
 import { folioStep, grid, notes, repeat, section, step, styled, wide } from './character-layout.js'
 import { ABILITIES, playSheet } from './character-play.js'
 
@@ -15,7 +15,7 @@ export const characterSheet = form(
         'Class',
         [
           grid('classDetails', [
-            choices(
+            select(
               'className',
               'Class',
               [
@@ -41,7 +41,7 @@ export const characterSheet = form(
             'classResources',
             [
               number('classLevel', 'Levels in this class', 1, 20),
-              choices('hitDie', 'Hit Die', ['d6', 'd8', 'd10', 'd12']),
+              select('hitDie', 'Hit Die', ['d6', 'd8', 'd10', 'd12']),
               number('hitDiceRemaining', 'Hit Dice remaining', 0, 20),
             ],
             3,
@@ -62,7 +62,7 @@ export const characterSheet = form(
         [
           grid('featureIdentity', [
             text('featureName', 'Feature / feat name', required),
-            choices('featureSource', 'Source', [
+            select('featureSource', 'Source', [
               'Class',
               'Subclass',
               'Species',
@@ -72,7 +72,7 @@ export const characterSheet = form(
               'Other',
             ]),
           ]),
-          choices('actionCost', 'Action cost', [
+          select('actionCost', 'Action cost', [
             'Passive',
             'Action',
             'Bonus action',
@@ -96,7 +96,7 @@ export const characterSheet = form(
             number('resourceMaximum', 'Maximum uses'),
             number('resourceRemaining', 'Remaining uses'),
           ]),
-          choices('resourceRecovery', 'Recovery', ['Short rest', 'Long rest', 'Dawn', 'Other']),
+          select('resourceRecovery', 'Recovery', ['Short rest', 'Long rest', 'Dawn', 'Other']),
           notes('resourceNotes', 'Recovery details / special conditions'),
         ],
         'Track limited-use abilities and consumable resources separately.',
@@ -143,12 +143,12 @@ export const characterSheet = form(
     ]),
     step('spellcasting', '4 · Spellcasting', [
       check('usesMagic', 'This character uses spells'),
-      when(
+      visibleIf(
         section('magic', 'Spellcasting record', [
           grid(
             'castingStats',
             [
-              choices(
+              select(
                 'castingAbility',
                 'Spellcasting ability',
                 ABILITIES.map(([name]) => name),
@@ -198,7 +198,7 @@ export const characterSheet = form(
                 number('spellLevel', 'Spell level (0 = cantrip)', 0, 9),
               ]),
               grid('spellClassification', [
-                choices('spellSchool', 'School', [
+                select('spellSchool', 'School', [
                   'Abjuration',
                   'Conjuration',
                   'Divination',
@@ -279,7 +279,7 @@ export const characterSheet = form(
         'Quest',
         [
           text('questName', 'Quest / objective', required),
-          choices('questStatus', 'Status', ['Active', 'Completed', 'On hold', 'Abandoned']),
+          select('questStatus', 'Status', ['Active', 'Completed', 'On hold', 'Abandoned']),
           notes('questLeads', 'Leads and next steps'),
           notes('questRewards', 'Rewards, promises, and consequences'),
         ],

@@ -9,10 +9,10 @@ import { RE2JS } from 're2js'
 
 import { evaluateCondition, same } from './condition.js'
 import { isEmpty, jsonToString, safeHref, valueOf } from './json.js'
-import { choiceItemsOf } from './choices.js'
+import { optionItemsOf } from './options.js'
 import { NO_ROWS, addressOf, expressionData, pushRow, rowContext, rowsOf } from './rows.js'
 import type { RowContext } from './rows.js'
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, rulesOf } from './nodes.js'
 import { flatten } from './tree.js'
 import { unreadableTag } from './exhaustive.js'
 import { isRecord } from './guards.js'
@@ -167,13 +167,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * Choices come from an `options` property, from children carrying a `value` (a custom kit's
  * items as well as Radio items), or from Radio items deeper in the group. A field with none is a box.
  */
-export function offersChoices(node: ComponentNode): boolean {
+export function offersOptions(node: ComponentNode): boolean {
   const owns = (props: unknown, name: string): boolean =>
     isRecord(props) && Object.hasOwn(props, name)
   return (
     owns(node.props, 'options') ||
     childNodesOf(node).some((child) => owns(child.props, 'value')) ||
-    choiceItemsOf(node).length > 0
+    optionItemsOf(node).length > 0
   )
 }
 
@@ -224,17 +224,17 @@ function comparableNumber(value: JsonValue | undefined): number | undefined {
   return Number.isNaN(asNum) ? undefined : asNum
 }
 
-function guardPasses(when: PropValue | undefined, data: FormData, options: EvalOptions): boolean {
-  if (!when) return true
-  switch (when.kind) {
+function guardPasses(guard: PropValue | undefined, data: FormData, options: EvalOptions): boolean {
+  if (!guard) return true
+  switch (guard.kind) {
     case 'static':
-      return Boolean(when.value)
+      return Boolean(guard.value)
     case 'computed':
       if (!options.evaluate) return false
 
       try {
         const scoped = expressionData(data, options.row)
-        return Boolean(options.evaluate(when.expression, scoped, options.context))
+        return Boolean(options.evaluate(guard.expression, scoped, options.context))
       } catch {
         return true
       }
@@ -243,12 +243,12 @@ function guardPasses(when: PropValue | undefined, data: FormData, options: EvalO
     case 'i18n':
       return true
     case 'condition':
-      return evaluateCondition(when.condition, data, options.context, options.row)
+      return evaluateCondition(guard.condition, data, options.context, options.row)
 
     // An unreadable guard has not said no. Skipping the rule would make a
     // required answer optional on the server over a mistyped tag.
     default:
-      return unreadableTag(when, true)
+      return unreadableTag(guard, true)
   }
 }
 
@@ -382,7 +382,7 @@ export function isRequired(
   data?: FormData,
   options: EvalOptions = {},
 ): boolean {
-  const rules = validationsOf(node)
+  const rules = rulesOf(node)
   return rules.some(
     (rule) =>
       rule?.key === 'required' &&
@@ -397,7 +397,7 @@ export function itemLimits(
 ): { min: number; max: number } {
   let min = 0
   let max = Number.POSITIVE_INFINITY
-  for (const rule of validationsOf(node)) {
+  for (const rule of rulesOf(node)) {
     if (rule?.key !== 'minItems' && rule?.key !== 'maxItems') continue
     if (!hasUsableParameter(rule)) continue
     if (data === undefined ? rule.when : !guardPasses(rule.when, data, options)) continue
@@ -415,8 +415,8 @@ export function validateField(
   if (!node.schema) return undefined
   const held = valueOf(options.row?.values ?? data, dataKeyOf(node))
   if (!matchesFieldType(node.schema.type, held)) return INVALID_TYPE
-  const choosing = offersChoices(node)
-  for (const rule of validationsOf(node)) {
+  const choosing = offersOptions(node)
+  for (const rule of rulesOf(node)) {
     const error = checkRule(rule, held, data, options, choosing)
     if (error) return error
   }
@@ -467,7 +467,7 @@ export function validateForm(
       const all = rowsOf(stored)
 
       // Rows come from the data, never from a count the client sends, so the request body
-      // decides the work and rows nest multiplicatively. Over the cap the form fails rather
+      // decides the work and rows nest multiplicatively. Over the limit the form fails rather
       // than validating a prefix.
       if (all.length > MAX_ROWS) {
         // Keep the repeater's own rule failure, the message a person can act on.
@@ -531,7 +531,7 @@ export function submittedData(
 
       if (!Array.isArray(stored)) return
 
-      // Over the cap `validateForm` fails the form; a projected prefix would pass for the
+      // Over the limit `validateForm` fails the form; a projected prefix would pass for the
       // whole list.
       if (rows.length > MAX_ROWS) return
 

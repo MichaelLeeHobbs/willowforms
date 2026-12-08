@@ -26,7 +26,7 @@ import { GuardRow } from './GuardRow.js'
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
-import { BindingMode, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
+import { BindingKindPicker, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
 import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor } from './ConditionEditor.js'
 import { bundleFor, textFor } from './translations.js'
@@ -198,7 +198,7 @@ export function PropRows({
           defaultLanguage={api.document.defaultLanguage}
           translations={api.document.translations}
           onChange={(next) =>
-            (schema.editor === 'options' ? api.setChoices : api.setProp)(
+            (schema.editor === 'options' ? api.setOptions : api.setProp)(
               node.key,
               schema.name,
               next,
@@ -301,8 +301,8 @@ function PropRow({
   const isSet = value !== undefined
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
 
-  const mode = (
-    <BindingMode
+  const kindPicker = (
+    <BindingKindPicker
       id={id + '-mode'}
       schema={schema}
       value={value}
@@ -319,7 +319,7 @@ function PropRow({
         <label htmlFor={id}>{schema.label}</label>
         {reset}
         <div className="fs-prop-row__control">
-          {mode}
+          {kindPicker}
           <ComputedEditor
             id={id}
             label={schema.label}
@@ -338,7 +338,7 @@ function PropRow({
         <label htmlFor={id}>{schema.label}</label>
         {reset}
         <div className="fs-prop-row__control">
-          {mode}
+          {kindPicker}
           <TranslationEditor
             id={id}
             value={value}
@@ -366,7 +366,7 @@ function PropRow({
         <span className="fs-prop-row__caption">{schema.label}</span>
         {reset}
         <div className="fs-prop-row__control">
-          {mode}
+          {kindPicker}
           <ConditionEditor
             id={id}
             subject={schema.label}
@@ -400,7 +400,7 @@ function PropRow({
       {isSet && wide && reset}
 
       <div className="fs-prop-row__control">
-        {mode}
+        {kindPicker}
 
         {schema.editor === 'multiline' ? (
           <textarea

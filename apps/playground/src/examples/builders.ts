@@ -53,7 +53,7 @@ export const number = (key: string, label: string, min = 0, max?: number): Compo
     { key: 'min', value: min },
     ...(max === undefined ? [] : [{ key: 'max' as const, value: max }]),
   ])
-export const choices = (
+export const select = (
   key: string,
   label: string,
   options: string[],
@@ -93,7 +93,11 @@ export function repeat(
   return result
 }
 
-export function when(component: ComponentNode, dataKey: string, value: JsonValue): ComponentNode {
+export function visibleIf(
+  component: ComponentNode,
+  dataKey: string,
+  value: JsonValue,
+): ComponentNode {
   component.renderWhen = {
     kind: 'condition',
     condition: { op: 'eq', left: { kind: 'ref', dataKey }, right: { kind: 'literal', value } },

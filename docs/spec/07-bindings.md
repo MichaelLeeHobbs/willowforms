@@ -33,7 +33,7 @@ never sees a `PropValue` — see [02-kit-contract.md](02-kit-contract.md).
 
 ## Which modes a property offers
 
-**Status: built.** Decided by `modesFor(schema)`:
+**Status: built.** Decided by `kindsFor(schema)`:
 
 - `static` is always offered.
 - `computed` unless the schema sets `computable: false`.

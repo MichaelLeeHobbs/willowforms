@@ -9,7 +9,7 @@
 import { MAX_CONDITION_DEPTH } from './condition.js'
 import { isRecord } from './guards.js'
 import { keyProblem } from './keys.js'
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, validationsOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, rulesOf } from './nodes.js'
 import type { ComponentNode, Condition, FormData, JsonValue } from './types.js'
 
 /** `key` is the repeater's data key, not its node key: `applyChange` dereferences it as data. */
@@ -189,7 +189,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
     if (enclosing) {
       const props = isRecord(node.props) ? Object.values(node.props) : []
 
-      const guards = validationsOf(node).map((rule) => rule?.when)
+      const guards = rulesOf(node).map((rule) => rule?.when)
 
       for (const value of [node.renderWhen, ...props, ...guards]) {
         if (!value || typeof value !== 'object' || value.kind !== 'condition') continue
@@ -210,7 +210,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
         }
       }
 
-      for (const rule of validationsOf(node)) {
+      for (const rule of rulesOf(node)) {
         if (!rule || typeof rule !== 'object') continue
         if ((rule.key !== 'matches' && rule.key !== 'after') || typeof rule.field !== 'string') {
           continue
@@ -233,7 +233,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
 
     if (!enclosing) {
       const props = isRecord(node.props) ? Object.values(node.props) : []
-      const guards = validationsOf(node).map((rule) => rule?.when)
+      const guards = rulesOf(node).map((rule) => rule?.when)
 
       for (const value of [node.renderWhen, ...props, ...guards]) {
         if (!value || typeof value !== 'object' || value.kind !== 'condition') continue
@@ -250,7 +250,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
         }
       }
 
-      for (const rule of validationsOf(node)) {
+      for (const rule of rulesOf(node)) {
         if (!rule || typeof rule !== 'object') continue
         if ((rule.key === 'matches' || rule.key === 'after') && rule.scope === 'row') {
           problems.push({
@@ -267,7 +267,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
 
     if (enclosing) {
       const props = isRecord(node.props) ? Object.values(node.props) : []
-      const guards = validationsOf(node).map((rule) => rule?.when)
+      const guards = rulesOf(node).map((rule) => rule?.when)
 
       for (const value of [node.renderWhen, ...props, ...guards]) {
         if (!value || typeof value !== 'object' || value.kind !== 'condition') continue
@@ -288,7 +288,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
         }
       }
 
-      for (const rule of validationsOf(node)) {
+      for (const rule of rulesOf(node)) {
         if (!rule || typeof rule !== 'object') continue
         if (
           (rule.key === 'matches' || rule.key === 'after') &&

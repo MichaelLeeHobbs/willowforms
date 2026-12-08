@@ -26,7 +26,7 @@ export function selectedOption(options: readonly unknown[], answer: JsonValue | 
  * `RadioGroup`, which answers for its own. Both kits hand an item its group through context,
  * so a Box between them changes nothing.
  */
-export function choiceItemsOf(node: ComponentNode): ComponentNode[] {
+export function optionItemsOf(node: ComponentNode): ComponentNode[] {
   const items: ComponentNode[] = []
   const pending = childNodesOf(node).reverse()
   for (let next = pending.pop(); next; next = pending.pop()) {

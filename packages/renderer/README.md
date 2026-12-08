@@ -1,8 +1,8 @@
 # @willowforms/renderer
 
-The runtime renderer for [WillowForms](https://github.com/MichaelLeeHobbs/willowforms) documents.
+The form renderer for [WillowForms](https://github.com/MichaelLeeHobbs/willowforms) documents.
 
-Ships independently of the designer, because most consumers embed a form and never embed a builder.
+Ships independently of the designer, because most consumers embed a form and never embed the designer.
 It walks a document and resolves property bindings; it knows nothing about which component library draws
 the result.
 

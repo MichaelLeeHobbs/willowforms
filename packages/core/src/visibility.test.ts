@@ -204,23 +204,23 @@ describe('a structured condition needs no sandbox', () => {
   })
 
   it('decides visibility with no evaluator injected at all', () => {
-    const when: Condition = {
+    const condition: Condition = {
       op: 'eq',
       left: { kind: 'ref', dataKey: 'country' },
       right: { kind: 'literal', value: 'GB' },
     }
 
-    expect(isVisible(node(when), { country: 'GB' })).toBe(true)
-    expect(isVisible(node(when), { country: 'FR' })).toBe(false)
+    expect(isVisible(node(condition), { country: 'GB' })).toBe(true)
+    expect(isVisible(node(condition), { country: 'FR' })).toBe(false)
   })
 
   it('ignores an evaluator when one is present, rather than preferring it', () => {
     const explode = (): never => {
       throw new Error('a structured condition must not reach the sandbox')
     }
-    const when: Condition = { op: 'truthy', value: { kind: 'ref', dataKey: 'consent' } }
+    const condition: Condition = { op: 'truthy', value: { kind: 'ref', dataKey: 'consent' } }
 
-    expect(isVisible(node(when), { consent: true }, { evaluate: explode })).toBe(true)
+    expect(isVisible(node(condition), { consent: true }, { evaluate: explode })).toBe(true)
   })
 
   it('hides rather than throws on a condition the document got wrong', () => {
@@ -353,12 +353,15 @@ describe('a node or a condition that is not there at all', () => {
   })
 
   it('still hides on a condition that is present and false', () => {
-    const when = { op: 'truthy', value: { kind: 'literal', value: false } } as unknown as Condition
+    const condition = {
+      op: 'truthy',
+      value: { kind: 'literal', value: false },
+    } as unknown as Condition
     const guarded: ComponentNode = {
       key: 'x',
       type: 'Field',
       props: {},
-      renderWhen: { kind: 'condition', condition: when },
+      renderWhen: { kind: 'condition', condition },
     }
 
     expect(isVisible(guarded, {})).toBe(false)

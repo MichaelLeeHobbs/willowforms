@@ -2037,8 +2037,8 @@ describe('the node boundary letting go', () => {
 })
 
 describe('a host that sets state on every failure report', () => {
-  // Without a cap a regression hangs the run instead of failing it.
-  const CAP = 20
+  // Without a limit a regression hangs the run instead of failing it.
+  const LIMIT = 20
 
   const Broken = (): ReactNode => {
     throw new Error('this component always fails')
@@ -2111,7 +2111,7 @@ describe('a host that sets state on every failure report', () => {
           onChange={inline === 'onChange' ? () => undefined : stable.onChange}
           onError={() => {
             reports += 1
-            if (reports < CAP) setShown(reports)
+            if (reports < LIMIT) setShown(reports)
           }}
         />
       )
@@ -2262,7 +2262,7 @@ describe('a host that sets state on every failure report', () => {
           onChange={stable.onChange}
           onError={() => {
             reports += 1
-            if (reports < CAP) setShown(reports)
+            if (reports < LIMIT) setShown(reports)
           }}
         />
       )

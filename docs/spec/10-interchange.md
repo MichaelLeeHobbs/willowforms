@@ -13,7 +13,7 @@ The document's `version` and the core `loadDocument` boundary handle format comp
 **Status: built**, and it is a decision, not a gap.
 
 The designer holds a document and emits every version of it. Where that goes is the host's problem,
-because a builder that assumed `localStorage`, or an API shape, or a file, would be wrong for most of the
+because a designer that assumed `localStorage`, or an API shape, or a file, would be wrong for most of the
 people embedding it.
 
 ```tsx
@@ -50,7 +50,7 @@ The file picker accepts JSON files up to 10 MiB and explains the limit before se
 
 ## Pasted JSON is untrusted input
 
-**Status: built.** This is the one place a user hands the builder arbitrary data, so it gets the same
+**Status: built.** This is the one place a user hands the designer arbitrary data, so it gets the same
 treatment any untrusted input would.
 
 Apply first parses JSON, then passes the result to `loadDocument`, the shared normalization and validation boundary. Syntax failures are reported separately. Loading checks the version, normalizes supported optional fields, and validates the structure, including duplicate keys, invalid references, and language metadata. The form is replaced only when loading succeeds; loading diagnostics remain visible beside the editable draft.
@@ -61,7 +61,7 @@ Apply first parses JSON, then passes the result to `loadDocument`, the shared no
 than an exception.
 
 It used to assume its argument really was a `FormDocument`, which meant a pasted `"children": 5` took the
-builder down, and the same request body reached `apps/demo-server` as an unhandled 500. The function
+designer down, and the same request body reached `apps/demo-server` as an unhandled 500. The function
 whose entire job is to judge untrusted documents was the one that could be crashed by one.
 
 ## JSON Schema export

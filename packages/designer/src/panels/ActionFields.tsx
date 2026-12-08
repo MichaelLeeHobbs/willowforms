@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { choiceItemsOf, dataKeyOf, flatten, indexKit, isRowScope } from '@willowforms/core'
+import { optionItemsOf, dataKeyOf, flatten, indexKit, isRowScope } from '@willowforms/core'
 import type {
   ActionRef,
   ComponentNode,
@@ -78,7 +78,7 @@ export function ActionFields({
       const template = address.replace(/\[\d+\]/g, '[]')
       const target = targets.find((entry) => entry.address === template)
       const indices = [...address.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1]))
-      const options = target ? choicesFor(target.node, kit) : []
+      const options = target ? optionsFor(target.node, kit) : []
       return (
         <>
           <label>
@@ -200,7 +200,7 @@ export function ActionFields({
   }
 }
 
-function choicesFor(node: ComponentNode, kit: Kit): PropOption[] {
+function optionsFor(node: ComponentNode, kit: Kit): PropOption[] {
   const prop = node.props['options']
   const raw = prop
     ? prop.kind === 'static'
@@ -219,7 +219,7 @@ function choicesFor(node: ComponentNode, kit: Kit): PropOption[] {
     : []
   if (options.length || node.type !== 'RadioGroup' || (prop && prop.kind !== 'static'))
     return options
-  return choiceItemsOf(node).flatMap((child) => {
+  return optionItemsOf(node).flatMap((child) => {
     const value = child.props['value']
     const label = child.props['label']
     return value?.kind === 'static'

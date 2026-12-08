@@ -197,7 +197,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-CANV-10 | The system should offer a step switcher on the canvas only when the form's conditions name at least two steps.                             | P2  | Test       | Accepted |
 | BUILD-CANV-11 | The system should show, on the canvas of a form with no components, a guide to adding them that names the keyboard route through the tree. | P2  | Test       | Accepted |
 
-- BUILD-CANV-01: source: docs/spec/05-canvas.md "Canvas" (the canvas renders the real runtime renderer).
+- BUILD-CANV-01: source: docs/spec/05-canvas.md "Canvas" (the canvas renders the real form renderer).
 - BUILD-CANV-02, BUILD-CANV-03: source: docs/spec/05-canvas.md "A conditional component on the canvas"; e2e/hidden.spec.ts "a hidden container stays on the canvas and says it is hidden"; packages/designer/src/panels/Canvas.test.tsx "is on the canvas while editing, so it can be seen and arranged". That Preview hides it again belongs to `PREV`.
 - BUILD-CANV-04: source: docs/spec/05-canvas.md "A conditional component on the canvas"; packages/designer/src/panels/Canvas.test.tsx "is selectable on the canvas, not only through the tree".
 - BUILD-CANV-05: source: docs/spec/05-canvas.md "A conditional component on the canvas"; e2e/hidden.spec.ts "something can still be dropped into a hidden container".

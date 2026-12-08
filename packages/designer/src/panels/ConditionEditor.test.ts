@@ -20,24 +20,25 @@ describe('guardMode', () => {
     ['an unknown kind', { kind: 'bogus' } as unknown as PropValue],
   ]
 
-  it.each(fixed)('reads %s as Never exactly when core never applies it', (_what, when) => {
+  it.each(fixed)('reads %s as Never exactly when core never applies it', (_what, guard) => {
     const node: ComponentNode = {
       key: 'f',
       type: 'Field',
       props: {},
-      ...(when ? { renderWhen: when } : {}),
+      ...(guard ? { renderWhen: guard } : {}),
     }
     const shown = isVisible(node, {})
-    const applies = applyRule({ key: 'required', ...(when ? { when } : {}) }, '', {}) !== undefined
+    const applies =
+      applyRule({ key: 'required', ...(guard ? { when: guard } : {}) }, '', {}) !== undefined
 
     expect(applies, 'core disagrees with itself about this guard').toBe(shown)
-    expect(guardMode(when) === 'never').toBe(!applies)
+    expect(guardMode(guard) === 'never').toBe(!applies)
   })
 
   it('keeps Always for no guard only, so Always can clear any other', () => {
-    expect(fixed.filter(([, when]) => guardMode(when) === 'always').map(([what]) => what)).toEqual([
-      'no guard',
-    ])
+    expect(
+      fixed.filter(([, guard]) => guardMode(guard) === 'always').map(([what]) => what),
+    ).toEqual(['no guard'])
   })
 
   it.each([
@@ -46,7 +47,7 @@ describe('guardMode', () => {
       { kind: 'condition', condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'a' } } },
     ],
     ['computed', { kind: 'computed', expression: 'data.a' }],
-  ] as const)('reads a %s guard as its own kind', (kind, when) => {
-    expect(guardMode(when)).toBe(kind)
+  ] as const)('reads a %s guard as its own kind', (kind, guard) => {
+    expect(guardMode(guard)).toBe(kind)
   })
 })

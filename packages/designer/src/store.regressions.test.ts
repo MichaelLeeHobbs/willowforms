@@ -590,9 +590,11 @@ describe('the store and edits that changed nothing', () => {
       result.current.renameKey('step1', 'details')
     })
 
-    const when = result.current.document.root.children?.[0]?.renderWhen
+    const visibility = result.current.document.root.children?.[0]?.renderWhen
     const right =
-      when?.kind === 'condition' && 'right' in when.condition ? when.condition.right : undefined
+      visibility?.kind === 'condition' && 'right' in visibility.condition
+        ? visibility.condition.right
+        : undefined
     expect(right).toEqual({ kind: 'literal', value: 'details' })
   })
 
@@ -821,9 +823,9 @@ describe('a rename that moves the answer name with it', () => {
   })
 
   const refOf = (document: FormDocument, key: string): string | undefined => {
-    const when = findNode(document.root, key)?.renderWhen
-    if (!when || when.kind !== 'condition') return undefined
-    const left = (when.condition as { left?: { kind: string; dataKey?: string } }).left
+    const visibility = findNode(document.root, key)?.renderWhen
+    if (!visibility || visibility.kind !== 'condition') return undefined
+    const left = (visibility.condition as { left?: { kind: string; dataKey?: string } }).left
     return left?.kind === 'ref' ? left.dataKey : undefined
   }
 

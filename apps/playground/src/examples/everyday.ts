@@ -1,7 +1,7 @@
 import { prop } from '@willowforms/core'
 import {
   check,
-  choices,
+  select,
   date,
   email,
   field,
@@ -15,7 +15,7 @@ import {
   section,
   step,
   text,
-  when,
+  visibleIf,
 } from './builders.js'
 
 export const eventRegistration = form(
@@ -53,13 +53,13 @@ export const eventRegistration = form(
       ]),
       email('email'),
       grid('ticket', [
-        choices('attendance', 'How will you attend?', ['In person', 'Online'], true),
-        choices('track', 'Your main interest', ['Design', 'Technology', 'Community'], true),
+        select('attendance', 'How will you attend?', ['In person', 'Online'], true),
+        select('track', 'Your main interest', ['Design', 'Technology', 'Community'], true),
       ]),
     ]),
-    when(
+    visibleIf(
       section('inPerson', 'On the day', [
-        choices('meal', 'Lunch preference', [
+        select('meal', 'Lunch preference', [
           'No preference',
           'Vegetarian',
           'Vegan',
@@ -94,7 +94,7 @@ export const customerFeedback = form(
         direction: 'row',
         options: ['Excellent', 'Good', 'Okay', 'Poor'].map((value) => ({ label: value, value })),
       }),
-      choices('area', 'What are you giving feedback on?', [
+      select('area', 'What are you giving feedback on?', [
         'Product',
         'Support',
         'Delivery',
@@ -105,8 +105,8 @@ export const customerFeedback = form(
     ]),
     section('followUp', 'Keep the conversation going', [
       check('contactMe', 'I would like someone to follow up'),
-      when(email('replyEmail'), 'contactMe', true),
-      when(text('replyName', 'Your name'), 'contactMe', true),
+      visibleIf(email('replyEmail'), 'contactMe', true),
+      visibleIf(text('replyName', 'Your name'), 'contactMe', true),
     ]),
   ],
 )
@@ -124,7 +124,7 @@ export const jobApplication = form(
         ]),
         email('email'),
         grid('candidateRole', [
-          choices(
+          select(
             'role',
             'Role',
             ['Product designer', 'Software engineer', 'Customer success', 'Open application'],
@@ -156,7 +156,7 @@ export const jobApplication = form(
     step('practicalities', 'Practical details', [
       grid('availability', [
         date('availableFrom', 'Available from'),
-        choices('workStyle', 'Preferred work arrangement', [
+        select('workStyle', 'Preferred work arrangement', [
           'Remote',
           'Hybrid',
           'On site',
@@ -188,13 +188,13 @@ export const projectBrief = form(
         'Deliverable',
         [
           text('deliverableName', 'What should we deliver?', required),
-          choices('priority', 'Priority', ['Essential', 'Important', 'Nice to have']),
+          select('priority', 'Priority', ['Essential', 'Important', 'Nice to have']),
           notes('acceptance', 'How will we know it is ready?'),
         ],
         'Break the project into a few concrete outcomes.',
       ),
       grid('projectConstraints', [
-        choices('budget', 'Indicative budget (USD)', [
+        select('budget', 'Indicative budget (USD)', [
           'Under $5,000',
           '$5,000–$20,000',
           '$20,000–$50,000',
@@ -225,7 +225,7 @@ export const expenseReport = form(
       ]),
       grid('claimDetails', [
         text('purpose', 'Business purpose', required),
-        choices('currency', 'Currency', ['USD', 'CAD', 'EUR', 'GBP'], true),
+        select('currency', 'Currency', ['USD', 'CAD', 'EUR', 'GBP'], true),
       ]),
     ]),
     repeat(
@@ -237,7 +237,7 @@ export const expenseReport = form(
           text('merchant', 'Merchant', required),
         ]),
         grid('expenseCost', [
-          choices(
+          select(
             'category',
             'Category',
             ['Travel', 'Accommodation', 'Meals', 'Supplies', 'Other'],
@@ -268,7 +268,7 @@ export const volunteerSignup = form(
     section('volunteer', 'Introduce yourself', [
       grid('volunteerContact', [text('name', 'Name', required), email('email')]),
       text('phone', 'Phone (optional)'),
-      choices('interest', 'Where would you like to help?', [
+      select('interest', 'Where would you like to help?', [
         'Community garden',
         'Food pantry',
         'Event support',
@@ -281,13 +281,13 @@ export const volunteerSignup = form(
       'Availability',
       [
         grid('availabilityDetails', [
-          choices(
+          select(
             'day',
             'Day',
             ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
             true,
           ),
-          choices('time', 'Time of day', ['Morning', 'Afternoon', 'Evening'], true),
+          select('time', 'Time of day', ['Morning', 'Afternoon', 'Evening'], true),
         ]),
       ],
       'Add the days and times that generally work for you.',
@@ -315,7 +315,7 @@ export const equipmentInspection = form(
     ]),
     section('checks', 'Condition check', [
       ...['Exterior', 'Controls', 'Connections', 'Accessories'].map((label) =>
-        choices(
+        select(
           label.toLowerCase() + 'Status',
           label,
           ['Pass', 'Needs attention', 'Not applicable'],
@@ -324,7 +324,7 @@ export const equipmentInspection = form(
       ),
       check('hasIssues', 'There are issues to record'),
     ]),
-    when(
+    visibleIf(
       section('issues', 'Follow-up required', [
         node('Alert', 'issueNotice', {
           severity: 'warning',
@@ -335,7 +335,7 @@ export const equipmentInspection = form(
           'Finding',
           [
             text('finding', 'Issue', required),
-            choices('severity', 'Priority', ['Routine', 'Soon', 'Urgent'], true),
+            select('severity', 'Priority', ['Routine', 'Soon', 'Urgent'], true),
             notes('action', 'Recommended action'),
           ],
           'Describe each issue separately so it can be followed up.',

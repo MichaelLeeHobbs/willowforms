@@ -1454,9 +1454,9 @@ describe('typing a literal into a condition', () => {
   })
 
   const stored = (harness: Harness): unknown => {
-    const when = harness.node('website')?.renderWhen
-    return when?.kind === 'condition' && 'right' in when.condition
-      ? when.condition.right
+    const visibility = harness.node('website')?.renderWhen
+    return visibility?.kind === 'condition' && 'right' in visibility.condition
+      ? visibility.condition.right
       : undefined
   }
 

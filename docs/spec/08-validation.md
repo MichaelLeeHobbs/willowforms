@@ -224,7 +224,7 @@ accepts it as No.
 **A repeater with more rows than `MAX_ROWS` (5000) is refused whole.** The row count comes out of the
 submitted body rather than from the client -- asking the browser how many rows there are would let a
 client submit one and have the rest go unchecked -- so the body decides how much work happens, and rows
-nest multiplicatively. Over the cap, `validateForm` records `TOO_MANY_ROWS` against the repeater and
+nest multiplicatively. Over the limit, `validateForm` records `TOO_MANY_ROWS` against the repeater and
 validates none of its rows, so the response carries one generic message where a server operator might
 expect per-field ones. Both constants are exported, so a body-size limit can be sized against the same
 number the engine uses.
@@ -237,7 +237,7 @@ inside it optional, on the server, with nothing to see.
 
 **A document nested deeper than `MAX_TREE_DEPTH` (500) is refused too**, under `TOO_DEEP`. Nothing on the
 validate path calls `validateDocument`, so a stored document of any depth reaches `validateForm`
-directly. Past the bound it reports rather than returning, for the same reason as the row cap: a subtree
+directly. Past the bound it reports rather than returning, for the same reason as the row limit: a subtree
 nobody checked is not a subtree that passed. `submittedData` stops silently at the same bound instead,
 which is the one place the two deliberately differ -- the form has already refused, so there is no
 payload for the projection to be wrong about.
@@ -336,7 +336,7 @@ Five things in that are load-bearing and each has its own silent failure:
   and Preview shows a step named `2`. Keeping only strings leaves that step's required answers unchecked
   beside a step named by text, and refuses the form as missing `step` when no step is named by text.
 - **A list as long as `MAX_CONTEXT_VALUES` is refused.** `contextValues` stops collecting at that
-  cap, so a document that reaches it may name steps the list does not hold, and those steps would go
+  limit, so a document that reaches it may name steps the list does not hold, and those steps would go
   unchecked.
 - **`submittedAcross`, not `submittedData`.** Before it existed, the demo server validated across all scopes and then projected under `scopes[0]`, so every
   answer given on step two onwards was dropped from the payload. A form that validated a required field

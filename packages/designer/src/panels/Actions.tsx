@@ -146,7 +146,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
     () => (node ? (indexKit(kit).get(node.type)?.events ?? []) : []),
     [kit, node],
   )
-  const [choices, setChoices] = useState<Partial<Record<EventName, string>>>({})
+  const [picks, setPicks] = useState<Partial<Record<EventName, string>>>({})
   const storedActions: unknown = api.document.actions
   const actions =
     storedActions && typeof storedActions === 'object' && !Array.isArray(storedActions)
@@ -162,9 +162,9 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
   }
 
   const add = (event: EventName): void => {
-    const choice = choices[event] ?? ''
-    if (!choice) return
-    const [type, ...nameParts] = choice.split(':')
+    const pick = picks[event] ?? ''
+    if (!pick) return
+    const [type, ...nameParts] = pick.split(':')
     const name = nameParts.join(':')
     const builtin = BUILTINS.find((item) => item.name === name)
     const ref: ActionRef =
@@ -172,7 +172,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
         ? { type: 'builtin', name, params: { ...(builtin?.params ?? {}) } }
         : { type: 'code', name, params: {} }
     write(event, [...(node.events?.[event] ?? []), ref])
-    setChoices((current) => ({ ...current, [event]: '' }))
+    setPicks((current) => ({ ...current, [event]: '' }))
   }
 
   return (
@@ -223,9 +223,9 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
             <div className="fs-rules__add">
               <select
                 aria-label={`Action for ${event}`}
-                value={choices[event] ?? ''}
+                value={picks[event] ?? ''}
                 onChange={(change) =>
-                  setChoices((current) => ({ ...current, [event]: change.target.value }))
+                  setPicks((current) => ({ ...current, [event]: change.target.value }))
                 }
               >
                 <option value="">Choose an action…</option>
@@ -248,7 +248,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
                   </optgroup>
                 )}
               </select>
-              <button type="button" disabled={!choices[event]} onClick={() => add(event)}>
+              <button type="button" disabled={!picks[event]} onClick={() => add(event)}>
                 Add
               </button>
             </div>

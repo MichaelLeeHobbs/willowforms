@@ -8,7 +8,7 @@ This is a statement of intent and carries no implementation status. The [product
 
 ## Why it exists
 
-Applications need to collect information through forms that their users can create and change without a developer building each one. WillowForms supplies an embeddable visual designer and runtime renderer, both MIT-licensed, so applications can offer that capability within their own product.
+Applications need to collect information through forms that their users can create and change without a developer building each one. WillowForms supplies an embeddable visual designer and form renderer, both MIT-licensed, so applications can offer that capability within their own product.
 
 ## Who uses it
 
@@ -27,7 +27,7 @@ The host identifies and authorizes these users. WillowForms does not supply acco
 1. The host opens a new or stored form definition in the designer.
 2. An author adds fields and sections, configures their ordinary properties and structured conditions, and previews the form.
 3. The designer emits the definition; the host saves it and decides who can use it.
-4. Respondents complete the form in the host application using the runtime renderer.
+4. Respondents complete the form in the host application using the form renderer.
 5. The host validates and handles the submitted answers using the same form definition and compatible evaluation context.
 
 Translation, repeaters, and steps support this workflow when the form needs them. Expressions and code actions are specialized host integrations; ordinary form creation must not depend on them.

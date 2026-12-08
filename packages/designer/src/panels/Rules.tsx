@@ -9,7 +9,7 @@ import {
   matchesFieldType,
   patternProblem,
 } from '@willowforms/core'
-import { choicesOf } from '../store.js'
+import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { TranslationEditor, translationKey } from './Binding.js'
 import { DraftInput } from './DraftInput.js'
@@ -184,13 +184,13 @@ function listed(words: string[]): string {
 }
 
 /** Each choice it names fails core's type check on submit, so its respondent is stuck. */
-function refusedChoicesNote(
+function refusedOptionsNote(
   type: FieldSchema['type'],
-  choices: JsonValue[] | undefined,
+  values: JsonValue[] | undefined,
 ): string | undefined {
-  const refused = [...new Set(choices?.filter((c) => !matchesFieldType(type, c)).map(shown))]
-  if (!choices || refused.length === 0) return undefined
-  const present = new Set(choices.map(kindOf))
+  const refused = [...new Set(values?.filter((c) => !matchesFieldType(type, c)).map(shown))]
+  if (!values || refused.length === 0) return undefined
+  const present = new Set(values.map(kindOf))
   const kinds = KINDS.filter((kind) => present.has(kind))
   const mix =
     kinds.length > 1 ? `The choices mix ${listed(kinds)}, so no data type accepts them all. ` : ''
@@ -236,7 +236,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   const repeats = schema.type === 'array' && Array.isArray(node.children)
   const scopes = keyScopesFor(api.document.root, node.key)
   // A row's components are not choices, though a Progress among them carries a `value`.
-  const refusedNote = repeats ? undefined : refusedChoicesNote(schema.type, choicesOf(node))
+  const refusedNote = repeats ? undefined : refusedOptionsNote(schema.type, optionValuesOf(node))
   const typeNote = repeats
     ? idBase + '-fs-field-type-note'
     : refusedNote && idBase + '-fs-field-type-refused'
@@ -382,7 +382,7 @@ function UnrecognisedRow({
 }): ReactNode {
   const nameId = useId()
   const { known, name, shown } = unrecognisedName(rule)
-  const when =
+  const guardClause =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
       ? ' while it applies'
       : ''
@@ -409,8 +409,8 @@ function UnrecognisedRow({
         </div>
         <p className="fs-rule__note">
           {known === undefined
-            ? `Every answer fails this rule${when}, because the form cannot read it. Remove it, or correct it in Form JSON.`
-            : `Every answer that is not empty fails this rule${when}, because its value cannot be read. Remove it and add it again.`}
+            ? `Every answer fails this rule${guardClause}, because the form cannot read it. Remove it, or correct it in Form JSON.`
+            : `Every answer that is not empty fails this rule${guardClause}, because its value cannot be read. Remove it and add it again.`}
         </p>
       </div>
     </li>
@@ -615,8 +615,8 @@ function RuleRow({
           value={rule.when}
           dataKeys={dataKeys}
           rowDataKeys={rowDataKeys}
-          onChange={(when) => {
-            if (when !== undefined) return onChange({ ...rule, when })
+          onChange={(guard) => {
+            if (guard !== undefined) return onChange({ ...rule, when: guard })
             const { when: _removed, ...rest } = rule
             onChange(rest)
           }}

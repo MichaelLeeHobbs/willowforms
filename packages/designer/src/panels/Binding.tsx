@@ -21,22 +21,22 @@ export function translationKey(componentKey: string, propName: string): string {
   return componentKey + '_' + propName
 }
 
-export function modesFor(schema: PropSchema): BindingKind[] {
-  const modes: BindingKind[] = ['static']
-  if (schema.computable !== false) modes.push('computed')
-  if (schema.localizable) modes.push('i18n')
-  if (schema.conditional) modes.push('condition')
-  return modes
+export function kindsFor(schema: PropSchema): BindingKind[] {
+  const kinds: BindingKind[] = ['static']
+  if (schema.computable !== false) kinds.push('computed')
+  if (schema.localizable) kinds.push('i18n')
+  if (schema.conditional) kinds.push('condition')
+  return kinds
 }
 
-const MODE_LABELS: Record<BindingKind, string> = {
+const KIND_LABELS: Record<BindingKind, string> = {
   static: 'Value',
   computed: 'Expression',
   i18n: 'Translation',
   condition: 'Condition',
 }
 
-export interface BindingModeProps {
+export interface BindingKindPickerProps {
   id: string
   schema: PropSchema
   value: PropValue | undefined
@@ -47,7 +47,7 @@ export interface BindingModeProps {
   onChange: (value: PropValue | undefined) => void
 }
 
-export function BindingMode({
+export function BindingKindPicker({
   id,
   schema,
   value,
@@ -55,9 +55,9 @@ export function BindingMode({
   firstDataKey,
   firstDataKeyScope,
   onChange,
-}: BindingModeProps): ReactNode {
-  const modes = modesFor(schema)
-  if (modes.length < 2) return null
+}: BindingKindPickerProps): ReactNode {
+  const kinds = kindsFor(schema)
+  if (kinds.length < 2) return null
 
   const current: BindingKind = value?.kind ?? 'static'
 
@@ -75,7 +75,7 @@ export function BindingMode({
           if (kind === current) return
 
           /*
-           * Each mode starts empty: a value from one mode means nothing in another
+           * Each kind starts empty: a value from one kind means nothing in another
            * (docs/spec/07-bindings.md).
            */
           switch (kind) {
@@ -101,9 +101,9 @@ export function BindingMode({
           }
         }}
       >
-        {modes.map((mode) => (
-          <option key={mode} value={mode} disabled={mode === 'condition' && !firstDataKey}>
-            {MODE_LABELS[mode]}
+        {kinds.map((kind) => (
+          <option key={kind} value={kind} disabled={kind === 'condition' && !firstDataKey}>
+            {KIND_LABELS[kind]}
           </option>
         ))}
       </select>

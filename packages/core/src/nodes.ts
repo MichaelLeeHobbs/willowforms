@@ -16,7 +16,7 @@ export function dataKeyOf(node: ComponentNode): string {
   return node.dataKey ?? node.key
 }
 
-export function validationsOf(node: ComponentNode): ValidationRule[] {
+export function rulesOf(node: ComponentNode): ValidationRule[] {
   const rules = node.schema?.validations
   return Array.isArray(rules) ? rules : []
 }

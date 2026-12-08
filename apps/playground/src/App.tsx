@@ -30,7 +30,7 @@ const PALETTES = {
   desert: 'Desert Willow — AZT Bi-Color',
 }
 
-export function loadChoice<K extends string>(
+export function loadSaved<K extends string>(
   key: string,
   registry: Record<K, unknown>,
   fallback: K,
@@ -110,21 +110,21 @@ export function App(): ReactNode {
   const [session, setSession] = useState(() => loadDraft(initialExample()))
   const [initial, setInitial] = useState(session.document)
   const [saveError, setSaveError] = useState(session.error)
-  const [kitId, setKitId] = useState<string>(() => loadChoice(KIT_KEY, KITS, 'mui'))
+  const [kitId, setKitId] = useState<string>(() => loadSaved(KIT_KEY, KITS, 'mui'))
   const [themeMode, setThemeMode] = useState<DesignerTheme>('system')
-  const [palette, setPalette] = useState<string>(() => loadChoice(PALETTE_KEY, PALETTES, 'willow'))
+  const [palette, setPalette] = useState<string>(() => loadSaved(PALETTE_KEY, PALETTES, 'willow'))
   const [resetCount, setResetCount] = useState(0)
 
   const latest = useRef(initial)
   const drafts = useRef(new Map<string, Draft>())
 
   const persist = useCallback(
-    (doc: FormDocument) => {
-      latest.current = doc
-      drafts.current.set(session.id, { ...session, document: doc })
+    (document: FormDocument) => {
+      latest.current = document
+      drafts.current.set(session.id, { ...session, document })
       if (session.error) return
       try {
-        localStorage.setItem(draftKey(session.id), JSON.stringify(doc))
+        localStorage.setItem(draftKey(session.id), JSON.stringify(document))
         setSaveError('')
       } catch {
         setSaveError('Local saving is unavailable. Export your changes from JSON before leaving.')

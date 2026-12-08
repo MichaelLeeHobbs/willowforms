@@ -38,7 +38,7 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
-  choiceItemsOf,
+  optionItemsOf,
 } from '@willowforms/core'
 
 export const MAX_HISTORY = 100
@@ -108,7 +108,7 @@ export interface DesignerApi {
    * text, number or yes/no type, the field's data type becomes that type in the same
    * undo step, so an answer chosen from the list passes the data type check.
    */
-  setChoices: (key: string, name: string, value: PropValue | undefined) => void
+  setOptions: (key: string, name: string, value: PropValue | undefined) => void
   setFieldSchema: (key: string, schema: FieldSchema | undefined) => void
   renameDocument: (name: string) => void
   /**
@@ -178,9 +178,9 @@ function ownProp(node: ComponentNode, name: string): PropValue | undefined {
  * Every non-empty choice as the kits submit it: the options, then the Radio items, which the
  * kits submit through `optionValue` as well.
  */
-function choiceValues(node: ComponentNode, options: JsonValue): JsonValue[] | undefined {
+function submittedOptionValues(node: ComponentNode, options: JsonValue): JsonValue[] | undefined {
   if (!Array.isArray(options)) return undefined
-  const items = choiceItemsOf(node).flatMap((item) => {
+  const items = optionItemsOf(node).flatMap((item) => {
     const value = ownProp(item, 'value')
     return value?.kind === 'static' ? [optionValue(options, jsonToString(value.value))] : []
   })
@@ -195,38 +195,38 @@ function choiceValues(node: ComponentNode, options: JsonValue): JsonValue[] | un
  * Rules tab can read without a kit. Absent `options` are none: Reset deletes the
  * property, and the kits render it as `[]`. Undefined while they are not a fixed list.
  */
-export function choicesOf(node: ComponentNode): JsonValue[] | undefined {
+export function optionValuesOf(node: ComponentNode): JsonValue[] | undefined {
   const options = ownProp(node, 'options')
   if (options !== undefined && options.kind !== 'static') return undefined
-  return choiceValues(node, options?.value ?? [])
+  return submittedOptionValues(node, options?.value ?? [])
 }
 
 /**
  * The one JSON type every choice reports. With no choice at all, `string`, the type a
  * kit submits for a choice that declares no value.
  */
-function choiceType(choices: JsonValue[] | undefined): FieldSchema['type'] | undefined {
-  if (!choices) return undefined
-  const types = new Set(choices.map((value) => typeof value as FieldSchema['type']))
+function optionType(values: JsonValue[] | undefined): FieldSchema['type'] | undefined {
+  if (!values) return undefined
+  const types = new Set(values.map((value) => typeof value as FieldSchema['type']))
   if (types.size === 0) return 'string'
   const [only] = types
   return types.size === 1 && only && SCALAR_TYPES.has(only) ? only : undefined
 }
 
-function choiceSchema(
+function optionSchema(
   node: ComponentNode,
-  choices: JsonValue[] | undefined,
+  values: JsonValue[] | undefined,
 ): FieldSchema | undefined {
-  const type = choiceType(choices)
+  const type = optionType(values)
   return node.schema && type && SCALAR_TYPES.has(node.schema.type)
     ? { ...node.schema, type }
     : node.schema
 }
 
 /** A Radio item, or a subtree holding one that no Radio group inside it answers for. */
-const carriesChoice = (node: ComponentNode | undefined): boolean =>
+const carriesOption = (node: ComponentNode | undefined): boolean =>
   node !== undefined &&
-  (node.type === 'RadioItem' || (node.type !== 'RadioGroup' && choiceItemsOf(node).length > 0))
+  (node.type === 'RadioItem' || (node.type !== 'RadioGroup' && optionItemsOf(node).length > 0))
 
 function groupAbove(root: ComponentNode, key: string): string | undefined {
   for (let parent = findParent(root, key); parent; parent = findParent(root, parent.key)) {
@@ -235,12 +235,12 @@ function groupAbove(root: ComponentNode, key: string): string | undefined {
   return undefined
 }
 
-function withChoiceType(doc: FormDocument, key: string | undefined): FormDocument {
-  if (key === undefined) return doc
+function withOptionType(document: FormDocument, key: string | undefined): FormDocument {
+  if (key === undefined) return document
   return withRoot(
-    doc,
-    updateNode(doc.root, key, (node) => {
-      const schema = choiceSchema(node, choicesOf(node))
+    document,
+    updateNode(document.root, key, (node) => {
+      const schema = optionSchema(node, optionValuesOf(node))
       return schema && schema.type !== node.schema?.type ? { ...node, schema } : node
     }),
   )
@@ -259,13 +259,13 @@ function conditionShape(value: PropValue | undefined): string {
 }
 
 function writeNode(
-  doc: FormDocument,
+  document: FormDocument,
   key: string,
   update: (node: ComponentNode) => ComponentNode,
 ): FormDocument {
   return withRoot(
-    doc,
-    updateNode(doc.root, key, (node) => {
+    document,
+    updateNode(document.root, key, (node) => {
       const next = update(node)
       /*
        * `same`, not `JSON.stringify`: spreads put keys in different orders, and
@@ -292,8 +292,8 @@ function retainActionRefs(node: ComponentNode, actions: Record<string, CodeActio
   }
 }
 
-function withRoot(doc: FormDocument, root: ComponentNode): FormDocument {
-  return root === doc.root ? doc : { ...doc, root }
+function withRoot(document: FormDocument, root: ComponentNode): FormDocument {
+  return root === document.root ? document : { ...document, root }
 }
 
 function rowOwners(root: ComponentNode): Map<string, string | undefined> {
@@ -392,15 +392,18 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const batchLabel = useRef<string | undefined>(undefined)
   const batches = useRef(0)
 
-  const commitDecided = useCallback((doc: FormDocument, next: FormDocument, label?: string) => {
-    if (doc !== latest.current) {
-      throw new Error('a document was decided against a stale read of the store')
-    }
+  const commitDecided = useCallback(
+    (document: FormDocument, next: FormDocument, label?: string) => {
+      if (document !== latest.current) {
+        throw new Error('a document was decided against a stale read of the store')
+      }
 
-    latest.current = next
-    const as = batchLabel.current ?? label
-    setHistory((h) => commit(h, next, as))
-  }, [])
+      latest.current = next
+      const as = batchLabel.current ?? label
+      setHistory((h) => commit(h, next, as))
+    },
+    [],
+  )
 
   const batch = useCallback((run: () => void) => {
     if (batchLabel.current !== undefined) return run()
@@ -418,30 +421,30 @@ export function useDesigner(initial: FormDocument): DesignerApi {
    * next write in the same tick. `mutate` must be pure.
    */
   const apply = useCallback(
-    (mutate: (doc: FormDocument) => FormDocument, label?: string) => {
-      const doc = latest.current
-      const next = mutate(doc)
-      if (next === doc) return
-      commitDecided(doc, next, label)
+    (mutate: (document: FormDocument) => FormDocument, label?: string) => {
+      const document = latest.current
+      const next = mutate(document)
+      if (next === document) return
+      commitDecided(document, next, label)
     },
     [commitDecided],
   )
 
   const addComponent = useCallback(
     (def: ComponentDef, parentKey?: string, index?: number) => {
-      const doc = latest.current
-      const node = instantiate(def, doc.root)
+      const document = latest.current
+      const node = instantiate(def, document.root)
       if (!node) return false
 
-      const container = containerFor(doc.root, parentKey)
-      const root = insertNode(doc.root, container, node, index)
+      const container = containerFor(document.root, parentKey)
+      const root = insertNode(document.root, container, node, index)
 
-      if (root === doc.root) return false
+      if (root === document.root) return false
 
-      const next = { ...doc, root }
+      const next = { ...document, root }
       commitDecided(
-        doc,
-        carriesChoice(node) ? withChoiceType(next, groupAbove(root, node.key)) : next,
+        document,
+        carriesOption(node) ? withOptionType(next, groupAbove(root, node.key)) : next,
       )
       setSelectedKey(node.key)
       return true
@@ -451,15 +454,15 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const addPreset = useCallback(
     (id: PresetId, kit: Kit, parentKey?: string) => {
-      const doc = latest.current
-      const node = buildPreset(id, kit, doc.root)
+      const document = latest.current
+      const node = buildPreset(id, kit, document.root)
       if (!node) return false
-      const root = insertNode(doc.root, containerFor(doc.root, parentKey), node)
-      if (root === doc.root) return false
-      const next = { ...doc, root }
+      const root = insertNode(document.root, containerFor(document.root, parentKey), node)
+      if (root === document.root) return false
+      const next = { ...document, root }
       commitDecided(
-        doc,
-        carriesChoice(node) ? withChoiceType(next, groupAbove(root, node.key)) : next,
+        document,
+        carriesOption(node) ? withOptionType(next, groupAbove(root, node.key)) : next,
       )
       setSelectedKey(node.key)
       return true
@@ -475,16 +478,18 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       schemaFor: (node: ComponentNode) => FieldSchema | undefined = (node) => node.schema,
     ) => {
       apply(
-        (doc) => {
-          const written = writeNode(doc, key, (node) => {
+        (document) => {
+          const written = writeNode(document, key, (node) => {
             const props = { ...node.props }
             if (value === undefined) delete props[name]
             else props[name] = value
             const schema = schemaFor(node)
             return { ...node, props, ...(schema ? { schema } : {}) }
           })
-          return name === 'value' && written !== doc && carriesChoice(findNode(written.root, key))
-            ? withChoiceType(written, groupAbove(written.root, key))
+          return name === 'value' &&
+            written !== document &&
+            carriesOption(findNode(written.root, key))
+            ? withOptionType(written, groupAbove(written.root, key))
             : written
         },
 
@@ -499,12 +504,12 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     [writeProp],
   )
 
-  const setChoices = useCallback(
+  const setOptions = useCallback(
     (key: string, name: string, value: PropValue | undefined) =>
       writeProp(key, name, value, (node) => {
-        if (value === undefined) return choiceSchema(node, choiceValues(node, []))
+        if (value === undefined) return optionSchema(node, submittedOptionValues(node, []))
         return value.kind === 'static'
-          ? choiceSchema(node, choiceValues(node, value.value))
+          ? optionSchema(node, submittedOptionValues(node, value.value))
           : node.schema
       }),
     [writeProp],
@@ -513,8 +518,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setFieldSchema = useCallback(
     (key: string, schema: FieldSchema | undefined) => {
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (document) =>
+          writeNode(document, key, (node) => {
             if (!schema) {
               const { schema: _dropped, ...rest } = node
               return rest
@@ -541,7 +546,10 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const renameDocument = useCallback(
     (name: string) => {
-      apply((doc) => (doc.name === name ? doc : { ...doc, name }), 'document-name')
+      apply(
+        (document) => (document.name === name ? document : { ...document, name }),
+        'document-name',
+      )
     },
     [apply],
   )
@@ -549,15 +557,17 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setTranslation = useCallback(
     (language: string, key: string, text: string) => {
       apply(
-        (doc) => {
+        (document) => {
           const bundles =
-            doc.translations && typeof doc.translations === 'object' ? doc.translations : {}
+            document.translations && typeof document.translations === 'object'
+              ? document.translations
+              : {}
           const held = bundles[language]
           const bundle = { ...(held && typeof held === 'object' ? held : {}) }
 
           if (text) bundle[key] = text
           else delete bundle[key]
-          return { ...doc, translations: { ...bundles, [language]: bundle } }
+          return { ...document, translations: { ...bundles, [language]: bundle } }
         },
         'translation:' + language + ':' + key,
       )
@@ -567,17 +577,17 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const setLanguages = useCallback(
     (languages: Language[], defaultLanguage?: string) => {
-      apply((doc) => {
-        if (languages.length === 0) return doc
+      apply((document) => {
+        if (languages.length === 0) return document
         const first = languages[0]
-        if (!first) return doc
+        if (!first) return document
 
         // Compared as BCP 47 tags: a default such as `en-US` never equals a bare code.
         const tags = languages.map(languageTag)
-        const preferred = defaultLanguage ?? doc.defaultLanguage
+        const preferred = defaultLanguage ?? document.defaultLanguage
 
         return {
-          ...doc,
+          ...document,
           languages,
           defaultLanguage: tags.includes(preferred) ? preferred : languageTag(first),
         }
@@ -588,7 +598,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const renameKey = useCallback(
     (key: string, nextKey: string): RenameResult => {
-      const doc = latest.current
+      const document = latest.current
       const trimmed = nextKey.trim()
       if (trimmed === key) return { ok: true }
 
@@ -597,34 +607,34 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
       // Decided here, not in a state updater: an updater runs later, so its
       // decision could not be returned to the caller.
-      if (findNode(doc.root, trimmed)) {
+      if (findNode(document.root, trimmed)) {
         return { ok: false, reason: trimmed + ' is already used by another component.' }
       }
 
-      const before = findNode(doc.root, key)
+      const before = findNode(document.root, key)
       if (!before) {
         return { ok: false, reason: 'There is no component keyed ' + key + ' any more.' }
       }
 
       const movedName = dataKeyOf(before)
-      const owners = rowOwners(doc.root)
+      const owners = rowOwners(document.root)
       const owner = owners.get(key)
       owners.set(trimmed, owner)
-      const alsoWrites = writersOf(doc.root, movedName).filter(
+      const alsoWrites = writersOf(document.root, movedName).filter(
         (each) => each !== key && owners.get(each) === owner,
       )
 
       const followsTheRename =
         alsoWrites.length === 0 && before.schema !== undefined && before.dataKey === undefined
 
-      apply((doc) => {
-        const renamed = updateNode(doc.root, key, (node) => ({
+      apply((document) => {
+        const renamed = updateNode(document.root, key, (node) => ({
           ...node,
           key: trimmed,
           ...(node.renderWhen ? { renderWhen: repointBinding(node.renderWhen, key, trimmed) } : {}),
         }))
 
-        if (!followsTheRename) return withRoot(doc, renamed)
+        if (!followsTheRename) return withRoot(document, renamed)
 
         // Form references can occur in any row; row references belong to one repeater.
         const repointed = new Map<string, ComponentNode>()
@@ -642,7 +652,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
           )
         }
 
-        return withRoot(doc, repointed.get(renamed.key) ?? renamed)
+        return withRoot(document, repointed.get(renamed.key) ?? renamed)
       })
       setSelectedKey((current) => (current === key ? trimmed : current))
       return { ok: true }
@@ -652,16 +662,19 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const moveComponent = useCallback(
     (key: string, parentKey: string, index?: number) => {
-      const doc = latest.current
-      const root = moveNode(doc.root, key, parentKey, index)
+      const document = latest.current
+      const root = moveNode(document.root, key, parentKey, index)
 
-      if (root === doc.root) return false
+      if (root === document.root) return false
 
-      const next = { ...doc, root }
+      const next = { ...document, root }
       commitDecided(
-        doc,
-        carriesChoice(findNode(doc.root, key))
-          ? withChoiceType(withChoiceType(next, groupAbove(doc.root, key)), groupAbove(root, key))
+        document,
+        carriesOption(findNode(document.root, key))
+          ? withOptionType(
+              withOptionType(next, groupAbove(document.root, key)),
+              groupAbove(root, key),
+            )
           : next,
       )
       return true
@@ -671,12 +684,12 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const removeComponent = useCallback(
     (key: string) => {
-      apply((doc) => {
-        const root = removeNode(doc.root, key)
-        if (root === doc.root) return doc
-        const next = { ...doc, root }
-        return carriesChoice(findNode(doc.root, key))
-          ? withChoiceType(next, groupAbove(doc.root, key))
+      apply((document) => {
+        const root = removeNode(document.root, key)
+        if (root === document.root) return document
+        const next = { ...document, root }
+        return carriesOption(findNode(document.root, key))
+          ? withOptionType(next, groupAbove(document.root, key))
           : next
       })
       setSelectedKey((current) => (current === key ? undefined : current))
@@ -686,25 +699,25 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const duplicateComponent = useCallback(
     (key: string): string | undefined => {
-      const doc = latest.current
+      const document = latest.current
 
-      const parent = findParent(doc.root, key)
+      const parent = findParent(document.root, key)
       if (!parent) return undefined
 
-      const copy = duplicateNode(doc.root, key)
+      const copy = duplicateNode(document.root, key)
       if (!copy) return undefined
 
       const index = parent.children?.findIndex((child) => child.key === key) ?? -1
       if (index === -1) return undefined
 
-      const root = insertNode(doc.root, parent.key, copy, index + 1)
+      const root = insertNode(document.root, parent.key, copy, index + 1)
 
-      if (root === doc.root) return undefined
+      if (root === document.root) return undefined
 
-      const next = { ...doc, root }
+      const next = { ...document, root }
       commitDecided(
-        doc,
-        carriesChoice(copy) ? withChoiceType(next, groupAbove(root, copy.key)) : next,
+        document,
+        carriesOption(copy) ? withOptionType(next, groupAbove(root, copy.key)) : next,
       )
       setSelectedKey(copy.key)
       return copy.key
@@ -715,8 +728,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setRenderWhen = useCallback(
     (key: string, value: PropValue | undefined) => {
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (document) =>
+          writeNode(document, key, (node) => {
             if (!value) {
               const { renderWhen: _dropped, ...rest } = node
               return rest
@@ -733,8 +746,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setNodeEvents = useCallback(
     (key: string, events: ComponentNode['events']) => {
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (document) =>
+          writeNode(document, key, (node) => {
             const populated = Object.fromEntries(
               Object.entries(events ?? {}).filter(
                 ([, refs]) => Array.isArray(refs) && refs.length > 0,
@@ -755,12 +768,14 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setCodeActions = useCallback(
     (actions: Record<string, CodeAction>) => {
       apply(
-        (doc) => {
-          const removed = Object.keys(doc.actions).some((name) => !Object.hasOwn(actions, name))
+        (document) => {
+          const removed = Object.keys(document.actions).some(
+            (name) => !Object.hasOwn(actions, name),
+          )
           return {
-            ...doc,
+            ...document,
             actions,
-            root: removed ? retainActionRefs(doc.root, actions) : doc.root,
+            root: removed ? retainActionRefs(document.root, actions) : document.root,
           }
         },
         'document-actions:' + Object.keys(actions).sort().join(','),
@@ -772,8 +787,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const setNodeCss = useCallback(
     (key: string, device: Device, text: string) => {
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (document) =>
+          writeNode(document, key, (node) => {
             const next = { ...(node.css ?? {}) }
             if (text.trim()) next[device] = text
             else delete next[device]
@@ -802,8 +817,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
         if (problem) return { ok: false, reason: problem }
       }
       apply(
-        (doc) =>
-          writeNode(doc, key, (node) => {
+        (document) =>
+          writeNode(document, key, (node) => {
             if (!trimmed || trimmed === key) {
               const { dataKey: _dropped, ...rest } = node
               return rest
@@ -859,7 +874,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       addComponent,
       addPreset,
       setProp,
-      setChoices,
+      setOptions,
       setFieldSchema,
       renameDocument,
       setTranslation,
@@ -886,7 +901,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       addComponent,
       addPreset,
       setProp,
-      setChoices,
+      setOptions,
       setFieldSchema,
       renameDocument,
       setTranslation,

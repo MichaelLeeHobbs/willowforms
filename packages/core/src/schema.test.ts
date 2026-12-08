@@ -229,15 +229,15 @@ describe('toJsonSchema', () => {
           type: 'RadioGroup',
           props: {},
           schema: { ...schema, validations: [...schema.validations] },
-          children: yesNo.map((choice, index) => ({
+          children: yesNo.map((option, index) => ({
             key: 'item' + String(index),
             type: 'RadioItem',
-            props: { value: { kind: 'static', value: choice.value } },
+            props: { value: { kind: 'static', value: option.value } },
           })),
         },
       ],
-    ])('through its %s', (_, choice) => {
-      const exported = toJsonSchema(doc([choice]))
+    ])('through its %s', (_, option) => {
+      const exported = toJsonSchema(doc([option]))
       expect(exported.properties['agree']).toEqual({ type: 'boolean' })
       expect(exported.required).toEqual(['agree'])
     })

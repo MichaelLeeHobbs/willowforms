@@ -81,7 +81,7 @@ The Tree and panels are the supported keyboard authoring interface: palette butt
 
 Drag and drop is a pointer gesture with no standard keyboard equivalent, and WAI-ARIA does not define
 one. The Alt-plus-arrow moves are the outliner convention from editors and file trees, chosen because
-people already know it. Without them, every rearrangement in this builder would need a mouse.
+people already know it. Without them, every rearrangement in this designer would need a mouse.
 
 ## Screen readers
 

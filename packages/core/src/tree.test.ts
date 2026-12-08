@@ -1116,7 +1116,7 @@ describe('validateDocument over the whole document', () => {
       },
     })
 
-  const codes = (doc: FormDocument): string[] => validateDocument(doc).map((e) => e.code)
+  const codes = (document: FormDocument): string[] => validateDocument(document).map((e) => e.code)
 
   describe('the document envelope', () => {
     it('rejects a version this library did not write', () => {
@@ -1300,11 +1300,11 @@ describe('validateDocument over the whole document', () => {
       expect(codes(nodeWith({ css: { any: 7 } }))).toContain('malformed')
     })
 
-    it('rejects a breakpoint this library does not have', () => {
+    it('rejects a device this library does not have', () => {
       expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('malformed')
     })
 
-    it('accepts the breakpoints it does have', () => {
+    it('accepts the devices it does have', () => {
       expect(
         codes(nodeWith({ css: { any: 'color: red', mobile: '', tablet: 'x', desktop: 'y' } })),
       ).toEqual([])
@@ -1433,9 +1433,11 @@ describe('the tree and keys that repeat or are quoted', () => {
     const copy = duplicateNode(stepped, 'step1')
     expect(copy?.key).toBe('step2')
 
-    const when = copy?.renderWhen
+    const visibility = copy?.renderWhen
     const right =
-      when?.kind === 'condition' && 'right' in when.condition ? when.condition.right : undefined
+      visibility?.kind === 'condition' && 'right' in visibility.condition
+        ? visibility.condition.right
+        : undefined
     expect(right).toEqual({ kind: 'literal', value: copy?.key })
   })
 

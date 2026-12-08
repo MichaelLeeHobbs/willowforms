@@ -22,7 +22,7 @@ declare const store: (next: FormDocument) => void
  * `initialDocument` is read once, at mount, and ignored afterwards. `onChange`
  * is how the document leaves the designer; there is no way to drive it back in.
  */
-export const builder = (
+export const designer = (
   <Designer initialDocument={saved} kit={muiKit} rendererKit={muiRendererKit} onChange={store} />
 )
 ```
@@ -43,11 +43,11 @@ To replace the document a designer is editing, change its React `key` so a new o
 
 The designer has no UI-library dependency. Its chrome is plain CSS, and it builds the palette from
 `ComponentDef[]` and the properties panel from `PropSchema[]`, never from concrete components. Adding a
-second kit is a new package, not a rewrite of the builder.
+second kit is a new package, not a rewrite of the designer.
 
 ## Theming
 
-Every token is a custom property on `.fs-shell`, so a host restyles the builder by overriding tokens
+Every token is a custom property on `.fs-shell`, so a host restyles the designer by overriding tokens
 rather than fighting specificity:
 
 ```css

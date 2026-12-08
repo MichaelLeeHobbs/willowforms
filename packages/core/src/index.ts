@@ -44,11 +44,11 @@ export {
   safeHref,
   valueOf,
 } from './json.js'
-export { choiceItemsOf, selectedOption } from './choices.js'
+export { optionItemsOf, selectedOption } from './options.js'
 
 export { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
 
-export { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, validationsOf } from './nodes.js'
+export { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
 export { isRecord } from './guards.js'
 
 export { unreadableTag } from './exhaustive.js'

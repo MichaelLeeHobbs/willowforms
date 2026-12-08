@@ -9,8 +9,8 @@ The first version, not yet published. It is a beta: public contracts may still c
 ### Packages
 
 - `@willowforms/core`: document model, kit contract, immutable tree operations, validation and JSON Schema export. No UI dependency; runs in Node 24 and later.
-- `@willowforms/renderer`: runtime renderer for a form document, without the designer.
-- `@willowforms/designer`: the visual builder. It depends on no component library; its chrome is plain CSS driven by custom properties.
+- `@willowforms/renderer`: form renderer for a form document, without the designer.
+- `@willowforms/designer`: the visual designer. It depends on no component library; its chrome is plain CSS driven by custom properties.
 - `@willowforms/kit-mui`: Material UI kit, the reference implementation of the kit contract.
 - `@willowforms/kit-html`: dependency-free HTML kit with its own stylesheet.
 
@@ -37,6 +37,7 @@ These affect anyone who built from the repository before this release.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.
+- `@willowforms/core` exports `rulesOf` in place of `validationsOf`, and `optionItemsOf` in place of `choiceItemsOf`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
 
 ### Supported platforms
 

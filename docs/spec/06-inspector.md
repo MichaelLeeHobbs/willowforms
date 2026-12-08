@@ -8,12 +8,12 @@ editor.
 
 ## Tabs
 
-| Tab        | Status | Edits                                          |
-| ---------- | ------ | ---------------------------------------------- |
-| Properties | Built  | The selected component's `props`               |
-| Style      | Built  | The selected component's `css`, per breakpoint |
-| Actions    | Built  | The selected component's `events`              |
-| Rules      | Built  | The selected component's `schema.validations`  |
+| Tab        | Status | Edits                                         |
+| ---------- | ------ | --------------------------------------------- |
+| Properties | Built  | The selected component's `props`              |
+| Style      | Built  | The selected component's `css`, per device    |
+| Actions    | Built  | The selected component's `events`             |
+| Rules      | Built  | The selected component's `schema.validations` |
 
 At the pane's 240px minimum the four tabs do not fit on one line, so the strip wraps onto a second, as every tab strip does when it runs out of room. A strip that overflowed would scroll the pane sideways, cutting off a tab or, once Rules is chosen, the start of every label.
 
@@ -139,7 +139,7 @@ An unset property displays its effective value from the component definition's `
 **Status: built.** The three questions this section used to leave open are answered below, and the answers
 are what was built.
 
-Writes `node.css`, which is `Partial<Record<Device, string>>`: raw CSS text per breakpoint. Editing
+Writes `node.css`, which is `Partial<Record<Device, string>>`: raw CSS text per device. Editing
 writes the base layer, `any`, which the tab opens on, or one device, and a device is edited only while
 the canvas simulates it ([`any` is the base layer](#any-is-the-base-layer)), so **viewport simulation has
 to come first**.
@@ -196,7 +196,7 @@ What an author can still do is style that one element, which is the blast radius
 
 ### `any` is the base layer
 
-`Device` is `any | mobile | tablet | desktop`. `any` is not a fourth breakpoint. It is the base, applied
+`Device` is `any | mobile | tablet | desktop`. `any` is not a fourth device. It is the base, applied
 at every width, and the three device entries override it at theirs. A component with only `any` looks the
 same everywhere, which is what an author who never opens the viewport switcher should get.
 

@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadChoice } from './App.js'
+import { loadSaved } from './App.js'
 
 const KEY = 'willowforms.test.choice'
 const REGISTRY = { first: 'First', second: 'Second' }
@@ -30,15 +30,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('loadChoice', () => {
+describe('loadSaved', () => {
   it('returns a saved choice that names a registry entry', () => {
     storage.setItem(KEY, 'second')
-    expect(loadChoice(KEY, REGISTRY, 'first')).toBe('second')
+    expect(loadSaved(KEY, REGISTRY, 'first')).toBe('second')
   })
 
   it('reads only its own key', () => {
     storage.setItem(KEY + '.other', 'second')
-    expect(loadChoice(KEY, REGISTRY, 'first')).toBe('first')
+    expect(loadSaved(KEY, REGISTRY, 'first')).toBe('first')
   })
 
   it.each([
@@ -48,7 +48,7 @@ describe('loadChoice', () => {
     ['an inherited property name', 'toString'],
   ])('falls back for %s', (_label, saved) => {
     if (saved !== null) storage.setItem(KEY, saved)
-    expect(loadChoice(KEY, REGISTRY, 'first')).toBe('first')
+    expect(loadSaved(KEY, REGISTRY, 'first')).toBe('first')
   })
 
   it('falls back when storage throws on read', () => {
@@ -58,6 +58,6 @@ describe('loadChoice', () => {
       },
       setItem: () => undefined,
     })
-    expect(loadChoice(KEY, REGISTRY, 'first')).toBe('first')
+    expect(loadSaved(KEY, REGISTRY, 'first')).toBe('first')
   })
 })

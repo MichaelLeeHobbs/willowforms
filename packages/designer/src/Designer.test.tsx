@@ -225,7 +225,7 @@ describe('the canvas language control', () => {
  */
 describe('emitting the document to the host', () => {
   const mounted = (): { emit: ReturnType<typeof vi.fn>; rerender: () => void } => {
-    const emit = vi.fn<(doc: FormDocument) => void>()
+    const emit = vi.fn<(document: FormDocument) => void>()
     const document = documentOf([ENGLISH])
 
     // A new arrow on every call, as a host's inline `onChange` is on every render.

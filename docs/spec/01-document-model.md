@@ -110,7 +110,7 @@ An explicit `dataKey` keeps the submitted answer name stable when the component 
 **Keys are unique. Data keys are not.** Two fields behind opposite `renderWhen` guards writing one answer
 is a real pattern, and forbidding it would buy nothing: the payload has one slot for that answer either
 way. `validateDocument` holds a data key, if present, to the same
-grammar as a key: `keyProblem` decides both, so `KEY_PATTERN`, the 128-character cap and `RESERVED_KEYS`
+grammar as a key: `keyProblem` decides both, so `KEY_PATTERN`, the 128-character limit and `RESERVED_KEYS`
 apply. A data key that is not text, or that `keyProblem` refuses, is reported as `invalid-data-key`; an
 empty or blank one is reported as `empty-data-key` before `keyProblem` reads it. See
 [12-api.md](12-api.md#keys) for the grammar and why it is the JavaScript identifier subset.
@@ -146,7 +146,7 @@ empty. `ComponentDef.container` declares the same fact for the palette, and the 
 
 ### css
 
-**Status: built.** Raw CSS text per breakpoint. The Style tab writes it, `styleSheetFor` in core turns
+**Status: built.** Raw CSS text per device. The Style tab writes it, `styleSheetFor` in core turns
 the tree's entries into one stylesheet, and the renderer emits that alongside the form. See
 [06-inspector.md](06-inspector.md) for the Style tab and [04-shell.md](04-shell.md) for viewport
 simulation, which had to come first: authoring a tablet rule is meaningless without a way to see the

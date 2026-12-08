@@ -10,13 +10,14 @@ WillowForms is an open-source drag-and-drop form designer. The designer and rend
 - `docs/accessibility.md` defines accessibility requirements and verification.
 - `SECURITY.md` and `docs/THREAT_MODEL.md` define security reporting and trust boundaries.
 - `docs/decisions.md` records the small set of current architectural decisions.
+- `docs/glossary.md` gives each concept one name: its code name for identifiers, its prose name for docs and interface text.
 
 ## Layout
 
 ```
 packages/core       document model, tree operations, validation; no React
 packages/renderer   runtime renderer
-packages/designer   visual builder; no UI-library dependency
+packages/designer   visual designer; no UI-library dependency
 packages/kit-mui    Material UI reference kit
 packages/kit-html   dependency-free HTML kit
 apps/playground     Vite demonstration app, port 5180

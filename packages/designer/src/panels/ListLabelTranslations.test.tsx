@@ -102,14 +102,14 @@ function setup(start: Start = {}): {
   return { user, latest: () => current }
 }
 
-function listOf(doc: FormDocument, name: string): JsonValue[] {
-  const value = doc.root.children?.[0]?.props[name]
+function listOf(document: FormDocument, name: string): JsonValue[] {
+  const value = document.root.children?.[0]?.props[name]
   if (value?.kind !== 'static' || !Array.isArray(value.value)) throw new Error(name + ' is gone')
   return value.value
 }
 
-function keysOf(doc: FormDocument, name: string): unknown[] {
-  return listOf(doc, name).map((entry) =>
+function keysOf(document: FormDocument, name: string): unknown[] {
+  return listOf(document, name).map((entry) =>
     entry && typeof entry === 'object' && !Array.isArray(entry) ? entry['labelKey'] : undefined,
   )
 }

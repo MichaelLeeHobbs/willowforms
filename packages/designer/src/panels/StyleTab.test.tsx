@@ -117,7 +117,7 @@ const field = (): ComponentNode => ({
 })
 
 describe('the Style tab', () => {
-  it('writes a structured control into the CSS for the chosen breakpoint', async () => {
+  it('writes a structured control into the CSS for the chosen device', async () => {
     const harness = setup(field())
     await harness.openStyle()
 
@@ -155,7 +155,7 @@ describe('the Style tab', () => {
     expect(harness.latest()?.css).toBeUndefined()
   })
 
-  it('edits each breakpoint separately', async () => {
+  it('edits each device separately', async () => {
     const harness = setup({ ...field(), css: { any: 'padding: 8px' } })
     await harness.openStyle()
 

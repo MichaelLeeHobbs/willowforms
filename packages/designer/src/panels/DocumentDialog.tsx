@@ -26,7 +26,7 @@ export interface DocumentDialogProps {
 
 export function DocumentDialog({
   open,
-  document: doc,
+  document,
   onClose,
   onReplace,
 }: DocumentDialogProps): ReactNode {
@@ -41,7 +41,7 @@ export function DocumentDialog({
 
   return (
     <dialog ref={ref} className="fs-dialog" onClose={onClose} aria-label="Form JSON">
-      {open && <DialogBody document={doc} onClose={onClose} onReplace={onReplace} />}
+      {open && <DialogBody document={document} onClose={onClose} onReplace={onReplace} />}
     </dialog>
   )
 }
@@ -52,11 +52,11 @@ interface DialogBodyProps {
   onReplace: (document: FormDocument) => void
 }
 
-function DialogBody({ document: doc, onClose, onReplace }: DialogBodyProps): ReactNode {
+function DialogBody({ document, onClose, onReplace }: DialogBodyProps): ReactNode {
   const idBase = useId()
-  const documentJson = JSON.stringify(doc, null, 2)
-  const schemaJson = JSON.stringify(toJsonSchema(doc), null, 2)
-  const lossy = unexportableRules(doc)
+  const documentJson = JSON.stringify(document, null, 2)
+  const schemaJson = JSON.stringify(toJsonSchema(document), null, 2)
+  const lossy = unexportableRules(document)
 
   const [view, setView] = useState<View>('document')
   const [draft, setDraft] = useState(documentJson)
@@ -154,7 +154,7 @@ function DialogBody({ document: doc, onClose, onReplace }: DialogBodyProps): Rea
     [refuse, setNote],
   )
 
-  const slug = slugify(doc.name)
+  const slug = slugify(document.name)
 
   return (
     <>

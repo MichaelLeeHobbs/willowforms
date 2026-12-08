@@ -10,7 +10,7 @@ import type { ComponentNode, FormDocument, Kit, Language } from '@willowforms/co
 import { isLanguage, languageTag } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 import { Designer } from '../Designer.js'
-import { modesFor, translationKey } from './Binding.js'
+import { kindsFor, translationKey } from './Binding.js'
 
 function Screen_({ nodeProps, children }: NodeRendererProps): ReactNode {
   return <div {...nodeProps}>{children}</div>
@@ -98,23 +98,23 @@ function setup(languages?: Language[], translations?: FormDocument['translations
   }
 }
 
-function propOf(doc: FormDocument, name: string): unknown {
-  return doc.root.children?.[0]?.props[name]
+function propOf(document: FormDocument, name: string): unknown {
+  return document.root.children?.[0]?.props[name]
 }
 
-describe('modesFor', () => {
+describe('kindsFor', () => {
   it('always offers a literal value', () => {
-    expect(modesFor({ name: 'x', label: 'X', editor: 'string', computable: false })).toEqual([
+    expect(kindsFor({ name: 'x', label: 'X', editor: 'string', computable: false })).toEqual([
       'static',
     ])
   })
 
   it('offers an expression unless the schema forbids one', () => {
-    expect(modesFor({ name: 'x', label: 'X', editor: 'string' })).toEqual(['static', 'computed'])
+    expect(kindsFor({ name: 'x', label: 'X', editor: 'string' })).toEqual(['static', 'computed'])
   })
 
   it('offers a translation only for copy marked localizable', () => {
-    expect(modesFor({ name: 'x', label: 'X', editor: 'string', localizable: true })).toEqual([
+    expect(kindsFor({ name: 'x', label: 'X', editor: 'string', localizable: true })).toEqual([
       'static',
       'computed',
       'i18n',
@@ -122,11 +122,11 @@ describe('modesFor', () => {
   })
 
   it('offers a condition only where the schema opts in', () => {
-    expect(modesFor({ name: 'disabled', label: 'Disabled', editor: 'boolean' })).not.toContain(
+    expect(kindsFor({ name: 'disabled', label: 'Disabled', editor: 'boolean' })).not.toContain(
       'condition',
     )
     expect(
-      modesFor({ name: 'disabled', label: 'Disabled', editor: 'boolean', conditional: true }),
+      kindsFor({ name: 'disabled', label: 'Disabled', editor: 'boolean', conditional: true }),
     ).toContain('condition')
   })
 })
@@ -597,8 +597,8 @@ describe('the translation key field', () => {
     await user.type(box, next)
     await user.tab()
   }
-  const labelKey = (doc: FormDocument): string => {
-    const label = doc.root.children?.[0]?.props['label']
+  const labelKey = (document: FormDocument): string => {
+    const label = document.root.children?.[0]?.props['label']
     return label?.kind === 'i18n' ? label.key : ''
   }
 

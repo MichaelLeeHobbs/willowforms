@@ -105,8 +105,8 @@ async function withStore<T>(
   return run
 }
 
-function storageFaults(doc: FormDocument): StructuralError[] {
-  return doc.id === '' ? [{ code: 'malformed', message: 'id must not be empty.' }] : []
+function storageErrors(document: FormDocument): StructuralError[] {
+  return document.id === '' ? [{ code: 'malformed', message: 'id must not be empty.' }] : []
 }
 
 /** Host context comes from the server, never from the request. */
@@ -124,13 +124,13 @@ type Checked = { scopes: EvalOptions[]; refused?: never } | { refused: Refusal; 
  * server cannot validate the document in full. Asked when a document is taken in, so nobody fills
  * in a form whose submit would be refused, and again on read for a store edited by hand.
  */
-function checked(doc: FormDocument): Checked {
+function checked(document: FormDocument): Checked {
   const context = contextFor()
 
   // From the document, never the request, so a client cannot skip a step.
-  const steps = contextValues(doc.root, 'step')
+  const steps = contextValues(document.root, 'step')
 
-  // `contextValues` stops at the cap, so a document that reaches it may name steps never checked.
+  // `contextValues` stops at the limit, so a document that reaches it may name steps never checked.
   if (steps.length >= MAX_CONTEXT_VALUES) {
     return {
       refused: {
@@ -140,13 +140,15 @@ function checked(doc: FormDocument): Checked {
     }
   }
 
-  const messages = doc.translations[doc.defaultLanguage]
+  const messages = document.translations[document.defaultLanguage]
   const scopes = steps.length
     ? steps.map((step) => ({ context: { ...context, step }, messages }))
     : [{ context, messages }]
 
   // Per scope: the server fills in `step`, so the base context alone would refuse every wizard.
-  const missing = [...new Set(scopes.flatMap((scope) => missingContext(doc.root, scope.context)))]
+  const missing = [
+    ...new Set(scopes.flatMap((scope) => missingContext(document.root, scope.context))),
+  ]
   if (missing.length > 0) {
     return { refused: { error: 'This form reads context this server does not supply', missing } }
   }
@@ -155,7 +157,7 @@ function checked(doc: FormDocument): Checked {
    * No evaluator here, deliberately: a sandbox is the host's choice. Without one `isVisible` treats
    * a `computed` rule as hidden, which would skip fields the browser validated.
    */
-  const needsEvaluator = evaluatorKeys(doc.root)
+  const needsEvaluator = evaluatorKeys(document.root)
   if (needsEvaluator.length > 0) {
     return {
       refused: {
@@ -169,21 +171,21 @@ function checked(doc: FormDocument): Checked {
 }
 
 interface Held {
-  doc: FormDocument
+  document: FormDocument
   scopes: EvalOptions[]
 }
 
 function loadedDocument(value: unknown): FormDocument | undefined {
   const loaded = loadDocument(value)
-  if (!loaded.ok || storageFaults(loaded.document).length > 0) return undefined
+  if (!loaded.ok || storageErrors(loaded.document).length > 0) return undefined
   return loaded.document
 }
 
 function storedDocument(value: unknown): Held | undefined {
-  const doc = loadedDocument(value)
-  if (!doc) return undefined
-  const { scopes } = checked(doc)
-  return scopes && { doc, scopes }
+  const document = loadedDocument(value)
+  if (!document) return undefined
+  const { scopes } = checked(document)
+  return scopes && { document, scopes }
 }
 
 // Own properties only: `store[id]` would find inherited members such as `constructor`.
@@ -259,7 +261,7 @@ async function textOf(c: {
   if (declared !== undefined && Number(declared) > MAX_BODY) return undefined
 
   const stream = c.req.raw.body
-  // No stream means an empty body, so this cannot exceed the cap.
+  // No stream means an empty body, so this cannot exceed the limit.
   if (!stream) return await c.req.text()
 
   const reader = stream.getReader()
@@ -315,7 +317,7 @@ app.get('/api/forms', async (c) => {
 
   const rows = Object.values(store).flatMap((value) => {
     const found = storedDocument(value)
-    return found ? [{ id: found.doc.id, name: found.doc.name }] : []
+    return found ? [{ id: found.document.id, name: found.document.name }] : []
   })
 
   return c.json(rows)
@@ -323,7 +325,7 @@ app.get('/api/forms', async (c) => {
 
 app.get('/api/forms/:id', async (c) => {
   const found = held(await readStore(), c.req.param('id'))
-  return found ? c.json(found.doc) : c.json({ error: 'Not found' }, 404)
+  return found ? c.json(found.document) : c.json({ error: 'Not found' }, 404)
 })
 
 app.put('/api/forms/:id', async (c) => {
@@ -336,19 +338,19 @@ app.put('/api/forms/:id', async (c) => {
   const loaded = loadDocument(body.value)
   if (!loaded.ok) return c.json({ error: 'Invalid document', errors: loaded.errors }, 422)
 
-  const doc = loaded.document
+  const document = loaded.document
 
-  if (doc.id !== c.req.param('id')) {
+  if (document.id !== c.req.param('id')) {
     return c.json({ error: 'The document id must match the one in the URL' }, 422)
   }
 
-  const { refused } = checked(doc)
+  const { refused } = checked(document)
   if (refused) return c.json(refused, 422)
 
   await withStore((store) => {
     // External document ids are stored as data keys, never as prototype operations.
     const next: Store = Object.assign(Object.create(null) as Store, store)
-    next[c.req.param('id')] = doc
+    next[c.req.param('id')] = document
     return { next, result: undefined }
   })
   return c.json({ ok: true })
@@ -373,7 +375,7 @@ app.delete('/api/forms/:id', async (c) => {
 app.post('/api/forms/:id/submit', async (c) => {
   const found = held(await readStore(), c.req.param('id'))
   if (!found) return c.json({ error: 'Not found' }, 404)
-  const { doc, scopes } = found
+  const { document, scopes } = found
 
   const body = await bodyOf(c)
   if (body.refused) {
@@ -385,10 +387,10 @@ app.post('/api/forms/:id/submit', async (c) => {
   }
 
   const data = body.value as FormData
-  const errors = validateAcross(doc.root, data, scopes)
+  const errors = validateAcross(document.root, data, scopes)
   if (Object.keys(errors).length > 0) return c.json({ ok: false, errors }, 422)
 
-  const submitted = submittedAcross(doc.root, data, scopes)
+  const submitted = submittedAcross(document.root, data, scopes)
   return c.json({ ok: true, received: submitted })
 })
 

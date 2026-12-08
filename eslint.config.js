@@ -101,6 +101,45 @@ const SHARED_HELPERS = {
 }
 
 /**
+ * Names `docs/glossary.md` retired. Each settled decision is one line of
+ * `.claude/clean-code/vocabulary-drift/settled.jsonl`, which names the entry below. A function's
+ * own name is one of its child identifiers, so `:function > Identifier` also reports parameters.
+ * Joins lists as SHARED_HELPERS does.
+ */
+const named = (pattern) =>
+  `:matches(VariableDeclarator, ClassDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)[id.name=${pattern}], :function > Identifier[name=${pattern}]`
+
+const GLOSSARY = '(docs/glossary.md)'
+
+const RETIRED_NAMES = [
+  {
+    selector: named('/^fault|Fault/'),
+    message: `A document problem is an error, as StructuralError says: name it error or errors, not fault ${GLOSSARY}.`,
+  },
+  {
+    selector: named('/choice|Choice/'),
+    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValues and the persisted \`options\` property say. "Choice" is the word for text people read ${GLOSSARY}.`,
+  },
+  {
+    selector: named('/^when$/'),
+    message: `\`when\` is only the persisted key on a rule and part of \`renderWhen\`: name a rule's guard \`guard\` and a node's renderWhen \`visibility\` ${GLOSSARY}.`,
+  },
+  {
+    selector: named('/^validation$|^validationsOf$/'),
+    message: `One authored constraint is a rule, as ValidationRule and rulesOf say; validation is the act of checking, and \`validations\` stays the persisted key ${GLOSSARY}.`,
+  },
+  {
+    selector: named('/breakpoint|Breakpoint/'),
+    message: `A screen size class (mobile, tablet, desktop) is a Device, not a breakpoint ${GLOSSARY}.`,
+  },
+  {
+    selector:
+      "Identifier[name='doc'][typeAnnotation.typeAnnotation.typeName.name='FormDocument'], Property[key.name='document'][value.name='doc']",
+    message: `A FormDocument is a \`document\`, not a \`doc\` ${GLOSSARY}.`,
+  },
+]
+
+/**
  * Both tests must be operands of one `&&` chain (`typeof === 'object'`, `!Array.isArray`) or
  * one `||` chain (`typeof !== 'object'`, `Array.isArray`) of up to four operands, so an
  * object-or-array check or a test inside a callback is not refused. It cannot see whether both
@@ -180,6 +219,7 @@ const CORE_SYNTAX = [
   },
   SHARED_HELPERS,
   INLINE_RECORD_CHECK,
+  ...RETIRED_NAMES,
 ]
 
 /** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
@@ -402,18 +442,27 @@ export default tseslint.config(
           message: OPAQUE_MESSAGE(2, '@willowforms/designer'),
         },
         SHARED_HELPERS,
+        ...RETIRED_NAMES,
       ],
     },
   },
 
   {
     files: ['packages/renderer/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', SHARED_HELPERS, INLINE_RECORD_CHECK] },
+    rules: {
+      'no-restricted-syntax': ['error', SHARED_HELPERS, INLINE_RECORD_CHECK, ...RETIRED_NAMES],
+    },
   },
   {
     files: ['packages/kit-*/src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', SHARED_HELPERS, KIT_PROP_HELPERS, INLINE_RECORD_CHECK],
+      'no-restricted-syntax': [
+        'error',
+        SHARED_HELPERS,
+        KIT_PROP_HELPERS,
+        INLINE_RECORD_CHECK,
+        ...RETIRED_NAMES,
+      ],
     },
   },
 

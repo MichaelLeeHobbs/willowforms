@@ -108,12 +108,12 @@ function setup(validations: ValidationRule[] = [], document?: FormDocument): Har
   return { user, view, latest: () => current, selectRow, openRules }
 }
 
-function schemaOf(doc: FormDocument, key: string): ComponentNode['schema'] {
-  return doc.root.children?.find((c) => c.key === key)?.schema
+function schemaOf(document: FormDocument, key: string): ComponentNode['schema'] {
+  return document.root.children?.find((c) => c.key === key)?.schema
 }
 
-function rulesOf(doc: FormDocument, key: string): ValidationRule[] {
-  return doc.root.children?.find((c) => c.key === key)?.schema?.validations ?? []
+function rulesOf(document: FormDocument, key: string): ValidationRule[] {
+  return document.root.children?.find((c) => c.key === key)?.schema?.validations ?? []
 }
 
 function rulesPanel(container: HTMLElement): HTMLElement {
@@ -438,8 +438,8 @@ describe('rules editor', () => {
   it.each([
     ['a truthy static value', { kind: 'static', value: 1 }],
     ['a translation key', { kind: 'i18n', key: 'x' }],
-  ] as const)('names %s as Always, and lets Always clear it', async (_what, when) => {
-    const { user, selectRow, openRules, latest } = setup([{ key: 'required', when }])
+  ] as const)('names %s as Always, and lets Always clear it', async (_what, guard) => {
+    const { user, selectRow, openRules, latest } = setup([{ key: 'required', when: guard }])
     await selectRow('email')
     await openRules()
 
