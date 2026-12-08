@@ -1145,3 +1145,49 @@ describe('a rule number and undo', () => {
     expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
   })
 })
+
+describe('a rule as a group', () => {
+  it('A11Y-SR-24: puts every control of a rule in a group named for the rule', async () => {
+    const validations = [
+      {
+        key: 'minLength',
+        value: 3,
+        message: { kind: 'i18n', key: 'email_minLength_message' },
+        when: {
+          kind: 'condition',
+          condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'email' } },
+        },
+      },
+      { key: 'pattern', value: '^a' },
+      { key: 'required', message: 'Needed' },
+      { key: 'custom', expression: 'a', when: { kind: 'computed', expression: 'x' } },
+      { key: 'custom', expression: 'b' },
+      { key: 'futureRule' },
+    ] as unknown as ValidationRule[]
+    const { view, selectRow, openRules } = setup(validations)
+    await selectRow('email')
+    await openRules()
+
+    const rows = [...rulesPanel(view.container).querySelectorAll<HTMLElement>('.fs-rule')]
+    const names = rows.map((row) => row.querySelector('.fs-rule__name')?.textContent ?? '')
+    expect(names).toEqual([
+      'Minimum length',
+      'Pattern',
+      'Required',
+      'Custom expression 1',
+      'Custom expression 2',
+      'Unrecognised rule futureRule',
+    ])
+
+    rows.forEach((row) => {
+      const name = row.querySelector('.fs-rule__name')?.textContent ?? ''
+      const group = within(row).getByRole('group', { name })
+      const controls = row.querySelectorAll('input, select, textarea, button')
+      expect(controls.length).toBeGreaterThan(0)
+      for (const control of controls) expect(group.contains(control)).toBe(true)
+    })
+
+    const second = screen.getByRole('group', { name: 'Custom expression 2' })
+    expect(within(second).getByLabelText<HTMLTextAreaElement>('Expression').value).toBe('b')
+  })
+})

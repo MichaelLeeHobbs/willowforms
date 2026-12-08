@@ -379,6 +379,7 @@ function UnrecognisedRow({
   ordinal: number | undefined
   onRemove: () => void
 }): ReactNode {
+  const nameId = useId()
   const { known, name, shown } = unrecognisedName(rule)
   const when =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
@@ -387,28 +388,30 @@ function UnrecognisedRow({
 
   return (
     <li className="fs-rule">
-      <div className="fs-rule__head">
-        <span className="fs-rule__name">
-          {name}
-          {shown !== undefined && (
-            <>
-              {' '}
-              <code>{shown}</code>
-            </>
-          )}
-          {ordinal !== undefined && ' ' + String(ordinal)}
-        </span>
-        <RemoveButton
-          className="fs-rule__remove"
-          name={numbered(ruleName(rule), ordinal)}
-          onClick={onRemove}
-        />
+      <div role="group" aria-labelledby={nameId}>
+        <div className="fs-rule__head">
+          <span id={nameId} className="fs-rule__name">
+            {name}
+            {shown !== undefined && (
+              <>
+                {' '}
+                <code>{shown}</code>
+              </>
+            )}
+            {ordinal !== undefined && ' ' + String(ordinal)}
+          </span>
+          <RemoveButton
+            className="fs-rule__remove"
+            name={numbered(ruleName(rule), ordinal)}
+            onClick={onRemove}
+          />
+        </div>
+        <p className="fs-rule__note">
+          {known === undefined
+            ? `Every answer fails this rule${when}, because the form cannot read it. Remove it, or correct it in Form JSON.`
+            : `Every answer that is not empty fails this rule${when}, because its value cannot be read. Remove it and add it again.`}
+        </p>
       </div>
-      <p className="fs-rule__note">
-        {known === undefined
-          ? `Every answer fails this rule${when}, because the form cannot read it. Remove it, or correct it in Form JSON.`
-          : `Every answer that is not empty fails this rule${when}, because its value cannot be read. Remove it and add it again.`}
-      </p>
     </li>
   )
 }
@@ -519,116 +522,120 @@ function RuleRow({
 
   return (
     <li className="fs-rule">
-      <div className="fs-rule__head">
-        <span className="fs-rule__name">{label}</span>
-        <RemoveButton className="fs-rule__remove" name={label} onClick={onRemove} />
-      </div>
-
-      {isNumeric(rule) && (
-        <div className="fs-prop-row">
-          <label htmlFor={id + '-value'}>Value</label>
-          <NumberField
-            id={id + '-value'}
-            value={rule.value}
-            onCommit={(next) => onChange({ ...rule, value: next })}
-          />
+      <div role="group" aria-labelledby={id + '-name'}>
+        <div className="fs-rule__head">
+          <span id={id + '-name'} className="fs-rule__name">
+            {label}
+          </span>
+          <RemoveButton className="fs-rule__remove" name={label} onClick={onRemove} />
         </div>
-      )}
 
-      {rule.key === 'pattern' && (
-        <div className="fs-prop-row">
-          {}
-          <label htmlFor={id + '-value'}>{def?.hint ?? 'Value'}</label>
-          <input
-            id={id + '-value'}
-            type="text"
-            value={rule.value}
-            aria-invalid={rule.key === 'pattern' && patternProblem(rule.value) ? true : undefined}
-            aria-describedby={
-              rule.key === 'pattern' && patternProblem(rule.value) ? id + '-value-error' : undefined
-            }
-            onChange={(e) => onChange({ ...rule, value: e.target.value })}
-          />
-          {}
-          {rule.key === 'pattern' && patternProblem(rule.value) ? (
-            <p id={id + '-value-error'} className="fs-prop-row__error" role="alert">
-              {patternProblem(rule.value)}
-            </p>
-          ) : null}
-        </div>
-      )}
+        {isNumeric(rule) && (
+          <div className="fs-prop-row">
+            <label htmlFor={id + '-value'}>Value</label>
+            <NumberField
+              id={id + '-value'}
+              value={rule.value}
+              onCommit={(next) => onChange({ ...rule, value: next })}
+            />
+          </div>
+        )}
 
-      {rule.key === 'custom' && (
-        <div className="fs-prop-row">
-          <label htmlFor={id + '-expression'}>Expression</label>
-          <textarea
-            id={id + '-expression'}
-            aria-describedby={evaluatorNoteId(id + '-expression')}
-            rows={2}
-            placeholder={def?.hint}
-            value={rule.expression}
-            onChange={(e) => onChange({ ...rule, expression: e.target.value })}
-          />
-          <EvaluatorNote
-            fieldId={id + '-expression'}
-            withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
-          />
-        </div>
-      )}
-
-      {(rule.key === 'matches' || rule.key === 'after') && (
-        <div className="fs-prop-row">
-          <label htmlFor={id + '-field'}>Compare with</label>
-          <select
-            id={id + '-field'}
-            value={(rule.scope ?? 'form') + ':' + rule.field}
-            onChange={(event) => {
-              const separator = event.target.value.indexOf(':')
-              const scope = event.target.value.slice(0, separator) as 'form' | 'row'
-              const field = event.target.value.slice(separator + 1)
-              if (scope === 'row') {
-                onChange({ ...rule, field, scope })
-              } else {
-                const { scope: _scope, ...rest } = rule
-                onChange({ ...rest, field })
+        {rule.key === 'pattern' && (
+          <div className="fs-prop-row">
+            <label htmlFor={id + '-value'}>{def?.hint ?? 'Value'}</label>
+            <input
+              id={id + '-value'}
+              type="text"
+              value={rule.value}
+              aria-invalid={rule.key === 'pattern' && patternProblem(rule.value) ? true : undefined}
+              aria-describedby={
+                rule.key === 'pattern' && patternProblem(rule.value)
+                  ? id + '-value-error'
+                  : undefined
               }
-            }}
-          >
-            <option value="form:">Choose a field…</option>
-            {dataKeys.map((key) => (
-              <option key={'form:' + key} value={'form:' + key}>
-                Form: {key}
-              </option>
-            ))}
-            {rowDataKeys?.map((key) => (
-              <option key={'row:' + key} value={'row:' + key}>
-                This row: {key}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+              onChange={(e) => onChange({ ...rule, value: e.target.value })}
+            />
+            {rule.key === 'pattern' && patternProblem(rule.value) ? (
+              <p id={id + '-value-error'} className="fs-prop-row__error" role="alert">
+                {patternProblem(rule.value)}
+              </p>
+            ) : null}
+          </div>
+        )}
 
-      <RuleMessage
-        id={id + '-message'}
-        rule={rule}
-        messageKey={messageKey}
-        languages={languages}
-        defaultLanguage={defaultLanguage}
-        translations={translations}
-        onTranslate={onTranslate}
-        batch={batch}
-        onChange={onChange}
-      />
+        {rule.key === 'custom' && (
+          <div className="fs-prop-row">
+            <label htmlFor={id + '-expression'}>Expression</label>
+            <textarea
+              id={id + '-expression'}
+              aria-describedby={evaluatorNoteId(id + '-expression')}
+              rows={2}
+              placeholder={def?.hint}
+              value={rule.expression}
+              onChange={(e) => onChange({ ...rule, expression: e.target.value })}
+            />
+            <EvaluatorNote
+              fieldId={id + '-expression'}
+              withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
+            />
+          </div>
+        )}
 
-      <RuleGuard
-        id={id + '-when'}
-        label={label}
-        rule={rule}
-        dataKeys={dataKeys}
-        rowDataKeys={rowDataKeys}
-        onChange={onChange}
-      />
+        {(rule.key === 'matches' || rule.key === 'after') && (
+          <div className="fs-prop-row">
+            <label htmlFor={id + '-field'}>Compare with</label>
+            <select
+              id={id + '-field'}
+              value={(rule.scope ?? 'form') + ':' + rule.field}
+              onChange={(event) => {
+                const separator = event.target.value.indexOf(':')
+                const scope = event.target.value.slice(0, separator) as 'form' | 'row'
+                const field = event.target.value.slice(separator + 1)
+                if (scope === 'row') {
+                  onChange({ ...rule, field, scope })
+                } else {
+                  const { scope: _scope, ...rest } = rule
+                  onChange({ ...rest, field })
+                }
+              }}
+            >
+              <option value="form:">Choose a field…</option>
+              {dataKeys.map((key) => (
+                <option key={'form:' + key} value={'form:' + key}>
+                  Form: {key}
+                </option>
+              ))}
+              {rowDataKeys?.map((key) => (
+                <option key={'row:' + key} value={'row:' + key}>
+                  This row: {key}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <RuleMessage
+          id={id + '-message'}
+          rule={rule}
+          messageKey={messageKey}
+          languages={languages}
+          defaultLanguage={defaultLanguage}
+          translations={translations}
+          onTranslate={onTranslate}
+          batch={batch}
+          onChange={onChange}
+        />
+
+        <RuleGuard
+          id={id + '-when'}
+          label={label}
+          rule={rule}
+          dataKeys={dataKeys}
+          rowDataKeys={rowDataKeys}
+          onChange={onChange}
+        />
+      </div>
     </li>
   )
 }

@@ -17,7 +17,7 @@ for (const [kit, renderer] of [
       { type: 'Button', property: 'text', role: 'button', name: 'Submit' },
       { type: 'Heading', property: 'text', role: 'heading', name: 'Heading' },
     ])(
-      'resetting $type.$property restores its declared default',
+      'resetting $type $property restores its declared default',
       ({ type, property, role, name }) => {
         const document = createDocument('Defaults', 'defaults')
         const definition = kit.components.find((def) => def.type === type)
