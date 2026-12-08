@@ -26,7 +26,7 @@ Result: the HTML kit's stylesheet fights nothing. It has no `!important`, no `z-
 
 ## Decision list
 
-1. Record the last run's five settled decisions in .claude/clean-code/css-override-census/settled.jsonl. Default: yes, with the reasons PR 363's decision 3 drafts (2: held by test/contrast.test.ts:187 and e2e/html-theme.spec.ts:20, no guard or lint rule can express a cascade outcome; 5: declined, nothing to enforce). Whichever of this run and PR 363 lands first writes the lines; the other drops its copy.
+1. Record the last run's five settled decisions in .claude/clean-code/css-override-census/settled.jsonl. Default: yes, through PR 363's decision 3, which drafts the reasons (2: held by test/contrast.test.ts:187 and e2e/html-theme.spec.ts:20, no guard or lint rule can express a cascade outcome; 5: declined, nothing to enforce). That file is outside this package-scope catalog, so this run writes none of it.
 2. Apply hot-spot rewrites at ranks 3 to 8 and 10 below, which no earlier decision covered (ranks 1 and 2 fall under the last run's decision 5). Default: no. Nothing loses to them today, and ranks 4 to 8 and 10 would drop to one class, where a host's one-class rule loaded after the stylesheet would beat a state the kit must show (compact sizing, the checked or disabled switch). The kit's documented override surface is tokens on `.fsh-screen` (docs/spec/11-theming.md:101), not class rules. Rank 3 is the one rewrite that keeps two classes' weight; if any is taken, take that one.
 
 ## Dead overrides
@@ -35,7 +35,7 @@ None. No selector uses a library's internal class, so there was no token to sear
 
 ## Library internals by component
 
-None. The package has no UI-library dependency; its class heads are its own `fsh-` and `is-` (appendix). Author values reach the inline styles only through `safeStyleValue` (packages/core/src/css.ts:76), whose pattern at css.ts:67 refuses `!`, so a document cannot put an `!important` into them.
+None. The package has no UI-library dependency; its class heads are its own `fsh-` and `is-` (appendix). String author values reach the inline styles only through `safeStyleValue` (packages/core/src/css.ts:76), whose pattern at css.ts:67 refuses `!`, except a background image, which goes in as a quoted `url()` (packages/core/src/background.ts:76); so a document cannot put an `!important` into them.
 
 ## The z ladder
 
