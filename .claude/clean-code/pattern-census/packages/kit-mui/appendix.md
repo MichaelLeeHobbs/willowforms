@@ -77,7 +77,26 @@ Commit `56c96fcc6831eda08b7a3f9764a464f2d1e2a434`, definitions `f5f622ab760c4aa5
 - kitprops, stratum hit: `packages/kit-mui/src/renderers.tsx`
 - recordguard, stratum hit: `packages/kit-mui/src/renderers.tsx`
 
-The reader listed five misses in `packages/kit-mui/src/renderers.tsx` and none in the four other files. Confirmed: `:770` (kitprops, `ProgressNode` tests `props['value']` with `num`'s own check), `:827` (kitprops, the crumb label read with its own string check) and `:826` (recordguard, the crumb record check). Rejected: `:311` and `:372`, calls of `fieldLayout`, which returns an object rather than a reader's value; its own reader calls are already sites. Both kitprops misses are one escape record, as MEASURE.md writes one per job and file.
+The reader listed these misses in `packages/kit-mui/src/renderers.tsx` and none in the other files. Confirmed: `:770` (kitprops, `ProgressNode` tests `props['value']` with `num`'s own check), `:827` (kitprops, the crumb label read with its own string check) and `:826` (recordguard, the crumb record check). Rejected: `:311` and `:372`, calls of `fieldLayout`, which returns an object rather than a reader's value; its own reader calls are already sites.
+
+Review found these kitprops misses the reader did not list: enumerated props read by hand with their own comparison and fallback (decision 4). Each was checked against `renderers.tsx` at the pinned commit and holds:
+
+- `:127` `StackNode` direction: `props['direction'] === 'row' ? 'row' : 'column'`
+- `:249` `Heading` level: `str` read, then checked against `LEVELS` with `'h2'` as the fallback
+- `:410` `ButtonNode` variant: `str` read, then both kits' names mapped to Material UI's
+- `:479` `CardNode` variant: `props['variant'] === 'elevated'`
+- `:502` `TextNode` variant: `small` and `caption` mapped, `body1` otherwise
+- `:506` `TextNode` align: `center` or `end`, `start` otherwise
+- `:515` `DividerNode` orientation: `props['orientation'] === 'vertical'`
+- `:528` `ImageNode` fit: `contain` or `fill`, `cover` otherwise
+- `:580` `ButtonGroupNode` orientation: `props['orientation'] === 'vertical'`
+- `:645` `RadioGroupNode` direction: `props['direction'] === 'row'`
+- `:754` `AlertNode` severity: `success`, `warning` or `error`, `info` otherwise
+- `:767` `ProgressNode` variant: `props['variant'] === 'circular'`
+- `:789` `LinkNode` target: `props['target'] === 'blank'`
+- `:894` `WithDefaults` density: `compact` or `comfortable`, no density theme otherwise
+
+All kitprops misses in the file are one escape record, as MEASURE.md writes one per job and file, so the census counts are unchanged.
 
 ## Audit
 
