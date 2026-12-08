@@ -116,7 +116,7 @@ export function Rules({ api }: RulesProps): ReactNode {
    * A host's document reaches this panel even when `validateDocument` rejects it
    * (see `store.ts`). A rule the panel cannot draw is written back in place, since
    * core fails every answer under it (`UNREADABLE_RULE`). An entry that is not an
-   * object is dropped: other designer readers take `.key` from every entry.
+   * object is not a rule, so a write drops it, as it replaces a list that is not one.
    */
   const stored = (Array.isArray(schema.validations) ? schema.validations : []).filter(
     (rule: unknown) => typeof rule === 'object' && rule !== null,

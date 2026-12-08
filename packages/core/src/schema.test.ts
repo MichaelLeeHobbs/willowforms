@@ -669,7 +669,7 @@ describe('the exported schema and a document that is data', () => {
     expect(list.properties['tags']).toHaveProperty('minItems', 3)
   })
 
-  it('exports the rules beside an entry that is not an object, and reports no loss for it', () => {
+  it('exports and reports the rules beside an entry that is not an object', () => {
     const document = withField({
       key: 'email',
       type: 'TextField',
@@ -681,6 +681,7 @@ describe('the exported schema and a document that is data', () => {
           7,
           { key: 'required' },
           { key: 'email' },
+          { key: 'url', when: { kind: 'static', value: true } },
         ] as unknown as ValidationRule[],
       },
     })
@@ -688,7 +689,7 @@ describe('the exported schema and a document that is data', () => {
     const schema = toJsonSchema(document)
     expect(schema.required).toEqual(['email'])
     expect(schema.properties['email']).toHaveProperty('format', 'email')
-    expect(unexportableRules(document)).toEqual([])
+    expect(unexportableRules(document)).toContainEqual({ key: 'email', rule: 'url' })
   })
 
   it('does not overflow on a document nested deeper than the gate walks', () => {

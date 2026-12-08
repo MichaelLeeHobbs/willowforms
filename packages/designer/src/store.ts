@@ -16,7 +16,6 @@ import type {
   Kit,
   Language,
   PropValue,
-  ValidationRule,
 } from '@willowforms/core'
 
 import { buildPreset } from './presets.js'
@@ -301,9 +300,10 @@ function repointNodeData(
       ? {
           schema: {
             ...node.schema,
-            // A host's document is ungated, so an entry that is not an object is kept as is.
+            // A host's document is ungated. An entry that is not a rule object is kept: core
+            // fails every answer under it, so dropping it would loosen the form.
             validations: node.schema.validations.map((rule) =>
-              typeof rule === 'object' && rule !== null
+              typeof rule === 'object' && rule !== null && !Array.isArray(rule)
                 ? {
                     ...rule,
                     ...((rule.key === 'matches' || rule.key === 'after') &&
@@ -481,7 +481,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
           String(schema?.autoValidate) +
           ':' +
           (Array.isArray(schema?.validations) ? schema.validations : [])
-            .map((rule: ValidationRule | null) => rule?.key)
+            .map((rule: { key?: unknown } | null) => rule?.key)
             .join(','),
       )
     },
