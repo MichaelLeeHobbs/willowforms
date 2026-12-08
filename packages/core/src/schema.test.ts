@@ -428,6 +428,17 @@ describe('unexportableRules', () => {
       { key: 'email', rule: 'an unreadable rule' },
     ])
   })
+
+  it('reports exactly the entries validation calls unreadable', () => {
+    const entries: unknown[] = [['required'], { key: 5 }, { key: 'toString' }, {}, 'required']
+    for (const entry of entries) {
+      const document = doc([field('a', 'string', [entry] as unknown as ValidationRule[])])
+      const label = JSON.stringify(entry)
+
+      expect(validateForm(document.root, { a: 'x' }), label).toEqual({ a: UNREADABLE_RULE })
+      expect(unexportableRules(document), label).toEqual([{ key: 'a', rule: 'an unreadable rule' }])
+    }
+  })
 })
 
 describe('unexportableRules and a shared data key', () => {

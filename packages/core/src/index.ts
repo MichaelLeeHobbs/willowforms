@@ -131,6 +131,7 @@ export {
   TOO_MANY_ROWS,
   UNREADABLE_RULE,
   validateField,
+  isReadableRule,
   isRequired,
   itemLimits,
   isRowScope,
