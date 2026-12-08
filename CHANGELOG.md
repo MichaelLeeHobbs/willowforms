@@ -37,7 +37,7 @@ These affect anyone who built from the repository before this release.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.
-- `@willowforms/core` exports `rulesOf` in place of `validationsOf`, and `optionItemsOf` in place of `choiceItemsOf`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
+- `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
 
 ### Supported platforms
 

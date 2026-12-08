@@ -104,6 +104,7 @@ const SHARED_HELPERS = {
  * Names `docs/glossary.md` retired. Each settled decision is one line of
  * `.claude/clean-code/vocabulary-drift/settled.jsonl`, which names the entry below. A function's
  * own name is one of its child identifiers, so `:function > Identifier` also reports parameters.
+ * It does not see destructured names, defaulted or rest parameters, method names or export aliases.
  * Joins lists as SHARED_HELPERS does.
  */
 const named = (pattern) =>
@@ -118,7 +119,7 @@ const RETIRED_NAMES = [
   },
   {
     selector: named('/choice|Choice/'),
-    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValues and the persisted \`options\` property say. "Choice" is the word for text people read ${GLOSSARY}.`,
+    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValues and the persisted \`options\` property say, and a person's selection is a pick. "Choice" is the word for text people read ${GLOSSARY}.`,
   },
   {
     selector: named('/^when$/'),
@@ -130,7 +131,7 @@ const RETIRED_NAMES = [
   },
   {
     selector: named('/breakpoint|Breakpoint/'),
-    message: `A screen size class (mobile, tablet, desktop) is a Device, not a breakpoint ${GLOSSARY}.`,
+    message: `A screen size class (mobile, tablet, desktop) is a Device, and a width at which a layout changes is a minWidth or threshold, not a breakpoint ${GLOSSARY}.`,
   },
   {
     selector:

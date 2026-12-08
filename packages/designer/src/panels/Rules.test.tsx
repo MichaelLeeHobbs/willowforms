@@ -112,7 +112,7 @@ function schemaOf(document: FormDocument, key: string): ComponentNode['schema'] 
   return document.root.children?.find((c) => c.key === key)?.schema
 }
 
-function rulesOf(document: FormDocument, key: string): ValidationRule[] {
+function rulesAt(document: FormDocument, key: string): ValidationRule[] {
   return document.root.children?.find((c) => c.key === key)?.schema?.validations ?? []
 }
 
@@ -269,7 +269,7 @@ describe('rules editor', () => {
     await openRules()
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'required')
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 
   it('gives a parameterised rule a parameter the type demands', async () => {
@@ -279,7 +279,7 @@ describe('rules editor', () => {
     await openRules()
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'minLength')
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 0 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 0 }])
   })
 
   it('edits a numeric parameter', async () => {
@@ -292,7 +292,7 @@ describe('rules editor', () => {
     await user.type(input, '8')
     await user.tab()
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 8 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 8 }])
   })
 
   it('leaves the rule alone while the box is empty', async () => {
@@ -303,7 +303,7 @@ describe('rules editor', () => {
     await user.clear(screen.getByLabelText('Value'))
 
     expect(screen.getByLabelText('Value')).toHaveProperty('value', '')
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
   })
 
   it('puts the stored number back when an empty box is left', async () => {
@@ -315,7 +315,7 @@ describe('rules editor', () => {
     await user.tab()
 
     expect(screen.getByLabelText('Value')).toHaveProperty('value', '3')
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
   })
 
   it('edits a pattern, which is text rather than a number', async () => {
@@ -329,7 +329,7 @@ describe('rules editor', () => {
     // `fill`-style typing: userEvent reads `[` and `{` as keyboard descriptors.
     fireEvent.change(box, { target: { value: '^[A-Z]{3}$' } })
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'pattern', value: '^[A-Z]{3}$' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'pattern', value: '^[A-Z]{3}$' }])
   })
 
   it('edits a custom rule expression, and says it needs an evaluator', async () => {
@@ -341,7 +341,7 @@ describe('rules editor', () => {
     const box = screen.getByRole('textbox', { name: /expression/i })
     await user.type(box, 'value.length > 2')
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'custom', expression: 'value.length > 2' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'custom', expression: 'value.length > 2' }])
     expect(screen.getByText(/evaluator/i)).toBeTruthy()
   })
 
@@ -352,7 +352,7 @@ describe('rules editor', () => {
     await openRules()
     await user.selectOptions(screen.getByLabelText('Apply when'), 'condition')
 
-    expect(rulesOf(latest(), 'email')).toEqual([
+    expect(rulesAt(latest(), 'email')).toEqual([
       {
         key: 'required',
         when: {
@@ -386,7 +386,7 @@ describe('rules editor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove Minimum length condition 1' }))
 
-    const [required, minLength] = rulesOf(latest(), 'email')
+    const [required, minLength] = rulesAt(latest(), 'email')
     expect(required?.when).toEqual(group)
     expect(minLength?.when).toEqual({ kind: 'condition', condition: { op: 'and', conditions: [] } })
   })
@@ -399,13 +399,13 @@ describe('rules editor', () => {
     await user.selectOptions(screen.getByLabelText('Apply when'), 'computed')
     await user.type(screen.getByLabelText('Guard expression'), 'data.optedIn')
 
-    expect(rulesOf(latest(), 'email')[0]?.when).toEqual({
+    expect(rulesAt(latest(), 'email')[0]?.when).toEqual({
       kind: 'computed',
       expression: 'data.optedIn',
     })
 
     await user.selectOptions(screen.getByLabelText('Apply when'), 'always')
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 
   it('CONF-RULE-12: says beside an expression guard that no evaluator skips the rule', async () => {
@@ -447,7 +447,7 @@ describe('rules editor', () => {
     expect(select.selectedOptions[0]?.textContent).toBe('Always (unrecognised guard)')
 
     await user.selectOptions(select, 'always')
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 
   it('authors a cross-field comparison from document data keys', async () => {
@@ -465,7 +465,7 @@ describe('rules editor', () => {
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'matches')
     await user.selectOptions(screen.getByLabelText('Compare with'), 'form:password')
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'matches', field: 'password' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'matches', field: 'password' }])
   })
 
   it('drops the message key rather than storing an empty string', async () => {
@@ -475,7 +475,7 @@ describe('rules editor', () => {
     await openRules()
     await user.clear(screen.getByLabelText('Custom message'))
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 
   it('authors a translated validation message', async () => {
@@ -486,7 +486,7 @@ describe('rules editor', () => {
     await user.selectOptions(screen.getByLabelText('Message'), 'i18n')
     await user.type(screen.getByLabelText('English'), 'Email is required')
 
-    expect(rulesOf(latest(), 'email')).toEqual([
+    expect(rulesAt(latest(), 'email')).toEqual([
       { key: 'required', message: { kind: 'i18n', key: 'email_required_message' } },
     ])
     expect(latest().translations['en-US']).toEqual({
@@ -507,7 +507,7 @@ describe('rules editor', () => {
     await user.selectOptions(within(second).getByLabelText('Message'), 'i18n')
     await user.type(within(first).getByLabelText('English'), 'Too short')
 
-    expect(rulesOf(latest(), 'email')).toEqual([
+    expect(rulesAt(latest(), 'email')).toEqual([
       { key: 'custom', expression: 'a', message: { kind: 'i18n', key: 'email_custom_message' } },
       { key: 'custom', expression: 'b', message: { kind: 'i18n', key: 'email_custom_message_2' } },
     ])
@@ -525,7 +525,7 @@ describe('rules editor', () => {
     await openRules()
     await user.selectOptions(within(ruleRows(view.container)[1]).getByLabelText('Message'), 'i18n')
 
-    expect(rulesOf(latest(), 'email')[1]?.message).toEqual({
+    expect(rulesAt(latest(), 'email')[1]?.message).toEqual({
       kind: 'i18n',
       key: 'email_custom_message_3',
     })
@@ -538,7 +538,7 @@ describe('rules editor', () => {
     await openRules()
     await user.click(screen.getByRole('button', { name: 'Remove Required' }))
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'email' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'email' }])
   })
 
   it('numbers two rules of one kind, so no two Remove buttons share a name', async () => {
@@ -576,7 +576,7 @@ describe('rules editor', () => {
       }),
     )
 
-    expect(rulesOf(latest(), 'email')).toEqual([
+    expect(rulesAt(latest(), 'email')).toEqual([
       { key: 'required' },
       { key: 'custom', expression: 'second', when: guard },
     ])
@@ -646,11 +646,11 @@ describe('rules editor', () => {
     await selectRow('email')
     await openRules()
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'required')
-    expect(rulesOf(latest(), 'email')).toHaveLength(1)
+    expect(rulesAt(latest(), 'email')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    expect(rulesOf(latest(), 'email')).toEqual([])
+    expect(rulesAt(latest(), 'email')).toEqual([])
   })
 })
 
@@ -833,7 +833,7 @@ describe('a schema a paste can produce', () => {
     await selectRow('email')
     await openRules()
 
-    expect(rulesOf(latest(), 'email')).toEqual([
+    expect(rulesAt(latest(), 'email')).toEqual([
       { key: 'pattern', value: null },
       { key: 'required' },
     ])
@@ -865,7 +865,7 @@ describe('a schema a paste can produce', () => {
 
       await user.selectOptions(within(emailRow(view.container)).getByLabelText('Message'), 'custom')
 
-      expect(rulesOf(latest(), 'email')).toEqual([
+      expect(rulesAt(latest(), 'email')).toEqual([
         { key: 'required' },
         { key: 'futureRule' },
         { key: 'pattern', value: null },
@@ -880,7 +880,7 @@ describe('a schema a paste can produce', () => {
 
       await user.click(within(emailRow(view.container)).getByRole('button', { name: /^Remove/ }))
 
-      expect(rulesOf(latest(), 'email')).toEqual([
+      expect(rulesAt(latest(), 'email')).toEqual([
         { key: 'required' },
         { key: 'futureRule' },
         { key: 'pattern', value: null },
@@ -894,7 +894,7 @@ describe('a schema a paste can produce', () => {
 
       await user.selectOptions(screen.getByLabelText('Add a rule'), 'url')
 
-      expect(rulesOf(latest(), 'email')).toEqual([...mixed, { key: 'url' }])
+      expect(rulesAt(latest(), 'email')).toEqual([...mixed, { key: 'url' }])
     })
 
     it('CONF-RULE-14: keeps an entry that is not an object too, which core also fails', async () => {
@@ -905,7 +905,7 @@ describe('a schema a paste can produce', () => {
 
       await user.selectOptions(screen.getByLabelText('Add a rule'), 'url')
 
-      expect(rulesOf(latest(), 'email')).toEqual([...junk, { key: 'url' }])
+      expect(rulesAt(latest(), 'email')).toEqual([...junk, { key: 'url' }])
     })
   })
 
@@ -948,7 +948,7 @@ describe('a schema a paste can produce', () => {
       if (!row) throw new Error('no row for the rule')
       await user.click(within(row).getByRole('button', { name: /^Remove/ }))
 
-      expect(rulesOf(latest(), 'email')).toEqual([{ key: 'email' }])
+      expect(rulesAt(latest(), 'email')).toEqual([{ key: 'email' }])
     })
 
     it.each([
@@ -1106,7 +1106,7 @@ describe('a schema a paste can produce', () => {
 
     await user.selectOptions(screen.getByLabelText('Add a rule'), 'required')
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'required' }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'required' }])
   })
 })
 
@@ -1121,11 +1121,11 @@ describe('a rule number and undo', () => {
     await user.clear(box())
     await user.type(box(), '8')
     await user.tab()
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 8 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 8 }])
 
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
     expect(box()).toHaveProperty('value', '3')
   })
 
@@ -1142,7 +1142,7 @@ describe('a rule number and undo', () => {
     await user.click(box())
     await user.tab()
 
-    expect(rulesOf(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
+    expect(rulesAt(latest(), 'email')).toEqual([{ key: 'minLength', value: 3 }])
   })
 })
 

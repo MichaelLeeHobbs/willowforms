@@ -196,7 +196,7 @@ What an author can still do is style that one element, which is the blast radius
 
 ### `any` is the base layer
 
-`Device` is `any | mobile | tablet | desktop`. `any` is not a fourth device. It is the base, applied
+`Device` is `any | mobile | tablet | desktop`. `any` is not a fourth screen size. It is the base, applied
 at every width, and the three device entries override it at theirs. A component with only `any` looks the
 same everywhere, which is what an author who never opens the viewport switcher should get.
 

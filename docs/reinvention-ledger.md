@@ -9,7 +9,7 @@ How each job from the reinvention audit at `ba7b914` (2026-11-15) was resolved. 
 
 | Job   | Functions                                                               | Outcome    | Where it stands                                                                                                                         | PR   |
 | ----- | ----------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| J0001 | core `validateDocument`, `inspectDocument`; demo-server `storageErrors` | layering   | `validateDocument` wraps `inspectDocument`. demo-server reads through `loadDocument`; `storageErrors` adds a non-empty id.              | #296 |
+| J0001 | core `validateDocument`, `inspectDocument`; demo-server `storageFaults` | layering   | `validateDocument` wraps `inspectDocument`. demo-server reads through `loadDocument`; `storageFaults` adds a non-empty id.              | #296 |
 | J0002 | core `malformed`; demo-server `fault`                                   | merged     | demo-server's `fault` went with its copy of the document checks.                                                                        | #296 |
 | J0003 | core `record`, `isRecord`, `object`; demo-server `object`               | merged     | `isRecord` in `core/src/guards.ts`, exported from `@willowforms/core`. The inline copies in core, renderer, kits and apps call it.      | #366 |
 | J0004 | playground `loadDraft`; demo-server `readStore`                         | deliberate | Different storage and failure contracts, documented at both definitions.                                                                | #162 |

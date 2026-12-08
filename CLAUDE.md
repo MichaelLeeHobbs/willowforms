@@ -16,7 +16,7 @@ WillowForms is an open-source drag-and-drop form designer. The designer and rend
 
 ```
 packages/core       document model, tree operations, validation; no React
-packages/renderer   runtime renderer
+packages/renderer   form renderer
 packages/designer   visual designer; no UI-library dependency
 packages/kit-mui    Material UI reference kit
 packages/kit-html   dependency-free HTML kit

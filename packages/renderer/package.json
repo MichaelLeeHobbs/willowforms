@@ -1,7 +1,7 @@
 {
   "name": "@willowforms/renderer",
   "version": "0.1.0-beta.0",
-  "description": "Runtime renderer for WillowForms documents. Kit-agnostic; embed without the designer.",
+  "description": "Form renderer for WillowForms documents. Kit-agnostic; embed without the designer.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
