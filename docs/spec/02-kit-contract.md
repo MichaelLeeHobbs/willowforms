@@ -15,9 +15,10 @@ rendering half ->  RendererKit  from @willowforms/renderer   React components
 A kit package exports both. `@willowforms/kit-mui` exports `muiKit` and `muiRendererKit`;
 `@willowforms/kit-html` exports `htmlKit` and `htmlRendererKit`.
 
-The split is the whole design. **The designer only ever imports the metadata half.** It builds the
-palette from `ComponentDef[]` and the properties panel from `PropSchema[]`, and it never imports a
-component library. A lint rule fails CI if anyone imports one of the named libraries into it.
+The split is the whole design. **The designer imports no kit.** The host passes it both halves: it
+builds the palette from `ComponentDef[]` and the properties panel from `PropSchema[]`, and its canvas
+draws the form with the `RendererKit`. A lint rule fails CI if anyone imports a `@willowforms/kit-*`
+package or one of the named component libraries into it.
 
 Three things follow:
 
@@ -42,8 +43,8 @@ function TextFieldNode({ nodeProps, props, value, error, onChange }: NodeRendere
 
 That puts `data-fs-key`, `data-fs-type` and `data-fs-scope` in the output, which is the only thing tying
 a rendered element back to a document node. The designer's canvas selection, hover, and drop targeting
-are all built on `closest('[data-fs-key]')`; a kit that drops `nodeProps` still renders correctly but its
-components cannot be selected, moved, or dropped near.
+are all built on `closest('[data-fs-key]')`; a kit that drops `nodeProps` still draws its components, but
+they cannot be selected, moved, or dropped near, and the document's per-component CSS no longer reaches them.
 
 `data-fs-scope` says which rendered form the element belongs to, and it is per render rather than per
 document because the same document rendered twice has the same problem. A key is unique inside a document

@@ -53,7 +53,9 @@ Preview mode hands the form back its own events untouched.
 MUI sets `pointer-events: none` on a disabled Button, and a kit may do the same on any disabled control.
 Without this, that component cannot be clicked and the click silently selects its parent instead, which
 is worse than nothing happening. It restores hit-testing only, only while editing, and only on elements
-the designer marked. It sets no visual property, which is the bar any future exception has to clear.
+the designer marked. It gives the component back something the designer took rather than styling it,
+which is the bar any future exception has to clear; the only other one is the scrollbar reset in
+[11-theming.md](11-theming.md#scrollbars).
 
 ### Selection toolbar
 

@@ -136,14 +136,14 @@ statement from having forgotten.
 
 ### Inputs
 
-| Component     | Status | Data type | Properties                                                    |
-| ------------- | ------ | --------- | ------------------------------------------------------------- |
-| `TextField`   | Built  | `string`  | `label`, `placeholder`, `helperText`, `multiline`, `disabled` |
-| `TextArea`    | Built  | `string`  | `label`, `placeholder`, `helperText`, `rows`, `disabled`      |
-| `NumberField` | Built  | `number`  | `label`, `helperText`, `disabled`                             |
-| `DatePicker`  | Built  | `date`    | `label`, `helperText`, `min`, `max`, `disabled`               |
-| `Button`      | Built  | no        | `text`, `variant`, `disabled`                                 |
-| `ButtonGroup` | Built  | no        | `orientation`                                                 |
+| Component     | Status | Data type | Properties                                                     |
+| ------------- | ------ | --------- | -------------------------------------------------------------- |
+| `TextField`   | Built  | `string`  | `label`, `placeholder`, `helperText`, `multiline`, `disabled`  |
+| `TextArea`    | Built  | `string`  | `label`, `placeholder`, `helperText`, `rows`, `disabled`       |
+| `NumberField` | Built  | `number`  | `inlineLabel`, `inputWidth`, `label`, `helperText`, `disabled` |
+| `DatePicker`  | Built  | `date`    | `label`, `helperText`, `min`, `max`, `disabled`                |
+| `Button`      | Built  | no        | `text`, `variant`, `disabled`                                  |
+| `ButtonGroup` | Built  | no        | `orientation`                                                  |
 
 Both reference kits accept each other's Button variant names: `solid`/`contained`, `outline`/`outlined`, and `plain`/`text` retain their filled, outlined, or text-only emphasis when switching kits. Unknown variants fall back to filled.
 
@@ -163,13 +163,13 @@ The host decides where and how bytes are stored, how access is authorized, which
 
 ### Selection
 
-| Component    | Status | Data type | Properties                                                  |
-| ------------ | ------ | --------- | ----------------------------------------------------------- |
-| `Select`     | Built  | `string`  | `label`, `options`, `placeholder`, `helperText`, `disabled` |
-| `Checkbox`   | Built  | `boolean` | `label`, `helperText`, `disabled`                           |
-| `RadioGroup` | Built  | `string`  | `label`, `options`, `direction`, `helperText`, `disabled`   |
-| `RadioItem`  | Built  | no        | `label`, `value`, `disabled`                                |
-| `Switch`     | Built  | `boolean` | `label`, `helperText`, `disabled`                           |
+| Component    | Status | Data type | Properties                                                                               |
+| ------------ | ------ | --------- | ---------------------------------------------------------------------------------------- |
+| `Select`     | Built  | `string`  | `inlineLabel`, `inputWidth`, `label`, `options`, `placeholder`, `helperText`, `disabled` |
+| `Checkbox`   | Built  | `boolean` | `label`, `helperText`, `disabled`                                                        |
+| `RadioGroup` | Built  | `string`  | `label`, `options`, `direction`, `helperText`, `disabled`                                |
+| `RadioItem`  | Built  | no        | `label`, `value`, `disabled`                                                             |
+| `Switch`     | Built  | `boolean` | `label`, `helperText`, `disabled`                                                        |
 
 `options` uses the `options` editor and takes `{ label, value }[]`. Option values keep their type: a
 numeric value stays a number, and choosing that option submits the number. An earlier version replaced
@@ -420,7 +420,7 @@ Advancing a step is navigation, so the host still owns the current value in `con
 The `Step` palette entry is built. Both kits ship one, and it is the first use of `defaultRenderWhen` on
 `ComponentDef` — a visibility rule a freshly dropped instance starts with, generated from the node's own
 key, so two steps cannot silently share a condition and show at once. A starting value rather than a
-constraint: the Rules tab edits it afterwards like any other `renderWhen`, deletion included.
+constraint: the Properties tab's Show when row edits it afterwards like any other `renderWhen`, deletion included.
 
 The canvas supplies `context.step` and offers both its authoring switcher and the runtime controls, so
 preview shows one reachable step at a time while editing shows all of them.

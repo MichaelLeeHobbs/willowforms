@@ -611,6 +611,7 @@ describe('documentation links', () => {
     'docs/prior-art/README.md',
     'docs/ideas.md',
     '.claude/skills/write-tests/SKILL.md',
+    ...markdownUnder('docs/reviews'),
   ]
 
   it.each(files)('%s links only to files and headings that exist', (file) => {

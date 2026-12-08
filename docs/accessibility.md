@@ -118,8 +118,9 @@ Verification gaps remain even with a defined keyboard authoring path.
 - **The full ordinary-property acceptance audit is incomplete.** Existing checks cover several label, description, required/invalid, and error behaviors. The [kit contract](spec/02-kit-contract.md#accessibility-from-ordinary-properties) additionally requires checking the applicable cases across both kits, translations, repeated rows, and multiple rendered forms, plus browser focus and screen-reader behavior.
 
 - **The automated audit cannot see layout.** axe-core runs over the designer in twelve states: at rest,
-  with a component selected, on the Rules, Settings and Style tabs, with a condition being edited, in
-  validated preview, with both panes collapsed, and with the JSON dialog open. jsdom has no
+  with a component selected, on the Rules, Actions, Settings and Style tabs, with a condition being
+  edited, in validated preview, with both panes collapsed, with the JSON dialog open, and, with the MUI
+  kit on the canvas, at rest and in validated preview. jsdom has no
   rendering engine and no canvas, so `color-contrast`, `target-size`, `scrollable-region-focusable` and
   `label-content-name-mismatch` are disabled by name rather than reporting nothing useful. Any other rule
   axe cannot decide fails the audit. Contrast is covered separately by computing the ratios from

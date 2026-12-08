@@ -1,5 +1,7 @@
 # WillowForms visual direction
 
+Review date: 2026-09-06. The workbench palette below was later replaced by the Willow palettes; [the theming contract](../spec/11-theming.md#designer-tokens) holds the current tokens.
+
 WillowForms is a working tool for composing and consuming forms. The interface should make the authored document the main object, distinguish editing tools from form controls, and help people recognize useful examples before opening them.
 
 ## Workbench

@@ -16,7 +16,7 @@ The contracts below apply these principles. [00-product.md](00-product.md) defin
 
 ## How to read this
 
-Each contract carries a status. The specification owns behavioral commitments, except that an Accepted row in [the SRS](../srs/README.md) wins where they disagree; the [roadmap](../ROADMAP.md) records execution priorities and the [beta review](../BETA_REVIEW.md) records the release scope and verification evidence.
+Each contract carries a status. The specification owns behavioral commitments, except that an Accepted row in [the SRS](../srs/README.md) wins where they disagree; the [roadmap](../ROADMAP.md) records execution priorities and the [beta review](../BETA_REVIEW.md) of 2026-09-05 records the release scope and the verification evidence of that date.
 
 | Status        | Means                                                                              |
 | ------------- | ---------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ by anything.
 | [04-shell.md](04-shell.md)                   | Layout, panels, toolbar, viewport, keyboard                | Built   |
 | [05-canvas.md](05-canvas.md)                 | Selection, drag and drop, drop resolution                  | Built   |
 | [06-inspector.md](06-inspector.md)           | Properties, Style, Actions, Rules, and the editors         | Built   |
-| [07-bindings.md](07-bindings.md)             | Static, computed, and translated property values           | Built   |
+| [07-bindings.md](07-bindings.md)             | Static, computed, translated and condition values          | Built   |
 | [08-validation.md](08-validation.md)         | The rule catalogue and its semantics                       | Built   |
 | [09-actions.md](09-actions.md)               | Events, code actions, and the sandbox boundary             | Built   |
 | [10-interchange.md](10-interchange.md)       | Import, export, and JSON Schema                            | Built   |
@@ -80,7 +80,7 @@ Used precisely throughout, and worth pinning before the first file uses all of t
 | **Kit**        | A pairing of palette metadata and React renderers. What makes a form look MUI.                                        |
 | **Container**  | A component that holds children. The root is one.                                                                     |
 | **Data-bound** | A component that contributes a value to submitted data, and so has a schema.                                          |
-| **Binding**    | A `PropValue`: a property that is static, computed, or a translation key.                                             |
+| **Binding**    | A `PropValue`: a property that is static, computed, a translation key, or a structured condition.                     |
 | **Host**       | The application embedding the designer or the renderer. Owns data and saving.                                         |
 
 ## Where this comes from
@@ -119,14 +119,10 @@ It checks more than that now, and the list is worth having in one place: the eve
 two stylesheets in both directions, its type and spacing scales against the same two
 (`test/style-scale.test.ts`), the axe rules `a11y.test.tsx` disables against the ones
 `accessibility.md` names, each file's opening status against the state this index gives it, every
-interface a file declares against its source, the decision log's shape, and
-the component catalogue against the kits.
+interface a file declares against its source, and the component catalogue against the kits.
 
-The two suite totals are checked as well, and not here: `README.md`, `CLAUDE.md`, `ROADMAP.md` and the
-write-tests skill are the documents that quote them, and no file under `docs/spec/` quotes either. This
-paragraph used to claim the opposite -- the end-to-end total checked "against the spec files rather than
-against the other documents" -- which is exactly backwards, in the one section whose job is to tell a
-reader which claims are machine-checked.
+No suite total is checked anywhere, so no document should quote one: a total nothing holds to the suite
+is stale by the next pull request.
 
 It cannot check that a section marked **Built** actually is. That is the claim worth being strict about
 when writing here, and it is the one that has been wrong most often.

@@ -251,7 +251,7 @@ just buys the same failure twice.
 
 - [ ] **Break the fix and watch the right test fail.** Not the suite — the specific test that
       names the behaviour. This is the only step that distinguishes a test from a comment.
-- [ ] **Run `pnpm e2e` too.** 78 tests in a real browser are the only ones that see layout, real event
+- [ ] **Run `pnpm e2e` too.** The tests in a real browser are the only ones that see layout, real event
       capture, and focus. jsdom will not tell you.
 - [ ] **Run the relevant suite directly.** Documentation does not quote exact test totals; runner
       output is the authoritative count.
