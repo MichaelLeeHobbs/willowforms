@@ -36,6 +36,8 @@ export interface JsonSchemaProperty {
   pattern?: string
   /** Holds each pattern after the first, as `{ pattern }`. */
   allOf?: { pattern: string }[]
+  /** On a question that may be left empty: an empty answer, or the keywords that would refuse one. */
+  anyOf?: JsonSchemaProperty[]
   items?: JsonSchemaProperty
   properties?: Record<string, JsonSchemaProperty>
   required?: string[]
@@ -353,6 +355,32 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
   }
 }
 
+/** The whitespace `trim` removes, so the blank text `isEmpty` sees; ECMA-262's `\s`, written out
+ * so a validator whose `\s` differs reads it the same. */
+const BLANK_TEXT =
+  '^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*$'
+
+/**
+ * Validation passes every rule but `required` on an empty answer, and `submittedData` keeps a
+ * visible field's blank text or empty list, so the keywords that would refuse one are offered
+ * beside it.
+ */
+function acceptingEmpty(property: JsonSchemaProperty): JsonSchemaProperty {
+  if (property.type === 'array') {
+    const { minItems, ...rest } = property
+    return minItems === undefined ? property : { ...rest, anyOf: [{ maxItems: 0 }, { minItems }] }
+  }
+  if (property.type !== 'string') return property
+  const { minLength, maxLength, pattern, allOf, format, ...rest } = property
+  const refusing = Object.fromEntries(
+    Object.entries({ minLength, maxLength, pattern, allOf, format }).filter(
+      ([, value]) => value !== undefined,
+    ),
+  ) as JsonSchemaProperty
+  if (Object.keys(refusing).length === 0) return property
+  return { ...rest, anyOf: [{ pattern: BLANK_TEXT }, refusing] }
+}
+
 function titleOf(node: ComponentNode): string | undefined {
   const props: unknown = node.props
   if (!isRecord(props)) return undefined
@@ -454,6 +482,12 @@ function objectFor(
   // `walk` counts it, so this reaches the nodes `unexportableRules` checks and no others.
   if (root.schema && !isRowScope(root)) visit(root, from)
   else for (const child of childNodesOf(root)) visit(child, from + 1)
+
+  // Per data key, not per component: components sharing one write one answer, and the form
+  // refuses it empty if any of them requires it.
+  for (const [dataKey, property] of Object.entries(properties)) {
+    if (!required.includes(dataKey)) properties[dataKey] = acceptingEmpty(property)
+  }
 
   // Spread on the way out, so a caller gets an ordinary object that still
   // holds a key named after something on `Object.prototype`.

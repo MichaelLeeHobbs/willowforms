@@ -1586,7 +1586,7 @@ describe('toJsonSchema and a shared data key', () => {
     }) as unknown as FormDocument
 
   it('reports the component whose schema the collapse discards', () => {
-    expect(toJsonSchema(shared()).properties['email']?.minLength).toBe(5)
+    expect(toJsonSchema(shared()).properties['email']?.anyOf?.[1]?.minLength).toBe(5)
     expect(unexportableRules(shared()).map((entry) => entry.key)).toEqual(['personal'])
   })
 })

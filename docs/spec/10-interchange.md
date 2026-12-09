@@ -97,6 +97,9 @@ nothing produces an `object` yet.
 | `email` / `url` / `uuid`                                   | `format: email` / `uri` / `uuid`      |
 | `required`, unguarded, on a component that is always shown | the parent object's `required` array  |
 | A static `label`, or `text`                                | `title`                               |
+| Any of the above on a question that may be left empty      | `anyOf` beside an empty answer        |
+
+**An empty answer passes on a question that may be left empty.** Validation passes every rule but `required` on an empty answer ([08-validation.md](08-validation.md)), and `submittedData` keeps a visible field's blank text or empty list, so a validator must not apply `minLength`, `maxLength`, `pattern` or `format` to blank text, or `minItems` to an empty list, unless some always-shown component writing that answer has an unguarded `required`. On any other question those keywords go in `anyOf` beside an empty answer: text as `anyOf: [{ pattern: <blank> }, { minLength, maxLength, pattern, allOf, format }]`, a list as `anyOf: [{ maxItems: 0 }, { minItems }]`. `<blank>` matches text made only of the whitespace `trim` removes, which is ECMA-262's `\s`, written out as a class so that a validator whose `\s` means something else reads it the same. Written plainly, the keywords refused an optional field the respondent left blank (issue 551). An empty answer of another type, such as `null` on a number field, is issue 556.
 
 The legacy `file` data type remains a string for stored-document compatibility. It does not guarantee base64, a completed upload, or a durable attachment reference. Custom attachment components define their JSON answer contract with their host.
 

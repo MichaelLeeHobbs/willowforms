@@ -80,6 +80,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-SCH-11 | The system shall accept the answer No in the schema for a required yes/no question that offers choices.        | P2  | Test   | Proposed                 |
 | DOC-SCH-12 | The system shall give each pattern in the schema the meaning it has in the form.                               | P1  | Test   | Proposed                 |
 | DOC-SCH-13 | The system shall carry into the schema every exportable rule a question repeats.                               | P1  | Test   | Proposed                 |
+| DOC-SCH-14 | The system shall accept in the schema blank text or an empty list for a question that may be left empty.       | P1  | Test   | Proposed                 |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".
@@ -87,6 +88,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 - DOC-SCH-11: source: the review of the issue 288 fix, which found that DOC-SCH-10 alone does not require a choice field's export to accept No; docs/spec/10-interchange.md "What it cannot carry". With DOC-SCH-10 it makes the export agree with VAL-RULE-04 and VAL-RULE-21.
 - DOC-SCH-12: source: issue 526, found in the review of the issue 480 fix, where a pattern using `.` or `\s` exported unchanged and judged some answers differently in the schema; docs/spec/10-interchange.md "What it cannot carry".
 - DOC-SCH-13: source: issue 527, found in the review of the issue 480 fix, where a field's second `pattern`, `minLength`, `maxLength`, `min` or `max` rule overwrote the first in the export while validation enforced both; docs/spec/10-interchange.md "What it cannot carry".
+- DOC-SCH-14: source: issue 551, found in the review of the issue 527 fix, where an optional field's `pattern`, `minLength` or `minItems` refused in the schema a blank answer the form accepted; docs/spec/10-interchange.md "JSON Schema export". It makes the export agree with VAL-RULE-05. A question that may be left empty is one without an unguarded `required` on a component that is always shown.
 
 ## Handing over (SAVE)
 

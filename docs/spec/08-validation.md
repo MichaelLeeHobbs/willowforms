@@ -119,7 +119,7 @@ fields may be blank. Type validation runs before authored rules and uses `INVALI
 - A **`pattern` is unanchored**, like JSON Schema's and unlike `<input pattern>`, which browsers wrap in
   `^(?:...)$` for you. So `\d{5}` accepts `abc12345`, and an author copying a pattern out of an HTML
   tutorial gets a weaker rule than the one they copied. It stays this way round because `pattern` is
-  exported verbatim into JSON Schema: anchoring it in the engine would make the form and the schema a
+  exported into JSON Schema, whose patterns are unanchored too: anchoring it in the engine would make the form and the schema a
   server validates the same submission against disagree, and that disagreement is silent. Write `^` and
   `$` yourself.
 - A **`pattern` that will not compile** matches nothing instead of throwing. The expression is authored
@@ -142,7 +142,7 @@ Three of these degrade towards failing rather than passing, and they are the one
   the input limit bound the work each submitted value can cause. Compiled patterns are cached, so a
   repeater pays compilation once rather than once per row.
 - Pattern matching remains unanchored. A pattern that also compiles as an ECMA-262 regular expression
-  with the `u` flag is written into the JSON Schema export as it stands; one in RE2-only syntax, such as
+  with the `u` flag is written into the JSON Schema export with the meaning RE2 gives it; one in RE2-only syntax, such as
   `(?i)` or `\pL`, is left out of the export and reported ([10-interchange.md](10-interchange.md)). A host
   that evaluates exported schemas must choose a validator with appropriate resource limits; WillowForms
   controls only its own validation engine.
