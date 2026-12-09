@@ -34,6 +34,7 @@ These affect anyone who built from the repository before this release.
 - The built-in `FileUpload` component was removed. Saved `FileUpload` nodes still load and show the missing-component fallback until the host registers a renderer under that type. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#pre-beta-corrections) describes the replacement.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
+- JSON Schema export writes a question that may be left empty as `anyOf` its empty answers (`null`, blank text, an empty list or object; `null` alone for a repeater) and its typed property, with the title beside them, so a server validating against it accepts a field the respondent cleared. Such a property no longer has a top-level `type`.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.

@@ -37,18 +37,25 @@ function documentWith(children: ComponentNode[], name = 'Contact request'): Form
   }
 }
 
-/** The branch beside an optional question's typed property that accepts an empty answer (DOC-SCH-15). */
-const EMPTY = toJsonSchema(documentWith([field('a', 'number')])).properties['a']
-  ?.anyOf?.[0] as JsonSchemaProperty
+/** The branches before an optional question's typed property that accept an empty answer (DOC-SCH-15). */
+const EMPTY_ANSWERS = (
+  toJsonSchema(documentWith([field('a', 'number')])).properties['a']?.anyOf ?? []
+).slice(0, -1)
 
-/** An optional question's typed property sits in `anyOf` beside an empty answer (DOC-SCH-15); this reads it in place, in rows too. */
+/** The blank text the export accepts on an optional question (DOC-SCH-14). */
+const BLANK = EMPTY_ANSWERS.find((branch) => branch.type === 'string')?.pattern ?? ''
+
+/** A repeater's list is `null` or rows; anything else is `NOT_A_LIST`, empty or not. */
+const NO_ROWS = [{ type: 'null' }]
+
+/** An optional question's typed property is last in `anyOf`, after the empty answers (DOC-SCH-15); this reads it in place, in rows too. */
 function typedOf(property: JsonSchemaProperty): JsonSchemaProperty {
   let typed = property
   if (property.anyOf) {
     const { anyOf, ...rest } = property
-    expect(anyOf).toHaveLength(2)
-    expect(anyOf[0]).toEqual(EMPTY)
-    typed = { ...rest, ...anyOf[1] }
+    const last = anyOf.at(-1) ?? {}
+    expect(anyOf.slice(0, -1)).toEqual(last.items?.type === 'object' ? NO_ROWS : EMPTY_ANSWERS)
+    typed = { ...rest, ...last }
   }
   const row = typed.items?.properties
   if (!row) return typed
@@ -69,10 +76,10 @@ function exportOf(document: FormDocument): ReturnType<typeof toJsonSchema> {
   return { ...schema, properties: typedProperties(schema.properties) }
 }
 
-const validator = new Ajv2020({ allErrors: true })
+const validator = new Ajv2020({ allErrors: true, strict: true })
 addFormats(validator)
 
-/** Whether a validator with the standard formats accepts `data` under the raw export. */
+/** Whether a strict validator with the standard formats accepts `data` under the raw export. */
 const schemaAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
   validator.validate(toJsonSchema(document), data)
 
@@ -859,14 +866,14 @@ describe('DOC-SCH-14: an empty answer to a question that may be left empty', () 
   })
 
   it('writes out the whitespace trim removes, every code point of it and no other', () => {
-    const blank = new RegExp(EMPTY.pattern ?? '', 'u')
+    const blank = new RegExp(BLANK, 'u')
 
     for (let code = 0; code <= 0xffff; code++) {
       const char = String.fromCharCode(code)
       if (blank.test(char) !== (char.trim() === ''))
         throw new Error('disagrees on ' + code.toString(16))
     }
-    expect(EMPTY.pattern).not.toContain('\\s')
+    expect(BLANK).not.toContain('\\s')
   })
 })
 
@@ -905,47 +912,114 @@ describe('DOC-SCH-15: an empty answer of any type to a question that may be left
     },
   )
 
-  it('still refuses in the schema every empty answer to a required question', () => {
-    const document = documentWith([field('a', 'number', [{ key: 'required' }])])
+  it.each([
+    ['number', field('a', 'number', [{ key: 'required' }])],
+    ['box', field('a', 'boolean', [{ key: 'required' }])],
+    [
+      'choice',
+      {
+        ...field('a', 'boolean', [{ key: 'required' }]),
+        props: { options: { kind: 'static', value: [] } },
+      },
+    ],
+  ] as [string, ComponentNode][])(
+    'still refuses in the schema every empty answer to a required %s question',
+    (_, node) => {
+      const document = documentWith([node])
 
-    for (const answer of empties) {
-      expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-      expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-    }
-  })
+      for (const answer of empties) {
+        expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
+        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
+      }
+    },
+  )
 
-  it('keeps the title beside the empty answer and the typed property', () => {
+  it('keeps the title beside the empty answers and the typed property, with no union type', () => {
     const document = documentWith([field('age', 'number', [{ key: 'min', value: 1 }], 'Age')])
 
     expect(toJsonSchema(document).properties['age']).toStrictEqual({
       title: 'Age',
       anyOf: [
-        {
-          type: ['null', 'string', 'array', 'object'],
-          pattern: EMPTY.pattern,
-          maxItems: 0,
-          maxProperties: 0,
-        },
+        { type: 'null' },
+        { type: 'string', pattern: BLANK },
+        { type: 'array', maxItems: 0 },
+        { type: 'object', maxProperties: 0 },
         { type: 'number', minimum: 1 },
       ],
     })
   })
 
-  it('accepts a cleared number in a row', () => {
+  it('gives each property empty answers of its own, so changing one export changes no other', () => {
+    const first = toJsonSchema(documentWith([field('a', 'number'), field('b', 'number')]))
+    ;(first.properties['a']?.anyOf?.[0] as Record<string, unknown>)['type'] = 'number'
+
+    expect(first.properties['b']?.anyOf?.[0]).toEqual({ type: 'null' })
+    expect(EMPTY_ANSWERS[0]).toEqual({ type: 'null' })
+    expect(toJsonSchema(documentWith([field('a', 'number')])).properties['a']?.anyOf?.[0]).toEqual({
+      type: 'null',
+    })
+  })
+
+  const repeater = (rules: ValidationRule[] = []): ComponentNode => ({
+    key: 'orderList',
+    dataKey: 'orders',
+    type: 'Repeater',
+    props: {},
+    schema: { type: 'array', validations: rules },
+    children: [{ ...field('qty', 'number'), dataKey: 'count' }],
+  })
+  const lists: JsonValue[] = [null, '', '  ', [], {}, 'abc', 5, [{ count: null }], [{ count: 2 }]]
+
+  function expectListsJudgedAsForm(
+    document: FormDocument,
+    dataOf: (orders: JsonValue) => Record<string, JsonValue>,
+  ): void {
+    for (const orders of lists) {
+      expect(schemaAccepts(document, dataOf(orders)), JSON.stringify(orders)).toBe(
+        formAccepts(document, dataOf(orders)),
+      )
+    }
+  }
+
+  it('judges every answer to an optional repeater as the form does', () => {
+    const document = documentWith([repeater()])
+
+    expectListsJudgedAsForm(document, (orders) => ({ orders }))
+    expect(schemaAccepts(document, { orders: null })).toBe(true)
+    expect(schemaAccepts(document, { orders: [{ count: null }] })).toBe(true)
+    expect(schemaAccepts(document, { orders: {} })).toBe(false)
+  })
+
+  it('judges every answer to a repeater inside a row as the form does', () => {
     const document = documentWith([
       {
-        key: 'orderList',
-        dataKey: 'orders',
+        key: 'customerList',
+        dataKey: 'customers',
         type: 'Repeater',
         props: {},
         schema: { type: 'array', validations: [] },
-        children: [{ ...field('qty', 'number'), dataKey: 'count' }],
+        children: [repeater()],
       },
     ])
-    const data = { orders: [{ count: null }] }
 
-    expect(formAccepts(document, data)).toBe(true)
-    expect(schemaAccepts(document, data)).toBe(true)
+    expectListsJudgedAsForm(document, (orders) => ({ customers: [{ orders }] }))
+    expect(schemaAccepts(document, { customers: [{ orders: null }] })).toBe(true)
+  })
+
+  it('judges every answer to a repeater at the root as the form does', () => {
+    const document = { ...createDocument('Orders', 'orders'), root: repeater() }
+
+    expectListsJudgedAsForm(document, (orders) => ({ orders }))
+    expect(schemaAccepts(document, { orders: null })).toBe(true)
+  })
+
+  it('still refuses in the schema a missing list for a required repeater', () => {
+    const document = documentWith([repeater([{ key: 'required' }])])
+
+    for (const orders of [null, '', {}]) {
+      expect(formAccepts(document, { orders }), JSON.stringify(orders)).toBe(false)
+      expect(schemaAccepts(document, { orders }), JSON.stringify(orders)).toBe(false)
+    }
   })
 })
 
