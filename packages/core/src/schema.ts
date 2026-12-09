@@ -28,6 +28,8 @@ export interface JsonSchemaProperty {
   minimum?: number
   maximum?: number
   pattern?: string
+  /** Holds each pattern after the first, as `{ pattern }`. */
+  allOf?: { pattern: string }[]
   items?: JsonSchemaProperty
   properties?: Record<string, JsonSchemaProperty>
   required?: string[]
@@ -265,9 +267,27 @@ function baseType(type: FieldSchema['type']): JsonSchemaProperty {
   }
 }
 
+const atLeast = (held: number | undefined, value: number): number =>
+  held === undefined ? value : Math.max(held, value)
+
+const atMost = (held: number | undefined, value: number): number =>
+  held === undefined ? value : Math.min(held, value)
+
+/**
+ * A property has one `pattern`, so each further pattern goes in `allOf`: validation enforces
+ * every one.
+ */
+function withPattern(property: JsonSchemaProperty, pattern: string): JsonSchemaProperty {
+  if (property.pattern === undefined) return { ...property, pattern }
+  const held = [property.pattern, ...(property.allOf ?? []).map((part) => part.pattern)]
+  if (held.includes(pattern)) return property
+  return { ...property, allOf: [...(property.allOf ?? []), { pattern }] }
+}
+
 /**
  * `lengthOf` in `validation.ts` counts an array's items, and JSON Schema ignores
- * `minLength` on an array, so a length rule on a list becomes `minItems`.
+ * `minLength` on an array, so a length rule on a list becomes `minItems`. Validation enforces
+ * every bound a field repeats, so the strictest is the one exported.
  */
 function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchemaProperty {
   if (!hasUsableParameter(rule)) return property
@@ -281,27 +301,31 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
     case 'minLength':
       if (!measurable) return property
       return counting
-        ? { ...property, minItems: rule.value }
-        : { ...property, minLength: rule.value }
+        ? { ...property, minItems: atLeast(property.minItems, rule.value) }
+        : { ...property, minLength: atLeast(property.minLength, rule.value) }
     case 'maxLength':
       if (!measurable) return property
       return counting
-        ? { ...property, maxItems: rule.value }
-        : { ...property, maxLength: rule.value }
+        ? { ...property, maxItems: atMost(property.maxItems, rule.value) }
+        : { ...property, maxLength: atMost(property.maxLength, rule.value) }
     case 'minItems':
-      return property.type === 'array' ? { ...property, minItems: rule.value } : property
+      return property.type === 'array'
+        ? { ...property, minItems: atLeast(property.minItems, rule.value) }
+        : property
     case 'maxItems':
-      return property.type === 'array' ? { ...property, maxItems: rule.value } : property
+      return property.type === 'array'
+        ? { ...property, maxItems: atMost(property.maxItems, rule.value) }
+        : property
     case 'min':
       if (!comparable) return property
-      return { ...property, minimum: rule.value }
+      return { ...property, minimum: atLeast(property.minimum, rule.value) }
     case 'max':
       if (!comparable) return property
-      return { ...property, maximum: rule.value }
+      return { ...property, maximum: atMost(property.maximum, rule.value) }
     case 'pattern': {
       const pattern = schemaPattern(rule.value)
       return property.type === 'string' && pattern !== undefined
-        ? { ...property, pattern }
+        ? withPattern(property, pattern)
         : property
     }
     case 'email':

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDocument } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
-import type { ComponentNode, FormDocument, ValidationRule } from './types.js'
+import type { ComponentNode, FormDocument, JsonValue, ValidationRule } from './types.js'
 import { UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
 
 function field(
@@ -600,6 +600,77 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
       field('a', 'string', [{ key: 'pattern', value: '^[A-Z]{3}\\d+$' }]),
     ])
     expect(toJsonSchema(document).properties['a']?.pattern).toBe('^[A-Z]{3}\\d+$')
+  })
+})
+
+describe('DOC-SCH-13: a rule a field repeats', () => {
+  it.each([
+    ['minLength', 'string', [5, 3], 'minLength', 5, 'abcd'],
+    ['maxLength', 'string', [3, 5], 'maxLength', 3, 'abcd'],
+    ['min', 'number', [10, 0], 'minimum', 10, 5],
+    ['max', 'number', [5, 50], 'maximum', 5, 10],
+    ['minItems', 'array', [3, 1], 'minItems', 3, ['x', 'y'] as JsonValue],
+    ['maxItems', 'array', [1, 3], 'maxItems', 1, ['x', 'y'] as JsonValue],
+    ['minLength', 'array', [3, 1], 'minItems', 3, ['x', 'y'] as JsonValue],
+  ] as const)(
+    'exports the stricter of two %s rules on a field of type %s, as the form enforces both',
+    (rule, type, [first, second], keyword, strictest, between) => {
+      const document = doc([
+        field('a', type, [
+          { key: rule, value: first },
+          { key: rule, value: second },
+        ]),
+      ])
+
+      expect(validateForm(document.root, { a: between })['a']).toBeDefined()
+      expect(toJsonSchema(document).properties['a']?.[keyword]).toBe(strictest)
+      expect(unexportableRules(document)).toEqual([])
+    },
+  )
+
+  it('exports the stricter of a length rule and an item rule on a list, which both count items', () => {
+    const document = doc([
+      field('a', 'array', [
+        { key: 'minItems', value: 3 },
+        { key: 'minLength', value: 1 },
+        { key: 'maxLength', value: 4 },
+        { key: 'maxItems', value: 6 },
+      ]),
+    ])
+
+    expect(toJsonSchema(document).properties['a']).toMatchObject({ minItems: 3, maxItems: 4 })
+    expect(unexportableRules(document)).toEqual([])
+  })
+
+  it('exports every pattern on a field, as the form enforces every one', () => {
+    const document = doc([
+      field('a', 'string', [
+        { key: 'pattern', value: '^a' },
+        { key: 'pattern', value: 'b$' },
+        { key: 'pattern', value: '^[a-z]+$' },
+      ]),
+    ])
+    const property = toJsonSchema(document).properties['a']
+    const patterns = [property?.pattern, ...(property?.allOf ?? []).map((part) => part.pattern)]
+
+    expect(patterns).toEqual(['^a', 'b$', '^[a-z]+$'])
+    expect(unexportableRules(document)).toEqual([])
+    for (const answer of ['ab', 'axb', 'xb', 'ax', 'aB']) {
+      const form = validateForm(document.root, { a: answer })['a'] === undefined
+      const schema = patterns.every((pattern) => new RegExp(pattern ?? '', 'u').test(answer))
+      expect(schema, answer).toBe(form)
+    }
+  })
+
+  it('exports a pattern a field repeats once', () => {
+    const document = doc([
+      field('a', 'string', [
+        { key: 'pattern', value: '^a' },
+        { key: 'pattern', value: '^a' },
+      ]),
+    ])
+
+    expect(toJsonSchema(document).properties['a']).toStrictEqual({ type: 'string', pattern: '^a' })
   })
 })
 

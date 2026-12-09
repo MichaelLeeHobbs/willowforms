@@ -92,6 +92,8 @@ nothing produces an `object` yet.
 | `minLength` / `maxLength` on a list                        | `minItems` / `maxItems`               |
 | `min` / `max`                                              | `minimum` / `maximum`                 |
 | `pattern`                                                  | `pattern`                             |
+| A second and later `pattern` on one field                  | `allOf` of `{ pattern }`              |
+| Two bounds of one kind on one field                        | the stricter                          |
 | `email` / `url` / `uuid`                                   | `format: email` / `uri` / `uuid`      |
 | `required`, unguarded, on a component that is always shown | the parent object's `required` array  |
 | A static `label`, or `text`                                | `title`                               |
@@ -128,7 +130,9 @@ than leaving the loss unmentioned. Losses include:
 - **Two format rules on one field.** `email`, `url` and `uuid` each write `format`, and a property has
   one. A field carrying two exported only the last, silently, while the dialog called the export
   lossless. Which of two formats an answer really has is not a question the exporter can answer, so all
-  but the last are reported.
+  but the last are reported. Repeated patterns and bounds lose nothing: validation enforces each, so
+  every pattern is exported (the first as `pattern`, the rest in `allOf`) and of two bounds of one kind
+  the stricter, counting a length rule on a list with `minItems` and `maxItems`.
 - **Two components sharing a `dataKey`.** Deliberate and documented -- two fields behind opposite guards
   writing one answer -- but a JSON Schema property is one property, so in each object the last node visited
   wins and every earlier one's type, format and constraints are discarded. A repeater's rows are an object
