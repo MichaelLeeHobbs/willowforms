@@ -17,7 +17,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 ### Added
 
 - Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
-- Property panels built from kit metadata. A property can be a literal value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
+- Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
@@ -38,6 +38,7 @@ These affect anyone who built from the repository before this release.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.
 - `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
+- `ParsedAddress`, which `decodeAddress` returns, names an address's last segment `key`, not `name`: it is a data key in an answer address and a node key in an error address ([docs/glossary.md](docs/glossary.md)).
 
 ### Supported platforms
 

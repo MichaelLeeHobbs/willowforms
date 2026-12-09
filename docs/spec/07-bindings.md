@@ -2,7 +2,7 @@
 
 **Status: built.** Static, translated, structured-condition, and computed bindings are supported. Computed bindings retain a plain text editor and a host-owned evaluator contract; richer expression tooling is outside the product scope.
 
-Any property can be a literal value, an expression computed at render time, a key into a translation
+Any property can be a fixed value, an expression computed at render time, a key into a translation
 bundle, or -- where the schema opts in -- a structured condition. Which of them a property may be is
 declared by its `PropSchema`, not chosen freely.
 
@@ -18,7 +18,7 @@ type PropValue =
 
 | Mode        | Panel label | Resolves to                                                            |
 | ----------- | ----------- | ---------------------------------------------------------------------- |
-| `static`    | Value       | the literal, unchanged                                                 |
+| `static`    | Value       | the value, unchanged                                                   |
 | `computed`  | Expression  | whatever the injected evaluator returns, or `null` with no evaluator   |
 | `i18n`      | Translation | the bundle entry for the active language, or the key itself if missing |
 | `condition` | Condition   | a boolean, evaluated in core with no sandbox                           |

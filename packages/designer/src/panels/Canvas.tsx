@@ -136,7 +136,7 @@ export function Canvas({
   }, [api.document.defaultLanguage, api.document.translations, language])
   const [data, setData] = useState<FormData>({})
   // What `data` becomes: a field's own action runs in the event that changes it.
-  const answers = useRef(data)
+  const dataRef = useRef(data)
   const [validated, setValidated] = useState(false)
   const [actionNote, setActionNote] = useAnnouncement()
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set())
@@ -201,7 +201,7 @@ export function Canvas({
     let shown: FormErrors | undefined
     for (const address of Object.keys(all)) {
       const decoded = decodeAddress(address)
-      const key = decoded?.name ?? address
+      const key = decoded?.key ?? address
       const node = findNode(api.document.root, key)
       const dataAddress = node && decoded ? addressOf(decoded.path, dataKeyOf(node)) : address
       if (!eager.has(key) || !touched.has(dataAddress)) continue
@@ -217,8 +217,8 @@ export function Canvas({
   const onChange = useCallback(
     (address: string, value: JsonValue) => {
       setActionNote('')
-      answers.current = applyChange(answers.current, address, value)
-      setData(answers.current)
+      dataRef.current = applyChange(dataRef.current, address, value)
+      setData(dataRef.current)
       setTouched((t) => (t.has(address) ? t : new Set(t).add(address)))
     },
     [setActionNote],
@@ -233,7 +233,7 @@ export function Canvas({
   const checkAnswers = useCallback(() => {
     const scopes = steps.length ? steps.map((value) => ({ step: value })) : [context]
     const results = scopes.map((scope) =>
-      validateForm(api.document.root, answers.current, { context: scope, messages }),
+      validateForm(api.document.root, dataRef.current, { context: scope, messages }),
     )
     const count = new Set(results.flatMap((result) => Object.keys(result))).size
     const unchecked = steps.length >= MAX_CONTEXT_VALUES
@@ -499,8 +499,8 @@ export function Canvas({
             <button
               type="button"
               onClick={() => {
-                answers.current = {}
-                setData(answers.current)
+                dataRef.current = {}
+                setData(dataRef.current)
                 setTouched(new Set())
                 setValidated(false)
                 setActionNote('')

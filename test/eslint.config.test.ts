@@ -433,6 +433,26 @@ const CASES: Case[] = [
     rule: null,
   },
   {
+    what: 'the renderer naming the whole record answers',
+    path: fixture('renderer', 'renderer_answers_param', 'ts'),
+    code: "import type { FormData } from '@willowforms/core'\nexport const save = (answers: FormData): number => Object.keys(answers).length\n",
+    rule: 'no-restricted-syntax',
+    says: 'The whole record of answers is `data`',
+  },
+  {
+    what: 'a test naming its record answers',
+    path: fixture('core', 'core_answers_local', 'test.ts'),
+    code: "import type { FormData } from './types.js'\nexport const answers: FormData = {}\n",
+    rule: 'no-restricted-syntax',
+    says: 'The whole record of answers is `data`',
+  },
+  {
+    what: 'a list of single answers named answers (control)',
+    path: fixture('core', 'core_answers_list', 'ts'),
+    code: "export const answers: string[] = ['a', 'b']\n",
+    rule: null,
+  },
+  {
     what: 'the designer importing an icon library',
     path: fixture('designer', 'designer_lucide', 'tsx'),
     code: "import { Trash } from 'lucide-react'\nexport const T = Trash\n",

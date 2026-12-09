@@ -137,6 +137,10 @@ const RETIRED_NAMES = [
     selector: `${named('/^doc$/')}, ObjectPattern > Property[value.name='doc'], Property[key.name='document'][value.name='doc']`,
     message: `A FormDocument is a \`document\`, not a \`doc\`: \`formDocument\` where the page's \`document\` is in scope, and \`documentWith\` for a function that builds one ${GLOSSARY}.`,
   },
+  {
+    selector: `Identifier[name='answers'][typeAnnotation.typeAnnotation.typeName.name='FormData']`,
+    message: `The whole record of answers is \`data\`, as FormData and submittedData say; "answers" stays the word for text people read ${GLOSSARY}.`,
+  },
 ]
 
 /**

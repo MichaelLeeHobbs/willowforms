@@ -52,7 +52,7 @@ export function SubmissionExample({
   save,
 }: {
   document: FormDocument
-  save: (answers: FormData) => Promise<void>
+  save: (data: FormData) => Promise<void>
 }): ReactNode {
   const [data, setData] = useState<FormData>({})
   const [errors, setErrors] = useState<FormErrors>({})

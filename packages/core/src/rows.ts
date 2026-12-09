@@ -35,9 +35,9 @@ export function encodeRow(path: RowPath): string {
   return path.map((frame) => frame.key + '[' + String(frame.index) + ']').join('.')
 }
 
-export function addressOf(path: RowPath, name: string): string {
+export function addressOf(path: RowPath, key: string): string {
   const prefix = encodeRow(path)
-  return prefix === '' ? name : prefix + '.' + name
+  return prefix === '' ? key : prefix + '.' + key
 }
 
 const SEGMENT = /^([A-Za-z_][A-Za-z0-9_]*)\[(0|[1-9][0-9]{0,14})\]$/
@@ -85,23 +85,23 @@ export interface KeyScopes {
   row?: string[]
 }
 
-function gatherKeys(node: ComponentNode, names: Set<string>, depth: number): void {
+function gatherKeys(node: ComponentNode, dataKeys: Set<string>, depth: number): void {
   if (!node || typeof node !== 'object' || depth > MAX_TREE_DEPTH) return
-  if (node.schema) names.add(dataKeyOf(node))
+  if (node.schema) dataKeys.add(dataKeyOf(node))
   if (isRowScope(node)) return
-  for (const child of childNodesOf(node)) gatherKeys(child, names, depth + 1)
+  for (const child of childNodesOf(node)) gatherKeys(child, dataKeys, depth + 1)
 }
 
 function formKeysOf(root: ComponentNode): Set<string> {
-  const names = new Set<string>()
-  gatherKeys(root, names, 0)
-  return names
+  const dataKeys = new Set<string>()
+  gatherKeys(root, dataKeys, 0)
+  return dataKeys
 }
 
 function rowKeysOf(repeater: ComponentNode): Set<string> {
-  const names = new Set<string>()
-  for (const child of childNodesOf(repeater)) gatherKeys(child, names, 1)
-  return names
+  const dataKeys = new Set<string>()
+  for (const child of childNodesOf(repeater)) gatherKeys(child, dataKeys, 1)
+  return dataKeys
 }
 
 /**
@@ -168,10 +168,10 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
     if (!node || typeof node !== 'object' || depth > MAX_TREE_DEPTH) return
     const enclosing = rows[rows.length - 1]
 
-    const onlyInOuterRow = (name: string): boolean =>
-      !formKeys.has(name) && !enclosing?.has(name) && rows.some((row) => row.has(name))
+    const onlyInOuterRow = (dataKey: string): boolean =>
+      !formKeys.has(dataKey) && !enclosing?.has(dataKey) && rows.some((row) => row.has(dataKey))
 
-    const reportOuterRow = (verb: string, name: string): void => {
+    const reportOuterRow = (verb: string, dataKey: string): void => {
       problems.push({
         key: node.key,
         problem:
@@ -179,7 +179,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
           ' ' +
           verb +
           ' ' +
-          name +
+          dataKey +
           ', which only an outer row holds. Nothing inside a nested row can read an outer row, ' +
           'so this reads nothing. Move the component into that row, or name an answer this row ' +
           'or the form holds.',
@@ -354,19 +354,19 @@ function refsAtScope(
 
 export interface ParsedAddress {
   path: RowPath
-  name: string
+  key: string
 }
 
 /** Never on the evaluation path, for the reason `decodeRow` gives. */
 export function decodeAddress(address: string): ParsedAddress | undefined {
   const at = address.lastIndexOf('.')
-  if (at === -1) return keyProblem(address) ? undefined : { path: NO_ROWS, name: address }
+  if (at === -1) return keyProblem(address) ? undefined : { path: NO_ROWS, key: address }
 
-  const name = address.slice(at + 1)
-  if (keyProblem(name)) return undefined
+  const key = address.slice(at + 1)
+  if (keyProblem(key)) return undefined
 
   const path = decodeRow(address.slice(0, at))
-  return path ? { path, name } : undefined
+  return path ? { path, key } : undefined
 }
 
 /**
@@ -381,7 +381,7 @@ export function applyChange(data: FormData, address: string, value: JsonValue): 
 
   const place = (holder: FormData, depth: number): FormData | undefined => {
     const frame = parsed.path[depth]
-    if (!frame) return { ...holder, [parsed.name]: value }
+    if (!frame) return { ...holder, [parsed.key]: value }
 
     const list = holder[frame.key]
     if (!Array.isArray(list)) return undefined

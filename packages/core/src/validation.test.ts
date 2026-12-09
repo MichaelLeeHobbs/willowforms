@@ -1862,12 +1862,10 @@ describe('submittedAcross and a key that lives on Object.prototype', () => {
 
   const scopes = [{ context: { step: 'one' } }, { context: { step: 'two' } }]
 
-  const answers: FormData = Object.fromEntries(
-    PROTOTYPE_KEYS.map((key) => [key, 'answered ' + key]),
-  )
+  const data: FormData = Object.fromEntries(PROTOTYPE_KEYS.map((key) => [key, 'answered ' + key]))
 
   it('carries every answer whose key is inherited from Object.prototype', () => {
-    const payload = submittedAcross(root, answers, scopes)
+    const payload = submittedAcross(root, data, scopes)
 
     const lost = PROTOTYPE_KEYS.filter((key) => payload[key] !== 'answered ' + key)
     expect(lost, 'these answers were dropped from the submitted payload').toEqual([])
@@ -1876,7 +1874,7 @@ describe('submittedAcross and a key that lives on Object.prototype', () => {
   it('hands back a plain object rather than a null-prototype one', () => {
     // A host calling `payload.hasOwnProperty(...)` on a null-prototype object
     // throws.
-    const payload = submittedAcross(root, answers, scopes)
+    const payload = submittedAcross(root, data, scopes)
 
     expect(Object.getPrototypeOf(payload)).toBe(Object.prototype)
     expect(Object.hasOwn(payload, 'toString')).toBe(true)

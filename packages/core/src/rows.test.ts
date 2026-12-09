@@ -393,8 +393,8 @@ describe('writing an answer at an address', () => {
   })
 
   it('reads an address back', () => {
-    expect(decodeAddress('postcode')).toEqual({ path: NO_ROWS, name: 'postcode' })
-    expect(decodeAddress('addresses[1].postcode')?.name).toBe('postcode')
+    expect(decodeAddress('postcode')).toEqual({ path: NO_ROWS, key: 'postcode' })
+    expect(decodeAddress('addresses[1].postcode')?.key).toBe('postcode')
     expect(encodeRow(decodeAddress('addresses[1].postcode')?.path ?? NO_ROWS)).toBe('addresses[1]')
     expect(decodeAddress('addresses[1]')).toBeUndefined()
   })
@@ -631,7 +631,7 @@ describe('a repeater inside a repeater', () => {
   it('keeps a row coordinate readable in both directions', () => {
     const address = 'orders[1].lines[0].sku'
     const decoded = decodeAddress(address)
-    expect(decoded?.name).toBe('sku')
+    expect(decoded?.key).toBe('sku')
     expect(encodeRow(decoded?.path ?? NO_ROWS)).toBe('orders[1].lines[0]')
     expect(addressOf(decoded?.path ?? NO_ROWS, 'sku')).toBe(address)
   })

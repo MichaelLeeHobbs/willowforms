@@ -427,20 +427,20 @@ function errorAt(errors: FormErrors, address: string): string | undefined {
 
 function Row({
   path,
-  name,
+  dataKey,
   index,
   value,
   children,
 }: {
   path: RowPath
-  name: string
+  dataKey: string
   index: number
   value: JsonValue
   children: ReactNode
 }): ReactNode {
   const context = useMemo(
-    () => rowContext(pushRow(path, { key: name, index }), value),
-    [path, name, index, value],
+    () => rowContext(pushRow(path, { key: dataKey, index }), value),
+    [path, dataKey, index, value],
   )
 
   return <RowCtx.Provider value={context}>{children}</RowCtx.Provider>
@@ -555,7 +555,7 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
 
   const children = repeats
     ? drawn.map((value, index) => (
-        <Row key={index} path={row?.path ?? NO_ROWS} name={dataKey} index={index} value={value}>
+        <Row key={index} path={row?.path ?? NO_ROWS} dataKey={dataKey} index={index} value={value}>
           {childrenOf(node).map((child) => (
             <RenderNode key={child.key} node={child} />
           ))}

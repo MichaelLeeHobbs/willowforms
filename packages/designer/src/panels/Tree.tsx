@@ -32,7 +32,7 @@ export interface TreeProps {
 
 interface Snapshot {
   dragId: number
-  rows: TreeRow[]
+  treeRows: TreeRow[]
   origin: Origin
 }
 
@@ -62,7 +62,7 @@ export function Tree({
 
       const defs = indexKit(kit)
       const origin = originOf(list)
-      const rows: TreeRow[] = []
+      const treeRows: TreeRow[] = []
 
       const byKey = new Map<string, HTMLElement>()
       for (const each of list.querySelectorAll<HTMLElement>('[data-fs-tree-row]')) {
@@ -74,7 +74,7 @@ export function Tree({
         const element = byKey.get(node.key)
         if (element) {
           const box = element.getBoundingClientRect()
-          rows.push({
+          treeRows.push({
             key: node.key,
             parentKey,
             index,
@@ -91,14 +91,14 @@ export function Tree({
       }
 
       visit(root, undefined, 0)
-      return { dragId, rows, origin }
+      return { dragId, treeRows, origin }
     },
     [kit, root],
   )
 
   const { snapshot, takeSnapshot } = useDragSnapshot(measureNow)
 
-  const onRowPointerDown = useCallback(
+  const onTreeRowPointerDown = useCallback(
     (node: ComponentNode, event: ReactPointerEvent) => {
       if (node.key === root.key) return
 
@@ -108,7 +108,7 @@ export function Tree({
     [begin, root.key],
   )
 
-  const focusRow = useCallback(
+  const focusTreeRow = useCallback(
     (key: string) => {
       onSelect(key)
       listRef.current
@@ -119,12 +119,12 @@ export function Tree({
   )
 
   const scheduled = useRef(0)
-  const focusRowSoon = useCallback(
+  const focusTreeRowSoon = useCallback(
     (key: string) => {
       cancelAnimationFrame(scheduled.current)
-      scheduled.current = requestAnimationFrame(() => focusRow(key))
+      scheduled.current = requestAnimationFrame(() => focusTreeRow(key))
     },
-    [focusRow],
+    [focusTreeRow],
   )
 
   useEffect(
@@ -134,10 +134,10 @@ export function Tree({
     [],
   )
 
-  const rows = useMemo(() => flatten(root), [root])
+  const treeRows = useMemo(() => flatten(root), [root])
   const defs = useMemo(() => indexKit(kit), [kit])
 
-  const onRowKeyDown = useCallback(
+  const onTreeRowKeyDown = useCallback(
     (node: ComponentNode, event: ReactKeyboardEvent<HTMLDivElement>) => {
       const DIRECTIONS: Record<string, Direction> = {
         ArrowUp: 'up',
@@ -151,7 +151,7 @@ export function Tree({
         event.preventDefault()
 
         if (event.altKey) {
-          const target = moveTarget(rows, node.key, direction, (type) => {
+          const target = moveTarget(treeRows, node.key, direction, (type) => {
             return defs.get(type)?.container === true
           })
           if (!target) {
@@ -164,19 +164,19 @@ export function Tree({
           }
 
           announce(describeMove(node.key, direction))
-          focusRowSoon(node.key)
+          focusTreeRowSoon(node.key)
           return
         }
 
-        const next = focusTarget(rows, node.key, direction)
-        if (next) focusRow(next)
+        const next = focusTarget(treeRows, node.key, direction)
+        if (next) focusTreeRow(next)
         return
       }
 
       if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault()
-        const target = event.key === 'Home' ? rows[0] : rows[rows.length - 1]
-        if (target) focusRow(target.node.key)
+        const target = event.key === 'Home' ? treeRows[0] : treeRows[treeRows.length - 1]
+        if (target) focusTreeRow(target.node.key)
         return
       }
 
@@ -199,7 +199,7 @@ export function Tree({
           return
         }
         announce(node.key + ' duplicated as ' + copy + '.')
-        focusRowSoon(copy)
+        focusTreeRowSoon(copy)
         return
       }
 
@@ -208,17 +208,28 @@ export function Tree({
         // The shell also handles Delete; without this one keypress removes the
         // component twice.
         event.stopPropagation()
-        const position = rows.findIndex((r) => r.node.key === node.key)
-        const depth = rows[position]?.depth ?? 0
-        const beyond = rows.findIndex((r, i) => i > position && r.depth <= depth)
-        const after = (beyond === -1 ? undefined : rows[beyond]) ?? rows[position - 1]
+        const position = treeRows.findIndex((r) => r.node.key === node.key)
+        const depth = treeRows[position]?.depth ?? 0
+        const beyond = treeRows.findIndex((r, i) => i > position && r.depth <= depth)
+        const after = (beyond === -1 ? undefined : treeRows[beyond]) ?? treeRows[position - 1]
 
         onRemove(node.key)
         announce(node.key + ' removed.')
-        if (after) focusRowSoon(after.node.key)
+        if (after) focusTreeRowSoon(after.node.key)
       }
     },
-    [announce, defs, focusRow, focusRowSoon, onDuplicate, onMove, onRemove, onSelect, root, rows],
+    [
+      announce,
+      defs,
+      focusTreeRow,
+      focusTreeRowSoon,
+      onDuplicate,
+      onMove,
+      onRemove,
+      onSelect,
+      root,
+      treeRows,
+    ],
   )
 
   const target = useMemo<TreeDropTarget | undefined>(() => {
@@ -227,11 +238,11 @@ export function Tree({
     const x = dragState.x - snapshot.origin.x
     const y = dragState.y - snapshot.origin.y
 
-    const width = Math.max(0, ...snapshot.rows.map((row) => row.rect.width))
+    const width = Math.max(0, ...snapshot.treeRows.map((row) => row.rect.width))
     if (width === 0 || x < 0 || x > width) return undefined
 
     const dragged = dragState.source.kind === 'move' ? dragState.source.key : undefined
-    return resolveTreeDrop(snapshot.rows, y, dragged)
+    return resolveTreeDrop(snapshot.treeRows, y, dragged)
   }, [dragState, snapshot])
 
   /*
@@ -244,10 +255,10 @@ export function Tree({
       if (!snap) return undefined
 
       const x = clientX - snap.origin.x
-      const width = Math.max(0, ...snap.rows.map((row) => row.rect.width))
+      const width = Math.max(0, ...snap.treeRows.map((row) => row.rect.width))
       if (width === 0 || x < 0 || x > width) return undefined
 
-      const resolved = resolveTreeDrop(snap.rows, clientY - snap.origin.y, draggedKey)
+      const resolved = resolveTreeDrop(snap.treeRows, clientY - snap.origin.y, draggedKey)
       return resolved ? { parentKey: resolved.parentKey, index: resolved.index } : undefined
     },
     [measureNow],
@@ -256,7 +267,7 @@ export function Tree({
   useEffect(() => registerZone('tree', resolveRelease), [registerZone, resolveRelease])
 
   const tabStop =
-    selectedKey && rows.some((r) => r.node.key === selectedKey) ? selectedKey : root.key
+    selectedKey && treeRows.some((r) => r.node.key === selectedKey) ? selectedKey : root.key
 
   return (
     <section className="fs-tree">
@@ -277,8 +288,8 @@ export function Tree({
           selectedKey={selectedKey}
           onSelect={onSelect}
           onRemove={onRemove}
-          onRowPointerDown={onRowPointerDown}
-          onRowKeyDown={onRowKeyDown}
+          onTreeRowPointerDown={onTreeRowPointerDown}
+          onTreeRowKeyDown={onTreeRowKeyDown}
           tabStop={tabStop}
           consumeClick={consumeClick}
           target={target}
@@ -295,8 +306,8 @@ interface TreeItemProps {
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (key: string) => void
-  onRowPointerDown: (node: ComponentNode, event: ReactPointerEvent) => void
-  onRowKeyDown: (node: ComponentNode, event: ReactKeyboardEvent<HTMLDivElement>) => void
+  onTreeRowPointerDown: (node: ComponentNode, event: ReactPointerEvent) => void
+  onTreeRowKeyDown: (node: ComponentNode, event: ReactKeyboardEvent<HTMLDivElement>) => void
   tabStop: string
   consumeClick: () => boolean
   target: TreeDropTarget | undefined
@@ -309,8 +320,8 @@ function TreeItem({
   selectedKey,
   onSelect,
   onRemove,
-  onRowPointerDown,
-  onRowKeyDown,
+  onTreeRowPointerDown,
+  onTreeRowKeyDown,
   tabStop,
   consumeClick,
   target,
@@ -333,12 +344,12 @@ function TreeItem({
           'fs-tree__row' + (selected ? ' is-selected' : '') + (drop ? ' is-drop-' + drop : '')
         }
         style={{ paddingInlineStart: 8 + depth * 12 }}
-        onPointerDown={(e) => onRowPointerDown(node, e)}
+        onPointerDown={(e) => onTreeRowPointerDown(node, e)}
         onClick={() => {
           if (consumeClick()) return
           onSelect(node.key)
         }}
-        onKeyDown={(e) => onRowKeyDown(node, e)}
+        onKeyDown={(e) => onTreeRowKeyDown(node, e)}
       >
         <span className="fs-tree__key">{node.key}</span>
         <span className="fs-tree__type">{node.type}</span>
@@ -366,8 +377,8 @@ function TreeItem({
               selectedKey={selectedKey}
               onSelect={onSelect}
               onRemove={onRemove}
-              onRowPointerDown={onRowPointerDown}
-              onRowKeyDown={onRowKeyDown}
+              onTreeRowPointerDown={onTreeRowPointerDown}
+              onTreeRowKeyDown={onTreeRowKeyDown}
               tabStop={tabStop}
               consumeClick={consumeClick}
               target={target}

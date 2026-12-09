@@ -163,11 +163,11 @@ function evaluate(
        * No short-circuit: an unreadable branch anywhere must make the group
        * unreadable, or `or(true, <broken>)` would show the component.
        */
-      const answers = condition.conditions.map((inner) =>
+      const results = condition.conditions.map((inner) =>
         evaluate(inner, data, context, row, depth + 1),
       )
-      if (answers.includes(undefined)) return undefined
-      return condition.op === 'and' ? answers.every(Boolean) : answers.some(Boolean)
+      if (results.includes(undefined)) return undefined
+      return condition.op === 'and' ? results.every(Boolean) : results.some(Boolean)
     }
 
     case 'not': {
