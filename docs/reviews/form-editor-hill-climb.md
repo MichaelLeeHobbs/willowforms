@@ -1,6 +1,6 @@
 # Hill-climb report: the form editor
 
-Branch `claude/hill-climb-form-editor-d217d8`, cut from `main` at `363239d`; the last code commit is `7241db3`. The climb ran unattended and opened no pull request; the human reviewed the result in the running app before it was merged.
+Branch `claude/hill-climb-form-editor-d217d8`, cut from `main` at `363239d` and later rebased onto `1836adc`, which renamed its commits; the last code commit is `f7f819d`. The climb ran unattended and opened no pull request; one was opened after the human reviewed the result in the running app.
 
 > **Caveat.** The `hill-climb` skill is a pilot (baseline `d46dc91`). On the one task where it was compared against a reference, its output beat the reference about as often as it lost. The judges share the writer's model family, so the gain below is a model-judged improvement, not proof that the editor is better for a person.
 
@@ -9,7 +9,7 @@ Branch `claude/hill-climb-form-editor-d217d8`, cut from `main` at `363239d`; the
 |                                         | Mean | Judges           | Spread     |
 | --------------------------------------- | ---- | ---------------- | ---------- |
 | Baseline (`363239d`)                    | 5.03 | 3 × Opus 5.5     | 5.0 to 5.1 |
-| Final (`632f2e2` look)                  | 5.80 | 3 fresh Opus 5.5 | 5.7 to 6.0 |
+| Final (`c8f010b` look)                  | 5.80 | 3 fresh Opus 5.5 | 5.7 to 6.0 |
 | Deliberately damaged copy (calibration) | 3.5  | 1 × Opus 5.5     |            |
 
 Noise floor: 0.1, the spread of the three baseline scores. The final mean beats the baseline by 0.77. The final rescore spread was 0.3, so 0.1 understated the noise. Round 1's +0.12 sits inside that wider noise, but the overall gain is well clear of it.
@@ -22,10 +22,11 @@ Score line by round: 5.03 → 5.15 → 5.70 → 6.00, then 5.80, 6.00 and 5.70 (
 
 | Round | Commit    | Change                                                                                                                   | Judged                                                   |
 | ----- | --------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| 1     | `bfae1ef` | The per-property source picker ("Value") is drawn compact and muted above the value                                      | 5.15                                                     |
-| 2     | `87309cd` | Settings tabs pad 8px instead of 10px, so Properties, Style, Actions and Rules fit on one line at the default 288px pane | 5.70                                                     |
-| 3     | `632f2e2` | Below 560px of toolbar width, the viewport switch takes its own row of four 40px-tall buttons                            | 6.00                                                     |
-| fix   | `7241db3` | Round 1's compact picker no longer applies to a bound row, where the spec has the picker take the whole row              | not re-judged: the scored screenshots are byte-identical |
+| 1     | `be10fc0` | The per-property source picker ("Value") is drawn compact and muted above the value                                      | 5.15                                                     |
+| 2     | `895b9d4` | Settings tabs pad 8px instead of 10px, so Properties, Style, Actions and Rules fit on one line at the default 288px pane | 5.70                                                     |
+| 3     | `c8f010b` | Below 560px of toolbar width, the viewport switch takes its own row of four 40px-tall buttons                            | 6.00                                                     |
+| fix   | `fb984ef` | Round 1's compact picker no longer applies to a bound row, where the spec has the picker take the whole row              | not re-judged: the scored screenshots are byte-identical |
+| fix   | `f7f819d` | The compact picker keeps a 24px minimum height, the target size the stylesheet keeps elsewhere                           | not re-judged                                            |
 
 ## Rejected rounds
 
@@ -50,7 +51,7 @@ The populated sample form, with the email field selected and its settings open.
 - Typecheck (`tsc --build --force` and `tsc -p tsconfig.eslint.json`), lint (`eslint . --max-warnings 0`) and unit tests (`vitest run`, 89 files, 3594 tests): pass.
 - Save and load: pass. A label was edited in the settings panel, the page reloaded, and the label came back from browser storage. This ran every round.
 - Prettier `--check` on every changed file: pass.
-- Playwright `e2e/viewport.spec.ts` and `e2e/inspector-rows.spec.ts`, `--workers=1`: 19 passed. The first run on `632f2e2` failed 6 tests (`a picker in a rule…` and `a bound property, and Show when, each take the whole row`, at three window sizes) because round 1 had also shrunk the picker in bound rows. The fix commit corrects that, and the rerun passed.
+- Playwright `e2e/viewport.spec.ts` and `e2e/inspector-rows.spec.ts`, `--workers=1`: 19 passed. The first run on `c8f010b` failed 6 tests (`a picker in a rule…` and `a bound property, and Show when, each take the whole row`, at three window sizes) because round 1 had also shrunk the picker in bound rows. The fix commit corrects that, and the rerun passed.
 - Not run: the full browser suite (the repo rule keeps it to CI), `pnpm build`, `check-dist`, and repo-wide `format:check`. CI has not run on this branch because there is no pull request.
 
 ## Decided on your behalf
