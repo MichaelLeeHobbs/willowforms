@@ -199,6 +199,13 @@ describe('format rules', () => {
     expect(check({ key: 'email' }, 'a@b')).toBe(DEFAULT_MESSAGES.email)
   })
 
+  it('checks an email answer in time linear in its length, whatever its dots and at signs', () => {
+    const started = performance.now()
+
+    expect(check({ key: 'email' }, 'a@' + '.'.repeat(100_000) + '@')).toBe(DEFAULT_MESSAGES.email)
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
   it('validates url', () => {
     expect(check({ key: 'url' }, 'https://example.com')).toBeUndefined()
     expect(check({ key: 'url' }, 'not a url')).toBe(DEFAULT_MESSAGES.url)

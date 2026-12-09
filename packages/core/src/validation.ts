@@ -160,8 +160,13 @@ function matchesPattern(pattern: string, value: string): boolean {
   const compiled = compiledPattern(pattern)
   return 'regex' in compiled && compiled.regex.test(value)
 }
-/** The JSON Schema export writes this source as its `pattern`, so it must compile under the `u` flag. */
-export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/**
+ * Text, `@`, then text holding a `.` that is neither its first nor its last character. The domain
+ * stops at its first such `.`, so the match cannot backtrack quadratically, as `[^\s@]+\.[^\s@]+`
+ * does on `a@....@`. The JSON Schema export writes this source as its `pattern`, so it must
+ * compile under the `u` flag.
+ */
+export const EMAIL = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** What a date input writes, and what JSON Schema's `format: date` accepts (RFC 3339 full-date). */

@@ -283,9 +283,9 @@ function baseType(type: FieldSchema['type']): JsonSchemaProperty {
 }
 
 /** ECMA-262's `\s`, the whitespace `trim` removes, written out so a validator whose `\s` differs
- * reads it the same. */
+ * reads it the same. `\u000b`, not `\v`: Java reads `\v` as every vertical space, U+0085 among them. */
 const SPACE =
-  '\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff'
+  '\\t\\n\\u000b\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff'
 
 /** The blank text `isEmpty` sees. */
 const BLANK_TEXT = `^[${SPACE}]*$`
