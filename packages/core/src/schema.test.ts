@@ -612,19 +612,26 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
     ['minItems', 'array', [3, 1], 'minItems', 3, ['x', 'y'] as JsonValue],
     ['maxItems', 'array', [1, 3], 'maxItems', 1, ['x', 'y'] as JsonValue],
     ['minLength', 'array', [3, 1], 'minItems', 3, ['x', 'y'] as JsonValue],
+    ['maxLength', 'array', [1, 3], 'maxItems', 1, ['x', 'y'] as JsonValue],
   ] as const)(
-    'exports the stricter of two %s rules on a field of type %s, as the form enforces both',
+    'exports the stricter of two %s rules on a field of type %s, in either order, as the form enforces both',
     (rule, type, [first, second], keyword, strictest, between) => {
-      const document = doc([
-        field('a', type, [
-          { key: rule, value: first },
-          { key: rule, value: second },
-        ]),
-      ])
+      for (const values of [
+        [first, second],
+        [second, first],
+      ]) {
+        const document = doc([
+          field(
+            'a',
+            type,
+            values.map((value) => ({ key: rule, value })),
+          ),
+        ])
 
-      expect(validateForm(document.root, { a: between })['a']).toBeDefined()
-      expect(toJsonSchema(document).properties['a']?.[keyword]).toBe(strictest)
-      expect(unexportableRules(document)).toEqual([])
+        expect(validateForm(document.root, { a: between })['a']).toBeDefined()
+        expect(toJsonSchema(document).properties['a']?.[keyword]).toBe(strictest)
+        expect(unexportableRules(document)).toEqual([])
+      }
     },
   )
 
