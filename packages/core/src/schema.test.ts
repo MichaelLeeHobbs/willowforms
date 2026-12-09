@@ -544,6 +544,13 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
     'a\tb',
     'ab',
     '. .',
+    'a.b',
+    '\\\r',
+    'abcdefghij\x08',
+    'abcdefghijj',
+    'aaaaaaaaaaaa\n',
+    'aaaaaaaaaaaaa',
+    'a\x00b',
     'x\u00a0',
     '\rx',
     'a\u{1F600}b',
@@ -566,6 +573,9 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
     '^a[\\]\\s]',
     '[]a[]',
     '[^]a[]',
+    '^(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\10$',
+    '(a)(a)(a)(a)(a)(a)(a)(a)(a)(a)(a)(a)\\12',
+    '(a)\\0b',
   ])('exports %s so the schema judges every answer as the form does', (pattern) => {
     const document = doc([field('a', 'string', [{ key: 'pattern', value: pattern }])])
     const exported = toJsonSchema(document).properties['a']?.pattern
