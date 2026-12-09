@@ -25,6 +25,7 @@ import type { TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { Children, useId } from 'react'
 import type { ReactNode } from 'react'
+import type { CSSObject, Theme } from '@mui/material/styles'
 import { REPEATER_TEXT, SEVERITY_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
@@ -60,6 +61,27 @@ const message = (error: string | undefined, helper: string): string => error ?? 
 const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
   error ? { role: 'alert' } : {}
 
+// MUI's own indicators, a ripple at 30% opacity or a primary-coloured border, change no pixel or
+// too few to 3:1 against the unfocused control. The theme's text colour holds 3:1 against the
+// theme's own surfaces, whatever its brand colours. A host theme that turns on MUI's
+// `focusVisible` draws its own ring, so the kit draws none.
+const focusText = (theme: Theme): string => (theme.vars ?? theme).palette.text.primary
+const focusRing = (theme: Theme, offset: number): CSSObject =>
+  theme.focusVisible ? {} : { outline: `2px solid ${focusText(theme)}`, outlineOffset: offset }
+const RING_ON_FOCUS = (theme: Theme): CSSObject => ({ '&.Mui-focusVisible': focusRing(theme, 2) })
+// Inside the control's own box: its label starts at the box's edge.
+const RING_INSIDE = (theme: Theme): CSSObject => ({ '&.Mui-focusVisible': focusRing(theme, -2) })
+// An outline would run through a floating label, so the field darkens its notched border, which
+// the label interrupts. An invalid field keeps the error colour.
+const FIELD_RING = (theme: Theme): CSSObject =>
+  theme.focusVisible
+    ? {}
+    : {
+        '& .MuiOutlinedInput-root.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': {
+          borderColor: focusText(theme),
+        },
+      }
+
 function fieldLayout(
   props: NodeRendererProps['props'],
   error: string | undefined,
@@ -71,14 +93,15 @@ function fieldLayout(
     helperText: inline
       ? (error ?? str(props['helperText']))
       : message(error, str(props['helperText'])),
-    sx: inline
-      ? {
-          display: 'grid',
-          gridTemplateColumns: `minmax(0, 1fr) minmax(0, ${px(Math.max(40, num(props['inputWidth'], defaultWidth)))})`,
-          alignItems: 'center',
-          columnGap: '8px',
-        }
-      : undefined,
+    sx: [
+      FIELD_RING,
+      inline && {
+        display: 'grid',
+        gridTemplateColumns: `minmax(0, 1fr) minmax(0, ${px(Math.max(40, num(props['inputWidth'], defaultWidth)))})`,
+        alignItems: 'center',
+        columnGap: '8px',
+      },
+    ],
     slotProps: {
       htmlInput: requiredProps(required),
       formHelperText: {
@@ -176,7 +199,7 @@ function RepeaterNode({
               <Button
                 type="button"
                 size="small"
-                sx={{ alignSelf: 'flex-start' }}
+                sx={[{ alignSelf: 'flex-start' }, RING_ON_FOCUS]}
                 disabled={rows.length <= limits.min}
                 aria-label={fillText(str(props['removeName'], REPEATER_TEXT.removeName), {
                   label: name,
@@ -193,6 +216,7 @@ function RepeaterNode({
       <Button
         type="button"
         size="small"
+        sx={RING_ON_FOCUS}
         disabled={rows.length >= limits.max}
         onClick={() => onChange([...rows, {}])}
       >
@@ -219,7 +243,13 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
           direction="row"
           sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
         >
-          <Button type="button" size="small" disabled={!navigation.back} onClick={navigation.back}>
+          <Button
+            type="button"
+            size="small"
+            sx={RING_ON_FOCUS}
+            disabled={!navigation.back}
+            onClick={navigation.back}
+          >
             {str(props['backText'], STEP_TEXT.backText)}
           </Button>
           <Typography component="span" variant="body2" aria-live="polite">
@@ -231,6 +261,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
             type="button"
             size="small"
             variant="outlined"
+            sx={RING_ON_FOCUS}
             disabled={!navigation.next}
             onClick={navigation.next}
           >
@@ -276,7 +307,7 @@ function TextFieldNode({
       fullWidth
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
-      sx={READABLE_PLACEHOLDER}
+      sx={[READABLE_PLACEHOLDER, FIELD_RING]}
       multiline={bool(props['multiline'])}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
@@ -338,7 +369,7 @@ function CheckboxNode({
         control={
           <Checkbox
             checked={bool(value)}
-
+            sx={RING_INSIDE}
             slotProps={{
               input: {
                 'aria-describedby': messageId,
@@ -415,6 +446,7 @@ function ButtonNode({ props, nodeProps, events }: NodeRendererProps): ReactNode 
     <Button
       {...nodeProps}
       variant={safe}
+      sx={RING_ON_FOCUS}
       disabled={bool(props['disabled'])}
       onClick={() => events?.onClick?.()}
     >
@@ -561,7 +593,7 @@ function TextAreaNode({
       rows={num(props['rows'], 4)}
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
-      sx={READABLE_PLACEHOLDER}
+      sx={[READABLE_PLACEHOLDER, FIELD_RING]}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
       error={Boolean(error)}
@@ -606,12 +638,12 @@ function SwitchNode({
         control={
           <Switch
             checked={bool(value)}
-            // MUI's focus ripple takes the thumb's colour, which is white on a light page when off.
+            // The focus lands on the thumb, which slides over the track, so the ring goes round
+            // the whole switch, inside its box because the label starts at the box's edge.
             sx={(theme) => ({
-              '& .Mui-focusVisible .MuiSwitch-thumb': {
-                outline: `2px solid ${(theme.vars ?? theme).palette.primary.main}`,
-                outlineOffset: 2,
-              },
+              '&:has(.Mui-focusVisible)': theme.focusVisible
+                ? {}
+                : { ...focusRing(theme, -2), borderRadius: 999 },
             })}
             slotProps={{
               input: {
@@ -674,7 +706,7 @@ function RadioGroupNode({
               // Index in the key: two options may declare the same value.
               key={String(i) + ':' + v}
               value={v}
-              control={<Radio />}
+              control={<Radio sx={RING_INSIDE} />}
               label={label}
             />
           )
@@ -704,7 +736,7 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
           : props['disabled'] === undefined
             ? {}
             : { disabled: bool(props['disabled']) })}
-        control={<Radio />}
+        control={<Radio sx={RING_INSIDE} />}
         label={str(props['label'])}
       />
     </Box>
@@ -728,6 +760,7 @@ function DatePickerNode({
       {...nodeProps}
       id={id}
       fullWidth
+      sx={FIELD_RING}
       type="date"
       label={str(props['label'])}
       disabled={bool(props['disabled'])}

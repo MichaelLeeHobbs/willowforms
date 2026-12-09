@@ -86,7 +86,7 @@ for (const kit of ['html', 'mui']) {
         ).toBe(true)
     })
 
-    test(`${kit} ${theme} runtime catalogue draws a visible focus indicator on every control Tab reaches`, async ({
+    test(`${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: theme })
@@ -148,7 +148,7 @@ for (const kit of ['html', 'mui']) {
           if (attempt > 0) await page.evaluate(() => new Promise((done) => setTimeout(done, 100)))
           await transitionsEnd(page)
           const focused = await page.screenshot({ clip, animations: 'disabled' })
-          changed = await scratch.evaluate(countChanged, {
+          changed = await scratch.evaluate(countContrasting, {
             png: focused.toString('base64'),
             x: clip.x - area.x,
             y: clip.y - area.y,
@@ -275,25 +275,34 @@ async function loadBaseline(png: string): Promise<void> {
   scratch.baseline = await decode(png)
 }
 
-/** Pixels where some channel moved by more than a tenth of its range from the unfocused form. */
-async function countChanged({ png, x, y }: { png: string; x: number; y: number }): Promise<number> {
+/** Pixels at 3:1 or more against the same pixel of the unfocused form, as WCAG 2.4.13 compares them. */
+async function countContrasting({
+  png,
+  x,
+  y,
+}: {
+  png: string
+  x: number
+  y: number
+}): Promise<number> {
   const { baseline, decode } = window as Scratch
   if (!baseline || !decode) throw new Error('No unfocused screenshot was loaded.')
   const focused = await decode(png)
-  let changed = 0
+  const linear = (value: number): number => {
+    const channel = value / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = (data: Uint8ClampedArray, at: number): number =>
+    0.2126 * linear(data[at] ?? 0) +
+    0.7152 * linear(data[at + 1] ?? 0) +
+    0.0722 * linear(data[at + 2] ?? 0)
+  let contrasting = 0
   for (let row = 0; row < focused.height; row++) {
     for (let column = 0; column < focused.width; column++) {
-      const at = (row * focused.width + column) * 4
-      const from = ((row + y) * baseline.width + column + x) * 4
-      for (let channel = 0; channel < 3; channel++) {
-        if (
-          Math.abs((focused.data[at + channel] ?? 0) - (baseline.data[from + channel] ?? 0)) > 25
-        ) {
-          changed++
-          break
-        }
-      }
+      const now = luminance(focused.data, (row * focused.width + column) * 4)
+      const before = luminance(baseline.data, ((row + y) * baseline.width + column + x) * 4)
+      if ((Math.max(now, before) + 0.05) / (Math.min(now, before) + 0.05) >= 3) contrasting++
     }
   }
-  return changed
+  return contrasting
 }

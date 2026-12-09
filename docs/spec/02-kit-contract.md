@@ -272,9 +272,9 @@ them: a label pointing at its control and a focus indicator surviving both need 
 shipped kits, `e2e/runtime-accessibility.spec.ts` loads the playground's `?example=catalogue` (each component type but the root and Radio item) in both themes, finds a
 few controls by their accessible names and runs axe over the form, which fails a control with no
 accessible name but cannot tell whether that name is the authored label. The same spec tabs through each
-catalogue and fails a control whose focus changes too little of the screen round it, so a shipped kit control
-that shows no focus indicator fails. It does not measure the indicator's contrast, and a third-party kit's
-indicators are not checked.
+catalogue and fails a control whose focus turns too little of the screen round it to 3:1 against the unfocused
+form, so a shipped kit control whose focus indicator is missing or faint fails. A third-party kit's indicators
+are not checked.
 
 ## Writing your own kit
 
