@@ -579,7 +579,7 @@
 .fs-tabs__tab {
   font: inherit;
   color: var(--fs-text-muted);
-  padding: 9px 10px;
+  padding: 9px 8px;
   border-radius: 0;
   background: none;
   border: none;
