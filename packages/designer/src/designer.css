@@ -142,6 +142,7 @@
   padding: 12px 20px;
   background: var(--fs-bg-panel);
   border-block-end: 1px solid var(--fs-border);
+  container: fs-toolbar / inline-size;
 }
 
 .fs-toolbar__title {
@@ -1160,6 +1161,20 @@
 /* Overrides the muted `.fs-icon` colour, which vanishes on the active background. */
 .fs-toolbar__toggle.is-active .fs-icon {
   color: inherit;
+}
+
+/* On a phone the viewport switch wraps anyway, so it takes a row of its own with touch-sized buttons. */
+@container fs-toolbar (width < 560px) {
+  .fs-toolbar__group {
+    flex: 1 1 100%;
+    margin-inline-start: 0;
+  }
+
+  .fs-toolbar__toggle {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
 }
 
 /*
