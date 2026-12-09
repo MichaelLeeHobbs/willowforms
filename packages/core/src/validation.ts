@@ -186,8 +186,9 @@ function isMissing(value: JsonValue | undefined, choosing: boolean): boolean {
   return (value === false && !choosing) || isEmpty(value)
 }
 
+/** Counts code points, as JSON Schema's `minLength` and `maxLength` do, not UTF-16 code units. */
 function lengthOf(value: JsonValue | undefined): number {
-  return Array.isArray(value) ? value.length : jsonToString(value).length
+  return Array.isArray(value) ? value.length : [...jsonToString(value)].length
 }
 
 function asNumber(value: JsonValue | undefined): number {

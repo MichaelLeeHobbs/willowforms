@@ -235,6 +235,16 @@ describe('range rules', () => {
     expect(check({ key: 'maxLength', value: 3 }, 'abcd')).toBe(DEFAULT_MESSAGES.maxLength)
   })
 
+  it('VAL-RULE-22: counts a character outside the Basic Multilingual Plane once, as JSON Schema counts it', () => {
+    const answer = String.fromCodePoint(0x1f600) + 'a'
+
+    expect(answer).toHaveLength(3)
+    expect(check({ key: 'minLength', value: 2 }, answer)).toBeUndefined()
+    expect(check({ key: 'minLength', value: 3 }, answer)).toBe(DEFAULT_MESSAGES.minLength)
+    expect(check({ key: 'maxLength', value: 2 }, answer)).toBeUndefined()
+    expect(check({ key: 'maxLength', value: 1 }, answer)).toBe(DEFAULT_MESSAGES.maxLength)
+  })
+
   it('applies numeric bounds inclusively', () => {
     expect(check({ key: 'min', value: 10 }, 10)).toBeUndefined()
     expect(check({ key: 'min', value: 10 }, 9)).toBe(DEFAULT_MESSAGES.min)

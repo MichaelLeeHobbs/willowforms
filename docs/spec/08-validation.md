@@ -80,6 +80,8 @@ type ValidationRule =
 | `uuid`                    | —                  | text         | it is not a UUID                            |
 | `custom`                  | expression         | anything     | the expression returns falsy                |
 
+A string's length is its number of Unicode code points, as JSON Schema's `minLength` and `maxLength` count it, not JavaScript's UTF-16 code units: a character outside the Basic Multilingual Plane, such as 😀, counts once. A sequence a reader sees as one symbol counts each of its code points: a flag counts two, a family emoji joined with zero-width joiners five, and a letter typed with a combining accent two. Counted in code units, the form accepted `😀a` under `minLength: 3` while the exported schema refused it, and a respondent typing emoji reached a `maxLength` sooner than the number the author set (issue 546).
+
 **Empty** means `undefined`, `null`, a string that is blank once trimmed, an empty array, or an object
 with no keys. A `0` is a value, not an absence.
 
@@ -129,8 +131,8 @@ fields may be blank. Type validation runs before authored rules and uses `INVALI
 
 Three of these degrade towards failing rather than passing, and they are the ones an author will meet:
 
-- A **value longer than 4096 characters never matches a `pattern`**, and a pattern longer than 1024
-  characters is refused.
+- A **value longer than 4096 UTF-16 code units never matches a `pattern`**, and a pattern longer than 1024
+  code units is refused. These bound the matcher's work, so they count code units, not the code points a length rule counts.
 - **Patterns use the RE2 language and a linear-time engine.** Nested repetition and overlapping
   alternatives are safe to evaluate. Backreferences, lookarounds, and unsupported or malformed syntax
   are refused and shown by `patternProblem` in the Rules tab.
