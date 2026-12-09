@@ -89,6 +89,16 @@ const schemaAccepts = (document: FormDocument, data: Record<string, JsonValue>):
 const formAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
   Object.keys(validateForm(document.root, data)).length === 0
 
+/** Field `a` loses no rule but `required`, and the schema judges each answer to it as the form does. */
+function expectJudgedAsForm(document: FormDocument, answers: JsonValue[]): void {
+  expect(unexportableRules(document).filter((loss) => loss.rule !== 'required')).toEqual([])
+  for (const answer of answers) {
+    expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(
+      formAccepts(document, { a: answer }),
+    )
+  }
+}
+
 describe('toJsonSchema', () => {
   it('produces a draft 2020-12 object schema titled after the form', () => {
     const schema = exportOf(documentWith([]))
@@ -786,12 +796,8 @@ describe('DOC-SCH-14: an empty answer to a question that may be left empty', () 
     (_, type, rules, answers) => {
       const document = documentWith([field('a', type, rules)])
 
-      expect(unexportableRules(document).filter((loss) => loss.rule !== 'required')).toEqual([])
-      for (const answer of answers) {
-        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(
-          formAccepts(document, { a: answer }),
-        )
-      }
+      expectJudgedAsForm(document, answers)
+      expect(schemaAccepts(document, { a: answers[0] ?? null })).toBe(true)
     },
   )
 
@@ -1052,12 +1058,7 @@ describe('DOC-SCH-16: an answer the form accepts under email or url, or for a da
         'a@@example.com',
       ]
 
-      expect(unexportableRules(document).filter((loss) => loss.rule !== 'required')).toEqual([])
-      for (const answer of answers) {
-        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(
-          formAccepts(document, { a: answer }),
-        )
-      }
+      expectJudgedAsForm(document, answers)
       expect(schemaAccepts(document, { a: 'a,b@example.com' })).toBe(true)
     },
   )
