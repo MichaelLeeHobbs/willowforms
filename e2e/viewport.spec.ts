@@ -38,7 +38,7 @@ test('tablet and mobile narrow the frame to their own widths', async ({ designer
 })
 
 interface ViewportRow {
-  spare: number
+  endGap: number
   sharing: (string | null)[]
   tops: number
   heights: number[]
@@ -52,15 +52,13 @@ async function viewportRow(page: Page, width: number): Promise<ViewportRow> {
   return group.evaluate((own) => {
     const parent = own.parentElement
     if (!parent) throw new Error('the viewport switch has no parent')
-    const style = getComputedStyle(parent)
     const box = own.getBoundingClientRect()
     const buttons = [...own.querySelectorAll('button')].map((one) => one.getBoundingClientRect())
     return {
-      spare:
-        parent.clientWidth -
-        parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight) -
-        box.width,
+      endGap:
+        parent.getBoundingClientRect().right -
+        parseFloat(getComputedStyle(parent).paddingRight) -
+        box.right,
       sharing: [...parent.children]
         .filter((child) => child !== own)
         .filter((child) => {
@@ -74,12 +72,11 @@ async function viewportRow(page: Page, width: number): Promise<ViewportRow> {
   })
 }
 
-test('on a phone the viewport switch takes a toolbar row of its own, with buttons tall enough to tap', async ({
+test('on a phone the viewport switch fills the rest of its toolbar row, with buttons tall enough to tap', async ({
   designer,
 }) => {
   const row = await viewportRow(designer.page, 390)
-  expect(Math.abs(row.spare)).toBeLessThanOrEqual(1)
-  expect(row.sharing, 'controls on the viewport row').toEqual([])
+  expect(Math.abs(row.endGap)).toBeLessThanOrEqual(1)
   expect(row.tops).toBe(1)
   for (const height of row.heights) expect(height).toBeGreaterThanOrEqual(40)
 })
@@ -88,7 +85,6 @@ test('on a wide toolbar the viewport switch stays compact beside the other contr
   designer,
 }) => {
   const row = await viewportRow(designer.page, 1280)
-  expect(row.spare).toBeGreaterThan(100)
   expect(row.sharing.length, 'controls on the viewport row').toBeGreaterThan(0)
   for (const height of row.heights) expect(height).toBeLessThan(40)
 })

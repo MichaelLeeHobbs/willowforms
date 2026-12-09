@@ -1168,10 +1168,14 @@
   color: inherit;
 }
 
-/* On a phone the viewport switch wraps anyway, so it takes a row of its own with touch-sized buttons. */
+/*
+ * On a phone the viewport switch fills the rest of whichever row it wraps onto, with touch-sized
+ * buttons. Forcing it onto a row of its own cost a wide fallback font a whole extra toolbar row of
+ * canvas height in Preview (e2e/focused-preview.spec.ts).
+ */
 @container fs-toolbar (width < 560px) {
   .fs-toolbar__group {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
     margin-inline-start: 0;
   }
 
