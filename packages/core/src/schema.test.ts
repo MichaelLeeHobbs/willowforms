@@ -37,22 +37,51 @@ function documentWith(children: ComponentNode[], name = 'Contact request'): Form
   }
 }
 
-/** The branch beside an optional text question's keywords that accepts blank text (DOC-SCH-14). */
-const BLANK = toJsonSchema(documentWith([field('a', 'string', [{ key: 'minLength', value: 1 }])]))
-  .properties['a']?.anyOf?.[0] as JsonSchemaProperty
+/** The branch beside an optional question's typed property that accepts an empty answer (DOC-SCH-15). */
+const EMPTY = toJsonSchema(documentWith([field('a', 'number')])).properties['a']
+  ?.anyOf?.[0] as JsonSchemaProperty
 
-/** An optional question's keywords sit in `anyOf` beside an empty answer (DOC-SCH-14); this reads them in place. */
-function constraintsOf(property: JsonSchemaProperty | undefined): JsonSchemaProperty | undefined {
-  if (!property?.anyOf) return property
-  const { anyOf, ...rest } = property
-  expect(anyOf).toHaveLength(2)
-  expect(anyOf[0]).toEqual(property.type === 'array' ? { maxItems: 0 } : BLANK)
-  return { ...rest, ...anyOf[1] }
+/** An optional question's typed property sits in `anyOf` beside an empty answer (DOC-SCH-15); this reads it in place, in rows too. */
+function typedOf(property: JsonSchemaProperty): JsonSchemaProperty {
+  let typed = property
+  if (property.anyOf) {
+    const { anyOf, ...rest } = property
+    expect(anyOf).toHaveLength(2)
+    expect(anyOf[0]).toEqual(EMPTY)
+    typed = { ...rest, ...anyOf[1] }
+  }
+  const row = typed.items?.properties
+  if (!row) return typed
+  return { ...typed, items: { ...typed.items, properties: typedProperties(row) } }
 }
+
+function typedProperties(
+  properties: Record<string, JsonSchemaProperty>,
+): Record<string, JsonSchemaProperty> {
+  return Object.fromEntries(
+    Object.entries(properties).map(([name, property]) => [name, typedOf(property)]),
+  )
+}
+
+/** The export with every optional question read as its typed property; the oracle tests read it raw. */
+function exportOf(document: FormDocument): ReturnType<typeof toJsonSchema> {
+  const schema = toJsonSchema(document)
+  return { ...schema, properties: typedProperties(schema.properties) }
+}
+
+const validator = new Ajv2020({ allErrors: true })
+addFormats(validator)
+
+/** Whether a validator with the standard formats accepts `data` under the raw export. */
+const schemaAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
+  validator.validate(toJsonSchema(document), data)
+
+const formAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
+  Object.keys(validateForm(document.root, data)).length === 0
 
 describe('toJsonSchema', () => {
   it('produces a draft 2020-12 object schema titled after the form', () => {
-    const schema = toJsonSchema(documentWith([]))
+    const schema = exportOf(documentWith([]))
     expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema')
     expect(schema.type).toBe('object')
     expect(schema.title).toBe('Contact request')
@@ -60,7 +89,7 @@ describe('toJsonSchema', () => {
   })
 
   it('includes only data-bound components', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([
         { key: 'heading', type: 'Heading', props: {} },
         field('email', 'string'),
@@ -71,7 +100,7 @@ describe('toJsonSchema', () => {
   })
 
   it('flattens nesting, because form data is flat', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([
         {
           key: 'outer',
@@ -87,7 +116,7 @@ describe('toJsonSchema', () => {
   })
 
   it('maps each data type', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([
         field('s', 'string'),
         field('n', 'number'),
@@ -103,7 +132,7 @@ describe('toJsonSchema', () => {
     expect(schema.properties['b']).toEqual({ type: 'boolean' })
     expect(schema.properties['d']).toEqual({
       type: 'string',
-      anyOf: [BLANK, { format: 'date' }],
+      format: 'date',
     })
     expect(schema.properties['a']).toEqual({ type: 'array', items: {} })
     expect(schema.properties['o']).toEqual({ type: 'object' })
@@ -111,7 +140,7 @@ describe('toJsonSchema', () => {
   })
 
   it('turns length and range rules into keywords', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([
         field('name', 'string', [
           { key: 'minLength', value: 2 },
@@ -123,12 +152,12 @@ describe('toJsonSchema', () => {
         ]),
       ]),
     )
-    expect(constraintsOf(schema.properties['name'])).toMatchObject({ minLength: 2, maxLength: 40 })
+    expect(schema.properties['name']).toMatchObject({ minLength: 2, maxLength: 40 })
     expect(schema.properties['age']).toMatchObject({ minimum: 0, maximum: 130 })
   })
 
   it('turns the string rules into formats and patterns', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([
         field('email', 'string', [{ key: 'email' }]),
         field('site', 'string', [{ key: 'url' }]),
@@ -136,15 +165,15 @@ describe('toJsonSchema', () => {
         field('code', 'string', [{ key: 'pattern', value: '^[A-Z]{3}$' }]),
       ]),
     )
-    expect(constraintsOf(schema.properties['email'])?.format).toBe('email')
+    expect(schema.properties['email']?.format).toBe('email')
     // JSON Schema calls it uri, not url.
-    expect(constraintsOf(schema.properties['site'])?.format).toBe('uri')
-    expect(constraintsOf(schema.properties['id'])?.format).toBe('uuid')
-    expect(constraintsOf(schema.properties['code'])?.pattern).toBe('^[A-Z]{3}$')
+    expect(schema.properties['site']?.format).toBe('uri')
+    expect(schema.properties['id']?.format).toBe('uuid')
+    expect(schema.properties['code']?.pattern).toBe('^[A-Z]{3}$')
   })
 
   it('lifts required onto the object rather than the property', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([field('email', 'string', [{ key: 'required' }]), field('note', 'string')]),
     )
     expect(schema.required).toEqual(['email'])
@@ -155,7 +184,7 @@ describe('toJsonSchema', () => {
     const guarded = field('vat', 'string', [
       { key: 'required', when: { kind: 'static', value: true } },
     ])
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([guarded, field('email', 'string', [{ key: 'required' }])]),
     )
 
@@ -170,7 +199,7 @@ describe('toJsonSchema', () => {
   })
 
   it('omits required entirely when no field demands it', () => {
-    const schema = toJsonSchema(documentWith([field('note', 'string')]))
+    const schema = exportOf(documentWith([field('note', 'string')]))
     expect(schema.required).toBeUndefined()
   })
 
@@ -178,7 +207,7 @@ describe('toJsonSchema', () => {
     const node = field('code', 'string', [
       { key: 'minLength', value: 8, when: { kind: 'static', value: false } },
     ])
-    expect(toJsonSchema(documentWith([node])).properties['code']).toEqual({ type: 'string' })
+    expect(exportOf(documentWith([node])).properties['code']).toEqual({ type: 'string' })
     expect(unexportableRules(documentWith([node]))).toEqual([{ key: 'code', rule: 'minLength' }])
   })
 
@@ -192,8 +221,8 @@ describe('toJsonSchema', () => {
         children: [field('code', 'string', [{ key: 'required' }, { key: 'minLength', value: 8 }])],
       },
     ])
-    expect(toJsonSchema(document).required).toBeUndefined()
-    expect(toJsonSchema(document).properties['code']).toEqual({ type: 'string' })
+    expect(exportOf(document).required).toBeUndefined()
+    expect(exportOf(document).properties['code']).toEqual({ type: 'string' })
     expect(unexportableRules(document)).toEqual([
       { key: 'code', rule: 'required' },
       { key: 'code', rule: 'minLength' },
@@ -205,7 +234,7 @@ describe('toJsonSchema', () => {
       field('consent', 'boolean', [{ key: 'required' }]),
       field('optional', 'boolean'),
     ])
-    const exported = toJsonSchema(document)
+    const exported = exportOf(document)
     expect(exported.properties['consent']).toEqual({ type: 'boolean', const: true })
     expect(exported.properties['optional']).toEqual({ type: 'boolean' })
     expect(exported.required).toEqual(['consent'])
@@ -218,7 +247,7 @@ describe('toJsonSchema', () => {
       props: { label: { kind: 'static', value: 'I agree' } },
       schema: { type: 'boolean', validations: [{ key: 'required' }] },
     }
-    const exported = toJsonSchema(documentWith([box]))
+    const exported = exportOf(documentWith([box]))
     expect(exported.properties['consent']).toEqual({
       type: 'boolean',
       const: true,
@@ -258,21 +287,21 @@ describe('toJsonSchema', () => {
         },
       ],
     ])('through its %s', (_, option) => {
-      const exported = toJsonSchema(documentWith([option]))
+      const exported = exportOf(documentWith([option]))
       expect(exported.properties['agree']).toEqual({ type: 'boolean' })
       expect(exported.required).toEqual(['agree'])
     })
   })
 
   it('titles a property from its static label', () => {
-    const schema = toJsonSchema(documentWith([field('email', 'string', [], 'Email address')]))
+    const schema = exportOf(documentWith([field('email', 'string', [], 'Email address')]))
     expect(schema.properties['email']?.title).toBe('Email address')
   })
 
   it('titles a button from its text, since that is the label it has', () => {
     const node = field('agree', 'boolean')
     node.props['text'] = { kind: 'static', value: 'I agree' }
-    const schema = toJsonSchema(documentWith([node]))
+    const schema = exportOf(documentWith([node]))
 
     expect(schema.properties['agree']?.title).toBe('I agree')
   })
@@ -280,7 +309,7 @@ describe('toJsonSchema', () => {
   it('prefers the label when a component has both', () => {
     const node = field('agree', 'boolean', [], 'Terms')
     node.props['text'] = { kind: 'static', value: 'I agree' }
-    expect(toJsonSchema(documentWith([node])).properties['agree']?.title).toBe('Terms')
+    expect(exportOf(documentWith([node])).properties['agree']?.title).toBe('Terms')
   })
 
   it('exports a document whose props are not an object at all', () => {
@@ -289,7 +318,7 @@ describe('toJsonSchema', () => {
     // other shapes check that no title comes out.
     for (const props of [null, 'nope', 42, ['label']]) {
       const node = { ...field('email', 'string'), props } as unknown as ComponentNode
-      const schema = toJsonSchema(documentWith([node]))
+      const schema = exportOf(documentWith([node]))
 
       expect(schema.properties['email'], JSON.stringify(props)).toEqual({ type: 'string' })
     }
@@ -302,7 +331,7 @@ describe('toJsonSchema', () => {
 
     const node = { ...field('email', 'string'), props: inherited }
 
-    expect(toJsonSchema(documentWith([node])).properties['email']).not.toHaveProperty('title')
+    expect(exportOf(documentWith([node])).properties['email']).not.toHaveProperty('title')
   })
 
   it('still takes the title from a label the props really hold', () => {
@@ -314,18 +343,18 @@ describe('toJsonSchema', () => {
 
     const node = { ...field('email', 'string'), props: own as ComponentNode['props'] }
 
-    expect(toJsonSchema(documentWith([node])).properties['email']?.title).toBe('Own')
+    expect(exportOf(documentWith([node])).properties['email']?.title).toBe('Own')
   })
 
   it('leaves the title off when the label is a binding rather than static text', () => {
     const node = field('email', 'string')
     node.props['label'] = { kind: 'i18n', key: 'email_label' }
-    const schema = toJsonSchema(documentWith([node]))
+    const schema = exportOf(documentWith([node]))
     expect(schema.properties['email']).not.toHaveProperty('title')
   })
 
   it('drops a custom rule, which has no declarative equivalent', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       documentWith([field('email', 'string', [{ key: 'custom', expression: 'value !== "x"' }])]),
     )
     expect(schema.properties['email']).toEqual({ type: 'string' })
@@ -343,7 +372,7 @@ describe('unexportableRules', () => {
     const document = documentWith([field('id', 'string', [{ key: 'email' }, { key: 'uuid' }])])
 
     expect(unexportableRules(document)).toEqual([{ key: 'id', rule: 'email' }])
-    expect(constraintsOf(toJsonSchema(document).properties['id'])?.format).toBe('uuid')
+    expect(exportOf(document).properties['id']?.format).toBe('uuid')
   })
 
   it('reports every format rule but the last when a field carries three', () => {
@@ -383,14 +412,14 @@ describe('unexportableRules', () => {
       ]),
     ])
 
-    expect(constraintsOf(toJsonSchema(document).properties['site'])?.format).toBe('email')
+    expect(exportOf(document).properties['site']?.format).toBe('email')
     expect(unexportableRules(document)).toEqual([{ key: 'site', rule: 'url' }])
   })
 
   it('reports a format rule on a number, which JSON Schema ignores, and does not export it', () => {
     const document = documentWith([field('n', 'number', [{ key: 'email' }])])
 
-    expect(toJsonSchema(document).properties['n']?.format).toBeUndefined()
+    expect(exportOf(document).properties['n']?.format).toBeUndefined()
     expect(unexportableRules(document)).toEqual([{ key: 'n', rule: 'email' }])
   })
 
@@ -409,29 +438,29 @@ describe('unexportableRules', () => {
   it('reports a pattern on a number, which JSON Schema ignores, and does not export it', () => {
     const document = documentWith([field('age', 'number', [{ key: 'pattern', value: '^[0-9]+$' }])])
 
-    expect(toJsonSchema(document).properties['age']?.pattern).toBeUndefined()
+    expect(exportOf(document).properties['age']?.pattern).toBeUndefined()
     expect(unexportableRules(document)).toEqual([{ key: 'age', rule: 'pattern' }])
   })
 
-  it('reports an entry that is not an object, which fails every answer the form gets', () => {
-    const rules = [null, { key: 'required' }] as unknown as ValidationRule[]
-    const document = documentWith([field('email', 'string', rules)])
+  /** A field under `rules` that fails every answer in the form and is reported as unreadable. */
+  function reportedUnreadable(rules: unknown[]): FormDocument {
+    const document = documentWith([field('email', 'string', rules as ValidationRule[])])
 
     expect(validateForm(document.root, { email: 'a@example.com' })).toEqual({
       email: UNREADABLE_RULE,
     })
     expect(unexportableRules(document)).toEqual([{ key: 'email', rule: 'an unreadable rule' }])
+    return document
+  }
+
+  it('reports an entry that is not an object, which fails every answer the form gets', () => {
+    reportedUnreadable([null, { key: 'required' }])
   })
 
   it('reports a rule whose key core does not know, which the export leaves out', () => {
-    const rules = [{ key: 'futureRule' }] as unknown as ValidationRule[]
-    const document = documentWith([field('email', 'string', rules)])
+    const document = reportedUnreadable([{ key: 'futureRule' }])
 
-    expect(validateForm(document.root, { email: 'a@example.com' })).toEqual({
-      email: UNREADABLE_RULE,
-    })
-    expect(toJsonSchema(document).properties['email']).toEqual({ type: 'string' })
-    expect(unexportableRules(document)).toEqual([{ key: 'email', rule: 'an unreadable rule' }])
+    expect(exportOf(document).properties['email']).toEqual({ type: 'string' })
   })
 
   it('reports each unreadable entry once, guarded or on a hidden field', () => {
@@ -475,7 +504,7 @@ describe('a known rule whose parameter validation cannot use', () => {
     const document = documentWith([field('a', type, [rule] as unknown as ValidationRule[])])
 
     expect(validateForm(document.root, { a: answer })).toHaveProperty('a')
-    expect(toJsonSchema(document).properties['a']).toStrictEqual({ type })
+    expect(exportOf(document).properties['a']).toStrictEqual({ type })
     expect(unexportableRules(document)).toEqual([{ key: 'a', rule: rule.key }])
   })
 
@@ -486,7 +515,7 @@ describe('a known rule whose parameter validation cannot use', () => {
     ]
     const document = documentWith([field('a', 'string', rules)])
 
-    expect(constraintsOf(toJsonSchema(document).properties['a'])).toEqual({
+    expect(exportOf(document).properties['a']).toEqual({
       type: 'string',
       pattern: '^a',
       minLength: 1,
@@ -517,28 +546,27 @@ describe('a known rule whose parameter validation cannot use', () => {
 })
 
 describe('a pattern only RE2 can read', () => {
+  function expectDroppedAndReported(pattern: string): void {
+    expect(patternProblem(pattern)).toBeUndefined()
+
+    const document = documentWith([field('a', 'string', [{ key: 'pattern', value: pattern }])])
+
+    expect(exportOf(document).properties['a']).toStrictEqual({ type: 'string' })
+    expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'pattern' }])
+  }
+
   it.each(['(?i)abc', '(?P<n>a)', '[[:alpha:]]+', 'a\\z', '\\Qa.b\\E', '\\pL'])(
     'reports %s, which an ECMA-262 validator cannot compile, and exports no keyword for it',
     (pattern) => {
-      expect(patternProblem(pattern)).toBeUndefined()
       expect(() => new RegExp(pattern, 'u')).toThrow(SyntaxError)
-
-      const document = documentWith([field('a', 'string', [{ key: 'pattern', value: pattern }])])
-
-      expect(toJsonSchema(document).properties['a']).toStrictEqual({ type: 'string' })
-      expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'pattern' }])
+      expectDroppedAndReported(pattern)
     },
   )
 
   it.each(['(?i:abc)', 'x(?s:a.b)', '(?-m:^a$)'])(
     'reports %s, a scoped modifier engines before ES2025 cannot compile, whatever this one says',
     (pattern) => {
-      expect(patternProblem(pattern)).toBeUndefined()
-
-      const document = documentWith([field('a', 'string', [{ key: 'pattern', value: pattern }])])
-
-      expect(toJsonSchema(document).properties['a']).toStrictEqual({ type: 'string' })
-      expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'pattern' }])
+      expectDroppedAndReported(pattern)
     },
   )
 
@@ -549,7 +577,7 @@ describe('a pattern only RE2 can read', () => {
 
       const document = documentWith([field('a', 'string', [{ key: 'pattern', value: pattern }])])
 
-      expect(constraintsOf(toJsonSchema(document).properties['a'])?.pattern).toBe(pattern)
+      expect(exportOf(document).properties['a']?.pattern).toBe(pattern)
       expect(unexportableRules(document)).toEqual([])
     },
   )
@@ -603,7 +631,7 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
     '(a)\\0b',
   ])('exports %s so the schema judges every answer as the form does', (pattern) => {
     const document = documentWith([field('a', 'string', [{ key: 'pattern', value: pattern }])])
-    const exported = constraintsOf(toJsonSchema(document).properties['a'])?.pattern
+    const exported = exportOf(document).properties['a']?.pattern
     expect(exported).toBeDefined()
     expect(unexportableRules(document)).toEqual([])
 
@@ -618,7 +646,7 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
     const document = documentWith([
       field('a', 'string', [{ key: 'pattern', value: '^[A-Z]{3}\\d+$' }]),
     ])
-    expect(constraintsOf(toJsonSchema(document).properties['a'])?.pattern).toBe('^[A-Z]{3}\\d+$')
+    expect(exportOf(document).properties['a']?.pattern).toBe('^[A-Z]{3}\\d+$')
   })
 })
 
@@ -648,7 +676,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
         ])
 
         expect(validateForm(document.root, { a: between })['a']).toBeDefined()
-        expect(constraintsOf(toJsonSchema(document).properties['a'])?.[keyword]).toBe(strictest)
+        expect(exportOf(document).properties['a']?.[keyword]).toBe(strictest)
         expect(unexportableRules(document)).toEqual([])
       }
     },
@@ -664,7 +692,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
       ]),
     ])
 
-    expect(constraintsOf(toJsonSchema(document).properties['a'])).toMatchObject({
+    expect(exportOf(document).properties['a']).toMatchObject({
       minItems: 3,
       maxItems: 4,
     })
@@ -679,7 +707,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
         { key: 'pattern', value: '^[a-z]+$' },
       ]),
     ])
-    const property = constraintsOf(toJsonSchema(document).properties['a'])
+    const property = exportOf(document).properties['a']
     const patterns = [property?.pattern, ...(property?.allOf ?? []).map((part) => part.pattern)]
 
     expect(patterns).toEqual(['^a', 'b$', '^[a-z]+$'])
@@ -699,21 +727,14 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
       ]),
     ])
 
-    expect(toJsonSchema(document).properties['a']).toStrictEqual({
+    expect(exportOf(document).properties['a']).toStrictEqual({
       type: 'string',
-      anyOf: [BLANK, { pattern: '^a' }],
+      pattern: '^a',
     })
   })
 })
 
 describe('DOC-SCH-14: an empty answer to a question that may be left empty', () => {
-  const validator = new Ajv2020({ allErrors: true })
-  addFormats(validator)
-  const schemaAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
-    validator.validate(toJsonSchema(document), data)
-  const formAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
-    Object.keys(validateForm(document.root, data)).length === 0
-
   it.each([
     ['pattern', 'string', [{ key: 'pattern', value: '^a' }], ['', '   ', ' \n\t', 'abc', 'xbc']],
     ['minLength', 'string', [{ key: 'minLength', value: 5 }], ['', '   ', 'abc', 'abcdef']],
@@ -835,14 +856,93 @@ describe('DOC-SCH-14: an empty answer to a question that may be left empty', () 
   })
 
   it('writes out the whitespace trim removes, every code point of it and no other', () => {
-    const blank = new RegExp(BLANK.pattern ?? '', 'u')
+    const blank = new RegExp(EMPTY.pattern ?? '', 'u')
 
     for (let code = 0; code <= 0xffff; code++) {
       const char = String.fromCharCode(code)
       if (blank.test(char) !== (char.trim() === ''))
         throw new Error('disagrees on ' + code.toString(16))
     }
-    expect(BLANK.pattern).not.toContain('\\s')
+    expect(EMPTY.pattern).not.toContain('\\s')
+  })
+})
+
+describe('DOC-SCH-15: an empty answer of any type to a question that may be left empty', () => {
+  const empties: JsonValue[] = [null, '', '  ', [], {}]
+  const filled: Record<string, JsonValue[]> = {
+    string: ['abc', 5, true, ['x'], { a: 1 }],
+    number: [0, 7, 'abc', true, ['x'], { a: 1 }],
+    boolean: [false, true, 'abc', 0, ['x']],
+    date: ['2026-01-02', 5, ['x']],
+    array: [['x'], 'abc', 5, { a: 1 }],
+    object: [{ a: 1 }, 'abc', 5, ['x']],
+  }
+
+  it.each([
+    ['string', [{ key: 'minLength', value: 2 }]],
+    ['number', [{ key: 'min', value: 1 }]],
+    ['number', []],
+    ['boolean', []],
+    ['date', []],
+    ['array', [{ key: 'minItems', value: 1 }]],
+    ['object', []],
+  ] as ['string' | 'number' | 'boolean' | 'date' | 'array' | 'object', ValidationRule[]][])(
+    'judges every answer to an optional %s field as the form does',
+    (type, rules) => {
+      const document = documentWith([field('a', type, rules)])
+
+      for (const answer of [...empties, ...(filled[type] ?? [])]) {
+        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(
+          formAccepts(document, { a: answer }),
+        )
+      }
+      for (const answer of empties) {
+        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(true)
+      }
+    },
+  )
+
+  it('still refuses in the schema every empty answer to a required question', () => {
+    const document = documentWith([field('a', 'number', [{ key: 'required' }])])
+
+    for (const answer of empties) {
+      expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
+      expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
+    }
+  })
+
+  it('keeps the title beside the empty answer and the typed property', () => {
+    const document = documentWith([field('age', 'number', [{ key: 'min', value: 1 }], 'Age')])
+
+    expect(toJsonSchema(document).properties['age']).toStrictEqual({
+      title: 'Age',
+      anyOf: [
+        {
+          type: ['null', 'string', 'array', 'object'],
+          pattern: EMPTY.pattern,
+          maxItems: 0,
+          maxProperties: 0,
+        },
+        { type: 'number', minimum: 1 },
+      ],
+    })
+  })
+
+  it('accepts a cleared number in a row', () => {
+    const document = documentWith([
+      {
+        key: 'orderList',
+        dataKey: 'orders',
+        type: 'Repeater',
+        props: {},
+        schema: { type: 'array', validations: [] },
+        children: [{ ...field('qty', 'number'), dataKey: 'count' }],
+      },
+    ])
+    const data = { orders: [{ count: null }] }
+
+    expect(formAccepts(document, data)).toBe(true)
+    expect(schemaAccepts(document, data)).toBe(true)
   })
 })
 
@@ -869,7 +969,7 @@ describe('unexportableRules and a shared data key', () => {
     const b = { ...field('workEmail', 'string', [{ key: 'url' }]), dataKey: 'email' }
     const document = documentWith([a, b])
 
-    expect(constraintsOf(toJsonSchema(document).properties['email'])?.format).toBe('uri')
+    expect(exportOf(document).properties['email']?.format).toBe('uri')
     expect(unexportableRules(document)).toEqual([
       { key: 'personalEmail', rule: 'a schema for email' },
     ])
@@ -888,7 +988,7 @@ describe('unexportableRules and a shared data key', () => {
       },
     ])
 
-    expect(Object.keys(toJsonSchema(document).properties)).toEqual(['street', 'addresses'])
+    expect(Object.keys(exportOf(document).properties)).toEqual(['street', 'addresses'])
     expect(unexportableRules(document)).toEqual([])
   })
 
@@ -942,7 +1042,7 @@ describe('a repeater inside a repeater, and a root that is a field', () => {
   }
 
   it('nests items inside items, all the way down', () => {
-    const schema = toJsonSchema(nested())
+    const schema = exportOf(nested())
     const orders = schema.properties['orders']
 
     expect(orders?.type).toBe('array')
@@ -954,7 +1054,7 @@ describe('a repeater inside a repeater, and a root that is a field', () => {
   })
 
   it('names the inner list by its data key, not its component key', () => {
-    const schema = toJsonSchema(nested())
+    const schema = exportOf(nested())
     const orders = schema.properties['orders']
     expect(Object.keys(orders?.items?.properties ?? {})).toEqual(['reference', 'lines'])
   })
@@ -964,7 +1064,7 @@ describe('a repeater inside a repeater, and a root that is a field', () => {
       ...field('note', 'string', [{ key: 'required' }]),
       children: [field('ignored', 'string')],
     }
-    const schema = toJsonSchema({ ...createDocument('One', 'one'), root })
+    const schema = exportOf({ ...createDocument('One', 'one'), root })
 
     expect(Object.keys(schema.properties)).toEqual(['note', 'ignored'])
     expect(schema.required).toEqual(['note'])
@@ -974,7 +1074,7 @@ describe('a repeater inside a repeater, and a root that is a field', () => {
 describe('dataKey in the export', () => {
   it('names the property after the data key, not the component key', () => {
     const node = { ...field('emailField', 'string'), dataKey: 'email' }
-    const schema = toJsonSchema(documentWith([node]))
+    const schema = exportOf(documentWith([node]))
 
     expect(Object.keys(schema.properties)).toEqual(['email'])
     expect(Object.keys(schema.properties)).not.toContain('emailField')
@@ -982,20 +1082,20 @@ describe('dataKey in the export', () => {
 
   it('names a required entry after the data key too', () => {
     const node = { ...field('emailField', 'string', [{ key: 'required' }]), dataKey: 'email' }
-    const schema = toJsonSchema(documentWith([node]))
+    const schema = exportOf(documentWith([node]))
 
     expect(schema.required).toEqual(['email'])
   })
 
   it('falls back to the component key when no data key is set', () => {
-    const schema = toJsonSchema(documentWith([field('email', 'string')]))
+    const schema = exportOf(documentWith([field('email', 'string')]))
     expect(Object.keys(schema.properties)).toEqual(['email'])
   })
 
   it('collapses two components sharing a data key into one property', () => {
     const a = { ...field('personalEmail', 'string'), dataKey: 'email' }
     const b = { ...field('workEmail', 'string'), dataKey: 'email' }
-    const schema = toJsonSchema(documentWith([a, b]))
+    const schema = exportOf(documentWith([a, b]))
 
     expect(Object.keys(schema.properties)).toEqual(['email'])
   })
@@ -1004,7 +1104,7 @@ describe('dataKey in the export', () => {
     const a = { ...field('personalEmail', 'string', [{ key: 'required' }]), dataKey: 'email' }
     const b = { ...field('workEmail', 'string', [{ key: 'required' }]), dataKey: 'email' }
 
-    expect(toJsonSchema(documentWith([a, b])).required).toEqual(['email'])
+    expect(exportOf(documentWith([a, b])).required).toEqual(['email'])
   })
 })
 
@@ -1047,10 +1147,10 @@ describe('a repeater in the exported schema', () => {
   })
 
   it('nests the row shape under items', () => {
-    const schema = toJsonSchema(documentWith())
+    const schema = exportOf(documentWith())
     expect(schema.properties['lines']).toEqual({
       type: 'array',
-      anyOf: [{ maxItems: 0 }, { minItems: 1 }],
+      minItems: 1,
       items: {
         type: 'object',
         properties: { sku: { type: 'string' }, qty: { type: 'number' } },
@@ -1060,12 +1160,12 @@ describe('a repeater in the exported schema', () => {
   })
 
   it('keeps a row field out of the document properties', () => {
-    const schema = toJsonSchema(documentWith())
+    const schema = exportOf(documentWith())
     expect(Object.keys(schema.properties)).toEqual(['email', 'lines'])
   })
 
   it('requires a row field of each row, not of the payload', () => {
-    const schema = toJsonSchema(documentWith())
+    const schema = exportOf(documentWith())
     expect(schema.required).toEqual(['email'])
     expect(schema.properties['lines']?.items?.required).toEqual(['sku'])
   })
@@ -1073,7 +1173,7 @@ describe('a repeater in the exported schema', () => {
   it('leaves a form with no repeater exactly as it was', () => {
     const plain = documentWith()
     plain.root.children = [plain.root.children?.[0] as never]
-    const schema = toJsonSchema(plain)
+    const schema = exportOf(plain)
     expect(schema.properties).toEqual({ email: { type: 'string' } })
     expect(schema.required).toEqual(['email'])
   })
@@ -1111,7 +1211,7 @@ describe('what the export cannot carry', () => {
     })
 
     it('is not exported as unconditionally required', () => {
-      expect(toJsonSchema(documentWith(conditional())).required ?? []).toEqual([])
+      expect(exportOf(documentWith(conditional())).required ?? []).toEqual([])
     })
 
     it('is reported as lossy, so the dialog stops calling the export complete', () => {
@@ -1124,7 +1224,7 @@ describe('what the export cannot carry', () => {
       const plain = conditional()
       delete plain.children?.[1]?.renderWhen
 
-      expect(toJsonSchema(documentWith(plain)).required).toEqual(['spouse'])
+      expect(exportOf(documentWith(plain)).required).toEqual(['spouse'])
       expect(unexportableRules(documentWith(plain))).toEqual([])
     })
   })
@@ -1140,7 +1240,7 @@ describe('what the export cannot carry', () => {
     })
 
     it('exports as a count of items rather than a length of text', () => {
-      const schema = toJsonSchema(
+      const schema = exportOf(
         documentWith(
           multi({
             type: 'array',
@@ -1152,7 +1252,7 @@ describe('what the export cannot carry', () => {
         ),
       )
 
-      expect(constraintsOf(schema.properties['colours'])).toMatchObject({
+      expect(schema.properties['colours']).toMatchObject({
         type: 'array',
         minItems: 2,
         maxItems: 4,
@@ -1161,11 +1261,11 @@ describe('what the export cannot carry', () => {
     })
 
     it('still exports a length as a length on text', () => {
-      const schema = toJsonSchema(
+      const schema = exportOf(
         documentWith(multi({ type: 'string', validations: [{ key: 'minLength', value: 2 }] })),
       )
 
-      expect(constraintsOf(schema.properties['colours'])).toMatchObject({
+      expect(schema.properties['colours']).toMatchObject({
         type: 'string',
         minLength: 2,
       })
@@ -1214,7 +1314,7 @@ describe('a rule that applies only sometimes', () => {
   })
 
   it('is not exported as unconditionally required', () => {
-    expect(toJsonSchema(guarded()).required ?? []).toEqual([])
+    expect(exportOf(guarded()).required ?? []).toEqual([])
   })
 
   it('says nothing about the same rule unguarded', () => {
@@ -1223,7 +1323,7 @@ describe('a rule that applies only sometimes', () => {
     if (vat?.schema) vat.schema.validations = [{ key: 'required' }]
 
     expect(unexportableRules(plain)).toEqual([])
-    expect(toJsonSchema(plain).required).toEqual(['vat'])
+    expect(exportOf(plain).required).toEqual(['vat'])
   })
 })
 
@@ -1234,7 +1334,7 @@ describe('the exported schema and a document that is data', () => {
   })
 
   it('keeps a property whose data key is a name on Object.prototype', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       withField({
         key: 'sneaky',
         dataKey: '__proto__',
@@ -1249,7 +1349,7 @@ describe('the exported schema and a document that is data', () => {
   })
 
   it('does not put a length keyword on a type that has no length', () => {
-    const schema = toJsonSchema(
+    const schema = exportOf(
       withField({
         key: 'age',
         type: 'NumberField',
@@ -1263,7 +1363,7 @@ describe('the exported schema and a document that is data', () => {
   })
 
   it('still puts one on a string and on a list', () => {
-    const text = toJsonSchema(
+    const text = exportOf(
       withField({
         key: 'name',
         type: 'TextField',
@@ -1271,9 +1371,9 @@ describe('the exported schema and a document that is data', () => {
         schema: { type: 'string', validations: [{ key: 'minLength', value: 3 }] },
       }),
     )
-    expect(constraintsOf(text.properties['name'])).toHaveProperty('minLength', 3)
+    expect(text.properties['name']).toHaveProperty('minLength', 3)
 
-    const list = toJsonSchema(
+    const list = exportOf(
       withField({
         key: 'tags',
         type: 'Repeater',
@@ -1282,7 +1382,7 @@ describe('the exported schema and a document that is data', () => {
         children: [],
       }),
     )
-    expect(constraintsOf(list.properties['tags'])).toHaveProperty('minItems', 3)
+    expect(list.properties['tags']).toHaveProperty('minItems', 3)
   })
 
   it('exports and reports the rules beside an entry that is not an object', () => {
@@ -1302,9 +1402,9 @@ describe('the exported schema and a document that is data', () => {
       },
     })
 
-    const schema = toJsonSchema(document)
+    const schema = exportOf(document)
     expect(schema.required).toEqual(['email'])
-    expect(constraintsOf(schema.properties['email'])).toHaveProperty('format', 'email')
+    expect(schema.properties['email']).toHaveProperty('format', 'email')
     expect(unexportableRules(document)).toContainEqual({ key: 'email', rule: 'url' })
   })
 
@@ -1335,7 +1435,7 @@ describe('a repeater at the root', () => {
   }
 
   it('exports an array of rows, not the row', () => {
-    const schema = toJsonSchema(rooted())
+    const schema = exportOf(rooted())
     const orders = schema.properties['orders']
 
     expect(Object.keys(schema.properties)).toEqual(['orders'])
@@ -1344,7 +1444,7 @@ describe('a repeater at the root', () => {
   })
 
   it("keeps the rows' required inside items, never on the document", () => {
-    const schema = toJsonSchema(rooted())
+    const schema = exportOf(rooted())
 
     expect(schema.properties['orders']?.items?.required).toEqual(['sku'])
     expect(schema.required).toBeUndefined()
@@ -1358,8 +1458,8 @@ describe('a repeater at the root', () => {
     }
     const ruled = { ...document, root }
 
-    expect(toJsonSchema(ruled).properties['orders']?.minItems).toBeUndefined()
-    expect(toJsonSchema(ruled).required).toBeUndefined()
+    expect(exportOf(ruled).properties['orders']?.minItems).toBeUndefined()
+    expect(exportOf(ruled).required).toBeUndefined()
     expect(unexportableRules(ruled)).toEqual([
       { key: 'orderList', rule: 'required' },
       { key: 'orderList', rule: 'minItems' },
@@ -1442,7 +1542,7 @@ describe('the two branches the deep test never took', () => {
   })
 
   it('still exports a document nobody would call deep', () => {
-    const schema = toJsonSchema(documentOf(schemaChain(2)))
+    const schema = exportOf(documentOf(schemaChain(2)))
 
     expect(Object.keys(schema.properties).length).toBeGreaterThan(0)
   })
@@ -1485,7 +1585,7 @@ describe('keywords a validator would ignore', () => {
   })
 
   it('does not put minimum on a string', () => {
-    const schema = toJsonSchema(documentOf(field('string', { key: 'min', value: 3 })))
+    const schema = exportOf(documentOf(field('string', { key: 'min', value: 3 })))
     const property = schema.properties['x'] as Record<string, unknown>
 
     expect(property['minimum'], 'minimum was exported onto a string').toBeUndefined()
@@ -1498,7 +1598,7 @@ describe('keywords a validator would ignore', () => {
   })
 
   it('still puts minimum on a number', () => {
-    const schema = toJsonSchema(documentOf(field('number', { key: 'min', value: 3 })))
+    const schema = exportOf(documentOf(field('number', { key: 'min', value: 3 })))
     const property = schema.properties['x'] as Record<string, unknown>
 
     expect(property['minimum']).toBe(3)
@@ -1519,14 +1619,14 @@ describe('how deep the export reaches, against the loss report', () => {
   it('exports and reports a field at the deepest level the report walks', () => {
     const document = at(MAX_TREE_DEPTH, custom())
 
-    expect(Object.keys(toJsonSchema(document).properties)).toEqual(['deep'])
+    expect(Object.keys(exportOf(document).properties)).toEqual(['deep'])
     expect(unexportableRules(document)).toEqual([{ key: 'deep', rule: 'custom' }])
   })
 
   it('exports nothing one level past it, where the report sees nothing', () => {
     const document = at(MAX_TREE_DEPTH + 1, custom())
 
-    expect(toJsonSchema(document).properties).toEqual({})
+    expect(exportOf(document).properties).toEqual({})
     expect(unexportableRules(document)).toEqual([])
   })
 
@@ -1536,9 +1636,9 @@ describe('how deep the export reaches, against the loss report', () => {
       renderWhen: { kind: 'static' as const, value: false },
     }
 
-    expect(toJsonSchema(at(MAX_TREE_DEPTH + 1, hidden)).required).toBeUndefined()
-    expect(Object.keys(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).properties)).toEqual(['deep'])
-    expect(toJsonSchema(at(MAX_TREE_DEPTH, hidden)).required).toBeUndefined()
+    expect(exportOf(at(MAX_TREE_DEPTH + 1, hidden)).required).toBeUndefined()
+    expect(Object.keys(exportOf(at(MAX_TREE_DEPTH, hidden)).properties)).toEqual(['deep'])
+    expect(exportOf(at(MAX_TREE_DEPTH, hidden)).required).toBeUndefined()
     expect(unexportableRules(at(MAX_TREE_DEPTH, hidden))).toEqual([
       { key: 'deep', rule: 'required' },
     ])
@@ -1585,7 +1685,7 @@ describe('how deep the export reaches, against the loss report', () => {
       children: [custom()],
     })
     const rows = (document: FormDocument): string[] =>
-      Object.keys(toJsonSchema(document).properties['addresses']?.items?.properties ?? {})
+      Object.keys(exportOf(document).properties['addresses']?.items?.properties ?? {})
 
     expect(rows(at(MAX_TREE_DEPTH - 1, list()))).toEqual(['deep'])
     expect(unexportableRules(at(MAX_TREE_DEPTH - 1, list()))).toEqual([

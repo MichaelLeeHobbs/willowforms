@@ -22,7 +22,7 @@ import type {
 } from './types.js'
 
 export interface JsonSchemaProperty {
-  type?: string
+  type?: string | string[]
   const?: boolean
   format?: string
   title?: string
@@ -31,12 +31,13 @@ export interface JsonSchemaProperty {
 
   minItems?: number
   maxItems?: number
+  maxProperties?: number
   minimum?: number
   maximum?: number
   pattern?: string
   /** Holds each pattern after the first, as `{ pattern }`. */
   allOf?: { pattern: string }[]
-  /** On a question that may be left empty: an empty answer, or the keywords that would refuse one. */
+  /** On a question that may be left empty: an empty answer of any type, or the typed property. */
   anyOf?: JsonSchemaProperty[]
   items?: JsonSchemaProperty
   properties?: Record<string, JsonSchemaProperty>
@@ -361,24 +362,25 @@ const BLANK_TEXT =
   '^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*$'
 
 /**
- * Validation passes every rule but `required` on an empty answer, and `submittedData` keeps a
- * visible field's blank text or empty list, so the keywords that would refuse one are offered
- * beside it.
+ * Every answer `isEmpty` counts as empty. Each keyword applies only to its own type, so `null`
+ * passes as itself and text, a list or an object only when empty.
+ */
+const EMPTY_ANSWER: JsonSchemaProperty = {
+  type: ['null', 'string', 'array', 'object'],
+  pattern: BLANK_TEXT,
+  maxItems: 0,
+  maxProperties: 0,
+}
+
+/**
+ * Validation passes every rule but `required`, and the type check, on an empty answer of any
+ * type, and `submittedData` keeps a visible field's `null`, blank text or empty list, so an
+ * empty answer is offered beside the typed property.
  */
 function acceptingEmpty(property: JsonSchemaProperty): JsonSchemaProperty {
-  if (property.type === 'array') {
-    const { minItems, ...rest } = property
-    return minItems === undefined ? property : { ...rest, anyOf: [{ maxItems: 0 }, { minItems }] }
-  }
-  if (property.type !== 'string') return property
-  const { minLength, maxLength, pattern, allOf, format, ...rest } = property
-  const refusing = Object.fromEntries(
-    Object.entries({ minLength, maxLength, pattern, allOf, format }).filter(
-      ([, value]) => value !== undefined,
-    ),
-  ) as JsonSchemaProperty
-  if (Object.keys(refusing).length === 0) return property
-  return { ...rest, anyOf: [{ pattern: BLANK_TEXT }, refusing] }
+  const { title, ...typed } = property
+  const accepting: JsonSchemaProperty = { anyOf: [EMPTY_ANSWER, typed] }
+  return title === undefined ? accepting : { title, ...accepting }
 }
 
 function titleOf(node: ComponentNode): string | undefined {
