@@ -747,8 +747,11 @@
   font-size: var(--fs-font-size-sm);
 }
 
-/* The source picker is secondary to the value under it, so it is drawn compact and muted. */
-:where(.fs-panel) .fs-binding__source .fs-binding__mode {
+/*
+ * The source picker is secondary to the value under it, so it is drawn compact and muted. A bound
+ * row is excluded: there the picker takes the whole row (docs/spec/06-inspector.md).
+ */
+:where(.fs-panel) .fs-prop-row:not(.fs-prop-row--wide, .is-binding) .fs-binding__source select {
   width: auto;
   max-width: 100%;
   padding: 2px 6px;
