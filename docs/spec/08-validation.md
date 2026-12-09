@@ -107,7 +107,7 @@ unchecked box.
 
 **Status: built.**
 
-A non-empty answer must match its field schema: strings, dates and files are strings; numbers are finite
+A non-empty answer must match its field schema: strings and files are strings; dates are calendar dates written `YYYY-MM-DD` (VAL-RULE-20, what a date input writes and JSON Schema's `format: date` reads); numbers are finite
 JSON numbers; booleans are booleans; arrays are arrays; and objects are non-null, non-array objects.
 Empty values remain valid unless a `required` rule rejects them, preserving the rule that optional
 fields may be blank. Type validation runs before authored rules and uses `INVALID_TYPE` when it fails.

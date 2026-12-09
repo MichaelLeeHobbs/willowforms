@@ -477,6 +477,46 @@ describe('validateField', () => {
     expect(validateField(node, { answer: invalid })).toBe(INVALID_TYPE)
   })
 
+  describe('VAL-RULE-20: a date answer is a calendar date written as year, month and day', () => {
+    const date: ComponentNode = {
+      key: 'answer',
+      type: 'DatePicker',
+      props: {},
+      schema: { type: 'date', validations: [] },
+    }
+
+    it.each([
+      '2026-01-02',
+      '2026-12-31',
+      '2024-02-29',
+      '2000-02-29',
+      '0000-02-29',
+      '2026-04-30',
+      '2024-01-31',
+      '2024-04-30',
+    ])('accepts %s', (answer) => {
+      expect(validateField(date, { answer })).toBeUndefined()
+    })
+
+    it.each([
+      ['tomorrow', 'text that is no date'],
+      ['2026-1-2', 'a month and day without leading zeros'],
+      ['26-01-02', 'a two-digit year'],
+      ['2026-01-02T00:00', 'a time after the date'],
+      [' 2026-01-02', 'a leading space'],
+      ['2026-02-29', 'the 29th of February outside a leap year'],
+      ['1900-02-29', 'the 29th of February in a century year not divisible by 400'],
+      ['2026-04-31', 'a 31st in a month of 30 days'],
+      ['2026-01-32', 'a day past 31'],
+      ['2026-01-00', 'day zero'],
+      ['2026-00-10', 'month zero'],
+      ['2026-13-01', 'a month past 12'],
+      ['２０２６-01-02', 'digits other than ASCII'],
+    ])('refuses %s, %s', (answer) => {
+      expect(validateField(date, { answer })).toBe(INVALID_TYPE)
+    })
+  })
+
   it.each([undefined, null, '', '   '])('leaves empty values to required (%s)', (value) => {
     const node: ComponentNode = {
       key: 'answer',

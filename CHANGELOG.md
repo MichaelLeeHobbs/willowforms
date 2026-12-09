@@ -35,6 +35,8 @@ These affect anyone who built from the repository before this release.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
 - JSON Schema export writes a question that may be left empty as `anyOf` its empty answers (`null`, blank text, an empty list or object; `null` alone for a repeater) and its typed property, with the title beside them, so a server validating against it accepts a field the respondent cleared. Such a property no longer has a top-level `type`.
+- JSON Schema export writes an `email` rule as the form's own check, a `pattern`, instead of `format: email`, and no longer writes `format: uri` for a `url` rule, which it reports as a loss instead: those formats refused addresses and URLs the form accepts.
+- Validation accepts a `date` answer only as a calendar date written `YYYY-MM-DD`, what a date input writes; other text fails with `INVALID_TYPE`.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.

@@ -160,8 +160,24 @@ function matchesPattern(pattern: string, value: string): boolean {
   const compiled = compiledPattern(pattern)
   return 'regex' in compiled && compiled.regex.test(value)
 }
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** The JSON Schema export writes this source as its `pattern`, so it must compile under the `u` flag. */
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** What a date input writes, and what JSON Schema's `format: date` accepts (RFC 3339 full-date). */
+const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+function isCalendarDate(value: string): boolean {
+  const parts = CALENDAR_DATE.exec(value)
+  if (!parts) return false
+  const year = Number(parts[1])
+  const month = Number(parts[2])
+  const day = Number(parts[3])
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const last = month === 2 && leap ? 29 : (DAYS_IN_MONTH[month - 1] ?? 0)
+  return day >= 1 && day <= last
+}
 
 /**
  * Choices come from an `options` property, from children carrying a `value` (a custom kit's
@@ -200,9 +216,10 @@ export function matchesFieldType(type: FieldSchema['type'], value: JsonValue | u
 
   switch (type) {
     case 'string':
-    case 'date':
     case 'file':
       return typeof value === 'string'
+    case 'date':
+      return typeof value === 'string' && isCalendarDate(value)
     case 'number':
       return typeof value === 'number' && Number.isFinite(value)
     case 'boolean':

@@ -7,7 +7,7 @@ import { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 import type { JsonSchemaProperty } from './schema.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
 import type { ComponentNode, FormDocument, JsonValue, ValidationRule } from './types.js'
-import { UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
+import { EMAIL, UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
 
 function field(
   key: string,
@@ -44,6 +44,9 @@ const EMPTY_ANSWERS = (
 
 /** The blank text the export accepts on an optional question (DOC-SCH-14). */
 const BLANK = EMPTY_ANSWERS.find((branch) => branch.type === 'string')?.pattern ?? ''
+
+/** The form's email check with `\s` written out as the blank text's class, as the export writes it. */
+const EMAIL_PATTERN = EMAIL.source.replaceAll('\\s', BLANK.slice(2, -3))
 
 /** A repeater's list is `null` or rows; anything else is `NOT_A_LIST`, empty or not. */
 const NO_ROWS = [{ type: 'null' }]
@@ -163,7 +166,7 @@ describe('toJsonSchema', () => {
     expect(schema.properties['age']).toMatchObject({ minimum: 0, maximum: 130 })
   })
 
-  it('turns the string rules into formats and patterns', () => {
+  it('turns the string rules into patterns and formats', () => {
     const schema = exportOf(
       documentWith([
         field('email', 'string', [{ key: 'email' }]),
@@ -172,9 +175,9 @@ describe('toJsonSchema', () => {
         field('code', 'string', [{ key: 'pattern', value: '^[A-Z]{3}$' }]),
       ]),
     )
-    expect(schema.properties['email']?.format).toBe('email')
-    // JSON Schema calls it uri, not url.
-    expect(schema.properties['site']?.format).toBe('uri')
+    expect(schema.properties['email']?.pattern).toBe(EMAIL_PATTERN)
+    expect(schema.properties['email']).not.toHaveProperty('format')
+    expect(schema.properties['site']).toEqual({ type: 'string' })
     expect(schema.properties['id']?.format).toBe('uuid')
     expect(schema.properties['code']?.pattern).toBe('^[A-Z]{3}$')
   })
@@ -375,22 +378,23 @@ describe('unexportableRules', () => {
     )
   })
 
-  it('reports the first of two format rules, which the second overwrites', () => {
+  it('exports an email rule beside a uuid rule, since one is a pattern and the other a format', () => {
     const document = documentWith([field('id', 'string', [{ key: 'email' }, { key: 'uuid' }])])
 
-    expect(unexportableRules(document)).toEqual([{ key: 'id', rule: 'email' }])
-    expect(exportOf(document).properties['id']?.format).toBe('uuid')
+    expect(unexportableRules(document)).toEqual([])
+    expect(exportOf(document).properties['id']).toEqual({
+      type: 'string',
+      pattern: EMAIL_PATTERN,
+      format: 'uuid',
+    })
   })
 
-  it('reports every format rule but the last when a field carries three', () => {
+  it('reports only the url rule when a field carries email, url and uuid', () => {
     const document = documentWith([
       field('id', 'string', [{ key: 'email' }, { key: 'url' }, { key: 'uuid' }]),
     ])
 
-    expect(unexportableRules(document)).toEqual([
-      { key: 'id', rule: 'email' },
-      { key: 'id', rule: 'url' },
-    ])
+    expect(unexportableRules(document)).toEqual([{ key: 'id', rule: 'url' }])
   })
 
   it('reports nothing for one format rule beside rules of other kinds', () => {
@@ -411,7 +415,7 @@ describe('unexportableRules', () => {
     expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'custom' }])
   })
 
-  it('counts only the format rules the export writes, so a guarded one overwrites nothing', () => {
+  it('reports a guarded url rule once, and still exports the email rule beside it', () => {
     const document = documentWith([
       field('site', 'string', [
         { key: 'email' },
@@ -419,7 +423,7 @@ describe('unexportableRules', () => {
       ]),
     ])
 
-    expect(exportOf(document).properties['site']?.format).toBe('email')
+    expect(exportOf(document).properties['site']?.pattern).toBe(EMAIL_PATTERN)
     expect(unexportableRules(document)).toEqual([{ key: 'site', rule: 'url' }])
   })
 
@@ -1023,6 +1027,85 @@ describe('DOC-SCH-15: an empty answer of any type to a question that may be left
   })
 })
 
+describe('DOC-SCH-16: an answer the form accepts under email or url, or for a date', () => {
+  const nbsp = String.fromCharCode(0xa0)
+  const bom = String.fromCharCode(0xfeff)
+  const nextLine = String.fromCharCode(0x85)
+
+  it.each([[[]], [[{ key: 'required' }]]] as [ValidationRule[]][])(
+    'judges each answer under an email rule as the form does, with %j beside it',
+    (rules) => {
+      const document = documentWith([field('a', 'string', [...rules, { key: 'email' }])])
+      const answers = [
+        'a@example.com',
+        'a,b@example.com',
+        'é@example.com',
+        'a@例え.jp',
+        `a${nextLine}b@example.com`,
+        `a${nbsp}b@example.com`,
+        `a${bom}b@example.com`,
+        'a b@example.com',
+        'nope',
+        'a@b',
+        '@example.com',
+        'a@example.',
+        'a@@example.com',
+      ]
+
+      expect(unexportableRules(document).filter((loss) => loss.rule !== 'required')).toEqual([])
+      for (const answer of answers) {
+        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(
+          formAccepts(document, { a: answer }),
+        )
+      }
+      expect(schemaAccepts(document, { a: 'a,b@example.com' })).toBe(true)
+    },
+  )
+
+  it('accepts in the schema every answer the form accepts under a url rule, and reports the rule', () => {
+    const document = documentWith([field('a', 'string', [{ key: 'url' }])])
+    const accepted = [
+      'https://example.com',
+      'https://例え.jp',
+      'https://x.example/a b',
+      'mailto:a@example.com',
+      'tel:+15555550100',
+    ]
+
+    for (const answer of accepted) {
+      expect(formAccepts(document, { a: answer }), answer).toBe(true)
+      expect(schemaAccepts(document, { a: answer }), answer).toBe(true)
+    }
+    expect(unexportableRules(document)).toEqual([{ key: 'a', rule: 'url' }])
+    expect(exportOf(document).properties['a']).toEqual({ type: 'string' })
+  })
+
+  it('judges each date answer as the form does', () => {
+    const document = documentWith([field('a', 'date', [{ key: 'required' }])])
+    const answers = [
+      '2026-01-02',
+      '2024-02-29',
+      '2000-02-29',
+      '1900-02-29',
+      '2026-02-29',
+      '2026-04-31',
+      '2026-13-01',
+      '2026-00-10',
+      '2026-01-00',
+      '2026-1-2',
+      'tomorrow',
+      '2026-01-02T00:00:00Z',
+    ]
+
+    for (const answer of answers) {
+      expect(schemaAccepts(document, { a: answer }), answer).toBe(
+        formAccepts(document, { a: answer }),
+      )
+    }
+    expect(formAccepts(document, { a: 'tomorrow' })).toBe(false)
+  })
+})
+
 describe('schemaPattern', () => {
   it.each([
     ['^a.b$', '^a[^\\n]b$'],
@@ -1043,10 +1126,10 @@ describe('schemaPattern', () => {
 describe('unexportableRules and a shared data key', () => {
   it('reports the earlier component, whose schema the later one replaces', () => {
     const a = { ...field('personalEmail', 'string', [{ key: 'email' }]), dataKey: 'email' }
-    const b = { ...field('workEmail', 'string', [{ key: 'url' }]), dataKey: 'email' }
+    const b = { ...field('workEmail', 'string', [{ key: 'uuid' }]), dataKey: 'email' }
     const document = documentWith([a, b])
 
-    expect(exportOf(document).properties['email']?.format).toBe('uri')
+    expect(exportOf(document).properties['email']).toEqual({ type: 'string', format: 'uuid' })
     expect(unexportableRules(document)).toEqual([
       { key: 'personalEmail', rule: 'a schema for email' },
     ])
@@ -1481,7 +1564,7 @@ describe('the exported schema and a document that is data', () => {
 
     const schema = exportOf(document)
     expect(schema.required).toEqual(['email'])
-    expect(schema.properties['email']).toHaveProperty('format', 'email')
+    expect(schema.properties['email']).toHaveProperty('pattern', EMAIL_PATTERN)
     expect(unexportableRules(document)).toContainEqual({ key: 'email', rule: 'url' })
   })
 

@@ -94,7 +94,8 @@ nothing produces an `object` yet.
 | `pattern`                                                  | `pattern`                             |
 | A second and later `pattern` on one field                  | `allOf` of `{ pattern }`              |
 | Two bounds of one kind on one field                        | the stricter                          |
-| `email` / `url` / `uuid`                                   | `format: email` / `uri` / `uuid`      |
+| `email`                                                    | the form's own check, as a `pattern`  |
+| `uuid`                                                     | `format: uuid`                        |
 | `required`, unguarded, on a component that is always shown | the parent object's `required` array  |
 | A static `label`, or `text`                                | `title`                               |
 | Any of the above on a question that may be left empty      | `anyOf` of an empty answer and it     |
@@ -130,12 +131,8 @@ than leaving the loss unmentioned. Losses include:
 - **A pattern only RE2 can read.** JSON Schema patterns are ECMA-262 regular expressions, and validators such as ajv compile them with the `u` flag. The matcher accepts RE2 syntax that does not compile there: inline flags such as `(?i)`, `(?P<name>…)` groups, POSIX classes such as `[[:alpha:]]`, `\z`, `\Q…\E` and `\pL`. Scoped modifiers such as `(?i:…)` count too: they are ES2025, so Node 22 and older browsers refuse them. Written into the schema, such a pattern would make a strict validator refuse the whole schema, so the export leaves it out and reports it under `pattern`. Written in syntax both read (`\p{L}` rather than `\pL`, `$` rather than `\z`, `(?<name>…)` rather than `(?P<name>…)`), it exports. Compiling in both is not meaning the same in both: RE2's `.` excludes only a line feed and its `\s` is `[\t\n\f\r ]`, where ECMA-262's `.` also excludes a carriage return and the Unicode line and paragraph separators and its `\s` is Unicode whitespace. So the export writes `.`, `\s` and `\S` out as the classes RE2 means (`.` as `[^\n]`), and an octal escape such as `\10`, which ECMA-262 reads as a backreference, as the character it names, so those tokens judge an answer in the schema as they do in the form. One difference stays: the form refuses an answer longer than 4096 UTF-16 code units under any pattern ([08-validation.md](08-validation.md)), and the schema does not, which leaves it more permissive.
 - **The rules on a repeater that is the document's root.** The export writes only the schema of its rows,
   not the list's own rules, so each of those is reported.
-- **Two format rules on one field.** `email`, `url` and `uuid` each write `format`, and a property has
-  one. A field carrying two exported only the last, silently, while the dialog called the export
-  lossless. Which of two formats an answer really has is not a question the exporter can answer, so all
-  but the last are reported. Repeated patterns and bounds lose nothing: validation enforces each, so
-  every pattern is exported (the first as `pattern`, the rest in `allOf`) and of two bounds of one kind
-  the stricter, counting a length rule on a list with `minItems` and `maxItems`.
+- **`url` rules.** The form accepts what `URL.canParse` parses with an http, https, mailto or tel scheme, which includes internationalized hosts such as `https://例え.jp` and unencoded spaces. JSON Schema's `format: uri`, as a validator with the standard formats asserts it, refuses those, and no pattern matches exactly what the parser accepts, so the export writes nothing for a `url` rule and reports it (issue 560). `email` loses nothing: the export writes the form's own check as a `pattern`, with `\s` written out as the empty answer writes it, so the schema accepts exactly the addresses the form does, where `format: email` refused some, such as `a,b@example.com`. A `date` answer loses nothing either: the form accepts only a calendar date written `YYYY-MM-DD` ([08-validation.md](08-validation.md)), which is what `format: date` accepts.
+- **Repeated rules lose nothing.** Validation enforces each, so every pattern is exported (the first as `pattern`, the rest in `allOf`, an `email` rule's among them), and of two bounds of one kind the stricter, counting a length rule on a list with `minItems` and `maxItems`. `uuid` is the one rule that writes `format`, so two of them write the same one.
 - **Two components sharing a `dataKey`.** Deliberate and documented -- two fields behind opposite guards
   writing one answer -- but a JSON Schema property is one property, so in each object the last node visited
   wins and every earlier one's type, format and constraints are discarded. A repeater's rows are an object

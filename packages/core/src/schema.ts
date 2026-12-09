@@ -7,6 +7,7 @@ import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
 import { flatten, walk } from './tree.js'
 import { isRecord } from './guards.js'
 import {
+  EMAIL,
   hasUsableParameter,
   isReadableRule,
   isRowScope,
@@ -160,7 +161,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
   const lossy: { key: string; rule: string }[] = []
   const conditional = conditionalKeys(document.root)
 
-  const FORMAT_RULES = new Set(['email', 'url', 'uuid'])
+  const STRING_RULES = new Set(['pattern', 'email', 'uuid'])
 
   walk(document.root, (node) => {
     // Asked on the exported type, as `withRule` asks it: `date` and `file` export as
@@ -180,7 +181,14 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
-      if (rule.key === 'custom' || rule.key === 'matches' || rule.key === 'after') {
+      // `url`: the form's check is `URL.canParse` and a scheme allowlist, which no `format` or
+      // pattern matches; `format: uri` refuses answers it accepts, such as `https://例え.jp`.
+      if (
+        rule.key === 'custom' ||
+        rule.key === 'matches' ||
+        rule.key === 'after' ||
+        rule.key === 'url'
+      ) {
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
@@ -205,15 +213,9 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
-      if ((rule.key === 'pattern' || FORMAT_RULES.has(rule.key)) && exported !== 'string') {
+      if (STRING_RULES.has(rule.key) && exported !== 'string') {
         lossy.push({ key: node.key, rule: rule.key })
       }
-    }
-
-    if (conditional.has(node.key) || exported !== 'string') return
-    const formats = readableRulesOf(node).filter((rule) => FORMAT_RULES.has(rule.key) && !rule.when)
-    for (const rule of formats.slice(0, -1)) {
-      lossy.push({ key: node.key, rule: rule.key })
     }
   })
 
@@ -280,6 +282,17 @@ function baseType(type: FieldSchema['type']): JsonSchemaProperty {
   }
 }
 
+/** ECMA-262's `\s`, the whitespace `trim` removes, written out so a validator whose `\s` differs
+ * reads it the same. */
+const SPACE =
+  '\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff'
+
+/** The blank text `isEmpty` sees. */
+const BLANK_TEXT = `^[${SPACE}]*$`
+
+/** The form's own email check, so the schema accepts exactly the addresses the form does. */
+const EMAIL_TEXT = EMAIL.source.replaceAll('\\s', SPACE)
+
 const atLeast = (held: number | undefined, value: number): number =>
   held === undefined ? value : Math.max(held, value)
 
@@ -342,11 +355,10 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
         : property
     }
     case 'email':
-      return property.type === 'string' ? { ...property, format: 'email' } : property
-    case 'url':
-      return property.type === 'string' ? { ...property, format: 'uri' } : property
+      return property.type === 'string' ? withPattern(property, EMAIL_TEXT) : property
     case 'uuid':
       return property.type === 'string' ? { ...property, format: 'uuid' } : property
+    case 'url':
     case 'required':
     case 'matches':
     case 'after':
@@ -355,11 +367,6 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
       return property
   }
 }
-
-/** The whitespace `trim` removes, so the blank text `isEmpty` sees; ECMA-262's `\s`, written out
- * so a validator whose `\s` differs reads it the same. */
-const BLANK_TEXT =
-  '^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*$'
 
 /**
  * Every answer `isEmpty` counts as empty, one type per branch because Ajv's strict mode refuses a

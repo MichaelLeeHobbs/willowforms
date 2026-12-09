@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-09: Proposed DOC-SCH-16 (issue 560).
 - 2026-12-09: Proposed DOC-SCH-15 (issue 556).
 - 2026-12-08: Proposed A11Y-VIS-12, relayed by the manager session (issue 536). "Yes, take both picks"
 - 2026-12-08: Superseded CONF-STYLE-03 by CONF-STYLE-18, relayed by the manager session (issue 412). CONF-STYLE-18 covers only device choices: the Style tab opens on styling for every width while the canvas shows desktop. "Yes, take both picks"
