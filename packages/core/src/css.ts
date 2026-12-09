@@ -30,24 +30,19 @@ export const DEVICE_QUERY: Record<Exclude<Device, 'any'>, string> = {
 /** Tokens that can escape, obscure, or extend the generated declaration block. */
 const FORBIDDEN = /[{}<@\\]|\/\*|\*\//
 
+// Callers refuse a backslash first, so no quote here is escaped.
 function quotesBalanced(text: string): boolean {
-  let single = 0
-  let double = 0
-  for (let i = 0; i < text.length; i += 1) {
-    // `FORBIDDEN` already refuses a backslash; this keeps the count right without it.
-    if (text[i] === '\\') {
-      i += 1
-      continue
-    }
-    if (text[i] === "'" && double % 2 === 0) single += 1
-    if (text[i] === '"' && single % 2 === 0) double += 1
+  let single = false
+  let double = false
+  for (const ch of text) {
+    if (ch === "'" && !double) single = !single
+    if (ch === '"' && !single) double = !double
   }
-  return single % 2 === 0 && double % 2 === 0
+  return !single && !double
 }
 
 /** Refuses rather than cleans up: a partly kept rule means something its author did not write. */
 export function safeDeclarations(text: string | undefined): string | undefined {
-  if (!text) return undefined
   // Documents are external data; a non-string style is simply unusable.
   if (typeof text !== 'string') return undefined
   const trimmed = text.trim()
@@ -75,8 +70,7 @@ const FETCHING = /(url|image-set|element|cross-fade)\s*\(/i
  */
 export function safeStyleValue(value: string | undefined): string | undefined {
   const declared = safeDeclarations(value)
-  if (declared === undefined || FORBIDDEN_IN_VALUE.test(declared)) return undefined
-  return declared
+  return FORBIDDEN_IN_VALUE.test(declared ?? '') ? undefined : declared
 }
 
 function escapeKey(key: string): string {
@@ -126,6 +120,7 @@ export function styleSheetFor(root: ComponentNode, options: StyleSheetOptions = 
   })
 
   const media = (Object.keys(queried) as Exclude<Device, 'any'>[]).map(
+    // Stryker disable next-line ArrayDeclaration: every key listed holds a list.
     (name) => '@media ' + DEVICE_QUERY[name] + '{' + (queried[name] ?? []).join('') + '}',
   )
 
@@ -148,13 +143,13 @@ export function parseDeclarations(text: string | undefined): [string, string][] 
  * CSS property names are case-insensitive, but custom property names are not:
  * `--brandColor` and `--brandcolor` are different properties.
  */
-function normaliseName(name: string | undefined): string {
-  const trimmed = name?.trim() ?? ''
+function normaliseName(name: string): string {
+  const trimmed = name.trim()
   return trimmed.startsWith('--') ? trimmed : trimmed.toLowerCase()
 }
 
 /** `limit` caps the number of splits, not pieces, so a value keeps its own `:`. */
-function splitTop(text: string, separator: string, limit = Infinity): string[] {
+function splitTop(text: string, separator: string, limit = Infinity): [...string[], string] {
   const parts: string[] = []
   let start = 0
   let depth = 0
@@ -180,8 +175,7 @@ function splitTop(text: string, separator: string, limit = Infinity): string[] {
     }
   }
 
-  parts.push(text.slice(start))
-  return parts
+  return [...parts, text.slice(start)]
 }
 
 export function printDeclarations(declarations: [string, string][]): string {

@@ -64,9 +64,7 @@ export const backgroundImageProps: PropSchema[] = [
 export function backgroundImageStyle(props: Record<string, JsonValue>): Record<string, string> {
   const source = safeImageSource(props['backgroundImage'])
   if (!source) return {}
-  const rawPosition = props['backgroundPosition']
-  const position =
-    typeof rawPosition === 'string' && POSITIONS.includes(rawPosition) ? rawPosition : 'center'
+  const position = POSITIONS.find((value) => value === props['backgroundPosition']) ?? 'center'
   const overlay =
     props['backgroundOverlay'] === 'light'
       ? 'rgb(255 255 255 / 70%)'

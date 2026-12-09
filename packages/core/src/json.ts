@@ -3,7 +3,6 @@ import { isRecord } from './guards.js'
 
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function jsonToString(value: JsonValue | undefined): string {
-  if (value === undefined || value === null) return ''
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   return ''
@@ -38,21 +37,18 @@ export function optionValues(options: readonly unknown[]): string[] {
   for (const entry of declared) if (entry) spoken.add(jsonToString(entry.declared))
 
   const out: string[] = []
-  const used = new Set<string>()
 
+  // Two positions never meet: digits then dots spell only their own index.
   for (let index = 0; index < options.length; index += 1) {
     const entry = declared[index]
     if (entry) {
-      const value = jsonToString(entry.declared)
-      out[index] = value
-      used.add(value)
+      out[index] = jsonToString(entry.declared)
       continue
     }
 
     let candidate = String(index)
-    while (spoken.has(candidate) || used.has(candidate)) candidate += '.'
+    while (spoken.has(candidate)) candidate += '.'
     out[index] = candidate
-    used.add(candidate)
   }
 
   return out
@@ -101,16 +97,13 @@ export function optionEntry(
         // `declaredOf`, not `record['value']`, which reads through the prototype.
         const found = record ? declaredOf(record) : undefined
         const declared = record ? found?.declared : option
-        return declared === undefined || declared === null || typeof declared === 'object'
+        return declared === undefined || typeof declared === 'object'
           ? String(index)
           : jsonToString(declared)
       })()
 
   const written = record?.['label']
-  const label =
-    written === undefined || written === null || typeof written === 'object'
-      ? value
-      : jsonToString(written)
+  const label = written === undefined || typeof written === 'object' ? value : jsonToString(written)
 
   return { value, label }
 }
@@ -150,8 +143,7 @@ export function safeHref(value: JsonValue | undefined): string | undefined {
 export function isEmpty(value: JsonValue | undefined): boolean {
   if (value === undefined || value === null) return true
   if (typeof value === 'string') return value.trim() === ''
-  if (Array.isArray(value)) return value.length === 0
-
+  // An array's keys are its indexes, so this covers arrays too.
   if (typeof value === 'object') return Object.keys(value).length === 0
   return false
 }
@@ -173,7 +165,7 @@ export function valueOf(data: FormData, dataKey: string): JsonValue | undefined 
  * checked addresses. `missingContext` reports both as absent.
  */
 export function readPath(source: JsonValue | undefined, path: string): JsonValue | undefined {
-  if (typeof path !== 'string' || path === '') return undefined
+  if (typeof path !== 'string') return undefined
 
   let current: JsonValue | undefined = source
 

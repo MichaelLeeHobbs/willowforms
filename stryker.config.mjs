@@ -17,9 +17,10 @@ export default {
   /*
    * `break` sits just under the measured score, so one more surviving mutant fails CI. Raise it when a
    * test kills survivors; mark a mutant no test can kill with
-   * `// Stryker disable next-line <mutator>: <reason>`.
+   * `// Stryker disable next-line <mutator>: <reason>`, but only where every mutant of that mutator
+   * on the line is equivalent: the directive cannot pick one replacement. Otherwise leave it surviving.
    */
-  thresholds: { high: 90, low: 80, break: 86.41 },
+  thresholds: { high: 90, low: 80, break: 99.05 },
   reporters: ['clear-text', 'progress', 'json', 'html'],
   jsonReporter: { fileName: 'reports/mutation/mutation.json' },
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },

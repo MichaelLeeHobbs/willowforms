@@ -71,6 +71,24 @@ describe('optionValue', () => {
   it('is unbothered by junk in the options array', () => {
     expect(optionValue([null, 'plain', { label: 'Two', value: 2 }], '2')).toBe(2)
   })
+
+  it('returns an unrecognised string unchanged even when the prototype is polluted', () => {
+    Object.defineProperty(Object.prototype, '-1', {
+      configurable: true,
+      value: { value: 'planted' },
+    })
+    try {
+      expect(optionValue(options, 'nope')).toBe('nope')
+    } finally {
+      Reflect.deleteProperty(Object.prototype, '-1')
+    }
+  })
+})
+
+describe('optionValues', () => {
+  it('renders no options for an empty list', () => {
+    expect(optionValues([])).toEqual([])
+  })
 })
 
 describe('optionValue, where a declared value and a position collide', () => {
@@ -109,6 +127,11 @@ describe('safeHref', () => {
     expect(safeHref('/help')).toBe('/help')
     expect(safeHref('help/index.html')).toBe('help/index.html')
     expect(safeHref('#section')).toBe('#section')
+  })
+
+  it('allows a relative address with a colon after its start, which names no scheme', () => {
+    expect(safeHref('guide/step:2')).toBe('guide/step:2')
+    expect(safeHref('#part:2')).toBe('#part:2')
   })
 
   it('refuses a network-path reference, which is not relative at all', () => {
@@ -223,6 +246,14 @@ describe('readPath', () => {
     expect(readPath(context, 'list.length')).toBeUndefined()
   })
 
+  it('is nothing for an empty step, even where the data holds an empty key', () => {
+    const blank = { '': { b: 1 }, a: { '': 2 } }
+
+    expect(readPath(blank, '')).toBeUndefined()
+    expect(readPath(blank, '.b')).toBeUndefined()
+    expect(readPath(blank, 'a.')).toBeUndefined()
+  })
+
   it('is nothing for a path that is not one', () => {
     expect(readPath(context, '')).toBeUndefined()
     expect(readPath(context, '.')).toBeUndefined()
@@ -326,6 +357,16 @@ describe('an option that is a plain string', () => {
     expect(optionEntry({}, 4)).toEqual({ value: '4', label: '4' })
     expect(optionEntry(null, 2)).toEqual({ value: '2', label: '2' })
     expect(optionEntry(undefined, 7)).toEqual({ value: '7', label: '7' })
+  })
+})
+
+describe('an option whose declared value is not a scalar', () => {
+  it('renders by position, as one with no value does', () => {
+    expect(optionEntry({ label: 'Pair', value: { a: 1 } }, 2)).toEqual({
+      value: '2',
+      label: 'Pair',
+    })
+    expect(optionEntry({ label: 'List', value: [1] }, 3)).toEqual({ value: '3', label: 'List' })
   })
 })
 

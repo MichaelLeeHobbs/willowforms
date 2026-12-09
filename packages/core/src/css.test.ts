@@ -115,6 +115,25 @@ describe('styleSheetFor', () => {
     expect(sheet).toBe('[data-fs-key="card"]{padding: 8px}')
   })
 
+  it('writes each rule whole and back to back, base layer and simulated device alike', () => {
+    const tree = root([
+      node('a', { any: 'padding: 8px', mobile: 'padding: 4px' }),
+      node('b', { any: 'margin: 0' }),
+    ])
+
+    expect(styleSheetFor(tree, { device: 'mobile' })).toBe(
+      '[data-fs-key="a"]{padding: 8px}[data-fs-key="a"]{padding: 4px}[data-fs-key="b"]{margin: 0}',
+    )
+  })
+
+  it('writes every rule a device holds into one query, back to back', () => {
+    const tree = root([node('a', { mobile: 'padding: 4px' }), node('b', { mobile: 'margin: 0' })])
+
+    expect(styleSheetFor(tree)).toBe(
+      '@media (max-width: 767px){[data-fs-key="a"]{padding: 4px}[data-fs-key="b"]{margin: 0}}',
+    )
+  })
+
   it.each(['any', 'mobile', 'tablet', 'desktop'] as const)(
     'leaves out a declaration it refused on the %s layer rather than emitting a broken rule',
     (layer) => {
@@ -234,6 +253,7 @@ describe('declarations round-trip, so two editors can share one string', () => {
   })
 
   it('removes a property when the value is emptied', () => {
+    expect(setDeclaration('color: red; padding: 8px', 'color', '   ')).toBe('padding: 8px')
     expect(setDeclaration('padding: 8px; color: red', 'padding', '')).toBe('color: red')
     expect(setDeclaration('padding: 8px; color: red', 'padding', undefined)).toBe('color: red')
   })
@@ -266,6 +286,29 @@ describe('declarations round-trip, so two editors can share one string', () => {
     ])
   })
 
+  it('keeps a semicolon and a colon inside a single-quoted value', () => {
+    expect(parseDeclarations("content: 'a; b: c'; padding: 8px")).toEqual([
+      ['content', "'a; b: c'"],
+      ['padding', '8px'],
+    ])
+  })
+
+  it('keeps a semicolon inside nested parentheses, after the inner one closes', () => {
+    expect(parseDeclarations('width: min(calc(1px + 2px); 50%); padding: 8px')).toEqual([
+      ['width', 'min(calc(1px + 2px); 50%)'],
+      ['padding', '8px'],
+    ])
+  })
+
+  it('keeps a bare colon in a value, which only the first colon separates', () => {
+    expect(parseDeclarations('--starts-at: 10:30:00')).toEqual([['--starts-at', '10:30:00']])
+  })
+
+  it('reads nothing out of nothing', () => {
+    expect(parseDeclarations('')).toEqual([])
+    expect(parseDeclarations(undefined)).toEqual([])
+  })
+
   it('keeps a colon that belongs to the value rather than the name', () => {
     expect(parseDeclarations('background: url(https://x/y.png)')).toEqual([
       ['background', 'url(https://x/y.png)'],
@@ -290,6 +333,10 @@ describe('declarations round-trip, so two editors can share one string', () => {
 
   it('ignores a fragment that is not a declaration', () => {
     expect(parseDeclarations('padding: 8px; nonsense; : 4px; color:')).toEqual([['padding', '8px']])
+  })
+
+  it('ignores a declaration whose value is only space', () => {
+    expect(parseDeclarations('color:   ; padding: 8px')).toEqual([['padding', '8px']])
   })
 
   it('survives a round trip through the sheet builder', () => {
@@ -441,9 +488,26 @@ describe('a raw declaration block this will not emit', () => {
     expect(safeDeclarations('content: "hello"')).toBe('content: "hello"')
     expect(safeDeclarations("font-family: 'Segoe UI'")).toBe("font-family: 'Segoe UI'")
   })
+
+  it.each([
+    ['a single quote left open after two double-quoted names', 'font-family: "A", "B", \'C'],
+    ['a double quote left open after two single-quoted names', "font-family: 'A', 'B', \"C"],
+  ])('refuses %s', (_what, text) => {
+    expect(safeDeclarations(text)).toBeUndefined()
+  })
+
+  it('keeps a quote of the other kind inside a string, which opens nothing', () => {
+    expect(safeDeclarations("content: 'say \"hi'")).toBe("content: 'say \"hi'")
+    expect(safeDeclarations('content: "it\'s"')).toBe('content: "it\'s"')
+  })
 })
 
 describe('setDeclaration and the order of a block', () => {
+  it('adds nothing for an empty value the block does not have', () => {
+    expect(setDeclaration('color: red', 'padding', '')).toBe('color: red')
+    expect(setDeclaration('color: red', 'padding', undefined)).toBe('color: red')
+  })
+
   const SEP = ';' + String.fromCharCode(10)
 
   it('replaces a declaration in place', () => {
