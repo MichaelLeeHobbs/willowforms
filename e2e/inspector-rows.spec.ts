@@ -443,6 +443,32 @@ test('a refused value leaves its field as wide as it was, with the reason under 
   await refuses(panel.getByRole('textbox', { name: /^Items/ }), '[')
 })
 
+test('CONF-RULE-21: a pattern the export cannot carry keeps its field as wide, with the hint under it', async ({
+  page,
+}) => {
+  await open(page)
+  const panel = panelOf(page)
+  await page.getByRole('tab', { name: 'Rules', exact: true }).click()
+  const field = panel.getByLabel('Regular expression', { exact: true })
+  const before = await widthOf(field)
+
+  await field.fill('(?i)a')
+  await field.press('Tab')
+
+  const hint = panel.getByText(/cannot carry this pattern/)
+  await expect(hint).toBeVisible()
+  await expect(panel.getByRole('alert')).toHaveCount(0)
+  expect(await widthOf(field)).toBe(before)
+  expect(await gap(field, hint)).toBeGreaterThan(4)
+  const end = await hint.evaluate((each) => {
+    const text = document.createRange()
+    text.selectNodeContents(each)
+    return text.getBoundingClientRect().right
+  })
+  const edge = await panel.evaluate((each) => each.getBoundingClientRect().right)
+  expect(end, 'the hint reaches out of the panel').toBeLessThan(edge)
+})
+
 test('a colour property takes a custom property, which no swatch can show', async ({ page }) => {
   await open(page)
   const panel = panelOf(page)

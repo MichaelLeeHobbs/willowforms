@@ -15,6 +15,7 @@ import {
   languagesOf,
   matchesFieldType,
   patternProblem,
+  schemaPattern,
 } from '@willowforms/core'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
@@ -34,6 +35,9 @@ interface RuleDef {
   parameter: Parameter
   hint?: string
 }
+
+const NOT_EXPORTED =
+  'Exported JSON Schema cannot carry this pattern. Write it with syntax both RE2 and JavaScript read, such as \\p{L} for \\pL, [Aa] for (?i)a, or $ for \\z.'
 
 const RULES: RuleDef[] = [
   { key: 'required', label: 'Required', parameter: 'none' },
@@ -524,17 +528,23 @@ function RuleRow({
               id={id + '-value'}
               type="text"
               value={rule.value}
-              aria-invalid={rule.key === 'pattern' && patternProblem(rule.value) ? true : undefined}
+              aria-invalid={patternProblem(rule.value) ? true : undefined}
               aria-describedby={
-                rule.key === 'pattern' && patternProblem(rule.value)
+                patternProblem(rule.value)
                   ? id + '-value-error'
-                  : undefined
+                  : schemaPattern(rule.value) === undefined
+                    ? id + '-value-export'
+                    : undefined
               }
               onChange={(e) => onChange({ ...rule, value: e.target.value })}
             />
-            {rule.key === 'pattern' && patternProblem(rule.value) ? (
+            {patternProblem(rule.value) ? (
               <p id={id + '-value-error'} className="fs-prop-row__error" role="alert">
                 {patternProblem(rule.value)}
+              </p>
+            ) : schemaPattern(rule.value) === undefined ? (
+              <p id={id + '-value-export'} className="fs-prop-row__hint">
+                {NOT_EXPORTED}
               </p>
             ) : null}
           </div>

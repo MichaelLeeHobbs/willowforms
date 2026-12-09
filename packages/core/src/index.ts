@@ -97,7 +97,7 @@ export { isVisible } from './visibility.js'
 export { findLanguage, isLanguage, languageTag, languagesOf } from './language.js'
 
 export type { JsonSchema, JsonSchemaProperty } from './schema.js'
-export { toJsonSchema, unexportableRules } from './schema.js'
+export { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 
 export type { FlatNode, StructuralError } from './tree.js'
 export {

@@ -6,7 +6,13 @@
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
 import { flatten, walk } from './tree.js'
 import { isRecord } from './guards.js'
-import { hasUsableParameter, isReadableRule, isRowScope, offersOptions } from './validation.js'
+import {
+  hasUsableParameter,
+  isReadableRule,
+  isRowScope,
+  offersOptions,
+  patternProblem,
+} from './validation.js'
 import type {
   ComponentNode,
   FieldSchema,
@@ -122,8 +128,12 @@ function asEcma(pattern: string): string {
   return out
 }
 
-/** The pattern as the JSON Schema export writes it, or undefined when it cannot carry it. */
-function schemaPattern(pattern: string): string | undefined {
+/**
+ * The pattern as the JSON Schema export writes it, or undefined when the export cannot carry it:
+ * the bounded matcher refuses it, or it uses syntax only RE2 reads.
+ */
+export function schemaPattern(pattern: string): string | undefined {
+  if (patternProblem(pattern) !== undefined) return undefined
   return compilesAsEcma(pattern) ? asEcma(pattern) : undefined
 }
 

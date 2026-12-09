@@ -336,6 +336,37 @@ describe('rules editor', () => {
     expect(rulesAt(latest(), 'email')).toEqual([{ key: 'pattern', value: '^[A-Z]{3}$' }])
   })
 
+  it('CONF-RULE-21: says beside a pattern only RE2 reads that the exported schema cannot carry it, and how to rewrite it', async () => {
+    const { selectRow, openRules } = setup([{ key: 'pattern', value: '\\pL+' }])
+
+    await selectRow('email')
+    await openRules()
+    const box = screen.getByLabelText(/regular expression|Value/i)
+    const hint = screen.getByText(/cannot carry this pattern/)
+
+    expect(box.getAttribute('aria-describedby')).toBe(hint.id)
+    expect(hint.textContent).toContain('\\p{L} for \\pL')
+    expect(hint.getAttribute('role')).toBeNull()
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+
+    fireEvent.change(box, { target: { value: '\\p{L}+' } })
+
+    expect(screen.queryByText(/cannot carry this pattern/)).toBeNull()
+    expect(box.getAttribute('aria-describedby')).toBeNull()
+  })
+
+  it('gives a pattern the matcher refuses its reason, not the export hint', async () => {
+    const { selectRow, openRules } = setup([{ key: 'pattern', value: '(?=a)a' }])
+
+    await selectRow('email')
+    await openRules()
+    const box = screen.getByLabelText(/regular expression|Value/i)
+    const alert = screen.getByRole('alert')
+
+    expect(box.getAttribute('aria-describedby')).toBe(alert.id)
+    expect(screen.queryByText(/cannot carry this pattern/)).toBeNull()
+  })
+
   it('edits a custom rule expression, and says it needs an evaluator', async () => {
     const { user, selectRow, openRules, latest } = setup()
 
