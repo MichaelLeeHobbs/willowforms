@@ -336,13 +336,15 @@ describe('rules editor', () => {
     expect(rulesAt(latest(), 'email')).toEqual([{ key: 'pattern', value: '^[A-Z]{3}$' }])
   })
 
-  it('CONF-RULE-21: says beside a pattern only RE2 reads that the exported schema cannot carry it, and how to rewrite it', async () => {
+  it('CONF-RULE-21, CONF-RULE-22: says beside a pattern in syntax only RE2 reads that the export leaves it out, and how to rewrite it', async () => {
     const { selectRow, openRules } = setup([{ key: 'pattern', value: '\\pL+' }])
 
     await selectRow('email')
     await openRules()
-    const box = screen.getByLabelText(/regular expression|Value/i)
-    const hint = screen.getByText(/cannot carry this pattern/)
+    const box = screen.getByLabelText('Regular expression', { exact: true })
+    const row = box.closest('li')
+    if (!row) throw new Error('no rule row around the pattern')
+    const hint = within(row).getByText(/cannot read this pattern's syntax/)
 
     expect(box.getAttribute('aria-describedby')).toBe(hint.id)
     expect(hint.textContent).toContain('\\p{L} for \\pL')
@@ -351,7 +353,7 @@ describe('rules editor', () => {
 
     fireEvent.change(box, { target: { value: '\\p{L}+' } })
 
-    expect(screen.queryByText(/cannot carry this pattern/)).toBeNull()
+    expect(within(row).queryByText(/cannot read this pattern's syntax/)).toBeNull()
     expect(box.getAttribute('aria-describedby')).toBeNull()
   })
 
@@ -360,11 +362,13 @@ describe('rules editor', () => {
 
     await selectRow('email')
     await openRules()
-    const box = screen.getByLabelText(/regular expression|Value/i)
-    const alert = screen.getByRole('alert')
+    const box = screen.getByLabelText('Regular expression', { exact: true })
+    const row = box.closest('li')
+    if (!row) throw new Error('no rule row around the pattern')
+    const alert = within(row).getByRole('alert')
 
     expect(box.getAttribute('aria-describedby')).toBe(alert.id)
-    expect(screen.queryByText(/cannot carry this pattern/)).toBeNull()
+    expect(within(row).queryByText(/cannot read this pattern's syntax/)).toBeNull()
   })
 
   it('edits a custom rule expression, and says it needs an evaluator', async () => {

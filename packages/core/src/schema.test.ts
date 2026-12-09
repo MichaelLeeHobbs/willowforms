@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './factory.js'
-import { toJsonSchema, unexportableRules } from './schema.js'
+import { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
 import type { ComponentNode, FormDocument, JsonValue, ValidationRule } from './types.js'
 import { UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
@@ -679,6 +679,23 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
 
     expect(toJsonSchema(document).properties['a']).toStrictEqual({ type: 'string', pattern: '^a' })
   })
+})
+
+describe('schemaPattern', () => {
+  it.each([
+    ['^a.b$', '^a[^\\n]b$'],
+    ['^\\S+$', '^[^\\t\\n\\f\\r ]+$'],
+    ['^[A-Z]{3}$', '^[A-Z]{3}$'],
+  ])('gives %s as the export writes it', (pattern, exported) => {
+    expect(schemaPattern(pattern)).toBe(exported)
+  })
+
+  it.each(['\\pL', '(?i)a', '(?i:a)', '(?=a)a', '('])(
+    'gives nothing for %s, which the export leaves out',
+    (pattern) => {
+      expect(schemaPattern(pattern)).toBeUndefined()
+    },
+  )
 })
 
 describe('unexportableRules and a shared data key', () => {

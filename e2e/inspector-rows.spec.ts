@@ -455,9 +455,17 @@ test('CONF-RULE-21: a pattern the export cannot carry keeps its field as wide, w
   await field.fill('(?i)a')
   await field.press('Tab')
 
-  const hint = panel.getByText(/cannot carry this pattern/)
+  const hint = panel.getByText(/cannot read this pattern's syntax/)
   await expect(hint).toBeVisible()
   await expect(panel.getByRole('alert')).toHaveCount(0)
+  const danger = await page.locator('.fs-shell').evaluate((shell) => {
+    const probe = shell.appendChild(document.createElement('i'))
+    probe.style.color = 'var(--fs-danger)'
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  })
+  await expect(hint).not.toHaveCSS('color', danger)
   expect(await widthOf(field)).toBe(before)
   expect(await gap(field, hint)).toBeGreaterThan(4)
   const end = await hint.evaluate((each) => {
