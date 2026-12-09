@@ -144,6 +144,20 @@ test('resizes that arrive within one frame each start from the width on screen',
   await expect(panel).toHaveCSS('width', '358px')
 })
 
+test('at the default width the four inspector tabs share one line', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  await page.locator('[data-fs-key="email"]').click()
+  await expect(page.locator('aside.fs-panel--right')).toHaveCSS('width', '288px')
+
+  const tabs = page.getByRole('tablist', { name: 'Component inspector' }).getByRole('tab')
+  await expect(tabs).toHaveCount(4)
+  const tops = await tabs.evaluateAll((all) =>
+    all.map((one) => Math.round(one.getBoundingClientRect().top)),
+  )
+  expect(new Set(tops).size, 'tab tops ' + tops.join(', ')).toBe(1)
+})
+
 for (const kit of ['mui', 'html']) {
   test(`${kit}: at the narrowest width every tab of either pane fits, no tab scrolls its pane sideways, and choosing one moves none`, async ({
     page,

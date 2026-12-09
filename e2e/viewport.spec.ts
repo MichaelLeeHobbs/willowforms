@@ -36,6 +36,48 @@ test('tablet and mobile narrow the frame to their own widths', async ({ designer
   expect(Math.round((await box.boundingBox())?.width ?? 0)).toBe(390)
 })
 
+test('on a phone the viewport switch takes a toolbar row of its own, with buttons tall enough to tap', async ({
+  designer,
+}) => {
+  await designer.page.setViewportSize({ width: 390, height: 844 })
+
+  const group = designer.page.getByRole('group', { name: 'Viewport' })
+  const buttons = group.getByRole('button')
+  await expect(buttons).toHaveCount(4)
+
+  const row = await group.evaluate((own) => {
+    const parent = own.parentElement
+    if (!parent) throw new Error('the viewport switch has no parent')
+    const style = getComputedStyle(parent)
+    const box = own.getBoundingClientRect()
+    return {
+      spare:
+        parent.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight) -
+        box.width,
+      sharing: [...parent.children]
+        .filter((child) => child !== own)
+        .filter((child) => {
+          const other = child.getBoundingClientRect()
+          return other.height > 0 && other.bottom > box.top && other.top < box.bottom
+        })
+        .map((child) => child.textContent),
+    }
+  })
+  expect(Math.abs(row.spare)).toBeLessThanOrEqual(1)
+  expect(row.sharing, 'controls on the viewport row').toEqual([])
+
+  const boxes = await buttons.evaluateAll((all) =>
+    all.map((one) => {
+      const { top, height } = one.getBoundingClientRect()
+      return [Math.round(top), height]
+    }),
+  )
+  expect(new Set(boxes.map(([top]) => top)).size).toBe(1)
+  for (const [, height] of boxes) expect(height).toBeGreaterThanOrEqual(40)
+})
+
 test('only one viewport is pressed at a time', async ({ designer }) => {
   await designer.page.getByRole('button', { name: 'Mobile' }).click()
 

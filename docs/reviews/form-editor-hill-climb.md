@@ -1,6 +1,6 @@
 # Hill-climb report: the form editor
 
-Branch `claude/hill-climb-form-editor-d217d8`, cut from `main` at `363239d`. The last commit is the one that adds this report; the last code commit is `7241db3`. Nothing was merged, no pull request was opened, and `main` was not touched.
+Branch `claude/hill-climb-form-editor-d217d8`, cut from `main` at `363239d`; the last code commit is `7241db3`. The climb ran unattended and opened no pull request; the human reviewed the result in the running app before it was merged.
 
 > **Caveat.** The `hill-climb` skill is a pilot (baseline `d46dc91`). On the one task where it was compared against a reference, its output beat the reference about as often as it lost. The judges share the writer's model family, so the gain below is a model-judged improvement, not proof that the editor is better for a person.
 
@@ -41,9 +41,9 @@ The populated sample form, with the email field selected and its settings open.
 
 |                         | Before                                                                  | After                                                                 |
 | ----------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Desktop, 1440×900       | ![before desktop](hill-climb-report/before-desktop.png)                 | ![after desktop](hill-climb-report/after-desktop.png)                 |
-| 390×844, canvas         | ![before mobile](hill-climb-report/before-mobile.png)                   | ![after mobile](hill-climb-report/after-mobile.png)                   |
-| 390×844, settings sheet | ![before mobile settings](hill-climb-report/before-mobile-settings.png) | ![after mobile settings](hill-climb-report/after-mobile-settings.png) |
+| Desktop, 1440×900       | ![before desktop](form-editor-hill-climb/before-desktop.png)                 | ![after desktop](form-editor-hill-climb/after-desktop.png)                 |
+| 390×844, canvas         | ![before mobile](form-editor-hill-climb/before-mobile.png)                   | ![after mobile](form-editor-hill-climb/after-mobile.png)                   |
+| 390×844, settings sheet | ![before mobile settings](form-editor-hill-climb/before-mobile-settings.png) | ![after mobile settings](form-editor-hill-climb/after-mobile-settings.png) |
 
 ## Gates on the last code commit
 
