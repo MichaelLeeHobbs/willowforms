@@ -80,13 +80,15 @@ describe("a kit's defaultRenderWhen that throws when a component is added", () =
   })
 
   it('says so from a starting layout that holds the component', () => {
-    const { shell } = open()
+    const { shell, latest } = open()
+    const before = latest()
     const pane = within(palette())
     fireEvent.click(pane.getByRole('button', { expanded: false, name: /starting layouts/i }))
 
     fireEvent.click(pane.getByRole('button', { name: 'Ruled section' }))
 
     expect(alertIn(shell)?.textContent).toBe('Ruled section could not be added: kit exploded')
+    expect(latest()).toBe(before)
     rethrown()
   })
 
@@ -149,7 +151,36 @@ describe("a kit's defaultRenderWhen that throws when a component is added", () =
 
     fireEvent.click(pane.getByRole('button', { name: 'Text field' }))
     rethrown()
+    expect(alertIn(shell)).not.toBeNull()
     fireEvent.click(pane.getByRole('button', { name: 'Heading' }))
     expect(shell.querySelector('.fs-add-error')).toBeNull()
+  })
+
+  it('changes the alert when the same add fails again, so a retry is read out', () => {
+    const { shell } = open()
+    const pane = within(palette())
+
+    fireEvent.click(pane.getByRole('button', { name: 'Text field' }))
+    rethrown()
+    const first = alertIn(shell)?.textContent
+    fireEvent.click(pane.getByRole('button', { name: 'Text field' }))
+    rethrown()
+
+    expect(alertIn(shell)?.textContent).not.toBe(first)
+    expect(alertIn(shell)?.textContent).toContain('Text field could not be added: kit exploded')
+  })
+
+  it('gives focus back to the shell on Dismiss, so its shortcuts keep working', () => {
+    const { shell } = open()
+
+    fireEvent.click(within(palette()).getByRole('button', { name: 'Text field' }))
+    rethrown()
+    const dismiss = within(shell.querySelector<HTMLElement>('.fs-add-error')!).getByRole('button', {
+      name: 'Dismiss',
+    })
+    dismiss.focus()
+    fireEvent.click(dismiss)
+
+    expect(document.activeElement).toBe(shell)
   })
 })

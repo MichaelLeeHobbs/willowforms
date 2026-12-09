@@ -87,29 +87,35 @@ export function Designer({
 
   const [announcement, announce] = useAnnouncement()
 
-  const [addError, setAddError] = useState<string>()
+  // Through `useAnnouncement`, so the same failure twice in a row is read out again.
+  const [addError, setAddError] = useAnnouncement()
 
   /**
    * A kit's `defaultRenderWhen` can throw, and the add then leaves the document unchanged. The
    * author is told in the shell; the error is rethrown on a timer so its kit's author still sees it
    * uncaught.
    */
-  const added = useCallback((label: string, add: () => boolean): boolean => {
-    try {
-      const done = add()
-      if (done) setAddError(undefined)
-      return done
-    } catch (error) {
-      setAddError(
-        label + ' could not be added: ' + (error instanceof Error ? error.message : String(error)),
-      )
-      setDrawer(undefined)
-      setTimeout(() => {
-        throw error
-      })
-      return false
-    }
-  }, [])
+  const added = useCallback(
+    (label: string, add: () => boolean): boolean => {
+      try {
+        const done = add()
+        if (done) setAddError('')
+        return done
+      } catch (error) {
+        setAddError(
+          label +
+            ' could not be added: ' +
+            (error instanceof Error ? error.message : String(error)),
+        )
+        setDrawer(undefined)
+        setTimeout(() => {
+          throw error
+        })
+        return false
+      }
+    },
+    [setAddError],
+  )
 
   const commitDrop = useCallback(
     (source: DragSource, target: DropCommit) => {
@@ -255,12 +261,19 @@ export function Designer({
           </button>
         </nav>
       )}
-      {addError !== undefined && (
+      {addError !== '' && (
         <div className="fs-add-error">
           <p className="fs-add-error__text" role="alert">
             {addError}
           </p>
-          <button type="button" onClick={() => setAddError(undefined)}>
+          <button
+            type="button"
+            onClick={() => {
+              setAddError('')
+              // The button unmounts with the strip, which would leave focus, and the shortcuts, on the page.
+              shellRef.current?.focus({ preventScroll: true })
+            }}
+          >
             Dismiss
           </button>
         </div>

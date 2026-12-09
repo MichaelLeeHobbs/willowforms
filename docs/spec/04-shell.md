@@ -209,7 +209,7 @@ never read out and a second identical move would otherwise be silent.
 
 ## A component that could not be added
 
-**Status: built.** A kit's `defaultRenderWhen` that throws stops the add ([03-components.md](03-components.md)), wherever it came from: a palette click, a starting layout, a drop, or Add a sibling on the canvas. The shell then shows one strip between the toolbar and the panes, reading "<component> could not be added: <message>", as a `role="alert"` paragraph beside a Dismiss button. It sits above the panes because three of the four ways to add are not beside the palette, and on a narrow layout the drawer closes so the strip is seen. Dismiss or the next add that succeeds clears it. The error is still rethrown on a timer, so the kit's author sees it uncaught.
+**Status: built.** A kit's `defaultRenderWhen` that throws stops the add ([03-components.md](03-components.md)), wherever it came from: a palette click, a starting layout, a drop, or Add a sibling on the canvas. The shell then shows one strip between the toolbar and the panes, reading "<component> could not be added: <message>", as a `role="alert"` paragraph beside a Dismiss button. It sits above the panes because three of the four ways to add are not beside the palette, and on a narrow layout the drawer closes so the strip is seen. Dismiss or the next add that succeeds clears it, and Dismiss gives focus back to the shell so its shortcuts keep working. The same failure twice in a row is read out again, as the live region does it. The error is still rethrown on a timer, so the kit's author sees it uncaught.
 
 ## Stacking
 
