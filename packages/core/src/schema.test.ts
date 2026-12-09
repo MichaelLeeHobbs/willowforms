@@ -530,6 +530,61 @@ describe('a pattern only RE2 can read', () => {
   )
 })
 
+describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', () => {
+  // Whitespace-only answers count as empty, which no pattern judges, so each has a letter.
+  const answers = [
+    'a\nb',
+    'a\rb',
+    'a\u2028b',
+    'a\u2029b',
+    'a\u00a0b',
+    'a\vb',
+    'a\ufeffb',
+    'a b',
+    'a\tb',
+    'ab',
+    '. .',
+    'x\u00a0',
+    '\rx',
+    'a\u{1F600}b',
+  ]
+
+  it.each([
+    '^.+$',
+    '^a.b$',
+    '^\\S+$',
+    '\\s',
+    '^a\\sb$',
+    'a[\\s]',
+    '^[^\\s]+$',
+    '^[\\S]+$',
+    '[^\\S]',
+    '^[a\\S]+$',
+    '^[.\\s]+$',
+    '^a\\.b$',
+    '^\\\\.$',
+    '^a[\\]\\s]',
+    '[]a[]',
+    '[^]a[]',
+  ])('exports %s so the schema judges every answer as the form does', (pattern) => {
+    const document = doc([field('a', 'string', [{ key: 'pattern', value: pattern }])])
+    const exported = toJsonSchema(document).properties['a']?.pattern
+    expect(exported).toBeDefined()
+    expect(unexportableRules(document)).toEqual([])
+
+    const schema = new RegExp(exported ?? '', 'u')
+    for (const answer of answers) {
+      const form = validateForm(document.root, { a: answer })['a'] === undefined
+      expect(schema.test(answer), JSON.stringify(answer)).toBe(form)
+    }
+  })
+
+  it('leaves a pattern with none of those tokens as written', () => {
+    const document = doc([field('a', 'string', [{ key: 'pattern', value: '^[A-Z]{3}\\d+$' }])])
+    expect(toJsonSchema(document).properties['a']?.pattern).toBe('^[A-Z]{3}\\d+$')
+  })
+})
+
 describe('unexportableRules and a shared data key', () => {
   it('reports the earlier component, whose schema the later one replaces', () => {
     const a = { ...field('personalEmail', 'string', [{ key: 'email' }]), dataKey: 'email' }

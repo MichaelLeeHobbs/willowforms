@@ -78,11 +78,13 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-SCH-09 | The system shall show an author the list of rules the schema does not carry.                                   | P2  | Test   | Accepted                 |
 | DOC-SCH-10 | The system shall require a required yes/no box to be true in the schema, where the rule is unconditional.      | P2  | Test   | Accepted                 |
 | DOC-SCH-11 | The system shall accept the answer No in the schema for a required yes/no question that offers choices.        | P2  | Test   | Proposed                 |
+| DOC-SCH-12 | The system shall give each pattern in the schema the meaning it has in the form.                               | P1  | Test   | Proposed                 |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".
 - DOC-SCH-10: source: discovered while fixing issue 288, where a required Yes/No choice exported with `const: true` refused the answer No; docs/spec/10-interchange.md "What it cannot carry". Supersedes DOC-SCH-06, which required every required yes/no question to be true.
 - DOC-SCH-11: source: the review of the issue 288 fix, which found that DOC-SCH-10 alone does not require a choice field's export to accept No; docs/spec/10-interchange.md "What it cannot carry". With DOC-SCH-10 it makes the export agree with VAL-RULE-04 and VAL-RULE-21.
+- DOC-SCH-12: source: issue 526, found in the review of the issue 480 fix, where a pattern using `.` or `\s` exported unchanged and judged some answers differently in the schema; docs/spec/10-interchange.md "What it cannot carry".
 
 ## Handing over (SAVE)
 

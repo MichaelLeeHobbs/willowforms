@@ -74,6 +74,49 @@ function compilesAsEcma(pattern: string): boolean {
   }
 }
 
+/**
+ * RE2's `.` excludes only a line feed and its `\s` is `[\t\n\f\r ]`; ECMA-262's `.` also excludes
+ * `\r`, U+2028 and U+2029, and its `\s` is Unicode whitespace. Those three tokens are written out
+ * as the classes RE2 means. Read with RE2's grammar, where a `]` first in a class is literal, and
+ * only once the source compiles as ECMA-262, which rules out a range ending at a class escape.
+ */
+const RE2_SPACE = '\\t\\n\\f\\r '
+const RE2_NOT_SPACE = '\\x00-\\x08\\x0B\\x0E-\\x1F\\x21-\\u{10FFFF}'
+
+function asEcma(pattern: string): string {
+  let out = ''
+  let inClass = false
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern[i]
+    if (char === '\\') {
+      const next = pattern[i + 1] ?? ''
+      i++
+      if (next === 's') out += inClass ? RE2_SPACE : `[${RE2_SPACE}]`
+      else if (next === 'S') out += inClass ? RE2_NOT_SPACE : `[^${RE2_SPACE}]`
+      else out += '\\' + next
+    } else if (inClass) {
+      if (char === ']') inClass = false
+      out += char
+    } else if (char === '[') {
+      inClass = true
+      out += '['
+      if (pattern[i + 1] === '^') out += pattern[++i]
+      if (pattern[i + 1] === ']') {
+        out += '\\]'
+        i++
+      }
+    } else {
+      out += char === '.' ? '[^\\n]' : char
+    }
+  }
+  return out
+}
+
+/** The pattern as the JSON Schema export writes it, or undefined when it cannot carry it. */
+function schemaPattern(pattern: string): string | undefined {
+  return compilesAsEcma(pattern) ? asEcma(pattern) : undefined
+}
+
 function conditionalKeys(root: ComponentNode): Set<string> {
   const keys = new Set<string>()
   for (const { node, parentKey } of flatten(root)) {
@@ -110,7 +153,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
-      if (rule.key === 'pattern' && !compilesAsEcma(rule.value)) {
+      if (rule.key === 'pattern' && schemaPattern(rule.value) === undefined) {
         lossy.push({ key: node.key, rule: rule.key })
         continue
       }
@@ -247,10 +290,12 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
     case 'max':
       if (!comparable) return property
       return { ...property, maximum: rule.value }
-    case 'pattern':
-      return property.type === 'string' && compilesAsEcma(rule.value)
-        ? { ...property, pattern: rule.value }
+    case 'pattern': {
+      const pattern = schemaPattern(rule.value)
+      return property.type === 'string' && pattern !== undefined
+        ? { ...property, pattern }
         : property
+    }
     case 'email':
       return property.type === 'string' ? { ...property, format: 'email' } : property
     case 'url':
