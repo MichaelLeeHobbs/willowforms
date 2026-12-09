@@ -583,7 +583,7 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
     '(a)(a)(a)(a)(a)(a)(a)(a)(a)(a)(a)(a)\\12',
     '(a)\\0b',
   ])('exports %s so the schema judges every answer as the form does', (pattern) => {
-    const document = doc([field('a', 'string', [{ key: 'pattern', value: pattern }])])
+    const document = documentWith([field('a', 'string', [{ key: 'pattern', value: pattern }])])
     const exported = toJsonSchema(document).properties['a']?.pattern
     expect(exported).toBeDefined()
     expect(unexportableRules(document)).toEqual([])
@@ -596,7 +596,9 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
   })
 
   it('leaves a pattern with none of those tokens as written', () => {
-    const document = doc([field('a', 'string', [{ key: 'pattern', value: '^[A-Z]{3}\\d+$' }])])
+    const document = documentWith([
+      field('a', 'string', [{ key: 'pattern', value: '^[A-Z]{3}\\d+$' }]),
+    ])
     expect(toJsonSchema(document).properties['a']?.pattern).toBe('^[A-Z]{3}\\d+$')
   })
 })
