@@ -454,7 +454,9 @@ describe('unexportableRules', () => {
   }
 
   it('reports an entry that is not an object, which fails every answer the form gets', () => {
-    reportedUnreadable([null, { key: 'required' }])
+    const document = reportedUnreadable([null, { key: 'required' }])
+
+    expect(exportOf(document).required).toEqual(['email'])
   })
 
   it('reports a rule whose key core does not know, which the export leaves out', () => {
@@ -566,6 +568,7 @@ describe('a pattern only RE2 can read', () => {
   it.each(['(?i:abc)', 'x(?s:a.b)', '(?-m:^a$)'])(
     'reports %s, a scoped modifier engines before ES2025 cannot compile, whatever this one says',
     (pattern) => {
+      expect(schemaPattern(pattern)).toBeUndefined()
       expectDroppedAndReported(pattern)
     },
   )
