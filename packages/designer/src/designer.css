@@ -746,6 +746,16 @@
   font-size: var(--fs-font-size-sm);
 }
 
+/* The source picker is secondary to the value under it, so it is drawn compact and muted. */
+:where(.fs-panel) .fs-binding__source .fs-binding__mode {
+  width: auto;
+  max-width: 100%;
+  padding: 2px 6px;
+  color: var(--fs-text-muted);
+  background: transparent;
+  border-radius: var(--fs-radius-sm);
+}
+
 .fs-binding__expression,
 .fs-binding__key {
   display: block;
