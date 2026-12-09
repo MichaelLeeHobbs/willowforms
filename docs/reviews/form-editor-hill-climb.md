@@ -2,7 +2,9 @@
 
 Branch `claude/hill-climb-form-editor-d217d8`, cut from `main` at `363239d` and later rebased onto `1836adc`, which renamed its commits; the last code commit is `f7f819d`. The climb ran unattended and opened no pull request; one was opened after the human reviewed the result in the running app.
 
-> **Caveat.** The `hill-climb` skill is a pilot (baseline `d46dc91`). On the one task where it was compared against a reference, its output beat the reference about as often as it lost. The judges share the writer's model family, so the gain below is a model-judged improvement, not proof that the editor is better for a person.
+> **Landed as (2026-12-09).** The sections below describe the climb as it ran and are not updated. Before merging, the class the compact style targets was renamed `fs-binding__kind` after the glossary's name for a binding mode, and its selector now spares every row whose control takes the whole width. The merge also added two sentences to `docs/spec/04-shell.md` and `docs/spec/06-inspector.md` and two Playwright tests in `e2e/viewport.spec.ts` for the viewport switch at a phone and a desktop width. CI ran the full browser suite on the pull request.
+
+> **Caveat.** The `hill-climb` skill is a pilot. On the one task where it was compared against a reference, its output beat the reference about as often as it lost. The judges share the writer's model family, so the gain below is a model-judged improvement, not proof that the editor is better for a person.
 
 ## Score
 

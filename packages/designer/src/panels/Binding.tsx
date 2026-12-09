@@ -63,7 +63,7 @@ export function BindingKindPicker({
   const current: BindingKind = value?.kind ?? 'static'
 
   return (
-    <div className="fs-binding__source">
+    <div className="fs-binding__kind">
       <label className="fs-visually-hidden" htmlFor={id}>
         {schema.label} binding
       </label>

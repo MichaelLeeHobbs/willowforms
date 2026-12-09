@@ -748,10 +748,11 @@
 }
 
 /*
- * The source picker is secondary to the value under it, so it is drawn compact and muted. A bound
- * row is excluded: there the picker takes the whole row (docs/spec/06-inspector.md).
+ * The binding mode picker is secondary to the value under it, so it is drawn compact and muted. A
+ * row whose control takes the whole width, every bound row among them, keeps the full picker
+ * (docs/spec/06-inspector.md).
  */
-:where(.fs-panel) .fs-prop-row:not(.fs-prop-row--wide, .is-binding) .fs-binding__source select {
+:where(.fs-panel) .fs-prop-row:not(.fs-prop-row--wide) .fs-binding__kind select {
   width: auto;
   max-width: 100%;
   min-block-size: 24px;
