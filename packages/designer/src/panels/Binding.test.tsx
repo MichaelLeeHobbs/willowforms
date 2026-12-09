@@ -108,7 +108,7 @@ function propOf(document: FormDocument, name: string): unknown {
 }
 
 describe('kindsFor', () => {
-  it('always offers a literal value', () => {
+  it('always offers a fixed value', () => {
     expect(kindsFor({ name: 'x', label: 'X', editor: 'string', computable: false })).toEqual([
       'static',
     ])
@@ -237,7 +237,7 @@ describe('binding editors', () => {
     expect(propOf(latest(), 'label')).toEqual({ kind: 'computed', expression: '' })
   })
 
-  it('returns to a literal value and clears the binding', async () => {
+  it('returns to a fixed value and clears the binding', async () => {
     const { user, select, latest } = setup()
     await select()
 

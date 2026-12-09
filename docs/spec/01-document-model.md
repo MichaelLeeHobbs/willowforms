@@ -264,7 +264,7 @@ A tagged union rather than a bag discriminated by which optional field happens t
 consumers that resolve every mode switch on `kind` and end in `unreadableTag`, whose `never` parameter
 makes adding a binding mode a compile error there instead of a silent fallthrough: the renderer's value
 resolver, the guard readers in validation and visibility, and the designer's binding picker. Other code
-asks about one mode, most often `kind === 'static'` to read a literal, and treats every other mode as not
+asks about one mode, most often `kind === 'static'` to read a fixed value, and treats every other mode as not
 that one. The compiler does not find those, so adding a mode also means reading each `kind ===` test.
 FormEngine uses the other shape.
 

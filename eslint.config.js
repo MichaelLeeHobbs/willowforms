@@ -138,7 +138,7 @@ const RETIRED_NAMES = [
     message: `A FormDocument is a \`document\`, not a \`doc\`: \`formDocument\` where the page's \`document\` is in scope, and \`documentWith\` for a function that builds one ${GLOSSARY}.`,
   },
   {
-    selector: `Identifier[name='answers'][typeAnnotation.typeAnnotation.typeName.name='FormData']`,
+    selector: `Identifier[name='answers'][typeAnnotation.typeAnnotation.typeName.name='FormData'], :matches(TSPropertySignature, PropertyDefinition)[key.name='answers'][typeAnnotation.typeAnnotation.typeName.name='FormData']`,
     message: `The whole record of answers is \`data\`, as FormData and submittedData say; "answers" stays the word for text people read ${GLOSSARY}.`,
   },
 ]

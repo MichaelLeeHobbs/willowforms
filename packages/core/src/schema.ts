@@ -244,10 +244,10 @@ function sharedDataKeys(
       for (const child of childNodesOf(node)) visit(child, depth + 1)
       return
     }
-    const name = dataKeyOf(node)
-    const earlier = owner.get(name)
-    if (earlier !== undefined) lossy.push({ key: earlier, rule: 'a schema for ' + name })
-    owner.set(name, node.key)
+    const dataKey = dataKeyOf(node)
+    const earlier = owner.get(dataKey)
+    if (earlier !== undefined) lossy.push({ key: earlier, rule: 'a schema for ' + dataKey })
+    owner.set(dataKey, node.key)
     if (isRowScope(node)) {
       sharedDataKeys(node, lossy, depth)
       return
@@ -378,11 +378,11 @@ export function toJsonSchema(document: FormDocument): JsonSchema {
     if (row.required.length > 0) items.required = row.required
 
     const rows: JsonSchemaProperty = { type: 'array', items }
-    const name = dataKeyOf(document.root)
+    const dataKey = dataKeyOf(document.root)
     const schema: JsonSchema = {
       $schema: DRAFT,
       type: 'object',
-      properties: { ...{ [name]: rows } },
+      properties: { ...{ [dataKey]: rows } },
     }
     if (document.name) schema.title = document.name
     return schema
@@ -425,13 +425,13 @@ function objectFor(
     const title = titleOf(node)
     if (title) property = { ...property, title }
 
-    const name = dataKeyOf(node)
+    const dataKey = dataKeyOf(node)
 
     for (const rule of readableRulesOf(node)) {
       if (rule.when || conditional.has(node.key)) continue
       property = withRule(property, rule)
       if (rule.key === 'required') {
-        if (!required.includes(name)) required.push(name)
+        if (!required.includes(dataKey)) required.push(dataKey)
         if (property.type === 'boolean' && !offersOptions(node)) {
           property = { ...property, const: true }
         }
@@ -442,11 +442,11 @@ function objectFor(
       const row = objectFor(node, depth, conditional)
       const items: JsonSchemaProperty = { type: 'object', properties: row.properties }
       if (row.required.length > 0) items.required = row.required
-      properties[name] = { ...property, items }
+      properties[dataKey] = { ...property, items }
       return
     }
 
-    properties[name] = property
+    properties[dataKey] = property
     for (const child of childNodesOf(node)) visit(child, depth + 1)
   }
 

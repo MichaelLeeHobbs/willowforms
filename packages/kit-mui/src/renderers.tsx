@@ -207,7 +207,7 @@ function RepeaterNode({
                   label: name,
                   number: String(index + 1),
                 })}
-                onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
+                onClick={() => onChange(rows.filter((_, other) => other !== index))}
               >
                 {str(props['removeText'], REPEATER_TEXT.removeText)}
               </Button>

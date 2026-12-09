@@ -447,6 +447,13 @@ const CASES: Case[] = [
     says: 'The whole record of answers is `data`',
   },
   {
+    what: 'the designer typing a prop that holds the whole record answers',
+    path: fixture('designer', 'designer_answers_prop', 'ts'),
+    code: "import type { FormData } from '@willowforms/core'\nexport interface Saved {\n  answers: FormData\n}\n",
+    rule: 'no-restricted-syntax',
+    says: 'The whole record of answers is `data`',
+  },
+  {
     what: 'a list of single answers named answers (control)',
     path: fixture('core', 'core_answers_list', 'ts'),
     code: "export const answers: string[] = ['a', 'b']\n",

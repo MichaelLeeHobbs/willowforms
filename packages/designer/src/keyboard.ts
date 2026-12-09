@@ -7,20 +7,21 @@ export interface MoveTarget {
   index: number
 }
 
-const at = (rows: FlatNode[], key: string): number => rows.findIndex((r) => r.node.key === key)
+const at = (treeRows: FlatNode[], key: string): number =>
+  treeRows.findIndex((r) => r.node.key === key)
 
 export function focusTarget(
-  rows: FlatNode[],
+  treeRows: FlatNode[],
   key: string,
   direction: Direction,
 ): string | undefined {
-  const index = at(rows, key)
+  const index = at(treeRows, key)
   if (index === -1) return undefined
-  const row = rows[index]
+  const row = treeRows[index]
   if (!row) return undefined
 
-  if (direction === 'down') return rows[index + 1]?.node.key
-  if (direction === 'up') return rows[index - 1]?.node.key
+  if (direction === 'down') return treeRows[index + 1]?.node.key
+  if (direction === 'up') return treeRows[index - 1]?.node.key
 
   if (direction === 'right') {
     const first = row.node.children?.[0]
@@ -31,25 +32,25 @@ export function focusTarget(
 }
 
 export function moveTarget(
-  rows: FlatNode[],
+  treeRows: FlatNode[],
   key: string,
   direction: Direction,
   isContainer: (type: string) => boolean,
 ): MoveTarget | undefined {
-  const index = at(rows, key)
+  const index = at(treeRows, key)
   if (index === -1) return undefined
 
-  const row = rows[index]
+  const row = treeRows[index]
   if (!row?.parentKey) return undefined
 
   const siblings: FlatNode[] = []
   for (let i = index; i >= 0; i -= 1) {
-    const each = rows[i]
+    const each = treeRows[i]
     if (!each || each.depth < row.depth) break
     if (each.depth === row.depth) siblings.unshift(each)
   }
-  for (let i = index + 1; i < rows.length; i += 1) {
-    const each = rows[i]
+  for (let i = index + 1; i < treeRows.length; i += 1) {
+    const each = treeRows[i]
     if (!each || each.depth < row.depth) break
     if (each.depth === row.depth) siblings.push(each)
   }
@@ -76,7 +77,7 @@ export function moveTarget(
 
   let parent: FlatNode | undefined
   for (let i = index - 1; i >= 0; i -= 1) {
-    const each = rows[i]
+    const each = treeRows[i]
     if (!each) continue
     if (each.depth === row.depth - 1) {
       parent = each

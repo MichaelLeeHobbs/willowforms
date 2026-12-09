@@ -40,7 +40,7 @@ licence for a drag-and-drop panel.
   Drop indicators show exactly where a release lands. (The palette and the tree share a tabbed pane, so
   they are never on screen together and a palette drag has only the canvas to land on. What that cost
   and what would win it back: `docs/ideas.md`.)
-- **Properties.** Per-type panels built from kit metadata. Any property can be a literal value, a
+- **Properties.** Per-type panels built from kit metadata. Any property can be a fixed value, a
   computed expression, or a translation key, with an editor for each.
 - **Validation.** Fourteen rule types carrying their parameters in the type system, edited in a Rules tab,
   and the same engine runs in Node so a server enforces the form's own rules.

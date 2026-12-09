@@ -364,13 +364,13 @@ const EDGE = 0.3
  * the drop. See docs/spec/05-canvas.md, "Resolving a drop on the tree".
  */
 export function resolveTreeDrop(
-  rows: TreeRow[],
+  treeRows: TreeRow[],
   y: number,
   draggedKey?: string,
 ): TreeDropTarget | undefined {
-  const forbidden = treeForbidden(rows, draggedKey)
+  const forbidden = treeForbidden(treeRows, draggedKey)
 
-  const row = rows.find((r) => y >= r.rect.top && y <= r.rect.top + r.rect.height)
+  const row = treeRows.find((r) => y >= r.rect.top && y <= r.rect.top + r.rect.height)
   if (!row || forbidden.has(row.key)) return undefined
 
   const offset = (y - row.rect.top) / Math.max(1, row.rect.height)
@@ -387,7 +387,7 @@ export function resolveTreeDrop(
 
   // `moveNode` removes before inserting, so the index counts only the siblings
   // that remain.
-  const siblings = rows.filter((r) => r.parentKey === row.parentKey && r.key !== draggedKey)
+  const siblings = treeRows.filter((r) => r.parentKey === row.parentKey && r.key !== draggedKey)
   const anchor = siblings.findIndex((r) => r.key === row.key)
   const slot = anchor === -1 ? row.index : anchor + (after ? 1 : 0)
 
@@ -399,6 +399,6 @@ export function resolveTreeDrop(
   }
 }
 
-function treeForbidden(rows: TreeRow[], key: string | undefined): Set<string> {
-  return closure(rows, key)
+function treeForbidden(treeRows: TreeRow[], key: string | undefined): Set<string> {
+  return closure(treeRows, key)
 }

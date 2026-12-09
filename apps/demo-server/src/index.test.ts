@@ -527,9 +527,9 @@ describe('a form with two steps', () => {
     },
   }
 
-  const submitToWizard = async (answers: string): Promise<Response> => {
+  const submitToWizard = async (body: string): Promise<Response> => {
     expect((await put('wizard', wizard)).status, 'the form was not stored').toBe(200)
-    return await send('/api/forms/wizard/submit', 'POST', answers)
+    return await send('/api/forms/wizard/submit', 'POST', body)
   }
 
   restoreAroundEach()
@@ -579,9 +579,9 @@ describe('the steps a form names', () => {
     root: { key: 'root', type: 'Screen', props: {}, children: steps },
   })
 
-  const submitTo = async (document: FormDocument, answers: string): Promise<Response> => {
+  const submitTo = async (document: FormDocument, body: string): Promise<Response> => {
     expect((await put('stepped', document)).status, 'the form was not stored').toBe(200)
-    return await send('/api/forms/stepped/submit', 'POST', answers)
+    return await send('/api/forms/stepped/submit', 'POST', body)
   }
 
   restoreAroundEach()
