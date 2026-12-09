@@ -1,6 +1,7 @@
 // Calls the real routes through `app.request`; never re-implement a route here.
 
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import type * as FsPromises from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +9,24 @@ import type { ComponentNode, Condition, FormDocument, JsonValue } from '@willowf
 import { MAX_CONDITION_DEPTH, MAX_CONTEXT_VALUES, MAX_TREE_DEPTH } from '@willowforms/core'
 
 import { expectConsoleError } from '../../../test/console-errors.js'
+
+// Set by a test to make the next write stop half way, as a full disk would.
+const failNextWrite = vi.hoisted(() => ({ armed: false }))
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>()
+  return {
+    ...actual,
+    writeFile: async (...args: Parameters<typeof actual.writeFile>): Promise<void> => {
+      if (!failNextWrite.armed) return await actual.writeFile(...args)
+      failNextWrite.armed = false
+      // The store writes text.
+      const text = args[1] as string
+      await actual.writeFile(args[0], text.slice(0, text.length / 2), 'utf8')
+      throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' })
+    },
+  }
+})
 
 /*
  * Set before a dynamic import: `index.ts` reads it at module scope, and a static import would be
@@ -49,7 +68,7 @@ const FORM: FormDocument = {
 
 await writeFile(store, JSON.stringify({ deep: FORM }), 'utf8')
 
-const { MAX_JSON_DEPTH, app, stopper } = await import('./index.js')
+const { MAX_BODY, MAX_JSON_DEPTH, app, portOf, stopper } = await import('./index.js')
 
 afterAll(async () => {
   await rm(directory, { recursive: true, force: true })
@@ -121,6 +140,44 @@ describe('a body nested deeper than anything will walk', () => {
     const response = await submit('{"answers":[]}')
 
     expect(response.status).toBe(422)
+  })
+
+  it('takes an answer a form cleared to null', async () => {
+    const response = await submit('{"answers":null,"name":"Ada"}')
+
+    expect(response.status).toBe(200)
+  })
+})
+
+describe('a submit that is not a JSON object of answers', () => {
+  it.each(['[1,2]', '"Ada"', '5', 'null'])('is a 400: %s', async (body) => {
+    const response = await submit(body)
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'Send a JSON object of answers' })
+  })
+
+  it('is a 400, not a failure, when there is no body at all', async () => {
+    const response = await app.request('/api/forms/deep/submit', { method: 'POST' })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'Body is not valid JSON' })
+  })
+})
+
+describe('the PORT the server is started on', () => {
+  it('is 5181 when none is named', () => {
+    expect(portOf(undefined)).toBe(5181)
+  })
+
+  it.each(['1', '8080', '65535'])('takes %s', (raw) => {
+    expect(portOf(raw)).toBe(Number(raw))
+  })
+
+  it.each(['0', '65536', '80.5', 'http', '', '-1'])('refuses %j by name', (raw) => {
+    expect(() => portOf(raw)).toThrow(
+      'PORT is ' + JSON.stringify(raw) + ', which is not a port number.',
+    )
   })
 })
 
@@ -265,6 +322,33 @@ describe('two documents stored at once', () => {
   it('still refuses to delete an id nobody holds', async () => {
     const response = await app.request('/api/forms/nothing-here', { method: 'DELETE' })
     expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: 'Not found' })
+  })
+})
+
+describe('what a client reads back from each route', () => {
+  restoreAroundEach()
+
+  it('is { ok: true } from a PUT that stored the document', async () => {
+    const response = await put('saved', { ...FORM, id: 'saved' })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+  })
+
+  it('is { ok: true } from a DELETE that removed the document', async () => {
+    const response = await app.request('/api/forms/deep', { method: 'DELETE' })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+    expect(await storedIds()).toEqual([])
+  })
+
+  it('is Not found from a GET for an id nobody holds', async () => {
+    const response = await app.request('/api/forms/nothing-here')
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: 'Not found' })
   })
 })
 
@@ -275,8 +359,9 @@ describe('a body larger than the limit', () => {
   // A high-water mark of 0, so a chunk is pulled only when the server reads one.
   const submitStreamed = async (
     headers: Record<string, string>,
-  ): Promise<{ response: Response; pulled: number }> => {
+  ): Promise<{ response: Response; pulled: number; cancelled: boolean }> => {
     let pulled = 0
+    let cancelled = false
     const body = new ReadableStream<Uint8Array>(
       {
         pull(controller) {
@@ -286,6 +371,9 @@ describe('a body larger than the limit', () => {
           }
           pulled += 1
           controller.enqueue(chunk)
+        },
+        cancel() {
+          cancelled = true
         },
       },
       { highWaterMark: 0 },
@@ -300,7 +388,7 @@ describe('a body larger than the limit', () => {
         duplex: 'half',
       } as RequestInit & { duplex: 'half' }),
     )
-    return { response, pulled }
+    return { response, pulled, cancelled }
   }
 
   it('is refused on the declared length, before it is read', async () => {
@@ -313,15 +401,85 @@ describe('a body larger than the limit', () => {
   })
 
   it('stops reading the stream rather than buffering it and then declining', async () => {
-    const { response, pulled } = await submitStreamed({})
+    const { response, pulled, cancelled } = await submitStreamed({})
 
     expect(response.status).toBe(413)
     expect(pulled, 'the whole body was read before it was declined').toBeLessThan(total)
+    expect(cancelled, 'the sender was left to keep sending').toBe(true)
   })
 
   it('still takes a body of an ordinary size', async () => {
     const response = await submit('{"answers":[],"name":"Ada"}')
     expect(response.status).toBe(200)
+  })
+})
+
+describe('a body at the size limit', () => {
+  // Valid answers of exactly `bytes` bytes, the name padded to fill them.
+  const answersOf = (bytes: number): string => {
+    const shell = '{"answers":[],"name":""}'
+    return '{"answers":[],"name":"' + 'A'.repeat(bytes - shell.length) + '"}'
+  }
+
+  // `app.request` sends no Content-Length of its own, and a client sending a whole body does.
+  const submitDeclared = async (body: string): Promise<Response> =>
+    await app.request('/api/forms/deep/submit', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(new TextEncoder().encode(body).byteLength),
+      },
+      body,
+    })
+
+  const submitUndeclared = async (body: string): Promise<Response> => {
+    const bytes = new TextEncoder().encode(body)
+    const size = 64 * 1024
+    let at = 0
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (at >= bytes.byteLength) {
+          controller.close()
+          return
+        }
+        controller.enqueue(bytes.slice(at, at + size))
+        at += size
+      },
+    })
+    return await app.request(
+      new Request('http://localhost/api/forms/deep/submit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit & { duplex: 'half' }),
+    )
+  }
+
+  it('takes an ordinary body that declares its length', async () => {
+    const response = await submitDeclared('{"answers":[],"name":"Ada"}')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true, received: { answers: [], name: 'Ada' } })
+  })
+
+  it.each([
+    ['declared', submitDeclared],
+    ['streamed without a declared length', submitUndeclared],
+  ])('takes exactly the limit, %s', async (_how, send) => {
+    const response = await send(answersOf(MAX_BODY))
+
+    expect(response.status).toBe(200)
+  })
+
+  it.each([
+    ['declared', submitDeclared],
+    ['streamed without a declared length', submitUndeclared],
+  ])('refuses one byte past the limit, %s', async (_how, send) => {
+    const response = await send(answersOf(MAX_BODY + 1))
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({ error: 'Body is larger than 1 MB' })
   })
 })
 
@@ -488,9 +646,15 @@ describe('a signal arriving mid-write', () => {
   it('exits once the server reports its connections closed', () => {
     let closed: (() => void) | undefined
     const exit = vi.fn()
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
 
-    stopper({ close: (done) => (closed = done) }, exit)('SIGTERM')
+    try {
+      stopper({ close: (done) => (closed = done) }, exit)('SIGTERM')
 
+      expect(log).toHaveBeenCalledWith('WillowForms demo server stopping on SIGTERM')
+    } finally {
+      log.mockRestore()
+    }
     expect(exit).not.toHaveBeenCalled()
 
     closed?.()
@@ -501,8 +665,10 @@ describe('a signal arriving mid-write', () => {
     vi.useFakeTimers()
     try {
       const exit = vi.fn()
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {})
 
       stopper({ close: () => {} }, exit)('SIGINT')
+      log.mockRestore()
 
       vi.advanceTimersByTime(4_999)
       expect(exit).not.toHaveBeenCalled()
@@ -628,7 +794,8 @@ describe('a document without settings or actions', () => {
     const response = await put('broken', broken)
 
     expect(response.status).toBe(422)
-    const body = (await response.json()) as { errors: { message: string }[] }
+    const body = (await response.json()) as { error: string; errors: { message: string }[] }
+    expect(body.error).toBe('Invalid document')
     expect(body.errors.map((e) => e.message).join(' ')).toContain('type')
     const held = JSON.parse(await readFile(store, 'utf8')) as Record<string, unknown>
     expect(Object.keys(held)).toEqual(['deep'])
@@ -803,6 +970,19 @@ describe('a form this server cannot validate in full', () => {
     expect((await put('gated', readsContext('user.role'))).status).toBe(200)
     expect((await submitGated()).status).toBe(200)
   })
+
+  it('validates a field shown only to the role this server supplies', async () => {
+    const forGuests = readsContext('user.role')
+    const extra = forGuests.root.children?.find((child) => child.key === 'extra')
+    if (!extra?.schema) throw new Error('the fixture has no extra field')
+    extra.schema.validations = [{ key: 'required' }]
+    expect((await put('gated', forGuests)).status).toBe(200)
+
+    const response = await submitGated()
+
+    expect(response.status).toBe(422)
+    expect(Object.keys(((await response.json()) as { errors: object }).errors)).toEqual(['extra'])
+  })
 })
 
 describe('a PUT whose document id is not the one in the URL', () => {
@@ -840,6 +1020,42 @@ describe('a store file that holds no store', () => {
       expect(await readFile(store, 'utf8'), 'the write replaced the corrupt store').toBe(text)
     },
   )
+
+  it('tells whoever reads the log what is wrong and what to do about it', async () => {
+    expectConsoleError(
+      new RegExp(
+        'Refusing to read ' +
+          // The path as a person types it, not the file URL's percent-encoded one.
+          store.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') +
+          ': the store is not an object\\. Move it aside to start fresh\\.[\\s\\S]*\\[cause\\]: Error: the store is not an object',
+      ),
+    )
+    await writeFile(store, '[1,2,3]', 'utf8')
+
+    expect((await app.request('/api/forms')).status).toBe(500)
+  })
+
+  it('is left whole when a write fails part way', async () => {
+    expectConsoleError(/ENOSPC/)
+    const before = await readFile(store, 'utf8')
+    failNextWrite.armed = true
+
+    expect((await put('another', { ...FORM, id: 'another' })).status).toBe(500)
+
+    expect(await readFile(store, 'utf8')).toBe(before)
+    expect((await app.request('/api/forms/deep')).status).toBe(200)
+  })
+
+  it('is refused rather than served as empty when it cannot be read at all', async () => {
+    expectConsoleError(/EISDIR/)
+    await rm(store)
+    await mkdir(store)
+    try {
+      expect((await app.request('/api/forms')).status).toBe(500)
+    } finally {
+      await rm(store, { recursive: true })
+    }
+  })
 
   it('does not stop the next write once it is repaired', async () => {
     expectConsoleError(/Refusing to read/)

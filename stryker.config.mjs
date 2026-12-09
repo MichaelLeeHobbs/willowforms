@@ -19,7 +19,7 @@ export default {
    * test kills survivors; mark a mutant no test can kill with
    * `// Stryker disable next-line <mutator>: <reason>`.
    */
-  thresholds: { high: 90, low: 80, break: 78.9 },
+  thresholds: { high: 90, low: 80, break: 86.41 },
   reporters: ['clear-text', 'progress', 'json', 'html'],
   jsonReporter: { fileName: 'reports/mutation/mutation.json' },
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },

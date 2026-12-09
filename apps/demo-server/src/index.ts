@@ -3,17 +3,11 @@
  */
 
 import { readFile, rename, writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import type {
-  EvalOptions,
-  FormContext,
-  FormData,
-  FormDocument,
-  StructuralError,
-} from '@willowforms/core'
+import type { EvalOptions, FormContext, FormData, FormDocument } from '@willowforms/core'
 import {
   MAX_CONDITION_DEPTH,
   MAX_CONTEXT_VALUES,
@@ -28,17 +22,20 @@ import {
 } from '@willowforms/core'
 
 const storePath = process.env['WILLOWFORMS_DEMO_STORE']
+// Stryker disable next-line StringLiteral: tests name their own store, so they never touch this one.
 const STORE = storePath ? pathToFileURL(storePath) : new URL('../forms.json', import.meta.url)
+
 // Refuses a malformed PORT by name; Node's own `listen` error does not say where the value came from.
-const PORT = (() => {
-  const raw = process.env['PORT']
+export function portOf(raw: string | undefined): number {
   if (raw === undefined) return 5181
   const port = Number(raw)
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT is ' + JSON.stringify(raw) + ', which is not a port number.')
   }
   return port
-})()
+}
+
+const PORT = portOf(process.env['PORT'])
 
 type Store = Record<string, unknown>
 
@@ -49,6 +46,7 @@ type Store = Record<string, unknown>
 async function readStore(): Promise<Store> {
   let text: string
   try {
+    // Stryker disable next-line StringLiteral: without it a Buffer comes back, which `JSON.parse` reads as UTF-8 too.
     text = await readFile(STORE, 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
@@ -64,7 +62,7 @@ async function readStore(): Promise<Store> {
   } catch (error) {
     throw new Error(
       'Refusing to read ' +
-        STORE.pathname +
+        fileURLToPath(STORE) +
         ': ' +
         (error instanceof Error ? error.message : String(error)) +
         '. Move it aside to start fresh.',
@@ -84,6 +82,7 @@ async function writeStoreNow(store: Store): Promise<void> {
    */
   const temporary = new URL(STORE.href + '.tmp')
   // Compact: indentation grows with nesting depth, so a deep document would grow with its square.
+  // Stryker disable next-line StringLiteral: a string is written as UTF-8 with or without the name.
   await writeFile(temporary, JSON.stringify(store), 'utf8')
   await rename(temporary, STORE)
 }
@@ -104,10 +103,6 @@ async function withStore<T>(
   })
   working = run.catch(() => undefined)
   return run
-}
-
-function storageErrors(document: FormDocument): StructuralError[] {
-  return document.id === '' ? [{ code: 'malformed', message: 'id must not be empty.' }] : []
 }
 
 /** Host context comes from the server, never from the request. */
@@ -178,7 +173,8 @@ interface Held {
 
 function loadedDocument(value: unknown): FormDocument | undefined {
   const loaded = loadDocument(value)
-  if (!loaded.ok || storageErrors(loaded.document).length > 0) return undefined
+  // The store needs one thing loadDocument does not check: an id to key it by.
+  if (!loaded.ok || loaded.document.id === '') return undefined
   return loaded.document
 }
 
@@ -212,7 +208,7 @@ app.use(
   }),
 )
 
-const MAX_BODY = 1_000_000
+export const MAX_BODY = 1_000_000
 
 /*
  * The deepest structure core walks: each level of the tree, and of an `and` or `or`, is two levels
@@ -258,30 +254,20 @@ function refusalOf(refused: BodyRefusal): { message: string; status: 400 | 413 }
 async function textOf(c: {
   req: { text: () => Promise<string>; header: (name: string) => string | undefined; raw: Request }
 }): Promise<string | undefined> {
-  const declared = c.req.header('content-length')
-  if (declared !== undefined && Number(declared) > MAX_BODY) return undefined
+  // No header is NaN, which is never over the limit.
+  if (Number(c.req.header('content-length')) > MAX_BODY) return undefined
 
   const stream = c.req.raw.body
   // No stream means an empty body, so this cannot exceed the limit.
   if (!stream) return await c.req.text()
 
-  const reader = stream.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      if (!value) continue
-      size += value.byteLength
-      if (size > MAX_BODY) {
-        await reader.cancel()
-        return undefined
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
+  // Returning from inside the loop cancels the stream, so the rest is never pulled.
+  for await (const value of stream) {
+    size += value.byteLength
+    if (size > MAX_BODY) return undefined
+    chunks.push(value)
   }
 
   const joined = new Uint8Array(size)
@@ -297,15 +283,12 @@ async function textOf(c: {
 function deeperThan(value: unknown, limit: number): boolean {
   const stack: { value: unknown; depth: number }[] = [{ value, depth: 0 }]
 
-  while (stack.length > 0) {
-    const top = stack.pop()
-    if (!top) break
+  for (let top = stack.pop(); top !== undefined; top = stack.pop()) {
     if (top.depth > limit) return true
 
+    // `Object.values` lists an array's items too.
     const held = top.value
-    if (Array.isArray(held)) {
-      for (const item of held) stack.push({ value: item, depth: top.depth + 1 })
-    } else if (held !== null && typeof held === 'object') {
+    if (held !== null && typeof held === 'object') {
       for (const item of Object.values(held)) stack.push({ value: item, depth: top.depth + 1 })
     }
   }
@@ -362,6 +345,7 @@ app.delete('/api/forms/:id', async (c) => {
 
   // A document this server cannot validate is still deleted: deleting it is how it leaves the store.
   const found = await withStore((store) => {
+    // Stryker disable next-line ObjectLiteral: an absent `result` is as falsy as `false`.
     if (!loadedDocument(ownValue(store, id))) return { result: false }
 
     const next: Store = Object.assign(Object.create(null) as Store, store)
@@ -408,6 +392,7 @@ export const stopper =
     setTimeout(exit, SHUTDOWN_GRACE).unref()
   }
 
+// Stryker disable all: runs only when started as a process, and tests import `app` instead.
 const entry = process.argv[1]
 if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
   // Loopback only: the store has no authentication.
@@ -419,3 +404,4 @@ if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
   process.on('SIGTERM', () => stop('SIGTERM'))
   process.on('SIGINT', () => stop('SIGINT'))
 }
+// Stryker restore all
