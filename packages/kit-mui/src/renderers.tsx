@@ -66,15 +66,17 @@ const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
 // theme's own surfaces, whatever its brand colours. A host theme that turns on MUI's
 // `focusVisible` draws its own ring, so the kit draws none.
 const focusText = (theme: Theme): string => (theme.vars ?? theme).palette.text.primary
+// The option arrived in MUI 9; the oldest supported peer's Theme has no such member.
+const hostRings = (theme: Theme): boolean => 'focusVisible' in theme && Boolean(theme.focusVisible)
 const focusRing = (theme: Theme, offset: number): CSSObject =>
-  theme.focusVisible ? {} : { outline: `2px solid ${focusText(theme)}`, outlineOffset: offset }
+  hostRings(theme) ? {} : { outline: `2px solid ${focusText(theme)}`, outlineOffset: offset }
 const RING_ON_FOCUS = (theme: Theme): CSSObject => ({ '&.Mui-focusVisible': focusRing(theme, 2) })
 // Inside the control's own box: its label starts at the box's edge.
 const RING_INSIDE = (theme: Theme): CSSObject => ({ '&.Mui-focusVisible': focusRing(theme, -2) })
 // An outline would run through a floating label, so the field darkens its notched border, which
 // the label interrupts. An invalid field keeps the error colour.
 const FIELD_RING = (theme: Theme): CSSObject =>
-  theme.focusVisible
+  hostRings(theme)
     ? {}
     : {
         '& .MuiOutlinedInput-root.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': {
@@ -641,7 +643,7 @@ function SwitchNode({
             // The focus lands on the thumb, which slides over the track, so the ring goes round
             // the whole switch, inside its box because the label starts at the box's edge.
             sx={(theme) => ({
-              '&:has(.Mui-focusVisible)': theme.focusVisible
+              '&:has(.Mui-focusVisible)': hostRings(theme)
                 ? {}
                 : { ...focusRing(theme, -2), borderRadius: 999 },
             })}
