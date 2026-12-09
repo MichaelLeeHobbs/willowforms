@@ -134,7 +134,7 @@ const RETIRED_NAMES = [
     message: `A screen size class (mobile, tablet, desktop) is a Device, and a width at which a layout changes is a minWidth or threshold, not a breakpoint ${GLOSSARY}.`,
   },
   {
-    selector: `${named('/^doc$/')}, Property[key.name='document'][value.name='doc']`,
+    selector: `${named('/^doc$/')}, ObjectPattern > Property[value.name='doc'], Property[key.name='document'][value.name='doc']`,
     message: `A FormDocument is a \`document\`, not a \`doc\`: \`formDocument\` where the page's \`document\` is in scope, and \`documentWith\` for a function that builds one ${GLOSSARY}.`,
   },
 ]

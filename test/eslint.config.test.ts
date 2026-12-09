@@ -407,6 +407,13 @@ const CASES: Case[] = [
     says: 'is a `document`, not a `doc`',
   },
   {
+    what: 'an e2e spec destructuring a document as doc',
+    path: 'e2e/' + FIXTURE_PREFIX + 'e2e_doc_pattern__.ts',
+    code: 'export const keyOf = ({ doc }: { doc: string }): string => doc\n',
+    rule: 'no-restricted-syntax',
+    says: 'is a `document`, not a `doc`',
+  },
+  {
     what: 'a contract test naming a document doc',
     path: 'test/' + FIXTURE_PREFIX + 'test_doc__.ts',
     code: "import { createDocument } from '@willowforms/core'\nexport const doc = createDocument('Contact', 'contact')\n",

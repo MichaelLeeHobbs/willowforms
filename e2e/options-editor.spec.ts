@@ -35,10 +35,10 @@ for (const kit of ['html', 'mui']) {
       editor.getByRole('group', { name: `Option ${at}`, exact: true })
     const saved = (): Promise<JsonValue> =>
       page.evaluate(() => {
-        const document = JSON.parse(
+        const formDocument = JSON.parse(
           localStorage.getItem('willowforms.playground.document')!,
         ) as FormDocument
-        const options = document.root.children![0]!.props['options']!
+        const options = formDocument.root.children![0]!.props['options']!
         return options.kind === 'static' ? options.value : null
       })
     await expect(editor.locator('textarea')).toHaveCount(0)
