@@ -620,7 +620,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
         [first, second],
         [second, first],
       ]) {
-        const document = doc([
+        const document = documentWith([
           field(
             'a',
             type,
@@ -636,7 +636,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
   )
 
   it('exports the stricter of a length rule and an item rule on a list, which both count items', () => {
-    const document = doc([
+    const document = documentWith([
       field('a', 'array', [
         { key: 'minItems', value: 3 },
         { key: 'minLength', value: 1 },
@@ -650,7 +650,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
   })
 
   it('exports every pattern on a field, as the form enforces every one', () => {
-    const document = doc([
+    const document = documentWith([
       field('a', 'string', [
         { key: 'pattern', value: '^a' },
         { key: 'pattern', value: 'b$' },
@@ -670,7 +670,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
   })
 
   it('exports a pattern a field repeats once', () => {
-    const document = doc([
+    const document = documentWith([
       field('a', 'string', [
         { key: 'pattern', value: '^a' },
         { key: 'pattern', value: '^a' },
