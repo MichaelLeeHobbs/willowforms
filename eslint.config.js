@@ -227,13 +227,13 @@ const CORE_SYNTAX = [
 ]
 
 /** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
-const KIT_PROP_NAME = '[id.name=/^(str|num|bool|changed|requiredProps|fillText)$/]'
+const KIT_PROP_NAME = '[id.name=/^(str|num|bool|changed|requiredProps|fillText|headingLevel)$/]'
 const KIT_PROP_HELPERS = {
   selector:
     `:matches(Program, ExportNamedDeclaration) > FunctionDeclaration${KIT_PROP_NAME}, ` +
     `:matches(Program, ExportNamedDeclaration) > VariableDeclaration > VariableDeclarator${KIT_PROP_NAME}`,
   message:
-    'Kit prop helpers (str, num, bool, changed, requiredProps, fillText) are exported from @willowforms/renderer. Import them instead of redeclaring.',
+    'Kit prop helpers (str, num, bool, changed, requiredProps, fillText, headingLevel) are exported from @willowforms/renderer. Import them instead of redeclaring.',
 }
 
 /**

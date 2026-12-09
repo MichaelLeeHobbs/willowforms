@@ -1,4 +1,5 @@
-// The controls docs/THREAT_MODEL.md requires of core and the demo server, mutated against their own suites.
+// The controls docs/THREAT_MODEL.md requires of core and the demo server, and the kits' Heading level
+// allowlist, mutated against their own suites.
 export default {
   // Named, because pnpm's layout hides the runner from Stryker's default `@stryker-mutator/*` scan.
   plugins: ['@stryker-mutator/vitest-runner'],
@@ -11,6 +12,7 @@ export default {
     'packages/core/src/image.ts',
     'packages/core/src/background.ts',
     'apps/demo-server/src/index.ts',
+    'packages/renderer/src/heading-level.ts',
   ],
   // A module-level mutant reruns every test, which multiplies the run time.
   ignoreStatic: true,
@@ -20,7 +22,7 @@ export default {
    * `// Stryker disable next-line <mutator>: <reason>`, but only where every mutant of that mutator
    * on the line is equivalent: the directive cannot pick one replacement. Otherwise leave it surviving.
    */
-  thresholds: { high: 90, low: 80, break: 99.05 },
+  thresholds: { high: 90, low: 80, break: 99.06 },
   reporters: ['clear-text', 'progress', 'json', 'html'],
   jsonReporter: { fileName: 'reports/mutation/mutation.json' },
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },

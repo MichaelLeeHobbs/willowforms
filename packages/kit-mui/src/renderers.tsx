@@ -44,10 +44,16 @@ import {
   backgroundImageStyle,
   safeStyleValue,
 } from '@willowforms/core'
-import { bool, changed, fillText, num, requiredProps, str } from '@willowforms/renderer'
+import {
+  bool,
+  changed,
+  fillText,
+  headingLevel,
+  num,
+  requiredProps,
+  str,
+} from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
-
-type Variant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
 const px = (value: number): string => String(value) + 'px'
 
@@ -276,11 +282,8 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
 }
 
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
-  const LEVELS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
-  const asked = str(props['level'], 'h2')
-  const level: Variant = (LEVELS as readonly string[]).includes(asked) ? (asked as Variant) : 'h2'
   return (
-    <Typography {...nodeProps} variant={level}>
+    <Typography {...nodeProps} variant={headingLevel(props['level'])}>
       {str(props['text'])}
     </Typography>
   )

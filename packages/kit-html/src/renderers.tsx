@@ -16,10 +16,16 @@ import {
   safeStyleValue,
 } from '@willowforms/core'
 import type { JsonValue } from '@willowforms/core'
-import { bool, changed, fillText, num, requiredProps, str } from '@willowforms/renderer'
+import {
+  bool,
+  changed,
+  fillText,
+  headingLevel,
+  num,
+  requiredProps,
+  str,
+} from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
-
-type Level = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback
@@ -166,19 +172,12 @@ function Step({ props, nodeProps, children, navigation }: NodeRendererProps): Re
   )
 }
 
-const LEVELS: Level[] = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
-
-function isLevel(value: string): value is Level {
-  return (LEVELS as string[]).includes(value)
-}
-
 function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
-  // Checked, not cast: `level` is document data, and `createElement` builds
-  // whatever tag it is handed, `script` and `iframe` included.
-  const raw = str(props['level'], 'h2')
-  const tag: Level = isLevel(raw) ? raw : 'h2'
-
-  return createElement(tag, { ...nodeProps, className: 'fsh-heading' }, str(props['text']))
+  return createElement(
+    headingLevel(props['level']),
+    { ...nodeProps, className: 'fsh-heading' },
+    str(props['text']),
+  )
 }
 
 function Field({

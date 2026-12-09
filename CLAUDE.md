@@ -84,6 +84,7 @@ Search for an existing helper by what it does before writing one. These each had
 - `isReadableRule` (`@willowforms/core`, `src/validation.ts`): false for a `validations` entry validation answers with `UNREADABLE_RULE` (not an object, or a key core does not know).
 - `childNodesOf` (`@willowforms/core`, `src/nodes.ts`): a node's children that are objects, never arrays. The renderer narrows it to keyed children rather than copying it.
 - `str`, `num`, `bool`, `changed`, `requiredProps` (`@willowforms/renderer`): kit prop readers.
+- `headingLevel` (`@willowforms/renderer`, `src/heading-level.ts`): a Heading's `level` as `h1` to `h6`, `h2` for anything else, so a document cannot draw a `script` or `iframe` tag.
 - `fillText` (`@willowforms/renderer`): replaces `{name}` placeholders in a document's text; unknown ones stay as written.
 - `paramsText` (designer `src/panels/text.ts`), `nameOf` (designer `src/language.ts`), `copyText` (designer `src/clipboard.ts`): designer-internal.
 - `bundleFor`, `textFor` (designer `src/panels/translations.ts`): one language's bundle from a document's translations, and one key's text in it, both guarded against a malformed document.

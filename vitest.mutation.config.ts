@@ -7,7 +7,11 @@ export default defineConfig({
   ...base,
   test: {
     ...base.test,
-    include: ['packages/core/src/**/*.test.ts', 'apps/demo-server/src/**/*.test.ts'],
+    include: [
+      'packages/core/src/**/*.test.ts',
+      'apps/demo-server/src/**/*.test.ts',
+      'packages/renderer/src/heading-level.test.ts',
+    ],
     reporters: ['default'],
   },
 })
