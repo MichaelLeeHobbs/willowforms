@@ -66,15 +66,15 @@ const field = (key: string, dataKey?: string): ComponentNode => ({
 
 describe('action lifecycle events', () => {
   it('dispatches onMount after the node is mounted', () => {
-    const doc = documentOf([])
-    doc.root.events = {
+    const document = documentOf([])
+    document.root.events = {
       onMount: [{ type: 'builtin', name: 'announce', params: { message: 'Mounted' } }],
     }
     const onEffects = vi.fn()
 
     render(
       <FormRenderer
-        document={doc}
+        document={document}
         kit={kit}
         data={{}}
         onChange={() => undefined}
@@ -91,14 +91,14 @@ describe('action lifecycle events', () => {
   })
 
   it('dispatches onUnmount with the latest configured handler', () => {
-    const doc = documentOf([])
-    doc.root.events = {
+    const document = documentOf([])
+    document.root.events = {
       onUnmount: [{ type: 'builtin', name: 'announce', params: { message: 'Unmounted' } }],
     }
     const onEffects = vi.fn()
     const view = render(
       <FormRenderer
-        document={doc}
+        document={document}
         kit={kit}
         data={{}}
         onChange={() => undefined}
@@ -194,9 +194,9 @@ describe('data keys in the renderer', () => {
 
 describe('two forms on one page', () => {
   const styled = (): FormDocument => {
-    const doc = documentOf([field('email')])
-    doc.root.children![0]!.css = { any: 'color: rgb(1, 2, 3)' }
-    return doc
+    const document = documentOf([field('email')])
+    document.root.children![0]!.css = { any: 'color: rgb(1, 2, 3)' }
+    return document
   }
 
   it('gives each rendered form its own scope', () => {
@@ -250,11 +250,17 @@ describe('two forms on one page', () => {
   })
 
   it('carries the nonce a CSP host gave it onto the style element', () => {
-    const doc = documentOf([field('email')])
-    doc.root.css = { any: 'color: rgb(4, 5, 6)' }
+    const document = documentOf([field('email')])
+    document.root.css = { any: 'color: rgb(4, 5, 6)' }
 
     const { container } = render(
-      <FormRenderer document={doc} kit={kit} data={{}} nonce="abc123" onChange={() => undefined} />,
+      <FormRenderer
+        document={document}
+        kit={kit}
+        data={{}}
+        nonce="abc123"
+        onChange={() => undefined}
+      />,
     )
 
     expect(container.querySelector('style')?.getAttribute('nonce')).toBe('abc123')
@@ -263,11 +269,11 @@ describe('two forms on one page', () => {
   it('emits no nonce attribute when the host gave none', () => {
     // An empty `nonce=""` is not absent: a browser treats it as a nonce that
     // matches nothing.
-    const doc = documentOf([field('email')])
-    doc.root.css = { any: 'color: rgb(4, 5, 6)' }
+    const document = documentOf([field('email')])
+    document.root.css = { any: 'color: rgb(4, 5, 6)' }
 
     const { container } = render(
-      <FormRenderer document={doc} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
     )
 
     const style = container.querySelector('style')
@@ -276,11 +282,11 @@ describe('two forms on one page', () => {
   })
 
   it('puts the scope on the root as well, which a descendant selector would miss', () => {
-    const doc = documentOf([field('email')])
-    doc.root.css = { any: 'color: rgb(4, 5, 6)' }
+    const document = documentOf([field('email')])
+    document.root.css = { any: 'color: rgb(4, 5, 6)' }
 
     const { container } = render(
-      <FormRenderer document={doc} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
     )
 
     const scope = container.querySelector('[data-fs-key="root"]')?.getAttribute('data-fs-scope')
@@ -414,7 +420,7 @@ describe('revealing what a condition hides', () => {
   })
 
   it('reveals a hidden container and everything under it', () => {
-    const doc = documentOf([
+    const document = documentOf([
       {
         key: 'box',
         type: 'Screen',
@@ -425,14 +431,20 @@ describe('revealing what a condition hides', () => {
     ])
 
     render(
-      <FormRenderer document={doc} kit={kit} data={{}} revealHidden onChange={() => undefined} />,
+      <FormRenderer
+        document={document}
+        kit={kit}
+        data={{}}
+        revealHidden
+        onChange={() => undefined}
+      />,
     )
 
     expect(screen.getByLabelText('buried')).toBeTruthy()
   })
 
   it('marks everything under a hidden container, which a person would not be shown either', () => {
-    const doc = documentOf([
+    const document = documentOf([
       {
         key: 'box',
         type: 'Screen',
@@ -447,7 +459,13 @@ describe('revealing what a condition hides', () => {
     ])
 
     const { container } = render(
-      <FormRenderer document={doc} kit={kit} data={{}} revealHidden onChange={() => undefined} />,
+      <FormRenderer
+        document={document}
+        kit={kit}
+        data={{}}
+        revealHidden
+        onChange={() => undefined}
+      />,
     )
 
     const mark = (key: string): string | null | undefined =>
@@ -457,7 +475,7 @@ describe('revealing what a condition hides', () => {
   })
 
   it('takes the mark off everything under a container once its condition shows it', () => {
-    const doc = documentOf([
+    const document = documentOf([
       field('open'),
       {
         key: 'box',
@@ -476,7 +494,7 @@ describe('revealing what a condition hides', () => {
     ])
     const draw = (open: string): ReactNode => (
       <FormRenderer
-        document={doc}
+        document={document}
         kit={kit}
         data={{ open }}
         revealHidden
@@ -1121,7 +1139,7 @@ describe('a component that throws while rendering', () => {
 
   it('keeps the row coordinate on the fallback, so the right row stays selectable', () => {
     expectBoom()
-    const doc = documentOf([
+    const document = documentOf([
       {
         key: 'addressList',
         dataKey: 'addresses',
@@ -1134,7 +1152,7 @@ describe('a component that throws while rendering', () => {
 
     const { container } = render(
       <FormRenderer
-        document={doc}
+        document={document}
         kit={boomKit}
         data={{ addresses: [{}, {}] }}
         onChange={() => undefined}
@@ -1151,7 +1169,7 @@ describe('a component that throws while rendering', () => {
 
   it('marks a revealed component that failed as revealed', () => {
     expectBoom()
-    const doc = documentOf([
+    const document = documentOf([
       {
         key: 'boom',
         type: 'Boom',
@@ -1162,7 +1180,7 @@ describe('a component that throws while rendering', () => {
 
     const { container } = render(
       <FormRenderer
-        document={doc}
+        document={document}
         kit={boomKit}
         data={{}}
         revealHidden
@@ -1176,7 +1194,7 @@ describe('a component that throws while rendering', () => {
 
   it('marks a failed component inside a revealed container as revealed', () => {
     expectBoom()
-    const doc = documentOf([
+    const document = documentOf([
       {
         key: 'box',
         type: 'Screen',
@@ -1188,7 +1206,7 @@ describe('a component that throws while rendering', () => {
 
     const { container } = render(
       <FormRenderer
-        document={doc}
+        document={document}
         kit={boomKit}
         data={{}}
         revealHidden
@@ -1780,10 +1798,10 @@ describe('a boundary after the cause has gone', () => {
 
 describe('a translation that is not text', () => {
   const translated = (value: unknown): FormDocument => {
-    const doc = documentOf([
+    const document = documentOf([
       { key: 'email', type: 'Field', props: { label: { kind: 'i18n', key: 'email_label' } } },
     ])
-    return { ...doc, translations: { 'en-US': { email_label: value } } } as FormDocument
+    return { ...document, translations: { 'en-US': { email_label: value } } } as FormDocument
   }
 
   const labelOf = (document: FormDocument): unknown => {

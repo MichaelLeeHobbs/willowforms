@@ -17,16 +17,16 @@ for (const [kitId, kit] of KITS) {
     test(`${kitId} kit placeholders clear AA on their field in the ${theme} theme`, async ({
       page,
     }) => {
-      const doc = createDocument('Placeholders', 'placeholders')
+      const document = createDocument('Placeholders', 'placeholders')
       const placeholders = kit.components.filter((def) =>
         def.props.some((schema) => schema.name === 'placeholder'),
       )
       for (const def of placeholders) {
-        const node = instantiate(def, doc.root)
+        const node = instantiate(def, document.root)
         if (!node) throw new Error('Could not create ' + def.type)
         node.props['label'] = prop(def.type + ' question')
         node.props['placeholder'] = prop('Hint for ' + def.type)
-        doc.root.children?.push(node)
+        document.root.children?.push(node)
       }
       await page.emulateMedia({ colorScheme: theme })
       await page.addInitScript(
@@ -34,7 +34,7 @@ for (const [kitId, kit] of KITS) {
           localStorage.setItem(key, text)
           localStorage.setItem('willowforms.playground.kit', id)
         },
-        { key: STORAGE_KEY, text: JSON.stringify(doc), id: kitId },
+        { key: STORAGE_KEY, text: JSON.stringify(document), id: kitId },
       )
       await page.goto('/')
       await page.getByRole('button', { name: 'Preview', exact: true }).click()

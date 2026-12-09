@@ -22,8 +22,8 @@ const field = (key: string, dataKey?: string): ComponentNode => ({
 
 describe('renaming answer references', () => {
   it('updates property conditions, rule guards, and cross-field rules together', () => {
-    const doc = createDocument('Confirm email', 'rename')
-    doc.root.children = [
+    const document = createDocument('Confirm email', 'rename')
+    document.root.children = [
       field('email'),
       {
         ...field('confirmation'),
@@ -37,7 +37,7 @@ describe('renaming answer references', () => {
         },
       },
     ]
-    const { result } = renderHook(() => useDesigner(doc))
+    const { result } = renderHook(() => useDesigner(document))
     act(() => {
       result.current.renameKey('email', 'contactEmail')
     })
@@ -48,12 +48,12 @@ describe('renaming answer references', () => {
     act(() => {
       result.current.undo()
     })
-    expect(result.current.document).toEqual(doc)
+    expect(result.current.document).toEqual(document)
   })
 
   it('keeps form and row references separate when both scopes use the same answer name', () => {
-    const doc = createDocument('Scoped answers', 'scopes')
-    doc.root.children = [
+    const document = createDocument('Scoped answers', 'scopes')
+    document.root.children = [
       field('email'),
       {
         key: 'people',
@@ -75,7 +75,7 @@ describe('renaming answer references', () => {
         ],
       },
     ]
-    const { result } = renderHook(() => useDesigner(doc))
+    const { result } = renderHook(() => useDesigner(document))
     act(() => {
       result.current.renameKey('email', 'contactEmail')
     })
@@ -89,13 +89,13 @@ describe('renaming answer references', () => {
   })
 
   it('renames beside a field whose rules hold an entry that is not an object', () => {
-    const doc = createDocument('Broken rules', 'broken')
+    const document = createDocument('Broken rules', 'broken')
     const rules = [null, { key: 'matches', field: 'email' }] as unknown as ValidationRule[]
-    doc.root.children = [
+    document.root.children = [
       field('email'),
       { ...field('confirmation'), schema: { type: 'string', validations: rules } },
     ]
-    const { result } = renderHook(() => useDesigner(doc))
+    const { result } = renderHook(() => useDesigner(document))
     act(() => {
       result.current.renameKey('email', 'contactEmail')
     })
@@ -106,8 +106,8 @@ describe('renaming answer references', () => {
   })
 
   it('updates references in the renamed field’s row without changing other repeaters', () => {
-    const doc = createDocument('Two lists', 'rows')
-    doc.root.children = ['first', 'second'].map((key, index) => ({
+    const document = createDocument('Two lists', 'rows')
+    document.root.children = ['first', 'second'].map((key, index) => ({
       key,
       type: 'Repeater',
       props: {},
@@ -124,7 +124,7 @@ describe('renaming answer references', () => {
         },
       ],
     }))
-    const { result } = renderHook(() => useDesigner(doc))
+    const { result } = renderHook(() => useDesigner(document))
     act(() => {
       result.current.renameKey('email', 'contactEmail')
     })

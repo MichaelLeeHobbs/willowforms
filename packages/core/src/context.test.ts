@@ -309,7 +309,7 @@ describe('contextValues collects broadly on purpose', () => {
 })
 
 describe('evaluatorKeys', () => {
-  const doc = (children: ComponentNode[]): ComponentNode => ({
+  const rootWith = (children: ComponentNode[]): ComponentNode => ({
     key: 'root',
     type: 'Screen',
     props: {},
@@ -317,7 +317,7 @@ describe('evaluatorKeys', () => {
   })
 
   it('names a node whose visibility is an expression', () => {
-    const root = doc([
+    const root = rootWith([
       {
         key: 'business',
         type: 'Field',
@@ -330,7 +330,7 @@ describe('evaluatorKeys', () => {
   })
 
   it('names a node whose rule is guarded by an expression', () => {
-    const root = doc([
+    const root = rootWith([
       {
         key: 'vat',
         type: 'Field',
@@ -346,7 +346,7 @@ describe('evaluatorKeys', () => {
   })
 
   it('names a node carrying a custom rule, which is an expression by definition', () => {
-    const root = doc([
+    const root = rootWith([
       {
         key: 'confirm',
         type: 'Field',
@@ -359,7 +359,7 @@ describe('evaluatorKeys', () => {
   })
 
   it('names a node with a computed property', () => {
-    const root = doc([
+    const root = rootWith([
       { key: 'label', type: 'Field', props: { text: { kind: 'computed', expression: 'x' } } },
     ])
 
@@ -367,7 +367,7 @@ describe('evaluatorKeys', () => {
   })
 
   it('names each node once, however many expressions it holds', () => {
-    const root = doc([
+    const root = rootWith([
       {
         key: 'busy',
         type: 'Field',
@@ -381,7 +381,7 @@ describe('evaluatorKeys', () => {
   })
 
   it('says nothing about a document that needs no evaluator', () => {
-    const root = doc([
+    const root = rootWith([
       {
         key: 'spouse',
         type: 'Field',

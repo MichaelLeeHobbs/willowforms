@@ -103,10 +103,10 @@ for (const kit of ['html', 'mui']) {
       const typed = form.getByRole('textbox').and(form.locator(':not([type="date"])'))
       for (const field of await typed.all()) await field.fill('Answer')
       for (const field of await form.getByRole('spinbutton').all()) await field.fill('1')
-      const choice = form.getByRole('combobox', { name: 'Select question' })
-      if (kit === 'html') await choice.selectOption('first')
+      const select = form.getByRole('combobox', { name: 'Select question' })
+      if (kit === 'html') await select.selectOption('first')
       else {
-        await choice.click()
+        await select.click()
         await page.getByRole('option', { name: 'First option', exact: true }).click()
       }
       // Tab selects a filled field's text, and the browser's highlight is no indicator of the kit's.

@@ -4,8 +4,8 @@ import { audit, PIXEL_PNG } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: images and backgrounds load, fit, embed, clear, and undo`, async ({ page }) => {
-    const doc = createDocument('Image controls', 'images')
-    doc.root.children = [
+    const document = createDocument('Image controls', 'images')
+    document.root.children = [
       {
         type: 'Box',
         key: 'backdrop',
@@ -18,7 +18,7 @@ for (const kit of ['html', 'mui']) {
     ]
     await page.addInitScript(
       (text) => localStorage.setItem('willowforms.playground.document', text),
-      JSON.stringify(doc),
+      JSON.stringify(document),
     )
     await page.route('**/visual-test.svg', (route) =>
       route.fulfill({

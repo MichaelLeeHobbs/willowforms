@@ -6,8 +6,8 @@ const SEVERITIES = ['info', 'success', 'warning', 'error'] as const
 test('the HTML kit draws each alert severity as a visible icon in the stripe colour', async ({
   page,
 }) => {
-  const doc = createDocument('Alerts', 'alerts')
-  doc.root.children = SEVERITIES.map((severity) => ({
+  const document = createDocument('Alerts', 'alerts')
+  document.root.children = SEVERITIES.map((severity) => ({
     key: severity,
     type: 'Alert',
     props: { text: prop('A ' + severity + ' notice'), severity: prop(severity) },
@@ -17,7 +17,7 @@ test('the HTML kit draws each alert severity as a visible icon in the stripe col
       localStorage.setItem(key, text)
       localStorage.setItem('willowforms.playground.kit', 'html')
     },
-    { key: STORAGE_KEY, text: JSON.stringify(doc) },
+    { key: STORAGE_KEY, text: JSON.stringify(document) },
   )
   await page.goto('/')
   await page.getByRole('button', { name: 'Preview', exact: true }).click()

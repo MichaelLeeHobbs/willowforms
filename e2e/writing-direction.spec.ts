@@ -49,11 +49,11 @@ function bilingual(): FormDocument {
 
 async function open(page: Page, kit: string): Promise<void> {
   await page.addInitScript(
-    ({ doc, kitId }) => {
-      localStorage.setItem('willowforms.playground.document', doc)
+    ({ text, kitId }) => {
+      localStorage.setItem('willowforms.playground.document', text)
       localStorage.setItem('willowforms.playground.kit', kitId)
     },
-    { doc: JSON.stringify(bilingual()), kitId: kit },
+    { text: JSON.stringify(bilingual()), kitId: kit },
   )
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -141,9 +141,9 @@ for (const [host, form, side, typed] of [
 
     await expectStartOfField(page, side, typed)
 
-    const choice = page.locator('[data-fs-key="choice"]').getByRole('combobox')
-    await choice.scrollIntoViewIfNeeded()
-    await choice.click()
+    const select = page.locator('[data-fs-key="choice"]').getByRole('combobox')
+    await select.scrollIntoViewIfNeeded()
+    await select.click()
     const menu = page.getByRole('listbox')
     await expect(menu).toBeVisible()
     expect(await menu.evaluate((element) => getComputedStyle(element).direction)).toBe(form)
@@ -155,9 +155,9 @@ test('mui opens a right-to-left select menu right to left', async ({ page }) => 
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Back to editing' })).toBeVisible()
 
-  const choice = page.locator('[data-fs-key="choice"]').getByRole('combobox')
-  await choice.scrollIntoViewIfNeeded()
-  await choice.click()
+  const select = page.locator('[data-fs-key="choice"]').getByRole('combobox')
+  await select.scrollIntoViewIfNeeded()
+  await select.click()
 
   const menu = page.getByRole('listbox')
   await expect(menu).toBeVisible()

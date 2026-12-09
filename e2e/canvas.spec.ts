@@ -197,8 +197,8 @@ test('add a sibling makes a fresh component, not a copy', async ({ designer }) =
   await designer.page.getByRole('button', { name: 'Add a sibling after email' }).click()
   await expect.poll(() => designer.rootChildren()).toHaveLength(before.length + 1)
 
-  const doc = await designer.document()
-  const children = doc.root.children ?? []
+  const document = await designer.document()
+  const children = document.root.children ?? []
   const added = children[children.findIndex((child) => child.key === 'email') + 1]
 
   expect(added?.type).toBe('TextField')

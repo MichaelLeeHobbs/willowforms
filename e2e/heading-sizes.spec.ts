@@ -12,9 +12,9 @@ for (const density of ['comfortable', 'compact']) {
       type: 'Heading',
       props: { text: prop('Level ' + level), level: prop(level) },
     })
-    const doc = createDocument('Headings', 'headings')
-    doc.root.props['density'] = prop(density)
-    doc.root.children = [
+    const document = createDocument('Headings', 'headings')
+    document.root.props['density'] = prop(density)
+    document.root.children = [
       { key: 'card', type: 'Card', props: {}, children: LEVELS.map(heading) },
       { ...heading('h2'), key: 'authored', css: { any: 'font-size: 29px; font-weight: 400' } },
       { key: 'body', type: 'Text', props: { text: prop('Body text'), variant: prop('body') } },
@@ -30,7 +30,7 @@ for (const density of ['comfortable', 'compact']) {
         localStorage.setItem(key, text)
         localStorage.setItem('willowforms.playground.kit', 'html')
       },
-      { key: STORAGE_KEY, text: JSON.stringify(doc) },
+      { key: STORAGE_KEY, text: JSON.stringify(document) },
     )
     await page.goto('/')
     await page.getByRole('button', { name: 'Preview', exact: true }).click()

@@ -10,10 +10,10 @@ for (const theme of ['light', 'dark'] as const) {
   test(`in the ${theme} theme, HTML kit text takes the colour an author sets on its Box`, async ({
     page,
   }) => {
-    const doc = createDocument('Coloured section', 'coloured')
+    const document = createDocument('Coloured section', 'coloured')
     const make = (type: string, label: string): ComponentNode => {
       const def = htmlKit.components.find((each) => each.type === type)
-      const node = def && instantiate(def, doc.root)
+      const node = def && instantiate(def, document.root)
       if (!node) throw new Error('Could not create ' + type)
       node.key = type
       const named = { Heading: 'text', Text: 'text', Card: 'title' }[type] ?? 'label'
@@ -25,7 +25,7 @@ for (const theme of ['light', 'dark'] as const) {
         ])
       return node
     }
-    doc.root.children = [
+    document.root.children = [
       {
         key: 'section',
         type: 'Box',
@@ -49,7 +49,7 @@ for (const theme of ['light', 'dark'] as const) {
         localStorage.setItem(key, text)
         localStorage.setItem('willowforms.playground.kit', 'html')
       },
-      { key: STORAGE_KEY, text: JSON.stringify(doc) },
+      { key: STORAGE_KEY, text: JSON.stringify(document) },
     )
     await page.goto('/')
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
@@ -82,16 +82,16 @@ for (const theme of ['light', 'dark'] as const) {
   test(`in the ${theme} theme, HTML kit secondary text on a Box takes the muted colour its author sets, and a card or field keeps the palette's`, async ({
     page,
   }) => {
-    const doc = createDocument('Muted section', 'muted')
+    const document = createDocument('Muted section', 'muted')
     const make = (type: string, key: string, props: Record<string, string>): ComponentNode => {
       const def = htmlKit.components.find((each) => each.type === type)
-      const node = def && instantiate(def, doc.root)
+      const node = def && instantiate(def, document.root)
       if (!node) throw new Error('Could not create ' + type)
       node.key = key
       for (const [name, value] of Object.entries(props)) node.props[name] = prop(value)
       return node
     }
-    doc.root.children = [
+    document.root.children = [
       {
         key: 'section',
         type: 'Box',
@@ -124,7 +124,7 @@ for (const theme of ['light', 'dark'] as const) {
         localStorage.setItem(key, text)
         localStorage.setItem('willowforms.playground.kit', 'html')
       },
-      { key: STORAGE_KEY, text: JSON.stringify(doc) },
+      { key: STORAGE_KEY, text: JSON.stringify(document) },
     )
     await page.goto('/')
     await page.getByRole('button', { name: 'Preview', exact: true }).click()

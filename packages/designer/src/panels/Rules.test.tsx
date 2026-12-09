@@ -88,8 +88,8 @@ function setup(validations: ValidationRule[] = [], document?: FormDocument): Har
       initialDocument={current}
       kit={kit}
       rendererKit={rendererKit}
-      onChange={(doc) => {
-        current = doc
+      onChange={(document) => {
+        current = document
       }}
     />,
   )

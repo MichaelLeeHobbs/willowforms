@@ -138,8 +138,8 @@ function setup(
       initialDocument={current}
       kit={kit}
       rendererKit={rendererKit}
-      onChange={(doc) => {
-        current = doc
+      onChange={(document) => {
+        current = document
       }}
     />,
   )

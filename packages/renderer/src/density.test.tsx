@@ -15,9 +15,9 @@ function Inspect({ nodeProps, density, children }: NodeRendererProps): ReactNode
 }
 
 it('inherits density through groups and repeated rows without leaking between forms', () => {
-  const doc = createDocument('Density', 'density')
-  doc.root.props['density'] = prop('compact')
-  doc.root.children = [
+  const document = createDocument('Density', 'density')
+  document.root.props['density'] = prop('compact')
+  document.root.children = [
     {
       key: 'comfortable',
       type: 'Stack',
@@ -38,7 +38,7 @@ it('inherits density through groups and repeated rows without leaking between fo
   const kit = { id: 'inspect', renderers: { Screen: Inspect, Stack: Inspect, Repeater: Inspect } }
   const { container } = render(
     <>
-      <FormRenderer document={doc} kit={kit} data={{ rows: [{}, {}] }} onChange={() => {}} />
+      <FormRenderer document={document} kit={kit} data={{ rows: [{}, {}] }} onChange={() => {}} />
       <FormRenderer document={other} kit={kit} data={{}} onChange={() => {}} />
     </>,
   )

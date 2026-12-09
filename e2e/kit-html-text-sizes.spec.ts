@@ -4,8 +4,8 @@ import { STORAGE_KEY, expect, test } from './harness.js'
 test('the HTML kit sizes card and text styles from its own scale, not the host root', async ({
   page,
 }) => {
-  const doc = createDocument('Text sizes', 'text-sizes')
-  doc.root.children = [
+  const document = createDocument('Text sizes', 'text-sizes')
+  document.root.children = [
     {
       key: 'card',
       type: 'Card',
@@ -26,7 +26,7 @@ test('the HTML kit sizes card and text styles from its own scale, not the host r
       localStorage.setItem(key, text)
       localStorage.setItem('willowforms.playground.kit', 'html')
     },
-    { key: STORAGE_KEY, text: JSON.stringify(doc) },
+    { key: STORAGE_KEY, text: JSON.stringify(document) },
   )
   await page.goto('/')
   await page.getByRole('button', { name: 'Preview', exact: true }).click()

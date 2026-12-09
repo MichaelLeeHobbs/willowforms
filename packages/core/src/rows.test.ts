@@ -285,7 +285,7 @@ describe('a condition scoped to its row', () => {
 })
 
 describe('the quiet failure, caught before anyone submits', () => {
-  const doc = (scope: 'form' | 'row' | undefined): FormDocument => ({
+  const documentWith = (scope: 'form' | 'row' | undefined): FormDocument => ({
     ...createDocument('Rows', 'rows'),
     root: {
       key: 'root',
@@ -324,18 +324,18 @@ describe('the quiet failure, caught before anyone submits', () => {
   })
 
   it('reports a row field tested at form scope', () => {
-    const errors = validateDocument(doc(undefined))
+    const errors = validateDocument(documentWith(undefined))
     expect(errors.map((e) => e.code)).toEqual(['row-scope'])
     expect(errors[0]?.key).toBe('vat')
     expect(errors[0]?.message).toContain('only exists inside a row')
   })
 
   it('says nothing once the test is scoped to the row', () => {
-    expect(validateDocument(doc('row'))).toEqual([])
+    expect(validateDocument(documentWith('row'))).toEqual([])
   })
 
   it('says nothing when the form really does hold that key too', () => {
-    const withRoot = doc(undefined)
+    const withRoot = documentWith(undefined)
     withRoot.root.children?.unshift({
       key: 'accountType',
       dataKey: 'business',
@@ -638,7 +638,7 @@ describe('a repeater inside a repeater', () => {
 })
 
 describe('a rule guard inside a repeater', () => {
-  const doc = (scope: 'form' | 'row' | undefined): FormDocument => ({
+  const documentWith = (scope: 'form' | 'row' | undefined): FormDocument => ({
     ...createDocument('Rows', 'rows'),
     root: {
       key: 'root',
@@ -687,18 +687,18 @@ describe('a rule guard inside a repeater', () => {
   })
 
   it('reports a guard that reads a row field at form scope', () => {
-    const errors = validateDocument(doc(undefined))
+    const errors = validateDocument(documentWith(undefined))
 
     expect(errors.map((e) => e.code)).toEqual(['row-scope'])
     expect(errors[0]?.key).toBe('vatField')
   })
 
   it('says nothing once the guard is scoped to the row', () => {
-    expect(validateDocument(doc('row'))).toEqual([])
+    expect(validateDocument(documentWith('row'))).toEqual([])
   })
 
   it('reports a guard on a property binding too', () => {
-    const withProp = doc('row')
+    const withProp = documentWith('row')
     const vat = withProp.root.children?.[0]?.children?.[1]
     if (!vat) throw new Error('fixture lost its field')
     vat.props = {
@@ -774,7 +774,7 @@ describe('a computed rule guard inside a repeater', () => {
 })
 
 describe('a cross-field rule and repeated scope', () => {
-  const doc = (scope: 'form' | 'row' | undefined): FormDocument => ({
+  const documentWith = (scope: 'form' | 'row' | undefined): FormDocument => ({
     ...createDocument('Rows', 'rows'),
     root: {
       key: 'root',
@@ -810,11 +810,13 @@ describe('a cross-field rule and repeated scope', () => {
   })
 
   it('reports a row field read at form scope', () => {
-    expect(validateDocument(doc(undefined)).map((error) => error.code)).toEqual(['row-scope'])
+    expect(validateDocument(documentWith(undefined)).map((error) => error.code)).toEqual([
+      'row-scope',
+    ])
   })
 
   it('accepts the comparison when it reads the enclosing row', () => {
-    expect(validateDocument(doc('row'))).toEqual([])
+    expect(validateDocument(documentWith('row'))).toEqual([])
   })
 
   it('reports a row-scoped comparison outside a repeater', () => {
@@ -836,7 +838,7 @@ describe('a cross-field rule and repeated scope', () => {
 })
 
 describe('a row-scoped ref outside every row', () => {
-  const doc = (scope: 'form' | 'row'): FormDocument => ({
+  const documentWith = (scope: 'form' | 'row'): FormDocument => ({
     ...createDocument('Rows', 'rows'),
     root: {
       key: 'root',
@@ -864,14 +866,14 @@ describe('a row-scoped ref outside every row', () => {
   })
 
   it('is reported', () => {
-    const errors = validateDocument(doc('row'))
+    const errors = validateDocument(documentWith('row'))
 
     expect(errors.map((e) => e.code)).toEqual(['row-scope'])
     expect(errors[0]?.key).toBe('vat')
   })
 
   it('says nothing about the same ref at form scope', () => {
-    expect(validateDocument(doc('form'))).toEqual([])
+    expect(validateDocument(documentWith('form'))).toEqual([])
   })
 })
 
@@ -965,7 +967,7 @@ describe('the picker and validation agree on what a row holds at the depth bound
    * `MAX_TREE_DEPTH` levels of the outer repeater. The form also holds `inner`,
    * so a `scope: 'row'` ref to it is reported exactly when the row does not.
    */
-  const doc = (levels: number): FormDocument => {
+  const documentWith = (levels: number): FormDocument => {
     let below: ComponentNode = {
       key: 'innerList',
       dataKey: 'inner',
@@ -1030,14 +1032,14 @@ describe('the picker and validation agree on what a row holds at the depth bound
     validateDocument(document).some((e) => e.code === 'row-scope' && e.key === 'probe')
 
   it('offers and accepts the nested list one level inside the bound', () => {
-    const inside = doc(MAX_TREE_DEPTH - 1)
+    const inside = documentWith(MAX_TREE_DEPTH - 1)
 
     expect(keyScopesFor(inside.root, 'probe').row).toContain('inner')
     expect(reportedForProbe(inside)).toBe(false)
   })
 
   it('neither offers nor accepts the nested list one level past the bound', () => {
-    const past = doc(MAX_TREE_DEPTH)
+    const past = documentWith(MAX_TREE_DEPTH)
 
     expect(keyScopesFor(past.root, 'probe').row).not.toContain('inner')
     expect(reportedForProbe(past)).toBe(true)
@@ -1055,7 +1057,7 @@ describe('the picker and validation agree that a top-level repeater is a form an
 
   type Target = Pick<ComponentNode, 'renderWhen' | 'schema'>
 
-  const doc = (sibling: ComponentNode, target: Target): FormDocument => ({
+  const documentWith = (sibling: ComponentNode, target: Target): FormDocument => ({
     ...createDocument('Own key', 'own-key'),
     root: {
       key: 'root',
@@ -1093,14 +1095,14 @@ describe('the picker and validation agree that a top-level repeater is a form an
     ['a cross-field rule', compared],
   ])('%s', (_what, target) => {
     it('is accepted at the form scope the picker offers, though the row shares the name', () => {
-      const document = doc(sameName, target('form'))
+      const document = documentWith(sameName, target('form'))
 
       expect(keyScopesFor(document.root, 'targetField').form).toEqual(['items'])
       expect(validateDocument(document)).toEqual([])
     })
 
     it('is reported at the row scope the picker does not offer', () => {
-      const document = doc(otherName, target('row'))
+      const document = documentWith(otherName, target('row'))
       const errors = validateDocument(document)
 
       expect(keyScopesFor(document.root, 'targetField').row).toEqual(['street', 'target'])
@@ -1109,7 +1111,7 @@ describe('the picker and validation agree that a top-level repeater is a form an
   })
 
   it('evaluates the form scope against the list, so the accepted condition shows the field', () => {
-    const document = doc(sameName, {
+    const document = documentWith(sameName, {
       ...tested('form'),
       schema: { type: 'string', validations: [{ key: 'required' }] },
     })
@@ -1143,7 +1145,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
     children,
   })
 
-  const doc = (children: ComponentNode[]): FormDocument => ({
+  const documentWith = (children: ComponentNode[]): FormDocument => ({
     ...createDocument('Orders', 'orders-form'),
     root: { key: 'root', type: 'Screen', props: {}, children },
   })
@@ -1201,7 +1203,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
         ['a field of the outer row', 'reference'],
         ["the nested repeater's own list", 'lines'],
       ])('is reported when it names %s', (_name, dataKey) => {
-        const document = doc([nested(target(dataKey, scope))])
+        const document = documentWith([nested(target(dataKey, scope))])
         const errors = validateDocument(document)
 
         expect(errors.map((error) => [error.code, error.key])).toEqual([
@@ -1218,8 +1220,8 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
         const copy = field('referenceCopy', 'reference')
         const document =
           scope === 'row'
-            ? doc([nested(target('reference', scope), [copy])])
-            : doc([copy, nested(target('reference', scope))])
+            ? documentWith([nested(target('reference', scope), [copy])])
+            : documentWith([copy, nested(target('reference', scope))])
 
         expect(validateDocument(document)).toEqual([])
       })
@@ -1229,13 +1231,15 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
         const order = nested(target('body', scope))
 
         expect(
-          validateDocument(doc([{ ...order, children: [...(order.children ?? []), cousin] }])),
+          validateDocument(
+            documentWith([{ ...order, children: [...(order.children ?? []), cousin] }]),
+          ),
         ).toEqual([])
       })
 
       it('reaches past more than one outer row', () => {
         const three = (dataKey: string): FormDocument =>
-          doc([
+          documentWith([
             repeater('orderList', 'orders', [
               field('referenceField', 'reference'),
               repeater('lineList', 'lines', [
@@ -1255,7 +1259,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
 
     it('still suggests the row when this row holds the key as well as an outer one', () => {
       const errors = validateDocument(
-        doc([nested(target('reference', 'form'), [field('referenceCopy', 'reference')])]),
+        documentWith([nested(target('reference', 'form'), [field('referenceCopy', 'reference')])]),
       )
 
       expect(errors.map((error) => [error.code, error.key])).toEqual([['row-scope', 'targetField']])
@@ -1264,7 +1268,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
 
     it('still names the form when the form holds the key as well as an outer row', () => {
       const errors = validateDocument(
-        doc([field('referenceCopy', 'reference'), nested(target('reference', 'row'))]),
+        documentWith([field('referenceCopy', 'reference'), nested(target('reference', 'row'))]),
       )
 
       expect(errors.map((error) => [error.code, error.key])).toEqual([['row-scope', 'targetField']])
@@ -1274,7 +1278,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
 
   it('lets the nested repeater itself, and what follows it, read the outer row', () => {
     const inLines = repeater('lineList', 'lines', [field('targetField', 'target')])
-    const document = doc([
+    const document = documentWith([
       repeater('orderList', 'orders', [
         field('referenceField', 'reference'),
         { ...inLines, ...shown('reference', 'row') },
@@ -1286,7 +1290,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
   })
 
   it('reports a field whose working condition moved into the nested repeater', () => {
-    const before = doc([
+    const before = documentWith([
       repeater('orderList', 'orders', [
         field('referenceField', 'reference'),
         field('movedField', 'moved', {
@@ -1326,7 +1330,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
       { schema: { type: 'string', validations: [{ key: 'after', scope: 'row' }] } },
       { children: [null, 'text', 4] },
     ]) {
-      const { root } = doc([nested(shown('reference', 'row'), [broken(part)])])
+      const { root } = documentWith([nested(shown('reference', 'row'), [broken(part)])])
 
       const keys = rowScopeProblems(root).map((found) => found.key)
       expect(keys, JSON.stringify(part)).toEqual(['targetField'])
@@ -1340,7 +1344,7 @@ describe('a ref from a nested row to an answer only an outer row holds', () => {
         const held = i === 1 ? [field('referenceField', 'reference'), inner] : [inner]
         inner = repeater('list' + String(i), 'rows' + String(i), held)
       }
-      return doc([inner])
+      return documentWith([inner])
     }
 
     const keys = (levels: number): string[] =>

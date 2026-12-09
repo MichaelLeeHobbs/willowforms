@@ -6,8 +6,8 @@ for (const kit of ['html', 'mui']) {
   test(`${kit}: Preview exposes answer JSON with data keys, types, rows, and clipboard fallback`, async ({
     page,
   }) => {
-    const doc = createDocument('Data preview', 'preview-data')
-    doc.root.children = [
+    const formDocument = createDocument('Data preview', 'preview-data')
+    formDocument.root.children = [
       {
         key: 'nameControl',
         dataKey: 'name',
@@ -59,7 +59,7 @@ for (const kit of ['html', 'mui']) {
         configurable: true,
         value: { writeText: () => Promise.reject(new Error('denied')) },
       })
-    }, JSON.stringify(doc))
+    }, JSON.stringify(formDocument))
     await page.goto('/')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     await expect(page.getByRole('button', { name: 'Form data JSON', exact: true })).toHaveCount(0)

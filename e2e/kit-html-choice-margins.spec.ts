@@ -3,10 +3,10 @@ import { htmlKit } from '../packages/kit-html/src/definitions.js'
 import { STORAGE_KEY, expect, test } from './harness.js'
 
 test('the HTML kit leaves no browser margin on its checkbox and radio inputs', async ({ page }) => {
-  const doc = createDocument('Choices', 'choices')
+  const document = createDocument('Choices', 'choices')
   for (const type of ['Checkbox', 'RadioGroup']) {
     const def = htmlKit.components.find((each) => each.type === type)
-    const node = def && instantiate(def, doc.root)
+    const node = def && instantiate(def, document.root)
     if (!node) throw new Error('Could not create ' + type)
     node.key = type
     node.props['label'] = prop(type + ' question')
@@ -15,14 +15,14 @@ test('the HTML kit leaves no browser margin on its checkbox and radio inputs', a
         { label: 'First option', value: 'first' },
         { label: 'Second option', value: 'second' },
       ])
-    doc.root.children?.push(node)
+    document.root.children?.push(node)
   }
   await page.addInitScript(
     ({ key, text }) => {
       localStorage.setItem(key, text)
       localStorage.setItem('willowforms.playground.kit', 'html')
     },
-    { key: STORAGE_KEY, text: JSON.stringify(doc) },
+    { key: STORAGE_KEY, text: JSON.stringify(document) },
   )
   await page.goto('/')
   await page.getByRole('button', { name: 'Preview', exact: true }).click()

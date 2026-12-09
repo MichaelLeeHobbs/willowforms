@@ -134,9 +134,8 @@ const RETIRED_NAMES = [
     message: `A screen size class (mobile, tablet, desktop) is a Device, and a width at which a layout changes is a minWidth or threshold, not a breakpoint ${GLOSSARY}.`,
   },
   {
-    selector:
-      "Identifier[name='doc'][typeAnnotation.typeAnnotation.typeName.name='FormDocument'], Property[key.name='document'][value.name='doc']",
-    message: `A FormDocument is a \`document\`, not a \`doc\` ${GLOSSARY}.`,
+    selector: `${named('/^doc$/')}, Property[key.name='document'][value.name='doc']`,
+    message: `A FormDocument is a \`document\`, not a \`doc\`: \`formDocument\` where the page's \`document\` is in scope, and \`documentWith\` for a function that builds one ${GLOSSARY}.`,
   },
 ]
 
@@ -495,7 +494,12 @@ export default tseslint.config(
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
+      'no-restricted-syntax': ['error', ...RETIRED_NAMES],
     },
+  },
+  {
+    files: ['test/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...RETIRED_NAMES] },
   },
 
   {

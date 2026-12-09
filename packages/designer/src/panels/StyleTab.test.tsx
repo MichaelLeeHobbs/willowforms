@@ -87,8 +87,8 @@ function setup(node: ComponentNode, selectKey: string = node.key): Harness {
       initialDocument={current}
       kit={kit}
       rendererKit={rendererKit}
-      onChange={(doc) => {
-        current = doc
+      onChange={(document) => {
+        current = document
       }}
     />,
   )

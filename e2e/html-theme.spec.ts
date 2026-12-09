@@ -36,15 +36,15 @@ test("a host's token overrides hold in every theme, chosen or from the system", 
   })
   for (const system of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: system })
-    for (const choice of ['system', 'light', 'dark']) {
-      await mode.selectOption(choice)
+    for (const pick of ['system', 'light', 'dark']) {
+      await mode.selectOption(pick)
       // The playground sets the kit's attribute after the designer's.
-      await expect(screen).toHaveAttribute('data-fsh-theme', choice)
-      const dark = (choice === 'system' ? system : choice) === 'dark'
+      await expect(screen).toHaveAttribute('data-fsh-theme', pick)
+      const dark = (pick === 'system' ? system : pick) === 'dark'
       // Tokens the host left alone, which say the palette really is the one named.
       await expect(shell).toHaveCSS('--fs-bg-panel', dark ? '#202e27' : '#eceeed')
       await expect(screen).toHaveCSS('--fsh-surface', dark ? '#16181d' : '#ffffff')
-      const where = `${choice} on a ${system} system`
+      const where = `${pick} on a ${system} system`
       await expect(shell, where).toHaveCSS('--fs-primary', '#6d28d9')
       await expect(screen, where).toHaveCSS('--fsh-accent', '#6d28d9')
     }
@@ -62,12 +62,12 @@ test("a host's token overrides hold in every theme, chosen or from the system", 
   })
   for (const system of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: system })
-    for (const choice of ['system', 'light', 'dark']) {
-      await mode.selectOption(choice)
+    for (const pick of ['system', 'light', 'dark']) {
+      await mode.selectOption(pick)
       // The playground sets the kit's attribute after the designer's.
-      await expect(screen).toHaveAttribute('data-fsh-theme', choice)
-      const dark = (choice === 'system' ? system : choice) === 'dark'
-      const where = `${choice} on a ${system} system`
+      await expect(screen).toHaveAttribute('data-fsh-theme', pick)
+      const dark = (pick === 'system' ? system : pick) === 'dark'
+      const where = `${pick} on a ${system} system`
       await expect(shell, where).toHaveCSS('--fs-primary', dark ? '#c4b5fd' : '#6d28d9')
       await expect(screen, where).toHaveCSS('--fsh-accent', dark ? '#c4b5fd' : '#6d28d9')
     }

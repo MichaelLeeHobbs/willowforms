@@ -361,12 +361,12 @@ describe('release handling', () => {
 
 describe('a component a condition hides', () => {
   const conditional = (): FormDocument => {
-    const doc = makeDocument()
-    doc.root.children![1]!.renderWhen = {
+    const document = makeDocument()
+    document.root.children![1]!.renderWhen = {
       kind: 'condition',
       condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'consent' } },
     }
-    return doc
+    return document
   }
 
   const open = (): ReturnType<typeof render> =>
@@ -459,15 +459,15 @@ describe('a document with steps', () => {
   })
 
   const stepped = (required: string[] = ['first']): FormDocument => {
-    const doc = makeDocument()
+    const document = makeDocument()
     const ask = (key: string, label: string): ComponentNode =>
       field(key, label, required.includes(key))
-    doc.root.children = [
+    document.root.children = [
       step('one', ask('first', 'First')),
       step('two', ask('second', 'Second')),
       step('three', ask('third', 'Third')),
     ]
-    return doc
+    return document
   }
 
   const open = (required?: string[]): ReturnType<typeof render> =>
@@ -548,15 +548,15 @@ describe('a document with steps', () => {
     'PREV-RUN-34: will not call a form valid when it names more steps than Preview checks, with a question required on $requiredOn',
     async ({ first }) => {
       const user = userEvent.setup()
-      const doc = makeDocument()
+      const document = makeDocument()
       const count = MAX_CONTEXT_VALUES + 1
-      doc.root.children = Array.from({ length: count }, (_unused, index) =>
+      document.root.children = Array.from({ length: count }, (_unused, index) =>
         step(
           'page' + String(index),
           field('ask' + String(index), 'Ask', index === count - 1 || (first && index === 0)),
         ),
       )
-      render(<Designer initialDocument={doc} kit={kit} rendererKit={rendererKit} />)
+      render(<Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />)
 
       await user.click(screen.getByRole('button', { name: 'Preview' }))
       await user.click(screen.getByRole('button', { name: 'Validate' }))

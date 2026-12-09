@@ -45,11 +45,11 @@ for (const kit of ['html', 'mui']) {
     document.root.props = { maxWidth: prop(1100) }
     document.root.children = [grid('stretch', true), grid('legacy', false)]
     await page.addInitScript(
-      ({ doc, kitId }) => {
-        localStorage.setItem('willowforms.playground.document', doc)
+      ({ text, kitId }) => {
+        localStorage.setItem('willowforms.playground.document', text)
         localStorage.setItem('willowforms.playground.kit', kitId)
       },
-      { doc: JSON.stringify(document), kitId: kit },
+      { text: JSON.stringify(document), kitId: kit },
     )
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')

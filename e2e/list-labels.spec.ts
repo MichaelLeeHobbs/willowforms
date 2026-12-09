@@ -5,9 +5,9 @@ test('at the narrowest pane, translating breadcrumb labels takes the whole row',
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  const doc = createDocument('Trail', 'trail')
-  doc.languages.push({ code: 'fr', dialect: 'CA', name: 'French', bidi: 'ltr' })
-  doc.root.children = [
+  const document = createDocument('Trail', 'trail')
+  document.languages.push({ code: 'fr', dialect: 'CA', name: 'French', bidi: 'ltr' })
+  document.root.children = [
     {
       key: 'trail',
       type: 'Breadcrumbs',
@@ -19,7 +19,7 @@ test('at the narrowest pane, translating breadcrumb labels takes the whole row',
       localStorage.setItem(key, text)
       localStorage.setItem('willowforms.playground.kit', 'html')
     },
-    { key: STORAGE_KEY, text: JSON.stringify(doc) },
+    { key: STORAGE_KEY, text: JSON.stringify(document) },
   )
   await page.goto('/')
   await page.getByRole('separator', { name: 'Resize Component properties' }).press('Home')

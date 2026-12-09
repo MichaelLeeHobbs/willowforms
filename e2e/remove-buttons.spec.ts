@@ -8,11 +8,11 @@ const answer = (dataKey: string): Operand => ({ kind: 'ref', dataKey })
 
 /** One of everything the designer can remove. */
 function everythingRemovable(): ReturnType<typeof createDocument> {
-  const doc = createDocument('Removable', 'removable')
-  doc.languages.push({ code: 'fr', name: 'French', bidi: 'ltr' })
-  doc.translations['fr'] = {}
-  doc.actions = { greet: { name: 'greet', body: 'return []', params: {} } }
-  doc.root.children = [
+  const document = createDocument('Removable', 'removable')
+  document.languages.push({ code: 'fr', name: 'French', bidi: 'ltr' })
+  document.translations['fr'] = {}
+  document.actions = { greet: { name: 'greet', body: 'return []', params: {} } }
+  document.root.children = [
     {
       key: 'choice',
       type: 'Select',
@@ -51,7 +51,7 @@ function everythingRemovable(): ReturnType<typeof createDocument> {
       },
     },
   ]
-  return doc
+  return document
 }
 
 test('every button that removes something draws the trash icon, and × only closes', async ({

@@ -13,10 +13,10 @@ test('the dialog opens showing the current document', async ({ designer }) => {
 test('an edited document is applied', async ({ designer }) => {
   await designer.page.getByRole('button', { name: 'JSON' }).click()
   const editor = designer.page.getByLabel('Form document JSON')
-  const doc = JSON.parse(await editor.inputValue()) as { name: string }
-  doc.name = 'Renamed form'
+  const document = JSON.parse(await editor.inputValue()) as { name: string }
+  document.name = 'Renamed form'
 
-  await editor.fill(JSON.stringify(doc))
+  await editor.fill(JSON.stringify(document))
   await designer.page.getByRole('button', { name: 'Apply' }).click()
 
   await expect(editor).toHaveCount(0)
@@ -70,15 +70,15 @@ test('every missing field is named at once, not one at a time', async ({ designe
 test('a duplicate key is caught even though the JSON is well formed', async ({ designer }) => {
   await designer.page.getByRole('button', { name: 'JSON' }).click()
   const editor = designer.page.getByLabel('Form document JSON')
-  const doc = JSON.parse(await editor.inputValue()) as {
+  const document = JSON.parse(await editor.inputValue()) as {
     root: { children: { key: string; type: string; props: unknown }[] }
   }
-  doc.root.children = [
+  document.root.children = [
     { key: 'same', type: 'TextField', props: {} },
     { key: 'same', type: 'TextField', props: {} },
   ]
 
-  await editor.fill(JSON.stringify(doc))
+  await editor.fill(JSON.stringify(document))
   await designer.page.getByRole('button', { name: 'Apply' }).click()
 
   await expect(designer.page.getByRole('alert')).toContainText('Duplicate key: same')

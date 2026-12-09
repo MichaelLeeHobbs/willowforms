@@ -4,14 +4,16 @@ import { dragFrom, expect, stableBox, test } from './harness.js'
 test('refreshes the drop indicator when the canvas scrolls beneath a stationary drag', async ({
   designer,
 }) => {
-  const doc = createDocument('Scrolling form', 'scroll')
-  doc.root.children = Array.from({ length: 12 }, (_, index) => ({
+  const document = createDocument('Scrolling form', 'scroll')
+  document.root.children = Array.from({ length: 12 }, (_, index) => ({
     key: `field${index}`,
     type: 'TextField',
     props: { label: prop(`Field ${index}`) },
   }))
   await designer.page.getByRole('button', { name: 'JSON', exact: true }).click()
-  await designer.page.getByRole('textbox', { name: 'Form document JSON' }).fill(JSON.stringify(doc))
+  await designer.page
+    .getByRole('textbox', { name: 'Form document JSON' })
+    .fill(JSON.stringify(document))
   await designer.page.getByRole('button', { name: 'Apply', exact: true }).click()
   await designer.openTab('Components')
   const first = await stableBox(designer.node('field0'))

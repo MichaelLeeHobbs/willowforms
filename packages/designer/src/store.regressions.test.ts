@@ -26,7 +26,7 @@ const field: ComponentDef = {
   events: [],
 }
 
-function doc(
+function documentWith(
   languages: Language[] = [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
 ): FormDocument {
   return {
@@ -60,7 +60,7 @@ const rootKeys = (d: FormDocument): string[] => (d.root.children ?? []).map((c) 
 
 describe('undo coalescing', () => {
   it('folds a run of edits to one property into a single entry', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     for (const value of ['E', 'Em', 'Ema', 'Emai', 'Email']) {
       act(() => {
@@ -80,7 +80,7 @@ describe('undo coalescing', () => {
   })
 
   it('starts a new entry for a different property', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', { kind: 'static', value: 'A' })
@@ -100,7 +100,7 @@ describe('undo coalescing', () => {
   })
 
   it('starts a new entry for the same property on a different component', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', { kind: 'static', value: 'A' })
@@ -117,7 +117,7 @@ describe('undo coalescing', () => {
   })
 
   it('does not fold an edit into a version restored by undo', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', { kind: 'static', value: 'A' })
@@ -138,7 +138,7 @@ describe('undo coalescing', () => {
 
 describe('renameKey', () => {
   it('refuses a collision without moving the selection', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     act(() => {
       result.current.select('email')
     })
@@ -154,7 +154,7 @@ describe('renameKey', () => {
   })
 
   it('refuses a key the grammar does not allow, with the reason', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     let outcome: ReturnType<typeof result.current.renameKey> | undefined
     act(() => {
       outcome = result.current.renameKey('email', 'first-name')
@@ -166,7 +166,7 @@ describe('renameKey', () => {
   })
 
   it('refuses __proto__, which passes the grammar and still must not be used', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     let outcome: ReturnType<typeof result.current.renameKey> | undefined
     act(() => {
       outcome = result.current.renameKey('email', '__proto__')
@@ -176,7 +176,7 @@ describe('renameKey', () => {
   })
 
   it('refuses an empty key with a reason', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     let outcome: ReturnType<typeof result.current.renameKey> | undefined
     act(() => {
       outcome = result.current.renameKey('email', '   ')
@@ -185,7 +185,7 @@ describe('renameKey', () => {
   })
 
   it('pushes no history entry for a refused rename', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     act(() => {
       result.current.renameKey('email', 'phone')
     })
@@ -193,7 +193,7 @@ describe('renameKey', () => {
   })
 
   it('renames and follows the selection when the key is free', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     act(() => {
       result.current.select('email')
     })
@@ -207,7 +207,7 @@ describe('renameKey', () => {
 
 describe('refused moves', () => {
   it('does not grow the undo stack when a move is illegal', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     // A container cannot be dropped inside its own child.
     act(() => {
@@ -219,7 +219,7 @@ describe('refused moves', () => {
   })
 
   it('does not grow the undo stack when removing a key that is not there', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     act(() => {
       result.current.removeComponent('ghost')
     })
@@ -229,7 +229,7 @@ describe('refused moves', () => {
 
 describe('language identity', () => {
   it('keeps the default language when another is added', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setLanguages([
@@ -242,7 +242,7 @@ describe('language identity', () => {
   })
 
   it('leaves a document that still validates against its own rules', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     act(() => {
       result.current.setLanguages([
         ...result.current.document.languages,
@@ -257,7 +257,7 @@ describe('language identity', () => {
       { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
       { code: 'fr', name: 'French', bidi: 'ltr' },
     ]
-    const { result } = renderHook(() => useDesigner(doc(languages)))
+    const { result } = renderHook(() => useDesigner(documentWith(languages)))
 
     act(() => {
       result.current.setLanguages(languages, 'fr')
@@ -270,7 +270,7 @@ describe('language identity', () => {
   it('refuses a default the list does not offer, rather than storing it', () => {
     // A default outside the language list fails `validateDocument`.
     const languages: Language[] = [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }]
-    const { result } = renderHook(() => useDesigner(doc(languages)))
+    const { result } = renderHook(() => useDesigner(documentWith(languages)))
 
     act(() => {
       result.current.setLanguages(languages, 'de')
@@ -282,7 +282,7 @@ describe('language identity', () => {
   it('moves the default only when the language it names is removed', () => {
     const { result } = renderHook(() =>
       useDesigner(
-        doc([
+        documentWith([
           { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
           { code: 'fr', name: 'French', bidi: 'ltr' },
         ]),
@@ -299,7 +299,7 @@ describe('language identity', () => {
 
 describe('where an added component lands', () => {
   it('goes into the selected container', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.addComponent(field, 'group')
@@ -310,7 +310,7 @@ describe('where an added component lands', () => {
   })
 
   it('goes beside a leaf rather than inside it', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.addComponent(field, 'inner')
@@ -322,7 +322,7 @@ describe('where an added component lands', () => {
   })
 
   it('adds nothing and passes on the error when the kit cannot build its visibility rule', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     const before = result.current.document
     const broken: ComponentDef = {
       ...field,
@@ -337,7 +337,7 @@ describe('where an added component lands', () => {
   })
 
   it('falls back to the root when the selection is not in the document', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.addComponent(field, 'gone')
@@ -347,7 +347,7 @@ describe('where an added component lands', () => {
   })
 
   it('selects what it added, and only after it is in the document', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.addComponent(field, 'group')
@@ -364,7 +364,7 @@ describe('where an added component lands', () => {
  */
 describe('writing a translation', () => {
   const withoutBundles = (): FormDocument => {
-    const base = doc()
+    const base = documentWith()
     return { ...base, translations: undefined as unknown as FormDocument['translations'] }
   }
 
@@ -379,7 +379,7 @@ describe('writing a translation', () => {
   })
 
   it('survives a language whose bundle is not an object', () => {
-    const base = doc()
+    const base = documentWith()
     const broken = {
       ...base,
       translations: { fr: 'nope' } as unknown as FormDocument['translations'],
@@ -394,7 +394,7 @@ describe('writing a translation', () => {
   })
 
   it('still writes into the bundle that is there', () => {
-    const base = doc()
+    const base = documentWith()
     const { result } = renderHook(() =>
       useDesigner({ ...base, translations: { fr: { existing: 'Salut' } } }),
     )
@@ -412,7 +412,7 @@ describe('writing a translation', () => {
 
 describe('a batch of edits', () => {
   it('is one undo step however many different edits it makes', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     const before = result.current.document
 
     act(() => {
@@ -431,7 +431,7 @@ describe('a batch of edits', () => {
   })
 
   it('does not swallow the next edit, even one labelled like its last', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.batch(() => {
@@ -447,7 +447,7 @@ describe('a batch of edits', () => {
   })
 
   it('records nothing when it changes nothing', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => result.current.batch(() => result.current.setProp('email', 'label', undefined)))
 
@@ -457,7 +457,7 @@ describe('a batch of edits', () => {
 
 describe('the store and edits that changed nothing', () => {
   it('takes no undo slot for a property set to what it already was', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', { kind: 'static', value: 'Email' })
@@ -472,7 +472,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('never gives two duplicates the same key, however they are batched', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.duplicateComponent('email')
@@ -485,7 +485,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('still duplicates twice when the two are a tick apart', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.duplicateComponent('email')
@@ -500,7 +500,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('still records an edit that changes something', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', { kind: 'static', value: 'Email' })
@@ -515,7 +515,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('does not leave the selection on a node an undo removed', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.addComponent(field, 'root')
@@ -532,7 +532,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('clears the selection when a container holding it is removed', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.select('inner')
@@ -545,7 +545,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('refuses to rename a key that is not in the document', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     const before = result.current.document
 
     let outcome: { ok: boolean } | undefined
@@ -561,7 +561,7 @@ describe('the store and edits that changed nothing', () => {
   it('re-points a condition that named the key being renamed', () => {
     // A Step's default condition compares `context.step` with its own key.
     const stepped: FormDocument = {
-      ...doc(),
+      ...documentWith(),
       root: {
         key: 'root',
         type: 'Screen',
@@ -599,7 +599,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('hands back the same api object when nothing has changed', () => {
-    const { result, rerender } = renderHook(() => useDesigner(doc()))
+    const { result, rerender } = renderHook(() => useDesigner(documentWith()))
     const first = result.current
 
     rerender()
@@ -608,7 +608,7 @@ describe('the store and edits that changed nothing', () => {
   })
 
   it('hands back a different one when the document changes', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     const first = result.current
 
     act(() => {
@@ -621,7 +621,7 @@ describe('the store and edits that changed nothing', () => {
   it('says so when a host hands it a document that does not validate', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const duplicated: FormDocument = {
-      ...doc(),
+      ...documentWith(),
       root: {
         key: 'root',
         type: 'Screen',
@@ -642,7 +642,7 @@ describe('the store and edits that changed nothing', () => {
 
   it('says nothing about a document that is fine', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    renderHook(() => useDesigner(doc()))
+    renderHook(() => useDesigner(documentWith()))
 
     expect(warn).not.toHaveBeenCalled()
     warn.mockRestore()
@@ -661,7 +661,7 @@ const propOf = (document: FormDocument, key: string): unknown => {
 
 describe('an undo label that folded two different gestures into one slot', () => {
   it('keeps the typed value when the binding mode changes right after', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', prop('Email address'))
@@ -680,7 +680,7 @@ describe('an undo label that folded two different gestures into one slot', () =>
   })
 
   it('keeps the typed value when the property is cleared right after', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', prop('Email address'))
@@ -696,7 +696,7 @@ describe('an undo label that folded two different gestures into one slot', () =>
   })
 
   it('still folds a run of typing into one step', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', prop('E'))
@@ -715,7 +715,7 @@ describe('an undo label that folded two different gestures into one slot', () =>
   })
 
   it('keeps a raw CSS block when the box is cleared right after typing', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setNodeCss('email', 'any', 'color:red')
@@ -736,7 +736,7 @@ describe('invariant 4 on the half of the history a caller can see', () => {
   it('undo and redo leave the arrays they read alone', () => {
     // On `historyOps`, not the hook: `useDesigner` never exposes the history, so
     // a mutating `undo` looks identical through it.
-    const first = doc()
+    const first = documentWith()
     const second = { ...first, name: 'second' }
     const third = { ...first, name: 'third' }
 
@@ -764,7 +764,7 @@ describe('invariant 4 on the half of the history a caller can see', () => {
   })
 
   it('refuses to step off the end without touching anything', () => {
-    const only = doc()
+    const only = documentWith()
     const empty = { past: [] as FormDocument[], present: only, future: [] as FormDocument[] }
 
     expect(historyOps.undo(empty)).toBe(empty)
@@ -778,7 +778,7 @@ describe('invariant 4 on the half of the history a caller can see', () => {
      * Round-tripped rather than asserted against a literal, because the point
      * is that neither direction rebuilt or edited the stored document.
      */
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.setProp('email', 'label', prop('one'))
@@ -798,7 +798,7 @@ describe('invariant 4 on the half of the history a caller can see', () => {
 
 describe('a rename that moves the answer name with it', () => {
   const reading = (dataKey: string): FormDocument => ({
-    ...doc(),
+    ...documentWith(),
     root: {
       key: 'root',
       type: 'Screen',
@@ -956,7 +956,7 @@ describe('a refusal that used to be announced as a success', () => {
   }
 
   it('says no when the kit definition has no usable type', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
     const broken = { ...def, type: '' }
 
     let landed: boolean | undefined
@@ -968,7 +968,7 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('lands both of two inserts batched into one tick', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     let first: boolean | undefined
     let second: boolean | undefined
@@ -981,7 +981,7 @@ describe('a refusal that used to be announced as a success', () => {
     expect(second, 'the second insert in a tick was refused').toBe(true)
 
     const children = result.current.document.root.children ?? []
-    const started = doc().root.children?.length ?? 0
+    const started = documentWith().root.children?.length ?? 0
     expect(children.length - started, 'both inserts did not land').toBe(2)
     expect(new Set(children.map((child) => child.key)).size, 'two nodes share a key').toBe(
       children.length,
@@ -989,10 +989,10 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('inserts into the replacement rather than the document it replaced', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
-      result.current.replaceDocument({ ...doc(), id: 'replaced' })
+      result.current.replaceDocument({ ...documentWith(), id: 'replaced' })
     })
 
     expect(result.current.document.id, 'the replacement did not happen').toBe('replaced')
@@ -1007,7 +1007,7 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('says yes when it lands, and moves the selection', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     let landed: boolean | undefined
     act(() => {
@@ -1019,7 +1019,7 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('does not move the selection when nothing landed', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.select('email')
@@ -1032,7 +1032,7 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('says no when a move is illegal', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     let moved: boolean | undefined
     act(() => {
@@ -1043,7 +1043,7 @@ describe('a refusal that used to be announced as a success', () => {
   })
 
   it('says yes when a move is legal', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     let moved: boolean | undefined
     act(() => {
@@ -1056,7 +1056,7 @@ describe('a refusal that used to be announced as a success', () => {
 
 describe('the document a host hands in, checked once', () => {
   const broken = (): FormDocument => ({
-    ...doc(),
+    ...documentWith(),
     root: {
       key: 'root',
       type: 'Screen',
@@ -1089,7 +1089,7 @@ describe('the document a host hands in, checked once', () => {
   it('says nothing about a document that validates', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     try {
-      renderHook(() => useDesigner(doc()))
+      renderHook(() => useDesigner(documentWith()))
 
       expect(warn).not.toHaveBeenCalled()
     } finally {
@@ -1099,7 +1099,7 @@ describe('the document a host hands in, checked once', () => {
 })
 
 describe('two different writers in one tick', () => {
-  const started = (doc().root.children ?? []).length
+  const started = (documentWith().root.children ?? []).length
 
   const def: ComponentDef = {
     type: 'Field',
@@ -1112,7 +1112,7 @@ describe('two different writers in one tick', () => {
   }
 
   it('keeps an edit made just before an insert', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     let landed: boolean | undefined
     act(() => {
@@ -1127,7 +1127,7 @@ describe('two different writers in one tick', () => {
   })
 
   it('keeps an insert made just before an edit', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
       result.current.addComponent(def, 'root')
@@ -1141,10 +1141,10 @@ describe('two different writers in one tick', () => {
   it('inserts into the replacement when a document is replaced in the same tick', () => {
     // Both in one `act`: in separate ones the effect catches the ref up in
     // between and this proves nothing.
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     act(() => {
-      result.current.replaceDocument({ ...doc(), id: 'replaced', root: emptyRoot() })
+      result.current.replaceDocument({ ...documentWith(), id: 'replaced', root: emptyRoot() })
       result.current.addComponent(def, 'root')
     })
 
@@ -1156,7 +1156,7 @@ describe('two different writers in one tick', () => {
   })
 
   it('keeps an edit made just before a duplicate, and gives the copy its own key', () => {
-    const { result } = renderHook(() => useDesigner(doc()))
+    const { result } = renderHook(() => useDesigner(documentWith()))
 
     let first: string | undefined
     let second: string | undefined

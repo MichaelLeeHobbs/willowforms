@@ -22,10 +22,10 @@ const ANSWERED: Condition = { op: 'notEmpty', value: { kind: 'ref', dataKey: 'ag
 
 async function open(page: Page, layout: (typeof LAYOUTS)[number] = LAYOUTS[0]): Promise<void> {
   await page.setViewportSize({ width: 1280, height: layout.height })
-  const doc = createDocument('Rows', 'rows')
-  doc.languages.push({ code: 'fr', name: 'French', bidi: 'ltr' })
-  doc.translations['fr'] = {}
-  doc.root.children = [
+  const document = createDocument('Rows', 'rows')
+  document.languages.push({ code: 'fr', name: 'French', bidi: 'ltr' })
+  document.translations['fr'] = {}
+  document.root.children = [
     {
       key: 'age',
       type: 'TextField',
@@ -73,7 +73,7 @@ async function open(page: Page, layout: (typeof LAYOUTS)[number] = LAYOUTS[0]): 
       localStorage.setItem(key, text)
       localStorage.setItem('willowforms.playground.kit', 'html')
     },
-    { key: STORAGE_KEY, text: JSON.stringify(doc) },
+    { key: STORAGE_KEY, text: JSON.stringify(document) },
   )
   await page.goto('/')
   if (layout.narrowest) {

@@ -8,8 +8,8 @@ import { STORAGE_KEY, expect, test } from './harness.js'
 test('a switch and a progress bar still show their state under forced colours', async ({
   page,
 }) => {
-  const doc = createDocument('Forced colours', 'forced-colours')
-  doc.root.children = [
+  const formDocument = createDocument('Forced colours', 'forced-colours')
+  formDocument.root.children = [
     {
       key: 'subscribe',
       type: 'Switch',
@@ -23,7 +23,7 @@ test('a switch and a progress bar still show their state under forced colours', 
       localStorage.setItem(key, text)
       localStorage.setItem('willowforms.playground.kit', 'html')
     },
-    { key: STORAGE_KEY, text: JSON.stringify(doc) },
+    { key: STORAGE_KEY, text: JSON.stringify(formDocument) },
   )
   await page.emulateMedia({ forcedColors: 'active' })
   await page.goto('/')

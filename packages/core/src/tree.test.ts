@@ -245,29 +245,29 @@ describe('validateDocument', () => {
     ])
   })
   it('accepts a well-formed document', () => {
-    const doc = createDocument('Test', 'id-1')
-    doc.root = fixture()
-    expect(validateDocument(doc)).toEqual([])
+    const document = createDocument('Test', 'id-1')
+    document.root = fixture()
+    expect(validateDocument(document)).toEqual([])
   })
 
   it('reports duplicate keys', () => {
-    const doc = createDocument('Test', 'id-1')
-    doc.root = container('root', [leaf('dupe'), leaf('dupe')])
-    const errors = validateDocument(doc)
+    const document = createDocument('Test', 'id-1')
+    document.root = container('root', [leaf('dupe'), leaf('dupe')])
+    const errors = validateDocument(document)
     expect(errors).toHaveLength(1)
     expect(errors[0]?.code).toBe('duplicate-key')
     expect(errors[0]?.key).toBe('dupe')
   })
 
   it('reports an empty key', () => {
-    const doc = createDocument('Test', 'id-1')
-    doc.root = container('root', [leaf('   ')])
-    expect(validateDocument(doc).map((e) => e.code)).toContain('empty-key')
+    const document = createDocument('Test', 'id-1')
+    document.root = container('root', [leaf('   ')])
+    expect(validateDocument(document).map((e) => e.code)).toContain('empty-key')
   })
 
   it('reports an event referencing an undefined action', () => {
-    const doc = createDocument('Test', 'id-1')
-    doc.root = container('root', [
+    const document = createDocument('Test', 'id-1')
+    document.root = container('root', [
       {
         key: 'a',
         type: 'Button',
@@ -275,13 +275,13 @@ describe('validateDocument', () => {
         events: { onClick: [{ name: 'ghost', type: 'code' }] },
       },
     ])
-    expect(validateDocument(doc).map((e) => e.code)).toContain('unknown-action')
+    expect(validateDocument(document).map((e) => e.code)).toContain('unknown-action')
   })
 
   it('accepts an event referencing a defined action', () => {
-    const doc = createDocument('Test', 'id-1')
-    doc.actions['submit'] = { name: 'submit', body: '', params: {} }
-    doc.root = container('root', [
+    const document = createDocument('Test', 'id-1')
+    document.actions['submit'] = { name: 'submit', body: '', params: {} }
+    document.root = container('root', [
       {
         key: 'a',
         type: 'Button',
@@ -289,13 +289,13 @@ describe('validateDocument', () => {
         events: { onClick: [{ name: 'submit', type: 'code' }] },
       },
     ])
-    expect(validateDocument(doc)).toEqual([])
+    expect(validateDocument(document)).toEqual([])
   })
 
   it('reports a defaultLanguage that is not in the language list', () => {
-    const doc = createDocument('Test', 'id-1')
-    doc.defaultLanguage = 'fr-FR'
-    expect(validateDocument(doc).map((e) => e.code)).toContain('unknown-language')
+    const document = createDocument('Test', 'id-1')
+    document.defaultLanguage = 'fr-FR'
+    expect(validateDocument(document).map((e) => e.code)).toContain('unknown-language')
   })
 })
 
@@ -314,10 +314,10 @@ describe('validateDocument against malformed input', () => {
     settings: {},
   })
 
-  const judge = (mutate: (doc: Record<string, unknown>) => void): StructuralError[] => {
-    const doc = wellFormed() as unknown as Record<string, unknown>
-    mutate(doc)
-    return validateDocument(doc)
+  const judge = (mutate: (document: Record<string, unknown>) => void): StructuralError[] => {
+    const document = wellFormed() as unknown as Record<string, unknown>
+    mutate(document)
+    return validateDocument(document)
   }
 
   it('accepts the fixture the table mutates', () => {
@@ -1466,7 +1466,7 @@ describe('the tree and keys that repeat or are quoted', () => {
 
 describe('validateDocument and inherited properties', () => {
   it('reports an action reference naming something only Object has', () => {
-    const doc = {
+    const document = {
       ...createDocument('Contact', 'doc'),
       root: {
         key: 'root',
@@ -1483,17 +1483,17 @@ describe('validateDocument and inherited properties', () => {
       },
     } as unknown as FormDocument
 
-    expect(validateDocument(doc).map((e) => e.code)).toContain('unknown-action')
+    expect(validateDocument(document).map((e) => e.code)).toContain('unknown-action')
   })
 
   it('reads an empty dialect the way languageTag does', () => {
-    const doc = {
+    const document = {
       ...createDocument('Contact', 'doc'),
       languages: [{ code: 'en', dialect: '', name: 'English', bidi: 'ltr' }],
       defaultLanguage: 'en',
     } as unknown as FormDocument
 
-    expect(validateDocument(doc)).toEqual([])
+    expect(validateDocument(document)).toEqual([])
   })
 })
 
@@ -1622,14 +1622,14 @@ describe('a field whose schema has no validations', () => {
   })
 
   it('can be exported as JSON Schema', () => {
-    const doc = document_()
-    expect(() => toJsonSchema(doc)).not.toThrow()
-    expect(toJsonSchema(doc).properties).toHaveProperty('email')
+    const document = document_()
+    expect(() => toJsonSchema(document)).not.toThrow()
+    expect(toJsonSchema(document).properties).toHaveProperty('email')
   })
 
   it('is still read as having no rules when the field holds something that is not a list', () => {
     // A string `validations` would pass `?? []`, so readers check `Array.isArray`.
-    const doc = JSON.parse(
+    const document = JSON.parse(
       JSON.stringify({
         ...createDocument('Not a list', 'not-a-list'),
         root: {
@@ -1648,9 +1648,9 @@ describe('a field whose schema has no validations', () => {
       }),
     ) as FormDocument
 
-    expect(() => validateForm(doc.root, {})).not.toThrow()
-    expect(() => toJsonSchema(doc)).not.toThrow()
-    expect(() => duplicateNode(doc.root, 'email')).not.toThrow()
+    expect(() => validateForm(document.root, {})).not.toThrow()
+    expect(() => toJsonSchema(document)).not.toThrow()
+    expect(() => duplicateNode(document.root, 'email')).not.toThrow()
   })
 })
 
@@ -1880,7 +1880,7 @@ describe('the lookup and mutation family on a document nothing gated', () => {
 
 describe('the gate branches nothing ever drove', () => {
   // Asserted on the message: any other problem in the fixture would also satisfy `malformed`.
-  const doc = (root: unknown): FormDocument =>
+  const documentWith = (root: unknown): FormDocument =>
     ({ ...createDocument('Gate', 'gate'), root }) as unknown as FormDocument
 
   const node = (extra: Record<string, unknown>): unknown => ({
@@ -1906,7 +1906,7 @@ describe('the gate branches nothing ever drove', () => {
   ]
 
   it.each(CASES)('reports %s', (_what, root, says) => {
-    const messages = validateDocument(doc(root)).map((error) => error.message)
+    const messages = validateDocument(documentWith(root)).map((error) => error.message)
 
     expect(messages.join(' | ')).toMatch(says)
   })
@@ -1925,7 +1925,7 @@ describe('the gate branches nothing ever drove', () => {
   })
 
   it('says nothing about a document that is fine', () => {
-    expect(validateDocument(doc(node({ children: [] })))).toEqual([])
+    expect(validateDocument(documentWith(node({ children: [] })))).toEqual([])
   })
 })
 

@@ -6,8 +6,8 @@ import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: authors choice labels, typed values, and order without JSON`, async ({ page }) => {
-    const doc = createDocument('Options', 'options-test')
-    doc.root.children = [
+    const document = createDocument('Options', 'options-test')
+    document.root.children = [
       {
         key: 'choice',
         type: 'Select',
@@ -24,7 +24,7 @@ for (const kit of ['html', 'mui']) {
     ]
     await page.addInitScript(
       (text) => localStorage.setItem('willowforms.playground.document', text),
-      JSON.stringify(doc),
+      JSON.stringify(document),
     )
     await page.goto('/')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
@@ -35,10 +35,10 @@ for (const kit of ['html', 'mui']) {
       editor.getByRole('group', { name: `Option ${at}`, exact: true })
     const saved = (): Promise<JsonValue> =>
       page.evaluate(() => {
-        const doc = JSON.parse(
+        const document = JSON.parse(
           localStorage.getItem('willowforms.playground.document')!,
         ) as FormDocument
-        const options = doc.root.children![0]!.props['options']!
+        const options = document.root.children![0]!.props['options']!
         return options.kind === 'static' ? options.value : null
       })
     await expect(editor.locator('textarea')).toHaveCount(0)
@@ -73,13 +73,13 @@ for (const kit of ['html', 'mui']) {
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(pane!.x + pane!.width)
     expect(await audit(page.locator('.fs-panel--right'), { rules: 'all' })).toEqual([])
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
-    const choice = page
+    const select = page
       .getByRole('main', { name: 'Form canvas' })
       .getByRole('combobox', { name: 'Priority' })
     if (kit === 'html')
-      await expect(choice.locator('option')).toHaveText(['Choose…', 'Normal', 'Zebra', 'Urgent'])
+      await expect(select.locator('option')).toHaveText(['Choose…', 'Normal', 'Zebra', 'Urgent'])
     else {
-      await choice.click()
+      await select.click()
       await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
         'Choose…',
         'Normal',

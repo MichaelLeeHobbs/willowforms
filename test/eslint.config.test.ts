@@ -393,6 +393,33 @@ const CASES: Case[] = [
     says: 'is a `document`, not a `doc`',
   },
   {
+    what: 'a core test naming a document builder doc',
+    path: fixture('core', 'core_doc_builder', 'test.ts'),
+    code: "import { createDocument, type FormDocument } from '@willowforms/core'\nexport const doc = (): FormDocument => createDocument('Contact', 'contact')\n",
+    rule: 'no-restricted-syntax',
+    says: '`documentWith` for a function that builds one',
+  },
+  {
+    what: 'an e2e spec naming an unannotated document doc',
+    path: 'e2e/' + FIXTURE_PREFIX + 'e2e_doc__.ts',
+    code: "import { createDocument } from '@willowforms/core'\nexport const doc = createDocument('Contact', 'contact')\n",
+    rule: 'no-restricted-syntax',
+    says: 'is a `document`, not a `doc`',
+  },
+  {
+    what: 'a contract test naming a document doc',
+    path: 'test/' + FIXTURE_PREFIX + 'test_doc__.ts',
+    code: "import { createDocument } from '@willowforms/core'\nexport const doc = createDocument('Contact', 'contact')\n",
+    rule: 'no-restricted-syntax',
+    says: 'is a `document`, not a `doc`',
+  },
+  {
+    what: 'an e2e spec naming a document formDocument and a builder documentWith (control)',
+    path: 'e2e/' + FIXTURE_PREFIX + 'e2e_form_document__.ts',
+    code: "import { createDocument, type FormDocument } from '@willowforms/core'\nexport const formDocument = createDocument('Contact', 'contact')\nexport const documentWith = (name: string): FormDocument => createDocument(name, 'contact')\n",
+    rule: null,
+  },
+  {
     what: 'the renderer naming a form document document (control)',
     path: fixture('renderer', 'renderer_document_param', 'ts'),
     code: "import type { FormDocument } from '@willowforms/core'\nexport const titleOf = (document: FormDocument): string => document.name\n",

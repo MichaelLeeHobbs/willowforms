@@ -5,10 +5,10 @@ import { PIXEL_PNG } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: backgrounds stay on each container and refuse unsafe sources`, async ({ page }) => {
-    const doc = createDocument('Backgrounds', 'backgrounds')
+    const document = createDocument('Backgrounds', 'backgrounds')
     const source = '/background-test.svg'
-    doc.root.props['backgroundImage'] = prop(source)
-    doc.root.children = ['Stack', 'Step', 'Repeater', 'Grid', 'Box', 'Card'].map((type) => ({
+    document.root.props['backgroundImage'] = prop(source)
+    document.root.children = ['Stack', 'Step', 'Repeater', 'Grid', 'Box', 'Card'].map((type) => ({
       type,
       key: type.toLowerCase(),
       props: {
@@ -19,7 +19,7 @@ for (const kit of ['html', 'mui']) {
       children: [],
       ...(type === 'Repeater' ? { schema: { type: 'array' as const } } : {}),
     }))
-    doc.root.children.push({
+    document.root.children.push({
       type: 'Box',
       key: 'unsafe',
       props: { backgroundImage: prop('javascript:alert(1)') },
@@ -27,7 +27,7 @@ for (const kit of ['html', 'mui']) {
     })
     await page.addInitScript(
       (text) => localStorage.setItem('willowforms.playground.document', text),
-      JSON.stringify(doc),
+      JSON.stringify(document),
     )
     await page.route('**/background-test.svg', (route) =>
       route.fulfill({
@@ -57,15 +57,15 @@ for (const kit of ['html', 'mui']) {
       props: { background: prop(background), backgroundImage: prop('/background-test.png') },
       children: [],
     })
-    const doc = createDocument('Backgrounds', 'backgrounds')
-    doc.root.children = [
+    const document = createDocument('Backgrounds', 'backgrounds')
+    document.root.children = [
       box('coloured', '#ff0000'),
       box('graded', 'linear-gradient(red, blue)'),
       box('bare', ''),
     ]
     await page.addInitScript(
       (text) => localStorage.setItem('willowforms.playground.document', text),
-      JSON.stringify(doc),
+      JSON.stringify(document),
     )
     await page.route('**/background-test.png', (route) =>
       route.fulfill({ contentType: 'image/png', body: PIXEL_PNG }),

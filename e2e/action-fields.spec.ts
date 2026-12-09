@@ -14,8 +14,8 @@ const read = (
     key,
   )
 async function setup(page: Page, kit = 'mui'): Promise<void> {
-  const doc = createDocument('Action controls', 'actions')
-  doc.root.children = [
+  const document = createDocument('Action controls', 'actions')
+  document.root.children = [
     {
       key: 'trigger',
       type: 'Button',
@@ -83,7 +83,7 @@ async function setup(page: Page, kit = 'mui'): Promise<void> {
   ]
   await page.addInitScript(({ key, text }) => localStorage.setItem(key, text), {
     key,
-    text: JSON.stringify(doc),
+    text: JSON.stringify(document),
   })
   await page.goto('/')
   await page.getByLabel('Kit', { exact: true }).selectOption(kit)

@@ -22,14 +22,14 @@ for (const kit of ['html', 'mui'] as const) {
         type: 'Text',
         props: { text: prop('Short'), align: prop(align) },
       })
-      const doc = createDocument('Alignment', 'alignment')
-      doc.root.children = ALIGNS.map(text)
+      const formDocument = createDocument('Alignment', 'alignment')
+      formDocument.root.children = ALIGNS.map(text)
       await page.addInitScript(
         ({ key, document, kitId }) => {
           localStorage.setItem(key, document)
           localStorage.setItem('willowforms.playground.kit', kitId)
         },
-        { key: STORAGE_KEY, document: JSON.stringify(doc), kitId: kit },
+        { key: STORAGE_KEY, document: JSON.stringify(formDocument), kitId: kit },
       )
       await page.goto('/')
       await page.getByRole('button', { name: 'Preview', exact: true }).click()

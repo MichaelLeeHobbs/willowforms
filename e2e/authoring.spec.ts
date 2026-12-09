@@ -88,10 +88,10 @@ test('a field hidden by a condition does not fail the submit', async ({ designer
   // Through the JSON dialog, which can set the visibility and the rule in one step.
   await designer.page.getByRole('button', { name: 'JSON' }).click()
   const editor = designer.page.getByLabel('Form document JSON')
-  const doc = JSON.parse(await editor.inputValue()) as {
+  const document = JSON.parse(await editor.inputValue()) as {
     root: { children: { key: string; renderWhen?: unknown }[] }
   }
-  const website = doc.root.children.find((child) => child.key === 'website')
+  const website = document.root.children.find((child) => child.key === 'website')
   if (!website) throw new Error('no website field in the sample')
   website.renderWhen = { kind: 'static', value: false }
   // Make it required so it would block a submit if it were validated.
@@ -100,7 +100,7 @@ test('a field hidden by a condition does not fail the submit', async ({ designer
     validations: [{ key: 'required' }],
   }
 
-  await editor.fill(JSON.stringify(doc))
+  await editor.fill(JSON.stringify(document))
   await designer.page.getByRole('button', { name: 'Apply' }).click()
 
   await designer.page.getByRole('button', { name: 'Preview' }).click()
@@ -120,8 +120,8 @@ test('a translated label reaches the canvas', async ({ designer }) => {
 
   await expect
     .poll(async () => {
-      const doc = await designer.document()
-      return doc.translations[doc.defaultLanguage]
+      const document = await designer.document()
+      return document.translations[document.defaultLanguage]
     })
     .toMatchObject({ email_label: 'Email address' })
 })

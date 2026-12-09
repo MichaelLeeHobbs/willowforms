@@ -93,8 +93,8 @@ function setup(
       initialDocument={current}
       kit={kit}
       rendererKit={rendererKit}
-      onChange={(doc) => {
-        current = doc
+      onChange={(document) => {
+        current = document
       }}
       {...(onSave ? { onSave } : {})}
       {...viewProps}
@@ -234,8 +234,8 @@ describe('emitting the document to the host', () => {
         initialDocument={document}
         kit={kit}
         rendererKit={rendererKit}
-        onChange={(doc) => {
-          emit(doc)
+        onChange={(document) => {
+          emit(document)
         }}
       />
     )
