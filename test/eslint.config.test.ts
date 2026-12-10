@@ -4,17 +4,30 @@
  * heard of.
  */
 
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
-import { afterAll, describe, expect, it } from 'vitest'
-import { FIXTURE_PREFIX } from './fixtures.js'
+import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
+import { FIXTURE_PREFIX, isFixture } from './fixtures.js'
 
 const root = new URL('../', import.meta.url)
 const abs = (path: string): string => fileURLToPath(new URL(path, root))
 
+/*
+ * Runs in one checkout share these folders. The process id in each name keeps a run's cleanup to
+ * its own fixtures and to those of runs that have ended (#564).
+ */
+const at = (
+  folder: string,
+  name: string,
+  ext: 'ts' | 'tsx' | 'test.ts',
+  owner = process.pid,
+): string => folder + '/' + FIXTURE_PREFIX + name + '__' + String(owner) + '.' + ext
+
 const fixture = (pkg: string, name: string, ext: 'ts' | 'tsx' | 'test.ts'): string =>
-  'packages/' + pkg + '/src/' + FIXTURE_PREFIX + name + '__.' + ext
+  at('packages/' + pkg + '/src', name, ext)
 
 interface Case {
   what: string
@@ -401,28 +414,28 @@ const CASES: Case[] = [
   },
   {
     what: 'an e2e spec naming an unannotated document doc',
-    path: 'e2e/' + FIXTURE_PREFIX + 'e2e_doc__.ts',
+    path: at('e2e', 'e2e_doc', 'ts'),
     code: "import { createDocument } from '@willowforms/core'\nexport const doc = createDocument('Contact', 'contact')\n",
     rule: 'no-restricted-syntax',
     says: 'is a `document`, not a `doc`',
   },
   {
     what: 'an e2e spec destructuring a document as doc',
-    path: 'e2e/' + FIXTURE_PREFIX + 'e2e_doc_pattern__.ts',
+    path: at('e2e', 'e2e_doc_pattern', 'ts'),
     code: 'export const keyOf = ({ doc }: { doc: string }): string => doc\n',
     rule: 'no-restricted-syntax',
     says: 'is a `document`, not a `doc`',
   },
   {
     what: 'a contract test naming a document doc',
-    path: 'test/' + FIXTURE_PREFIX + 'test_doc__.ts',
+    path: at('test', 'test_doc', 'ts'),
     code: "import { createDocument } from '@willowforms/core'\nexport const doc = createDocument('Contact', 'contact')\n",
     rule: 'no-restricted-syntax',
     says: 'is a `document`, not a `doc`',
   },
   {
     what: 'an e2e spec naming a document formDocument and a builder documentWith (control)',
-    path: 'e2e/' + FIXTURE_PREFIX + 'e2e_form_document__.ts',
+    path: at('e2e', 'e2e_form_document', 'ts'),
     code: "import { createDocument, type FormDocument } from '@willowforms/core'\nexport const formDocument = createDocument('Contact', 'contact')\nexport const documentWith = (name: string): FormDocument => createDocument(name, 'contact')\n",
     rule: null,
   },
@@ -626,8 +639,33 @@ function cleanUp(): void {
   for (const each of CASES) rmSync(abs(each.path), { force: true })
 }
 
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    // EPERM: the process exists, it just is not ours to signal.
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/** For a run that was killed before its cleanup. */
+function sweepAbandoned(): void {
+  const folders = new Set(CASES.map((each) => abs(dirname(each.path))))
+  for (const folder of folders) {
+    for (const name of readdirSync(folder)) {
+      // No owner: a name from before fixtures carried one, which nothing writes any more.
+      const owner = isFixture(name) ? /__(\d*)\.[^_]+$/.exec(name)?.[1] : undefined
+      if (owner !== undefined && (owner === '' || !isRunning(Number(owner)))) {
+        rmSync(join(folder, name), { force: true })
+      }
+    }
+  }
+}
+
 /** Every case linted in one pass, because a type-aware run is not cheap. */
 async function lintAll(): Promise<Map<string, Reported[]>> {
+  sweepAbandoned()
   for (const each of CASES) writeFileSync(abs(each.path), each.code)
 
   try {
@@ -777,5 +815,41 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
       warned.length,
       'no rule in the preset warns any more; --max-warnings 0 may now be the only thing this comment is about',
     ).toBeGreaterThan(0)
+  })
+})
+
+describe('the guardrail fixtures of one run', () => {
+  const plant = (path: string): string => {
+    const full = abs(path)
+    writeFileSync(full, 'export {}\n')
+    onTestFinished(() => rmSync(full, { force: true }))
+    return full
+  }
+
+  it("are cleaned up without touching another live run's copy of the same fixture", () => {
+    const other = plant(at('e2e', 'e2e_doc', 'ts', process.ppid))
+
+    cleanUp()
+
+    expect(existsSync(other)).toBe(true)
+  })
+
+  it('are swept once their run has ended, and never while it is alive', () => {
+    const child = spawnSync(process.execPath, ['-e', ''])
+    expect(child.error).toBeUndefined()
+    expect(child.status).toBe(0)
+    expect(isRunning(child.pid), 'the exited process id was already reused').toBe(false)
+
+    const EXTENSIONS = ['ts', 'tsx', 'test.ts'] as const
+    const abandoned = [
+      ...EXTENSIONS.map((ext) => plant(at('test', 'sweep', ext, child.pid))),
+      plant('test/' + FIXTURE_PREFIX + 'sweep__.ts'),
+    ]
+    const live = EXTENSIONS.map((ext) => plant(at('test', 'sweep', ext, process.ppid)))
+
+    sweepAbandoned()
+
+    expect(abandoned.filter((path) => existsSync(path))).toEqual([])
+    expect(live.filter((path) => !existsSync(path))).toEqual([])
   })
 })
