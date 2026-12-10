@@ -1,8 +1,10 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
+import { RE2JS } from 're2js'
 import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './factory.js'
+import { isRecord } from './guards.js'
 import { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 import type { JsonSchemaProperty } from './schema.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
@@ -686,6 +688,97 @@ describe('DOC-SCH-12: a pattern whose tokens mean something else in ECMA-262', (
   })
 })
 
+describe('DOC-SCH-18: the patterns the export writes itself, in syntax RE2 reads too', () => {
+  const char = (...codes: number[]): string => String.fromCodePoint(...codes)
+  const answers = [
+    '',
+    ' ',
+    char(0x0b),
+    char(0xa0),
+    char(0x2028),
+    char(0xfeff),
+    char(0x09, 0x0b, 0x0c, 0xa0, 0x2028, 0xfeff),
+    'x',
+    ' x ',
+    'A',
+    '$',
+    'a$',
+    'a.b',
+    'a b',
+    'a\tb',
+    'ab',
+    'a\nb',
+    `a${char(0)}b`,
+    `a${char(0x1f600)}b`,
+    'a@example.com',
+    'a,b@example.com',
+    'a b@example.com',
+    `a${char(0xa0)}b@example.com`,
+    'a@example',
+    '@example.com',
+  ]
+  const withoutUnicode = new Ajv2020({ allErrors: true, strict: true, unicodeRegExp: false })
+  const re2 = Object.assign((pattern: string) => RE2JS.compile(pattern), { code: 'RE2JS.compile' })
+  const inRe2 = new Ajv2020({ allErrors: true, strict: true, code: { regExp: re2 } })
+  const engines = {
+    'with the u flag': validator,
+    'without the u flag': withoutUnicode,
+    'in RE2': inRe2,
+  }
+  const HEX_ESCAPE = /(?<!\\)(?:\\\\)*\\[ux]/
+
+  function patternsIn(value: unknown): string[] {
+    if (Array.isArray(value)) return value.flatMap(patternsIn)
+    if (!isRecord(value)) return []
+    return Object.entries(value).flatMap(([key, inner]) =>
+      key === 'pattern' && typeof inner === 'string' ? [inner] : patternsIn(inner),
+    )
+  }
+
+  it.each<[string, ValidationRule[]]>([
+    ['an optional question', []],
+    ['a required question', [{ key: 'required' }]],
+    ['an email rule', [{ key: 'email' }]],
+    ['a required email question', [{ key: 'required' }, { key: 'email' }]],
+    ...[
+      '^.+$',
+      '^\\S+$',
+      '^a\\sb$',
+      '^[\\S]+$',
+      '[^\\S]',
+      '^[a\\S]+$',
+      '[^ \\S]',
+      '[^^ \\S]',
+      '^[\\s\\S]+$',
+      '[^\\s\\S]',
+      '^[\\S][.]',
+      '(a)\\0b',
+      `^${'(a)?'.repeat(44)}a\\44$`,
+    ].map((pattern): [string, ValidationRule[]] => [
+      `the pattern ${pattern}`,
+      [{ key: 'pattern', value: pattern }],
+    ]),
+  ])(
+    'writes %s with no \\u or \\x escape, judging each answer as the form does in RE2 and in ECMA-262 with or without the u flag',
+    (_, rules) => {
+      const document = documentWith([field('a', 'string', rules)])
+      const patterns = patternsIn(toJsonSchema(document))
+
+      expect(patterns.length).toBeGreaterThan(0)
+      expect(patterns.filter((pattern) => HEX_ESCAPE.test(pattern))).toEqual([])
+      expect(unexportableRules(document)).toEqual([])
+      for (const [flag, engine] of Object.entries(engines)) {
+        for (const answer of answers) {
+          expect(
+            engine.validate(toJsonSchema(document), { a: answer }),
+            `${flag}: ${JSON.stringify(answer)}`,
+          ).toBe(formAccepts(document, { a: answer }))
+        }
+      }
+    },
+  )
+})
+
 describe('DOC-SCH-13: a rule a field repeats', () => {
   it.each([
     ['minLength', 'string', [5, 3], 'minLength', 5, 'abcd'],
@@ -1252,6 +1345,8 @@ describe('schemaPattern', () => {
   it.each([
     ['^a.b$', '^a[^\\n]b$'],
     ['^\\S+$', '^[^\\t\\n\\f\\r ]+$'],
+    ['^[a\\S]+$', '^[^\\t\\n\\f\\r ]+$'],
+    ['[^ \\S]', '[\\t\\n\\f\\r]'],
     ['^[A-Z]{3}$', '^[A-Z]{3}$'],
   ])('gives %s as the export writes it', (pattern, exported) => {
     expect(schemaPattern(pattern)).toBe(exported)

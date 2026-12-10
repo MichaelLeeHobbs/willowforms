@@ -92,43 +92,85 @@ function compilesAsEcma(pattern: string): boolean {
  * `\r`, U+2028 and U+2029, and its `\s` is Unicode whitespace. Those three tokens are written out
  * as the classes RE2 means. Read with RE2's grammar, where a `]` first in a class is literal, and
  * only once the source compiles as ECMA-262, which rules out a range ending at a class escape.
+ *
+ * A class this writes for `\S` names ASCII characters only, so RE2 and ECMA-262 with or without
+ * the `u` flag read it alike: no escape both dialects accept reaches U+10FFFF, and without `u` a
+ * literal character beyond U+FFFF is two code units.
  */
-const RE2_SPACE = '\\t\\n\\f\\r '
+const RE2_SPACES = [
+  ['\t', '\\t'],
+  ['\n', '\\n'],
+  ['\f', '\\f'],
+  ['\r', '\\r'],
+  [' ', ' '],
+] as const
+const RE2_SPACE = RE2_SPACES.map(([, written]) => written).join('')
 /** RE2 reads these as an octal character; with enough groups ECMA-262 reads `\1`–`\7` as a backreference. */
 const RE2_OCTAL = /^(?:0[0-7]{0,2}|[1-7][0-7]{1,2})/
-const RE2_NOT_SPACE = '\\x00-\\x08\\x0B\\x0E-\\x1F\\x21-\\u{10FFFF}'
+/** Syntax outside a class in either dialect. The only octal escape a class can hold is `\0`, as `u` refuses the rest. */
+const SYNTAX = /^[$()*+.?[\\\]^{|}]$/
+
+/**
+ * A class holding `\S` holds every character but the RE2 whitespace the rest of it leaves out,
+ * so it is written as that whitespace's complement, or its complement's when it is negated. The
+ * rest is `body` without the `\S`, whose leading `^`, if any, is a literal one.
+ */
+function notSpaceClass(body: string, negated: boolean): string {
+  const rest = new RegExp(`[${body.startsWith('^') ? '\\' : ''}${body}]`, 'u')
+  const left = RE2_SPACES.filter(([char]) => !rest.test(char))
+    .map(([, written]) => written)
+    .join('')
+  if (left === '') return negated ? '[^\\s\\S]' : '[\\s\\S]'
+  return negated ? `[${left}]` : `[^${left}]`
+}
 
 function asEcma(pattern: string): string {
   let out = ''
-  let inClass = false
+  let body: string | undefined
+  let negated = false
+  let notSpace = false
   for (let i = 0; i < pattern.length; i++) {
-    const char = pattern[i]
+    const char = pattern.charAt(i)
+    let token: string
     if (char === '\\') {
       const next = pattern[i + 1] ?? ''
       const octal = RE2_OCTAL.exec(pattern.slice(i + 1))?.[0]
       if (octal) {
-        out += '\\u' + parseInt(octal, 8).toString(16).padStart(4, '0')
+        const named = String.fromCharCode(parseInt(octal, 8))
+        token = SYNTAX.test(named) ? '\\' + named : named
         i += octal.length
+      } else {
+        i++
+        if (next === 's') token = body === undefined ? `[${RE2_SPACE}]` : RE2_SPACE
+        else if (next !== 'S') token = '\\' + next
+        else if (body === undefined) token = `[^${RE2_SPACE}]`
+        else {
+          notSpace = true
+          token = ''
+        }
+      }
+    } else if (body !== undefined) {
+      if (char === ']') {
+        out += notSpace ? notSpaceClass(body, negated) : `[${negated ? '^' : ''}${body}]`
+        body = undefined
         continue
       }
-      i++
-      if (next === 's') out += inClass ? RE2_SPACE : `[${RE2_SPACE}]`
-      else if (next === 'S') out += inClass ? RE2_NOT_SPACE : `[^${RE2_SPACE}]`
-      else out += '\\' + next
-    } else if (inClass) {
-      if (char === ']') inClass = false
-      out += char
+      token = char
     } else if (char === '[') {
-      inClass = true
-      out += '['
-      if (pattern[i + 1] === '^') out += pattern[++i]
+      body = ''
+      negated = pattern[i + 1] === '^'
+      notSpace = false
+      if (negated) i++
       if (pattern[i + 1] === ']') {
-        out += '\\]'
+        body = '\\]'
         i++
       }
+      continue
     } else {
-      out += char === '.' ? '[^\\n]' : char
+      token = char === '.' ? '[^\\n]' : char
     }
+    if (body === undefined) out += token
+    else body += token
   }
   return out
 }
@@ -283,10 +325,12 @@ function baseType(type: FieldSchema['type']): JsonSchemaProperty {
   }
 }
 
-/** ECMA-262's `\s`, the whitespace `trim` removes, written out so a validator whose `\s` differs
- * reads it the same. `\u000b`, not `\v`: Java reads `\v` as every vertical space, U+0085 among them. */
-const SPACE =
-  '\\t\\n\\u000b\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff'
+/**
+ * ECMA-262's `\s`, the whitespace `trim` removes, written out so a validator whose `\s` differs
+ * reads it the same. The characters themselves, not regex escapes: Go's RE2 refuses `\u`, and
+ * Java reads `\v` as every vertical space, U+0085 among them.
+ */
+const SPACE = '\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff'
 
 /** The blank text `isEmpty` sees. */
 const BLANK_TEXT = `^[${SPACE}]*$`
