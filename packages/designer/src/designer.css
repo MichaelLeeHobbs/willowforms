@@ -38,6 +38,7 @@
   /* The same in both palettes: it is drawn over the form, which belongs to the host. */
   --fs-drop-ring: 0 0 0 1px rgb(255 255 255 / 65%), 0 0 0 2px rgb(0 0 0 / 20%);
 
+  position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
@@ -103,6 +104,10 @@
   --fs-backdrop: rgb(0 0 0 / 65%);
 }
 
+/*
+ * Absolute, so its containing block is the nearest positioned ancestor. Every element that scrolls
+ * is positioned, and so is the shell, so this text never lengthens the host page (#566).
+ */
 .fs-visually-hidden {
   position: absolute;
   width: 1px;
@@ -177,6 +182,7 @@
   width: var(--fs-panel-width);
   flex: 0 1 var(--fs-panel-width);
   padding: 12px;
+  position: relative;
   overflow-y: auto;
   background: var(--fs-bg-panel);
 }
@@ -614,6 +620,7 @@
 .fs-tabs__panel {
   flex: 1;
   min-height: 0;
+  position: relative;
   overflow: auto;
   padding-block-start: 16px;
 }
@@ -1329,6 +1336,7 @@
   margin: 0;
   padding: 8px;
   max-height: 180px;
+  position: relative;
   overflow: auto;
   font-size: var(--fs-font-size-sm);
   background: var(--fs-bg-well);
