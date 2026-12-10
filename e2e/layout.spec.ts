@@ -54,6 +54,7 @@ test('a long Properties panel keeps its hidden labels inside it, so scrolling it
   const { page } = designer
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/?example=volunteer-signup')
+  await expect(designer.node('interest')).toBeVisible()
   const heights = (element: Locator): Promise<{ scroll: number; client: number }> =>
     element.evaluate((box) => ({ scroll: box.scrollHeight, client: box.clientHeight }))
   const pageHeight = (): Promise<{ scroll: number; client: number }> =>
@@ -67,7 +68,7 @@ test('a long Properties panel keeps its hidden labels inside it, so scrolling it
   const properties = page.locator(
     `[role="tabpanel"][id="${(await page.getByRole('tab', { name: 'Properties' }).getAttribute('aria-controls')) ?? ''}"]`,
   )
-  // The labels stay readable: the fix contains them rather than removing them.
+  // The hidden labels still name their controls.
   await expect(properties.getByRole('combobox', { name: 'Helper text binding' })).toBeAttached()
   // Otherwise the panel fits and the test proves nothing.
   const panel = await heights(properties)
@@ -79,8 +80,9 @@ test('a long Properties panel keeps its hidden labels inside it, so scrolling it
   expect(shell.scroll).toBe(shell.client)
 
   // Hidden text is laid out in its nearest positioned ancestor, so every box that can scroll it
-  // must be one: the shell, and each designer element that scrolls. A textarea holds no elements,
-  // and the kit's own output is not the designer's to style.
+  // must be one: the shell, and each designer element that scrolls in this state (Preview's data
+  // views are not drawn here). A textarea holds no elements, and the kit's own output is not the
+  // designer's to style.
   const unpositioned = await page.locator('.fs-shell').evaluate((shell) =>
     [shell, ...shell.querySelectorAll('*')]
       .filter((element) => !element.closest('.fs-canvas__frame'))

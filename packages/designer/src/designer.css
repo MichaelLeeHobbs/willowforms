@@ -104,10 +104,7 @@
   --fs-backdrop: rgb(0 0 0 / 65%);
 }
 
-/*
- * Absolute, so its containing block is the nearest positioned ancestor. Every element that scrolls
- * is positioned, and so is the shell, so this text never lengthens the host page (#566).
- */
+/* The shell and every element that scrolls are positioned, so this never lengthens the host page. */
 .fs-visually-hidden {
   position: absolute;
   width: 1px;
