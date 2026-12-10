@@ -83,22 +83,22 @@ export would then reject every one of them. [ARCHITECTURE.md](../ARCHITECTURE.md
 `FieldSchema['type']` also permits `array` and `object`. `Repeater` produces an `array` in both kits;
 nothing produces an `object` yet.
 
-| Model                                                      | Schema                                |
-| ---------------------------------------------------------- | ------------------------------------- |
-| `string` / `number` / `boolean`                            | the matching type                     |
-| `date`                                                     | `string` with `format: date`          |
-| `file`                                                     | `string`; no inferred binary encoding |
-| `minLength` / `maxLength` on text                          | `minLength` / `maxLength`             |
-| `minLength` / `maxLength` on a list                        | `minItems` / `maxItems`               |
-| `min` / `max`                                              | `minimum` / `maximum`                 |
-| `pattern`                                                  | `pattern`                             |
-| A second and later `pattern` on one field                  | `allOf` of `{ pattern }`              |
-| Two bounds of one kind on one field                        | the stricter                          |
-| `email`                                                    | the form's own check, as a `pattern`  |
-| `uuid`                                                     | `format: uuid`                        |
-| `required`, unguarded, on a component that is always shown | the parent object's `required` array  |
-| A static `label`, or `text`                                | `title`                               |
-| Any of the above on a question that may be left empty      | `anyOf` of an empty answer and it     |
+| Model                                                      | Schema                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `string` / `number` / `boolean`                            | the matching type                                                                    |
+| `date`                                                     | `string` with `format: date`                                                         |
+| `file`                                                     | `string`; no inferred binary encoding                                                |
+| `minLength` / `maxLength` on text                          | `minLength` / `maxLength`                                                            |
+| `minLength` / `maxLength` on a list                        | `minItems` / `maxItems`                                                              |
+| `min` / `max`                                              | `minimum` / `maximum`                                                                |
+| `pattern`                                                  | `pattern`                                                                            |
+| A second and later `pattern` on one field                  | `allOf` of `{ pattern }`                                                             |
+| Two bounds of one kind on one field                        | the stricter                                                                         |
+| `email`                                                    | the form's own check, as a `pattern`                                                 |
+| `uuid`                                                     | `format: uuid`                                                                       |
+| `required`, unguarded, on a component that is always shown | the parent object's `required` array, and a keyword refusing its type's empty answer |
+| A static `label`, or `text`                                | `title`                                                                              |
+| Any of the above on a question that may be left empty      | `anyOf` of an empty answer and it                                                    |
 
 **An empty answer passes on a question that may be left empty.** Validation passes every rule but `required`, and the type check, on an empty answer of any type ([08-validation.md](08-validation.md)): `null`, blank text, an empty list or an object with no fields. A repeater is the exception: its answer must be `null` or a list, and anything else fails as `NOT_A_LIST`. `submittedData` keeps a visible field's empty answer, and a kit writes one when the respondent clears a field (kit-html's number input writes `null`). So unless some always-shown component writing that answer has an unguarded `required`, the property is `{ title, anyOf: [...<empty>, <typed>] }`, where `<typed>` is everything the table above writes but the title. `<empty>` is `{ type: 'null' }`, `{ type: 'string', pattern: <blank> }`, `{ type: 'array', maxItems: 0 }` and `{ type: 'object', maxProperties: 0 }`, one type per branch because a strict validator such as Ajv refuses a union `type`; for a repeater, including one at the document's root, it is `{ type: 'null' }` alone, since `<typed>` already accepts no rows. `<blank>` matches text made only of the whitespace `trim` removes, which is ECMA-262's `\s`, written out as a class so that a validator whose `\s` means something else reads it the same. Written as the typed property alone, the schema refused an optional field the respondent left blank (issue 551) or cleared to `null` (issue 556).
 
@@ -138,7 +138,7 @@ than leaving the loss unmentioned. Losses include:
   wins and every earlier one's type, format and constraints are discarded. A repeater's rows are an object
   of their own. Reported rather than resolved, for the same reason.
 
-JSON Schema's `required` asks only that the key is present, and the form refuses an empty answer to a required question ([08-validation.md](08-validation.md)). So an unguarded required question also refuses the empty answers of its exported type: text, a date or a file with a `pattern` asking for one character `trim` keeps (`[^…]` over the class `<blank>` is made of, in `allOf` when the question has a pattern of its own), a list or repeater with `minItems: 1` unless a rule asks for more, and an object with `minProperties: 1`. `null` already fails every typed property. With `required` alone, the schema accepted the blank text and empty list the form refuses (issue 562). The rule is per answer, like `required` itself: components sharing a data key write one answer, and it is refused empty if any of them requires it. An unguarded required boolean exports with `const: true` as well as membership in `required`, so an unchecked consent field is rejected. A boolean field that offers choices, such as a Radio group of Yes and No, is only in `required`, because No is an answer there ([08-validation.md](08-validation.md#the-rule-catalogue)). Rules guarded by `when` or by visibility on the component or any ancestor are omitted and reported as lossy; exporting them unconditionally would reject answers that runtime validation accepts.
+JSON Schema's `required` asks only that the key is present, and the form refuses an empty answer to a required question ([08-validation.md](08-validation.md)). So an unguarded required question also refuses the empty answers of its exported type: text, a date or a file with a `pattern` asking for one character `trim` keeps (over the class `<blank>` is made of, anchored at both ends so a validator that matches the whole text reads it as one that searches, and in `allOf` when the question already has a pattern, its own or its `email` rule's), a list or repeater with `minItems: 1` unless a rule asks for more, and an object with `minProperties: 1`. `null` already fails every typed property. A repeater at the document's root is the exception: its own rules are reported, never exported, `required` among them. With `required` alone, the schema accepted the blank text and empty list the form refuses (issue 562). The rule is per answer, like `required` itself: components sharing a data key write one answer, and it is refused empty if any of them requires it. An unguarded required boolean exports with `const: true` as well as membership in `required`, so an unchecked consent field is rejected. A boolean field that offers choices, such as a Radio group of Yes and No, is only in `required`, because No is an answer there ([08-validation.md](08-validation.md#the-rule-catalogue)). Rules guarded by `when` or by visibility on the component or any ancestor are omitted and reported as lossy; exporting them unconditionally would reject answers that runtime validation accepts.
 
 ## Format scope
 

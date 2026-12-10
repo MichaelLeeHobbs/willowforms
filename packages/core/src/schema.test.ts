@@ -50,7 +50,7 @@ const SPACE = BLANK.slice(2, -3)
 const EMAIL_PATTERN = `^[^${SPACE}@]+@[^${SPACE}@][^${SPACE}@.]*\\.[^${SPACE}@]+$`
 
 /** The text a required text question must hold: a character the blank text's class does not (DOC-SCH-17). */
-const NOT_BLANK = `[^${SPACE}]`
+const NOT_BLANK = `^[${SPACE}]*[^${SPACE}][\\s\\S]*$`
 
 /** A repeater's list is `null` or rows; anything else is `NOT_A_LIST`, empty or not. */
 const NO_ROWS = [{ type: 'null' }]
@@ -92,6 +92,14 @@ const schemaAccepts = (document: FormDocument, data: Record<string, JsonValue>):
 
 const formAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
   Object.keys(validateForm(document.root, data)).length === 0
+
+/** The form and the schema both refuse each of these answers to field `a`. */
+function expectRefusedByBoth(document: FormDocument, answers: JsonValue[]): void {
+  for (const answer of answers) {
+    expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
+    expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
+  }
+}
 
 /** Field `a` loses no rule but `required`, and the schema judges each answer to it as the form does. */
 function expectJudgedAsForm(document: FormDocument, answers: JsonValue[]): void {
@@ -941,10 +949,7 @@ describe('DOC-SCH-15: an empty answer of any type to a question that may be left
     (_, node) => {
       const document = documentWith([node])
 
-      for (const answer of empties) {
-        expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-      }
+      expectRefusedByBoth(document, empties)
     },
   )
 
@@ -1140,10 +1145,7 @@ describe('DOC-SCH-17: an empty answer to a required question', () => {
     (type, filled) => {
       const document = documentWith([field('a', type, required)])
 
-      for (const answer of empties) {
-        expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-        expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-      }
+      expectRefusedByBoth(document, empties)
       expectJudgedAsForm(document, filled)
     },
   )
@@ -1159,12 +1161,23 @@ describe('DOC-SCH-17: an empty answer to a required question', () => {
     },
   )
 
-  it('accepts text whose only character is one trim keeps, as the form does', () => {
-    const nextLine = String.fromCharCode(0x85)
-    const document = documentWith([field('a', 'string', required)])
+  it('refuses blank text for a required date where the validator treats format as a note', () => {
+    const noFormats = new Ajv2020({ allErrors: true, strict: true, validateFormats: false })
+    const schema = toJsonSchema(documentWith([field('a', 'date', required)]))
 
-    expect(formAccepts(document, { a: nextLine })).toBe(true)
-    expect(schemaAccepts(document, { a: nextLine })).toBe(true)
+    for (const answer of blanks) {
+      expect(noFormats.validate(schema, { a: answer }), JSON.stringify(answer)).toBe(false)
+    }
+    expect(noFormats.validate(schema, { a: '2026-01-02' })).toBe(true)
+  })
+
+  it('reads the pattern the same where a validator matches the whole text instead of searching', () => {
+    const pattern = toJsonSchema(documentWith([field('a', 'string', required)])).properties['a']
+      ?.pattern
+    const whole = new RegExp(`^(?:${pattern ?? ''})$`, 'u')
+
+    expect(whole.test(' a b ')).toBe(true)
+    expect(whole.test('   ')).toBe(false)
   })
 
   it('keeps a required text question pattern beside the one that refuses blank text', () => {
@@ -1230,10 +1243,7 @@ describe('DOC-SCH-17: an empty answer to a required question', () => {
       { ...field('second', 'string'), dataKey: 'a' },
     ])
 
-    for (const answer of ['', '   ']) {
-      expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-      expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-    }
+    expectRefusedByBoth(document, ['', '   '])
     expect(schemaAccepts(document, { a: 'x' })).toBe(true)
   })
 })

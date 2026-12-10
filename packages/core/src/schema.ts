@@ -291,8 +291,11 @@ const SPACE =
 /** The blank text `isEmpty` sees. */
 const BLANK_TEXT = `^[${SPACE}]*$`
 
-/** Text holding a character `trim` keeps: what `required` asks of a text answer. */
-const NOT_BLANK_TEXT = `[^${SPACE}]`
+/**
+ * Text holding a character `trim` keeps: what `required` asks of a text answer. Anchored at both
+ * ends, like the other patterns here, so a validator that full-matches reads it as one that searches.
+ */
+const NOT_BLANK_TEXT = `^[${SPACE}]*[^${SPACE}][\\s\\S]*$`
 
 /** The form's own email check, so the schema accepts exactly the addresses the form does. */
 const EMAIL_TEXT = EMAIL.source.replaceAll('\\s', SPACE)
