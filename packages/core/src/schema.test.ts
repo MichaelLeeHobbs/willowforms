@@ -93,12 +93,12 @@ const schemaAccepts = (document: FormDocument, data: Record<string, JsonValue>):
 const formAccepts = (document: FormDocument, data: Record<string, JsonValue>): boolean =>
   Object.keys(validateForm(document.root, data)).length === 0
 
-/** The form and the schema both refuse each of these answers to field `a`. */
-function expectRefusedByBoth(document: FormDocument, answers: JsonValue[]): void {
-  for (const answer of answers) {
-    expect(formAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-    expect(schemaAccepts(document, { a: answer }), JSON.stringify(answer)).toBe(false)
-  }
+/** Each answer to field `a` that the form or the schema accepts, labelled with which. */
+function acceptedByEither(document: FormDocument, answers: JsonValue[]): string[] {
+  return answers.flatMap((answer) => [
+    ...(formAccepts(document, { a: answer }) ? [`form: ${JSON.stringify(answer)}`] : []),
+    ...(schemaAccepts(document, { a: answer }) ? [`schema: ${JSON.stringify(answer)}`] : []),
+  ])
 }
 
 /** Field `a` loses no rule but `required`, and the schema judges each answer to it as the form does. */
@@ -949,7 +949,7 @@ describe('DOC-SCH-15: an empty answer of any type to a question that may be left
     (_, node) => {
       const document = documentWith([node])
 
-      expectRefusedByBoth(document, empties)
+      expect(acceptedByEither(document, empties)).toEqual([])
     },
   )
 
@@ -1145,7 +1145,7 @@ describe('DOC-SCH-17: an empty answer to a required question', () => {
     (type, filled) => {
       const document = documentWith([field('a', type, required)])
 
-      expectRefusedByBoth(document, empties)
+      expect(acceptedByEither(document, empties)).toEqual([])
       expectJudgedAsForm(document, filled)
     },
   )
@@ -1243,7 +1243,7 @@ describe('DOC-SCH-17: an empty answer to a required question', () => {
       { ...field('second', 'string'), dataKey: 'a' },
     ])
 
-    expectRefusedByBoth(document, ['', '   '])
+    expect(acceptedByEither(document, ['', '   '])).toEqual([])
     expect(schemaAccepts(document, { a: 'x' })).toBe(true)
   })
 })
