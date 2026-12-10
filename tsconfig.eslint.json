@@ -45,5 +45,7 @@
     "vitest.mutation.config.ts",
     "stryker.config.mjs",
     "playwright*.config.ts"
-  ]
+  ],
+  // `test/eslint.config.test.ts` lints these through `test/tsconfig.guardrail.json` instead.
+  "exclude": ["**/__guardrail_fixture_*"]
 }

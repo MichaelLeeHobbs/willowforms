@@ -6,7 +6,8 @@
     "coverage/**",
     "test/fixtures/**",
     "**/package.json",
-    "**/tsconfig*.json"
+    "**/tsconfig*.json",
+    "**/__guardrail_fixture_*"
   ],
   "reporters": ["console"]
 }

@@ -40,3 +40,7 @@ apps/demo-server/forms.json.tmp
 .claude/worktrees/
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Written and removed by test/eslint.config.test.ts; a run killed mid-lint can leave some behind.
+# Prettier and knip read this file too, so a check overlapping that test does not see them.
+__guardrail_fixture_*

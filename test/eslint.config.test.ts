@@ -5,15 +5,31 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
+import { runJscpd } from 'jscpd'
+import { getFileInfo } from 'prettier'
+import ts from 'typescript'
 import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
 import { FIXTURE_PREFIX, isFixture } from './fixtures.js'
 
 const root = new URL('../', import.meta.url)
 const abs = (path: string): string => fileURLToPath(new URL(path, root))
+
+/** The only project that holds the fixtures; every config a repository-wide tool reads leaves them out. */
+const GUARDRAIL_PROJECT = 'test/tsconfig.guardrail.json'
 
 /*
  * Runs in one checkout share these folders. The process id in each name keeps a run's cleanup to
@@ -669,7 +685,11 @@ async function lintAll(): Promise<Map<string, Reported[]>> {
   for (const each of CASES) writeFileSync(abs(each.path), each.code)
 
   try {
-    const eslint = new ESLint({ cwd: fileURLToPath(root) })
+    const eslint = new ESLint({
+      cwd: fileURLToPath(root),
+      ignore: false,
+      overrideConfig: { languageOptions: { parserOptions: { project: [GUARDRAIL_PROJECT] } } },
+    })
     const results = await eslint.lintFiles(CASES.map((each) => abs(each.path)))
 
     const byPath = new Map<string, Reported[]>()
@@ -851,5 +871,126 @@ describe('the guardrail fixtures of one run', () => {
 
     expect(abandoned.filter((path) => existsSync(path))).toEqual([])
     expect(live.filter((path) => !existsSync(path))).toEqual([])
+  })
+
+  /*
+   * A lint, typecheck or format check started in the same checkout while this file's lint pass has
+   * its fixtures on disk must not see them (#569). Each folder a case writes to gets one fixture of
+   * each extension its cases use, under a name no case uses. The names differ by extension too, because TypeScript
+   * drops a `.tsx` from a project when a `.ts` of the same name sits beside it.
+   */
+  const plantEveryKind = (): string[] => {
+    const paths = new Set<string>()
+    for (const each of CASES) {
+      const ext = /__\d+\.(ts|tsx|test\.ts)$/.exec(each.path)?.[1] as 'ts' | 'tsx' | 'test.ts'
+      paths.add(at(dirname(each.path), 'visibility_' + ext.replace('.', '_'), ext))
+    }
+    for (const path of paths) plant(path)
+    return [...paths]
+  }
+  const SOURCE = 'packages/core/src/index.ts'
+  const source = abs(SOURCE)
+
+  it('are ignored by a repository-wide lint', async () => {
+    const planted = plantEveryKind().map(abs)
+    const eslint = new ESLint({ cwd: fileURLToPath(root) })
+
+    const linted: string[] = []
+    for (const path of planted) if (!(await eslint.isPathIgnored(path))) linted.push(path)
+
+    expect(linted).toEqual([])
+    expect(await eslint.isPathIgnored(source)).toBe(false)
+  })
+
+  it('are outside every project pnpm typecheck and pnpm build compile, and inside the one this file lints with', () => {
+    const planted = plantEveryKind().map(abs)
+    const parse = (config: string): ts.ParsedCommandLine => {
+      const parsed = ts.getParsedCommandLineOfConfigFile(
+        config,
+        {},
+        {
+          ...ts.sys,
+          onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+            throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+          },
+        },
+      )
+      if (parsed === undefined) throw new Error('could not read ' + config)
+      return parsed
+    }
+    const filesOf = (config: string): Set<string> =>
+      new Set(parse(config).fileNames.map((name) => resolve(name)))
+
+    const built = (parse(abs('tsconfig.json')).projectReferences ?? []).map((reference) =>
+      ts.resolveProjectReferencePath(reference),
+    )
+    expect(built.length, 'tsconfig.json no longer references the packages').toBeGreaterThan(0)
+
+    for (const config of [abs('tsconfig.eslint.json'), ...built]) {
+      const files = filesOf(config)
+      expect(
+        planted.filter((path) => files.has(path)),
+        config + ' compiles the fixtures',
+      ).toEqual([])
+    }
+    expect(filesOf(abs('tsconfig.eslint.json')).has(resolve(source))).toBe(true)
+
+    const guardrail = filesOf(abs(GUARDRAIL_PROJECT))
+    expect(planted.filter((path) => !guardrail.has(path))).toEqual([])
+  })
+
+  it('are ignored by prettier, which reads .gitignore and .prettierignore', async () => {
+    const planted = plantEveryKind().map(abs)
+    const ignorePath = [abs('.gitignore'), abs('.prettierignore')]
+
+    const checked: string[] = []
+    for (const path of planted) {
+      if (!(await getFileInfo(path, { ignorePath })).ignored) checked.push(path)
+    }
+
+    expect(checked).toEqual([])
+    expect((await getFileInfo(source, { ignorePath })).ignored).toBe(false)
+  })
+
+  it('are ignored by git, whose ignore files knip reads', () => {
+    const planted = plantEveryKind()
+    const git = spawnSync('git', ['check-ignore', '--no-index', '--stdin'], {
+      cwd: fileURLToPath(root),
+      input: [...planted, SOURCE].join('\n'),
+      encoding: 'utf8',
+    })
+    expect(git.error).toBeUndefined()
+    // check-ignore exits 1 when nothing it was given is ignored, and 128 on a fatal error.
+    expect(git.status, git.stderr).toBe(0)
+
+    const ignored = new Set(git.stdout.split(/\r?\n/))
+    expect(planted.filter((path) => !ignored.has(path))).toEqual([])
+    expect(ignored.has(SOURCE)).toBe(false)
+  })
+
+  it('are ignored by jscpd, which reads .jscpd.json', () => {
+    // A copy of the config in a folder of its own, so no clone is ever planted in the checkout.
+    const dir = mkdtempSync(join(tmpdir(), 'guardrail-jscpd-'))
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+    copyFileSync(abs('.jscpd.json'), join(dir, '.jscpd.json'))
+    const src = join(dir, 'packages', 'core', 'src')
+    mkdirSync(src, { recursive: true })
+
+    const body = Array.from(
+      { length: 12 },
+      (_, i) =>
+        `export function f${String(i)}(a: number): number {\n  const b = a * ${String(i)}\n  return b > 10 ? b - 1 : b + 1\n}\n`,
+    ).join('')
+    const fixtures = ['jscpd_a', 'jscpd_b'].map((name) => basename(at('', name, 'ts')))
+    for (const name of [...fixtures, 'copy_a.ts', 'copy_b.ts']) writeFileSync(join(src, name), body)
+
+    const result = runJscpd(['packages'], { cwd: dir, encoding: 'utf8' })
+    expect(result.error).toBeUndefined()
+    const report = result.stdout + result.stderr
+
+    expect(report, 'the control pair formed no clone, so the fixtures prove nothing').toContain(
+      'copy_a.ts',
+    )
+    expect(report).not.toContain(FIXTURE_PREFIX)
   })
 })

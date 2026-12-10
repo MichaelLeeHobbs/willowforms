@@ -1,0 +1,14 @@
+/*
+ * The project `eslint.config.test.ts` lints its fixtures with. Typed linting refuses a file outside
+ * its project, and every config a repository-wide lint, typecheck or build reads leaves the fixtures
+ * out, so a run of those overlapping the test does not see them (#569).
+ */
+{
+  "extends": "../tsconfig.eslint.json",
+  "include": [
+    "../packages/*/src/**/__guardrail_fixture_*",
+    "../e2e/**/__guardrail_fixture_*",
+    "../test/**/__guardrail_fixture_*"
+  ],
+  "exclude": []
+}

@@ -281,6 +281,8 @@ export default tseslint.config(
       'coverage/**',
       '.stryker-tmp/**',
       'reports/**',
+      // Written by `test/eslint.config.test.ts`, which lints them itself with `ignore: false`.
+      '**/__guardrail_fixture_*',
     ],
   },
 
