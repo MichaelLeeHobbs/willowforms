@@ -16,9 +16,8 @@ const root = new URL('../', import.meta.url)
 const abs = (path: string): string => fileURLToPath(new URL(path, root))
 
 /*
- * Every run in the same checkout writes into the same folders, so a fixed name let one run's
- * cleanup delete the files another was still linting (#564). Named by process id, a run removes
- * only its own fixtures, and those of runs that ended without cleaning up.
+ * Runs in one checkout share these folders. The process id in each name keeps a run's cleanup to
+ * its own fixtures and to those of runs that have ended (#564).
  */
 const at = (
   folder: string,
@@ -650,13 +649,14 @@ function isRunning(pid: number): boolean {
   }
 }
 
-/** Removes the fixtures of runs that ended without their cleanup, such as one that was killed. */
+/** For a run that was killed before its cleanup. */
 function sweepAbandoned(): void {
   const folders = new Set(CASES.map((each) => abs(dirname(each.path))))
   for (const folder of folders) {
     for (const name of readdirSync(folder)) {
-      const owner = isFixture(name) ? /__(\d+)\.[^_]+$/.exec(name)?.[1] : undefined
-      if (owner !== undefined && !isRunning(Number(owner))) {
+      // No owner: a name from before fixtures carried one, which nothing writes any more.
+      const owner = isFixture(name) ? /__(\d*)\.[^_]+$/.exec(name)?.[1] : undefined
+      if (owner !== undefined && (owner === '' || !isRunning(Number(owner)))) {
         rmSync(join(folder, name), { force: true })
       }
     }
@@ -767,23 +767,6 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
     120_000,
   )
 
-  it('removes the fixtures of a run that ended without cleaning up, and never those of a live one', () => {
-    const ended = spawnSync(process.execPath, ['-e', '']).pid
-    expect(isRunning(ended), 'the exited process id was already reused').toBe(false)
-
-    const abandoned = abs(at('test', 'sweep', 'ts', ended))
-    const live = abs(at('test', 'sweep', 'ts', process.ppid))
-    for (const path of [abandoned, live]) {
-      writeFileSync(path, 'export {}\n')
-      onTestFinished(() => rmSync(path, { force: true }))
-    }
-
-    sweepAbandoned()
-
-    expect(existsSync(abandoned)).toBe(false)
-    expect(existsSync(live)).toBe(true)
-  })
-
   it('refuses Node-only globals in core source but not in its unit tests, which run in Node', async () => {
     const eslint = new ESLint({ cwd: fileURLToPath(root) })
     const rulesFor = async (path: string): Promise<Record<string, unknown>> =>
@@ -832,5 +815,41 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
       warned.length,
       'no rule in the preset warns any more; --max-warnings 0 may now be the only thing this comment is about',
     ).toBeGreaterThan(0)
+  })
+})
+
+describe('the guardrail fixtures of one run', () => {
+  const plant = (path: string): string => {
+    const full = abs(path)
+    writeFileSync(full, 'export {}\n')
+    onTestFinished(() => rmSync(full, { force: true }))
+    return full
+  }
+
+  it("are cleaned up without touching another live run's copy of the same fixture", () => {
+    const other = plant(at('e2e', 'e2e_doc', 'ts', process.ppid))
+
+    cleanUp()
+
+    expect(existsSync(other)).toBe(true)
+  })
+
+  it('are swept once their run has ended, and never while it is alive', () => {
+    const child = spawnSync(process.execPath, ['-e', ''])
+    expect(child.error).toBeUndefined()
+    expect(child.status).toBe(0)
+    expect(isRunning(child.pid), 'the exited process id was already reused').toBe(false)
+
+    const EXTENSIONS = ['ts', 'tsx', 'test.ts'] as const
+    const abandoned = [
+      ...EXTENSIONS.map((ext) => plant(at('test', 'sweep', ext, child.pid))),
+      plant('test/' + FIXTURE_PREFIX + 'sweep__.ts'),
+    ]
+    const live = EXTENSIONS.map((ext) => plant(at('test', 'sweep', ext, process.ppid)))
+
+    sweepAbandoned()
+
+    expect(abandoned.filter((path) => existsSync(path))).toEqual([])
+    expect(live.filter((path) => !existsSync(path))).toEqual([])
   })
 })
