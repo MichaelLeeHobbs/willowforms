@@ -32,6 +32,7 @@ export interface JsonSchemaProperty {
 
   minItems?: number
   maxItems?: number
+  minProperties?: number
   maxProperties?: number
   minimum?: number
   maximum?: number
@@ -290,6 +291,9 @@ const SPACE =
 /** The blank text `isEmpty` sees. */
 const BLANK_TEXT = `^[${SPACE}]*$`
 
+/** Text holding a character `trim` keeps: what `required` asks of a text answer. */
+const NOT_BLANK_TEXT = `[^${SPACE}]`
+
 /** The form's own email check, so the schema accepts exactly the addresses the form does. */
 const EMAIL_TEXT = EMAIL.source.replaceAll('\\s', SPACE)
 
@@ -381,6 +385,24 @@ function emptyAnswers(rows: boolean): JsonSchemaProperty[] {
     { type: 'array', maxItems: 0 },
     { type: 'object', maxProperties: 0 },
   ]
+}
+
+/**
+ * JSON Schema's `required` asks only that the key is present, so the empty answers of the
+ * property's own type that `isEmpty` sees are refused here: blank text, an empty list and an
+ * object with no fields. `null` already fails every type but `null`.
+ */
+function refusingEmpty(property: JsonSchemaProperty): JsonSchemaProperty {
+  switch (property.type) {
+    case 'string':
+      return withPattern(property, NOT_BLANK_TEXT)
+    case 'array':
+      return { ...property, minItems: atLeast(property.minItems, 1) }
+    case 'object':
+      return { ...property, minProperties: 1 }
+    default:
+      return property
+  }
 }
 
 /**
@@ -504,9 +526,9 @@ function objectFor(
   // Per data key, not per component: components sharing one write one answer, and the form
   // refuses it empty if any of them requires it.
   for (const [dataKey, property] of Object.entries(properties)) {
-    if (!required.includes(dataKey)) {
-      properties[dataKey] = acceptingEmpty(property, lists.has(dataKey))
-    }
+    properties[dataKey] = required.includes(dataKey)
+      ? refusingEmpty(property)
+      : acceptingEmpty(property, lists.has(dataKey))
   }
 
   // Spread on the way out, so a caller gets an ordinary object that still

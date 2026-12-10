@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-09: Proposed DOC-SCH-17 (issue 562).
 - 2026-12-09: Proposed DOC-SCH-16 (issue 560).
 - 2026-12-09: Proposed DOC-SCH-15 (issue 556).
 - 2026-12-08: Proposed A11Y-VIS-12, relayed by the manager session (issue 536). "Yes, take both picks"
