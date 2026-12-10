@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { expect, test } from './harness.js'
 
 test.use({ colorScheme: 'dark' })
@@ -45,6 +46,73 @@ test('keeps the desktop shell within a laptop viewport with a long form name', a
   expect(dimensions.scrollHeight).toBe(dimensions.height)
   expect(dimensions.canvas).toBeGreaterThan(350)
   await expect(designer.page.getByRole('button', { name: 'Mobile', exact: true })).toBeInViewport()
+})
+
+test('a long Properties panel keeps its hidden labels inside it, so scrolling it to its end moves neither the page nor the toolbar', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/?example=volunteer-signup')
+  await expect(designer.node('interest')).toBeVisible()
+  const heights = (element: Locator): Promise<{ scroll: number; client: number }> =>
+    element.evaluate((box) => ({ scroll: box.scrollHeight, client: box.clientHeight }))
+  const pageHeight = (): Promise<{ scroll: number; client: number }> =>
+    heights(page.locator('html'))
+  const before = await pageHeight()
+  expect(before.scroll).toBe(before.client)
+
+  await designer.openTab('Tree')
+  await designer.select('interest')
+  await designer.openTab('Properties')
+  const properties = page.locator(
+    `[role="tabpanel"][id="${(await page.getByRole('tab', { name: 'Properties' }).getAttribute('aria-controls')) ?? ''}"]`,
+  )
+  // The hidden labels still name their controls.
+  await expect(properties.getByRole('combobox', { name: 'Helper text binding' })).toBeAttached()
+  // Otherwise the panel fits and the test proves nothing.
+  const panel = await heights(properties)
+  expect(panel.scroll).toBeGreaterThan(panel.client * 2)
+
+  expect(await pageHeight()).toEqual(before)
+  // The shell clips what escapes a pane, so the page alone cannot show that the pane contains it.
+  const shell = await heights(page.locator('.fs-shell'))
+  expect(shell.scroll).toBe(shell.client)
+
+  // Hidden text is laid out in its nearest positioned ancestor, so every box that can scroll it
+  // must be one: the shell, and each designer element that scrolls in this state (Preview's data
+  // views are not drawn here). A textarea holds no elements, and the kit's own output is not the
+  // designer's to style.
+  const unpositioned = await page.locator('.fs-shell').evaluate((shell) =>
+    [shell, ...shell.querySelectorAll('*')]
+      .filter((element) => !element.closest('.fs-canvas__frame'))
+      .filter((element) => !(element instanceof HTMLTextAreaElement))
+      .filter((element) => {
+        const style = getComputedStyle(element)
+        return element === shell || /auto|scroll/.test(style.overflowX + ' ' + style.overflowY)
+      })
+      .filter((element) => getComputedStyle(element).position === 'static')
+      .map((element) => element.getAttribute('class')),
+  )
+  expect(unpositioned).toEqual([])
+
+  const toolbarTop = async (): Promise<number> => {
+    const box = await page.locator('.fs-toolbar').boundingBox()
+    if (!box) throw new Error('The toolbar is not rendered.')
+    return box.y
+  }
+  const top = await toolbarTop()
+  await properties.hover()
+  for (let i = 0; i < 20; i += 1) await page.mouse.wheel(0, 1000)
+  await expect
+    .poll(() =>
+      properties.evaluate(
+        (element) => element.scrollHeight - element.clientHeight - element.scrollTop,
+      ),
+    )
+    .toBeLessThan(1)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect(await toolbarTop()).toBe(top)
 })
 
 test('light mode applies to the MUI form while editing and previewing', async ({ designer }) => {
