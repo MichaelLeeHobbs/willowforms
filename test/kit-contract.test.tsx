@@ -1092,7 +1092,7 @@ describe('a document value a kit puts somewhere structural', () => {
   })
 
   it.each(KITS)(
-    '$name names each Alert severity in the text a screen reader reads',
+    'A11Y-FORM-28: $name names each Alert severity in the text a screen reader reads',
     ({ renderers }) => {
       const words = {
         info: 'Information',
@@ -1107,33 +1107,39 @@ describe('a document value a kit puts somewhere structural', () => {
     },
   )
 
-  it.each(KITS)('$name names an Alert severity in the words the document sets', ({ renderers }) => {
-    const element = draw(
-      renderers,
-      nodeWith('Alert', {
-        title: 'Doors',
-        text: 'Doors open at nine',
-        severity: 'warning',
-        severityText: 'Avis',
-      }),
-    )
-
-    expect(element.textContent).toBe('AvisDoorsDoors open at nine')
-  })
-
-  it.each(KITS)('$name draws each Alert severity with a glyph of its own', ({ renderers }) => {
-    const glyphs = (['info', 'success', 'warning', 'error'] as const).map((severity) => {
-      const glyph = draw(
+  it.each(KITS)(
+    'A11Y-FORM-28: $name names an Alert severity in the words the document sets',
+    ({ renderers }) => {
+      const element = draw(
         renderers,
-        nodeWith('Alert', { text: 'Something happened', severity }),
-      ).querySelector('svg')
-      if (!glyph) throw new Error('the ' + severity + ' Alert draws no glyph')
-      expect(glyph.getAttribute('aria-hidden'), severity).toBe('true')
-      return glyph.innerHTML
-    })
+        nodeWith('Alert', {
+          title: 'Doors',
+          text: 'Doors open at nine',
+          severity: 'warning',
+          severityText: 'Avis',
+        }),
+      )
 
-    expect(new Set(glyphs).size, 'two severities share a glyph').toBe(glyphs.length)
-  })
+      expect(element.textContent).toBe('AvisDoorsDoors open at nine')
+    },
+  )
+
+  it.each(KITS)(
+    'A11Y-VIS-10: $name draws each Alert severity with a glyph of its own',
+    ({ renderers }) => {
+      const glyphs = (['info', 'success', 'warning', 'error'] as const).map((severity) => {
+        const glyph = draw(
+          renderers,
+          nodeWith('Alert', { text: 'Something happened', severity }),
+        ).querySelector('svg')
+        if (!glyph) throw new Error('the ' + severity + ' Alert draws no glyph')
+        expect(glyph.getAttribute('aria-hidden'), severity).toBe('true')
+        return glyph.innerHTML
+      })
+
+      expect(new Set(glyphs).size, 'two severities share a glyph').toBe(glyphs.length)
+    },
+  )
 
   it.each(KITS)('$name does not put an arbitrary scheme in an image src', ({ renderers }) => {
     const refused = [
@@ -1175,13 +1181,18 @@ describe('a document value a kit puts somewhere structural', () => {
     expect(img?.getAttribute('alt')).toBe('')
   })
 
-  it.each(KITS)('$name offers Decorative as a switch a new Image starts without', ({ kit }) => {
-    const image = indexKit(kit).get('Image')
+  it.each(KITS)(
+    'A11Y-FORM-27: $name offers Decorative as a switch a new Image starts without',
+    ({ kit }) => {
+      const image = indexKit(kit).get('Image')
 
-    expect(image?.props.find((schema) => schema.name === 'decorative')?.editor).toBe('boolean')
-    expect(image?.defaultProps['decorative']).toBe(false)
-    expect(image?.props.find((schema) => schema.name === 'alt')?.requiredUnless).toBe('decorative')
-  })
+      expect(image?.props.find((schema) => schema.name === 'decorative')?.editor).toBe('boolean')
+      expect(image?.defaultProps['decorative']).toBe(false)
+      expect(image?.props.find((schema) => schema.name === 'alt')?.requiredUnless).toBe(
+        'decorative',
+      )
+    },
+  )
 
   it.each(
     KITS.flatMap((entry) => ['script', 'iframe', 'img'].map((level) => ({ ...entry, level }))),

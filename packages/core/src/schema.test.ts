@@ -44,7 +44,7 @@ const EMPTY_ANSWERS = (
   toJsonSchema(documentWith([field('a', 'number')])).properties['a']?.anyOf ?? []
 ).slice(0, -1)
 
-/** The blank text the export accepts on an optional question (DOC-SCH-14). */
+/** The blank text the export accepts on an optional question (DOC-SCH-15). */
 const BLANK = EMPTY_ANSWERS.find((branch) => branch.type === 'string')?.pattern ?? ''
 
 /** The form's email check, written out by hand with the blank text's class for `\s`. */
@@ -863,7 +863,7 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
   })
 })
 
-describe('DOC-SCH-14: an empty answer to a question that may be left empty', () => {
+describe('DOC-SCH-15: an empty answer to a question that may be left empty', () => {
   it.each([
     ['pattern', 'string', [{ key: 'pattern', value: '^a' }], ['', '   ', ' \n\t', 'abc', 'xbc']],
     ['minLength', 'string', [{ key: 'minLength', value: 5 }], ['', '   ', 'abc', 'abcdef']],

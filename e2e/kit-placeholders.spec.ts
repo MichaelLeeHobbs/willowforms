@@ -14,7 +14,7 @@ const KITS: [string, Kit][] = [
 // A browser check: without a rule of its own, a placeholder keeps the browser's or the library's colour.
 for (const [kitId, kit] of KITS) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`${kitId} kit placeholders clear AA on their field in the ${theme} theme`, async ({
+    test(`A11Y-VIS-11: ${kitId} kit placeholders clear AA on their field in the ${theme} theme`, async ({
       page,
     }) => {
       const document = createDocument('Placeholders', 'placeholders')

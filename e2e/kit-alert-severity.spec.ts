@@ -2,7 +2,7 @@ import { createDocument, prop } from '../packages/core/src/index.js'
 import { STORAGE_KEY, expect, test } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
-  test(`${kit} names an alert's severity to a screen reader without drawing the word`, async ({
+  test(`A11Y-FORM-28: ${kit} names an alert's severity to a screen reader without drawing the word`, async ({
     page,
   }) => {
     const document = createDocument('Alerts', 'alerts')

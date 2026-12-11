@@ -24,7 +24,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-LOAD-14 | The system shall load, unchanged, a component whose type no kit offers.                                                                | P1  | Test   | Accepted |
 | DOC-LOAD-15 | The system shall reject a document of more than 1,000,000 values with a reason that names the limit.                                   | P2  | Test   | Accepted |
 | DOC-LOAD-16 | The system shall reject a document nested more than 500 components deep.                                                               | P2  | Test   | Accepted |
-| DOC-LOAD-17 | The system shall reject a document whose root component has no list of children.                                                       | P1  | Test   | Proposed |
+| DOC-LOAD-17 | The system shall reject a document whose root component has no list of children.                                                       | P1  | Test   | Accepted |
 
 - DOC-LOAD-01, DOC-LOAD-02, DOC-LOAD-03, DOC-LOAD-04, DOC-LOAD-05: source: docs/spec/01-document-model.md "Versioning and migration". DOC-LOAD-03 cannot be shown until a second version exists.
 - DOC-LOAD-06: source: e2e/document.spec.ts "every missing field is named at once, not one at a time"; docs/spec/10-interchange.md "Pasted JSON is untrusted input".
@@ -77,14 +77,14 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-SCH-08 | The system shall report each answer name that several components share.                                        | P2  | Test   | Accepted                 |
 | DOC-SCH-09 | The system shall show an author the list of rules the schema does not carry.                                   | P2  | Test   | Accepted                 |
 | DOC-SCH-10 | The system shall require a required yes/no box to be true in the schema, where the rule is unconditional.      | P2  | Test   | Accepted                 |
-| DOC-SCH-11 | The system shall accept the answer No in the schema for a required yes/no question that offers choices.        | P2  | Test   | Proposed                 |
-| DOC-SCH-12 | The system shall give each pattern in the schema the meaning it has in the form.                               | P1  | Test   | Proposed                 |
-| DOC-SCH-13 | The system shall carry into the schema every exportable rule a question repeats.                               | P1  | Test   | Proposed                 |
-| DOC-SCH-14 | The system shall accept in the schema blank text or an empty list for a question that may be left empty.       | P1  | Test   | Proposed                 |
-| DOC-SCH-15 | The system shall accept in the schema an empty answer of any type for a question that may be left empty.       | P1  | Test   | Proposed                 |
-| DOC-SCH-16 | The system shall accept in the schema every answer the form accepts under an email or URL rule.                | P1  | Test   | Proposed                 |
-| DOC-SCH-17 | The system shall refuse in the schema every empty answer the form refuses to a required question.              | P1  | Test   | Proposed                 |
-| DOC-SCH-18 | The system shall write each pattern it generates for the schema in syntax both ECMA-262 and RE2 read alike.    | P2  | Test   | Proposed                 |
+| DOC-SCH-11 | The system shall accept the answer No in the schema for a required yes/no question that offers choices.        | P2  | Test   | Accepted                 |
+| DOC-SCH-12 | The system shall give each pattern in the schema the meaning it has in the form.                               | P1  | Test   | Accepted                 |
+| DOC-SCH-13 | The system shall carry into the schema every exportable rule a question repeats.                               | P1  | Test   | Accepted                 |
+| DOC-SCH-14 | The system shall accept in the schema blank text or an empty list for a question that may be left empty.       | P1  | Test   | Rejected                 |
+| DOC-SCH-15 | The system shall accept in the schema an empty answer of any type for a question that may be left empty.       | P1  | Test   | Accepted                 |
+| DOC-SCH-16 | The system shall accept in the schema every answer the form accepts under an email or URL rule.                | P1  | Test   | Accepted                 |
+| DOC-SCH-17 | The system shall refuse in the schema an empty answer to each question the schema lists as required.           | P1  | Test   | Accepted                 |
+| DOC-SCH-18 | The system shall write each pattern it generates for the schema in syntax both ECMA-262 and RE2 read alike.    | P2  | Test   | Accepted                 |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".

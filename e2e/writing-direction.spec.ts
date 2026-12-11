@@ -280,7 +280,7 @@ function outerLayers(element: Element, key: string): string[] {
 
 // A host that layers MUI below its own utilities has to see a flipped form's rules in that layer too.
 for (const host of ['layered', 'layered-modular']) {
-  test(`mui keeps a flipped form's styles in the host's cascade layer (${host})`, async ({
+  test(`HOST-THM-17: mui keeps a flipped form's styles in the host's cascade layer (${host})`, async ({
     page,
   }) => {
     await page.goto('/direction-host.html?host=' + host)

@@ -1900,7 +1900,7 @@ describe('the number editor, which the fixture kit declares and nothing drove', 
   })
 })
 
-describe('a property the kit requires unless a switch waives it', () => {
+describe('A11Y-FORM-27: a property the kit requires unless a switch waives it', () => {
   const picture = (props: Record<string, PropValue> = {}): ComponentNode => ({
     key: 'art',
     type: 'Picture',

@@ -581,7 +581,7 @@ describe('rules editor', () => {
     })
   })
 
-  it('LOC-TRN-18: gives each of two rules of one kind its own message key', async () => {
+  it('LOC-TRN-19: gives each of two rules of one kind its own message key', async () => {
     const { user, view, selectRow, openRules, latest } = setup([
       { key: 'custom', expression: 'a' },
       { key: 'custom', expression: 'b' },
@@ -602,7 +602,7 @@ describe('rules editor', () => {
     expect(within(second).getByLabelText<HTMLInputElement>('English').value).toBe('')
   })
 
-  it('LOC-TRN-18: seeds a message key past one another rule of the field holds', async () => {
+  it('LOC-TRN-19: seeds a message key past one another rule of the field holds', async () => {
     const { user, view, selectRow, openRules, latest } = setup([
       { key: 'custom', expression: 'a', message: { kind: 'i18n', key: 'email_custom_message_2' } },
       { key: 'custom', expression: 'b' },

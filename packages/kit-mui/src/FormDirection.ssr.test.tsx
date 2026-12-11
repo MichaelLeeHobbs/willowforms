@@ -59,7 +59,7 @@ describe('a server host that puts Material UI in a cascade layer', () => {
       </StyledEngineProvider>,
     )
 
-  it('layers a right-to-left form under the host', () => {
+  it('HOST-THM-17: layers a right-to-left form under the host', () => {
     expect(page(arabic)).toMatch(/data-emotion="muirtl[^"]*">@layer muis*{/)
   })
 

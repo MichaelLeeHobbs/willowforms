@@ -113,6 +113,9 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-10: Superseded A11Y-FORM-09 by A11Y-FORM-29, relayed by the manager session (issue 462). A11Y-FORM-29 names the condition A11Y-FORM-09 left out: forms in separate React roots stay apart only when the roots share one id counter or the host gives each its own identifier prefix (HOST-REND-08). "Yes, all as recommended"
+- 2026-12-10: Accepted A11Y-SR-24, A11Y-VIS-10, A11Y-VIS-11, A11Y-VIS-12, A11Y-FORM-27, A11Y-FORM-28, A11Y-FORM-29, BUILD-DND-22, CONF-OPT-10, CONF-OPT-11, CONF-RULE-21, CONF-RULE-22, DOC-LOAD-17, DOC-SCH-11, DOC-SCH-12, DOC-SCH-13, DOC-SCH-15, DOC-SCH-16, DOC-SCH-17, DOC-SCH-18, FILL-ANS-09, HOST-REND-08, HOST-THM-17, LOC-TRN-19, VAL-RULE-22, WORK-SHELL-10, relayed by the manager session. CONF-RULE-22, DOC-SCH-17, FILL-ANS-09, VAL-RULE-22 and WORK-SHELL-10 were reworded before acceptance. "Yes, all as recommended"
+- 2026-12-10: Rejected DOC-SCH-14 as a duplicate of DOC-SCH-15 and LOC-TRN-18 as a duplicate of LOC-TRN-19, relayed by the manager session. "Yes, all as recommended"
 - 2026-12-10: Proposed DOC-SCH-18 (issue 571).
 - 2026-12-09: Proposed DOC-SCH-17 (issue 562).
 - 2026-12-09: Proposed DOC-SCH-16 (issue 560).

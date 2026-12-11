@@ -86,7 +86,7 @@ for (const kit of ['html', 'mui']) {
         ).toBe(true)
     })
 
-    test(`${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches`, async ({
+    test(`A11Y-VIS-12: ${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: theme })

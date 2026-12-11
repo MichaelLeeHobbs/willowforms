@@ -60,7 +60,7 @@ function rethrown(): void {
   expect(() => vi.runOnlyPendingTimers()).toThrow('kit exploded')
 }
 
-describe("a kit's defaultRenderWhen that throws when a component is added", () => {
+describe("WORK-SHELL-10: a kit's defaultRenderWhen that throws when a component is added", () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
