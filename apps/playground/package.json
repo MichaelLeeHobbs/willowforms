@@ -21,7 +21,7 @@
     "@willowforms/renderer": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "stylis": "^4.2.0"
+    "stylis": "^4.4.0"
   },
   "devDependencies": {
     "@types/stylis": "^4.2.7",

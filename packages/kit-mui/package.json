@@ -30,7 +30,7 @@
     "@mui/stylis-plugin-rtl": "^9.6.0",
     "@willowforms/core": "workspace:*",
     "@willowforms/renderer": "workspace:*",
-    "stylis": "^4.2.0"
+    "stylis": "^4.4.0"
   },
   "peerDependencies": {
     "@emotion/react": "^11.5.0",
