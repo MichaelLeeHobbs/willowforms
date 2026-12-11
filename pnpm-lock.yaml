@@ -133,7 +133,7 @@ importers:
         version: 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mui/stylis-plugin-rtl':
         specifier: ^9.6.0
-        version: 9.6.0(stylis@4.2.0)
+        version: 9.6.0(stylis@4.4.0)
       '@willowforms/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -156,8 +156,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
       stylis:
-        specifier: ^4.2.0
-        version: 4.2.0
+        specifier: ^4.4.0
+        version: 4.4.0
     devDependencies:
       '@types/stylis':
         specifier: ^4.2.7
@@ -212,7 +212,7 @@ importers:
         version: 11.14.0
       '@mui/stylis-plugin-rtl':
         specifier: ^9.6.0
-        version: 9.6.0(stylis@4.2.0)
+        version: 9.6.0(stylis@4.4.0)
       '@willowforms/core':
         specifier: workspace:*
         version: link:../core
@@ -226,8 +226,8 @@ importers:
         specifier: ^18.0.0 || ^19.0.0
         version: 19.3.1(react@19.3.1)
       stylis:
-        specifier: ^4.2.0
-        version: 4.2.0
+        specifier: ^4.4.0
+        version: 4.4.0
     devDependencies:
       '@emotion/react':
         specifier: ^11.14.0
@@ -2696,6 +2696,9 @@ packages:
   stylis@4.2.0:
     resolution: {integrity: sha512-Orov6g6BB1sDfYgzWfTHDOxamtX1bE/zo104Dh9e6fqJ3PooipYyfJ0pUmrZO2wAvO8YbEyeFrkV91XTsGMSrw==}
 
+  stylis@4.4.0:
+    resolution: {integrity: sha512-5Z9ZpRzfuH6l/UAvCPAPUo3665Nk2wLaZU3x+TLHKVzIz33+sbJqbtrYoC3KD4/uVOr2Zp+L0LySezP9OHV9yA==}
+
   supports-preserve-symlinks-flag@1.0.0:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
@@ -3788,11 +3791,11 @@ snapshots:
       '@emotion/react': 11.14.0(@types/react@19.3.3)(react@19.3.1)
       '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
 
-  '@mui/stylis-plugin-rtl@9.6.0(stylis@4.2.0)':
+  '@mui/stylis-plugin-rtl@9.6.0(stylis@4.4.0)':
     dependencies:
       '@babel/runtime': 7.29.14
       cssjanus: 2.3.1
-      stylis: 4.2.0
+      stylis: 4.4.0
 
   '@mui/system@9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
@@ -5420,6 +5423,8 @@ snapshots:
   strip-json-comments@5.0.3: {}
 
   stylis@4.2.0: {}
+
+  stylis@4.4.0: {}
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
