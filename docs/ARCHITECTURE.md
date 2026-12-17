@@ -1,5 +1,19 @@
 # Architecture
 
+WillowForms is a set of npm packages that let a React app design a form, store it as JSON, render it, and validate the answers in the browser and on a server. The packages are layered with core at the bottom, and the component library is a plug-in, called a kit.
+
+## Packages
+
+| Package             | Owns                                                                                                             | May import                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `packages/core`     | The document model, tree operations, conditions, validation, actions, JSON Schema export, and the `Kit` contract | nothing in this repo, no React |
+| `packages/renderer` | Drawing a document with React, and the `RendererKit` contract                                                    | `core`                         |
+| `packages/kit-*`    | One component library's components: a `Kit` and a `RendererKit`                                                  | `core`, `renderer`             |
+| `packages/designer` | The visual editor                                                                                                | `core`, `renderer`             |
+| `apps/*`            | Demonstration hosts                                                                                              | any package                    |
+
+Import a package through its entry file only, or its published `styles.css`.
+
 ## The kit seam
 
 This is the one decision everything else hangs off, and the one that cannot be retrofitted.
@@ -30,7 +44,7 @@ selector for free.
 
 Three things fall out of that:
 
-- **Adding a kit is a new package.** A `@willowforms/kit-shadcn` would implement the same two exports, with no change to core, renderer, or designer.
+- **Adding a kit is a new package.** A `@willowforms/kit-shadcn` would implement the same two exports, with no change to core, renderer, or designer. Core finds a radio group's choices by the component types `RadioGroup` and `RadioItem` ([08-validation.md](spec/08-validation.md)), so a kit that wants that behaviour uses those two names.
 - **Core runs in Node and in the browser.** No React import anywhere in `@willowforms/core`, so the same validation runs on a server. `apps/demo-server` exists to prove that, not because WillowForms needs a backend. Core source imports no Node built-in module and reads no Node-only global such as `process` or `Buffer`, so the renderer and designer can load it in a browser.
 - **The form renderer ships without the designer.** Most consumers embed a form and never embed the designer. They
   pay for `@willowforms/renderer` plus their kit, and nothing else.
@@ -97,6 +111,19 @@ Every operation in `packages/core/src/tree.ts` returns a new tree and shares str
 The designer's history is a past/present/future triple over whole documents. Snapshots are cheap for the
 reason above. The stack is capped at `MAX_HISTORY` (100), because an uncapped undo history is a slow leak
 that only shows up in a long authoring session.
+
+## Rules
+
+| Rule                         | In one sentence                                                                                  | Held by                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `packages-point-down`        | A package imports only what its row in Packages allows                                           | `eslint.config.js` for core, and for kits and component libraries in the designer; review for the rest |
+| `core-runs-anywhere`         | Core uses no Node built-in module and no Node-only global                                        | `eslint.config.js`                                                                                     |
+| `package-entry-only`         | One package reaches another through its entry file                                               | `exports` in each `package.json`, for published packages                                               |
+| `cycle`                      | No runtime import cycle                                                                          | `knip --cycles`                                                                                        |
+| `renderers-spread-nodeprops` | Every kit renderer spreads `nodeProps` onto its outermost DOM element                            | `test/kit-contract.test.tsx`                                                                           |
+| `core-owns-document-work`    | Loading, migration, normalization, tree operations and server-capable validation live in core    | review                                                                                                 |
+| `one-import-boundary`        | An imported document crosses one validation and normalization boundary before normal runtime use | review                                                                                                 |
+| `tree-ops-immutable`         | A tree operation shares structure, and returns the same tree when nothing changed                | `packages/core/src/tree.test.ts` for updates, removals and illegal moves; review for the rest          |
 
 ## CSS isolation
 
