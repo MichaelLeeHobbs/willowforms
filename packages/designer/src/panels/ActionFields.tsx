@@ -383,23 +383,29 @@ function DraftValue({
   const commit = (draft: string, { badInput }: { badInput: boolean }): RenameResult => {
     if (badInput) return { ok: false, reason: 'Enter a valid number.' }
     try {
-      const next: JsonValue = json
-        ? (JSON.parse(draft) as JsonValue)
-        : kind === 'number'
-          ? draft === ''
-            ? null
-            : Number(draft)
-          : draft
-      if (
-        kind === 'number' &&
-        ((next !== null && (typeof next !== 'number' || !Number.isFinite(next))) ||
-          (integer && (typeof next !== 'number' || !Number.isInteger(next))) ||
-          (typeof next === 'number' &&
-            ((min !== undefined && next < min) || (max !== undefined && next > max))))
-      )
-        throw new Error(
-          'Enter a valid number' + (min !== undefined ? ' of at least ' + String(min) : '') + '.',
+      let next: JsonValue
+      if (json) {
+        try {
+          next = JSON.parse(draft) as JsonValue
+        } catch {
+          throw new Error(
+            kind === 'array' ? 'Enter a valid JSON list.' : 'Enter a valid JSON object.',
+          )
+        }
+      } else {
+        next = kind === 'number' ? (draft === '' ? null : Number(draft)) : draft
+      }
+      if (kind === 'number') {
+        if (typeof next === 'number' && min !== undefined && next < min)
+          throw new Error('Enter a valid number of at least ' + String(min) + '.')
+        if (typeof next === 'number' && max !== undefined && next > max)
+          throw new Error('Enter a valid number of at most ' + String(max) + '.')
+        if (
+          (next !== null && (typeof next !== 'number' || !Number.isFinite(next))) ||
+          (integer && (typeof next !== 'number' || !Number.isInteger(next)))
         )
+          throw new Error('Enter a valid number.')
+      }
       if (json && next !== null && (kind === 'array' ? !Array.isArray(next) : !isRecord(next)))
         throw new Error(kind === 'array' ? 'Enter a JSON list.' : 'Enter a JSON object.')
       onChange(next)
