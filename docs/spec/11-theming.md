@@ -94,7 +94,7 @@ fighting specificity.
 
 `--fs-radius-sm` derives from `--fs-radius` rather than standing on its own, so overriding the one squares off the selection frame, the selection toolbar's buttons, the rule count badge, the drop bar, the options editor's rows and the image preview along with everything else. In both stylesheets a corner is either square, fully round, or sized from its sheet's radius token, and `test/style-scale.test.ts` refuses any other radius.
 
-The form on the canvas is not drawn in the designer's colour scheme. `.fs-canvas__frame` sets `color-scheme: normal`, because the property inherits: without it, a dark designer drew the native parts of a light form (a date picker's icon, a select's list, scrollbars) dark. A kit that has a dark theme sets `color-scheme` on its own root.
+The form on the canvas is not drawn in the designer's colour scheme. `.fs-canvas__frame` sets `color-scheme: normal`, because the property inherits: without it, a dark designer drew the native parts of a light form (a date picker's icon, a select's list, scrollbars) dark. So a kit that has a dark theme sets `color-scheme` on its own root, as both shipped kits do on their Screen.
 
 Under forced colours (Windows High Contrast) the browser replaces every background and drops every shadow. The selected tree row, the active tab, the pressed viewport, alignment and format buttons, and the drop indicators are drawn again there in system colours.
 

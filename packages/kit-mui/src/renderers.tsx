@@ -137,18 +137,28 @@ function fieldLayout(
   }
 }
 
+// Through `applyStyles`, because under a host's CSS variables theme `palette.mode` stays at the
+// default scheme whichever one is showing.
+const NATIVE_SCHEME = (theme: Theme): CSSObject => ({
+  ...theme.applyStyles('light', { colorScheme: 'light' }),
+  ...theme.applyStyles('dark', { colorScheme: 'dark' }),
+})
+
 function Screen({ props, nodeProps, children }: NodeRendererProps): ReactNode {
   return (
     <Box
       {...nodeProps}
       style={backgroundImageStyle(props)}
-      sx={{
-        maxWidth: px(num(props['maxWidth'], 640)),
-        mx: 'auto',
-        p: 2,
-        color: 'text.primary',
-        bgcolor: 'background.default',
-      }}
+      sx={[
+        {
+          maxWidth: px(num(props['maxWidth'], 640)),
+          mx: 'auto',
+          p: 2,
+          color: 'text.primary',
+          bgcolor: 'background.default',
+        },
+        NATIVE_SCHEME,
+      ]}
     >
       <Stack sx={{ gap: px(num(props['gap'], GAP)) }}>{children}</Stack>
     </Box>

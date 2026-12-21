@@ -1809,6 +1809,7 @@
     color: HighlightText;
     background: Highlight;
     border-color: Highlight;
+    outline-color: Highlight;
   }
 
   .fs-drop--bar,

@@ -129,6 +129,24 @@ test('HOST-THM-07: the designer’s dark theme does not reach the form’s nativ
   }
 })
 
+for (const kit of ['mui', 'html']) {
+  test(`the ${kit} kit draws its native controls in the theme the form shows`, async ({
+    designer,
+  }) => {
+    const { page } = designer
+    await page.getByLabel('Kit', { exact: true }).selectOption(kit)
+
+    for (const theme of ['dark', 'light']) {
+      await page.getByLabel('Designer theme').selectOption(theme)
+      await expect(designer.node('email').locator('input')).toHaveCSS('color-scheme', theme)
+    }
+
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByLabel('Designer theme').selectOption('system')
+    await expect(designer.node('email').locator('input')).toHaveCSS('color-scheme', 'dark')
+  })
+}
+
 test('light mode applies to the MUI form while editing and previewing', async ({ designer }) => {
   await designer.page.getByLabel('Designer theme').selectOption('light')
 
