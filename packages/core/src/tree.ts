@@ -42,7 +42,8 @@ export function findNode(root: ComponentNode, key: string, depth = 0): Component
 }
 
 export function findParent(root: ComponentNode, key: string, depth = 0): ComponentNode | undefined {
-  if (!root || typeof root !== 'object' || depth > MAX_TREE_DEPTH) return undefined
+  // One level short of `findNode`, since what this finds is a child.
+  if (!root || typeof root !== 'object' || depth >= MAX_TREE_DEPTH) return undefined
   for (const child of childNodesOf(root)) {
     if (child.key === key) return root
     const hit = findParent(child, key, depth + 1)
@@ -113,7 +114,19 @@ export function generateKey(root: ComponentNode, type: string): string {
   const cleaned = camel.replace(/[^A-Za-z0-9_]/g, '')
   const base = keyProblem(cleaned) ? 'field' : cleaned
 
-  return freeKey(new Set(collectKeys(root)), base)
+  return freeKey(takenKeys(root), base)
+}
+
+/*
+ * Every key, past `MAX_TREE_DEPTH` too: a move can bring a buried node up beside a new one. The set
+ * of nodes grows as it is walked, so a tree that contains itself still ends.
+ */
+function takenKeys(root: ComponentNode): Set<string> {
+  const nodes = new Set<ComponentNode>(isRecord(root) ? [root] : [])
+  for (const node of nodes) {
+    for (const child of childNodesOf(node)) nodes.add(child)
+  }
+  return new Set([...nodes].map((node) => node.key))
 }
 
 function freeKey(taken: Set<string>, base: string): string {
@@ -264,13 +277,13 @@ export function writersOf(root: ComponentNode, dataKey: string): string[] {
 
 /**
  * Returns the re-keyed copy of the subtree at `key`, inserted nowhere. Nothing for a subtree that
- * goes past `MAX_TREE_DEPTH`, whose deepest keys no walker can see to keep the copy's apart from.
+ * goes past `MAX_TREE_DEPTH`, since `insertNode` would refuse the copy beside it.
  */
 export function duplicateNode(root: ComponentNode, key: string): ComponentNode | undefined {
   const source = findNode(root, key)
   if (!source || passesBound(source, pathTo(root, key).length - 1)) return undefined
 
-  const taken = new Set(collectKeys(root))
+  const taken = takenKeys(root)
 
   const copy = (node: ComponentNode): ComponentNode => {
     const nextKey = copyKey(taken, node.key)
@@ -568,7 +581,8 @@ function inspectDocument(document: unknown): StructuralError[] {
 
   /** For a value outside a closed list. Only text can name a member a newer version added. */
   const unlisted = (value: unknown, message: string): void => {
-    errors.push({ code: typeof value === 'string' ? 'unsupported' : 'malformed', message })
+    const named = typeof value === 'string' && value !== ''
+    errors.push({ code: named ? 'unsupported' : 'malformed', message })
   }
 
   const candidate: unknown = document
@@ -595,7 +609,7 @@ function inspectDocument(document: unknown): StructuralError[] {
     } else if (Object.keys(settings).length > 0) {
       errors.push({
         code: 'unsupported',
-        message: 'version 1 does not define document settings.',
+        message: 'this library does not define document settings.',
       })
     }
   }

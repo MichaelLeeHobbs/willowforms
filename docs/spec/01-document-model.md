@@ -82,8 +82,8 @@ same upgrade logic, badly and differently, and a form definition outlives the co
 - Migrations are ordered and total: each takes version N to N+1 and cannot fail. A document that cannot
   be migrated is rejected at load, not half-converted.
 - A migration is found by the document's `version` as an own key of the registry. A version that names
-  an inherited property, such as `"toString"` or `"__proto__"`, is an unknown version and gets the same
-  error as any other version that has no migration.
+  an inherited property, such as `"toString"` or `"__proto__"`, is an unknown version. It is `malformed`,
+  like any other version that is not a later whole number.
 - An export carries the version it was written against, which is what makes the above possible.
 - `validateDocument` stays separate. Migration answers "what shape is this", validation answers "is this
   shape coherent", and conflating them means a structurally broken document at the current version gets
@@ -252,8 +252,10 @@ The empty case is subtler than it sounds. An empty `and` is true and an empty
 `or` is false, because that is what those operations mean over no arguments and it lets a half-built
 condition in the panel behave. But a `conditions` that is not a list is malformed, and routing it through
 an empty array would make `and` true and **show** a component whose visibility rule is broken. The same
-applies to `notIn` with a malformed option list. Both are false. Two values that still match 200 levels
-down, where the evaluator stops, are unreadable as well, so `ne` and `notIn` do not call them different.
+applies to `notIn` with a malformed option list. Both are false. Two values the
+evaluator has not told apart when it reaches 200 levels, where it stops, are unreadable as well, so `ne`
+and `notIn` do not call them different. It stops there for good, without looking for a difference in a part
+it had yet to read.
 
 `empty` and `truthy` are different questions and the vocabulary keeps them apart: `0` and `false` are
 answers, so they are not empty, and both are falsy. `isEmpty` is shared with validation, because "empty"

@@ -186,7 +186,7 @@ describe('loadDocument', () => {
 
   it.each([
     ['settings that are not an object', { ...createDocument('C', 'c'), settings: 'dark' }],
-    ['a missing version', { ...createDocument('C', 'c'), version: undefined }],
+    ['a null version', { ...createDocument('C', 'c'), version: null }],
     ['a version that is a number', { ...createDocument('C', 'c'), version: 2 }],
     ['a version that is not a whole number', { ...createDocument('C', 'c'), version: '1.1' }],
     ['a version below the first', { ...createDocument('C', 'c'), version: '0' }],
@@ -195,7 +195,8 @@ describe('loadDocument', () => {
     ['a rule', ruled({ key: 7 })],
     ['a rule scope', ruled({ key: 'after', field: 'other', scope: null })],
     ['an action type', clicked({ name: 'go' })],
-    ['a writing direction', withLanguage(undefined)],
+    ['a writing direction', withLanguage(null)],
+    ['an empty data type', withField({ schema: { type: '', validations: [] } })],
   ])('DOC-LOAD-18: calls %s malformed where no version could mean it', (_what, value) => {
     expect(codesOf(value)).toEqual(['malformed'])
   })

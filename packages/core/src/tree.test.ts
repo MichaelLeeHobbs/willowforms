@@ -1813,7 +1813,7 @@ describe('tree edits at the depth bound', () => {
   }
   const n = (depth: number): string => 'n' + String(depth)
 
-  it('inserts at the deepest level a walker reads, and refuses the one below it', () => {
+  it('BUILD-TREE-16: inserts at the deepest level a walker reads, and refuses the one below it', () => {
     const root = chain('n', 0, MAX_TREE_DEPTH)
 
     const deepest = insertNode(root, n(MAX_TREE_DEPTH - 1), leaf('z'))
@@ -1833,6 +1833,8 @@ describe('tree edits at the depth bound', () => {
   it('leaves alone a node too deep to look up', () => {
     const root = chain('n', 0, MAX_TREE_DEPTH + 1)
     expect(findNode(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+    expect(findParent(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+    expect(findParent(root, n(MAX_TREE_DEPTH))?.key).toBe(n(MAX_TREE_DEPTH - 1))
 
     expect(removeNode(root, n(MAX_TREE_DEPTH + 1))).toBe(root)
     expect(updateNode(root, n(MAX_TREE_DEPTH + 1), (node) => ({ ...node, type: 'X' }))).toBe(root)
@@ -1852,7 +1854,7 @@ describe('tree edits at the depth bound', () => {
     expect(next.children?.[1]?.type).toBe('X')
   })
 
-  it('moves a subtree as deep as a document may nest, and keeps it when the move goes deeper', () => {
+  it('BUILD-TREE-16: moves a subtree as deep as a document may nest, and keeps it when the move goes deeper', () => {
     const root = container('top', [chain('n', 1, 300), chain('m', 0, 200)])
 
     const moved = moveNode(root, 'm0', 'n299')
@@ -1862,7 +1864,27 @@ describe('tree edits at the depth bound', () => {
     expect(moveNode(root, 'm0', 'n300')).toBe(root)
   })
 
-  it('duplicates down to the bound and refuses a subtree that goes past it', () => {
+  it('BUILD-SEL-20: mints no key that a node past the bound already holds', () => {
+    const deep = chain('n', 1, MAX_TREE_DEPTH)
+    const holding = updateNode(deep, n(MAX_TREE_DEPTH), (node) => ({
+      ...node,
+      children: [leaf('a2'), leaf('textField')],
+    }))
+    const root = container('top', [leaf('a'), holding])
+    expect(findNode(root, 'a2')).toBeUndefined()
+
+    expect(duplicateNode(root, 'a')?.key).toBe('a3')
+    expect(generateKey(root, 'TextField')).toBe('textField2')
+  })
+
+  it('mints a key for a tree that contains itself', () => {
+    const root = container('top', [leaf('a')])
+    root.children?.push(root)
+
+    expect(duplicateNode(root, 'a')?.key).toBe('a2')
+  })
+
+  it('BUILD-TREE-16: duplicates down to the bound and refuses a subtree that goes past it', () => {
     const atBound = chain('n', 0, MAX_TREE_DEPTH)
     const copy = duplicateNode(atBound, 'n1')
     expect(copy && flatten(copy)).toHaveLength(MAX_TREE_DEPTH)
