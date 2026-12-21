@@ -40,6 +40,7 @@ describe('ownText', () => {
     expect(textOf({ label: prop('x'.repeat(60)) })).toBe('x'.repeat(60))
     expect(textOf({ label: prop('😀'.repeat(60)) })).toBe('😀'.repeat(60))
     expect(textOf({ label: prop('x'.repeat(61)) })).toBe('x'.repeat(59) + '…')
+    expect(textOf({ label: prop('😀'.repeat(61)) })).toBe('😀'.repeat(59) + '…')
   })
 })
 

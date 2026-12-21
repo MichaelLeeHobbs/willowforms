@@ -1,11 +1,21 @@
 import { isRecord } from '@willowforms/core'
-import type { ComponentNode, FormDocument } from '@willowforms/core'
+import type { ComponentNode, FieldSchema, FormDocument } from '@willowforms/core'
 
 import { bundleFor, i18nKey, textFor } from './translations.js'
 
+export const FIELD_TYPE_NAMES: Record<FieldSchema['type'], string> = {
+  string: 'Text',
+  number: 'Number',
+  boolean: 'Yes / No',
+  date: 'Date',
+  array: 'List',
+  object: 'Group',
+  file: 'File',
+}
+
 const MAX_TEXT = 60
 
-/** The words a component shows on the form, read in the default language; `''` for none. */
+/** The words a component stores, read in the default language; `''` for none. */
 export function ownText(
   node: ComponentNode,
   { translations, defaultLanguage }: Pick<FormDocument, 'translations' | 'defaultLanguage'>,

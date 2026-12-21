@@ -24,6 +24,7 @@ import { encodeRef, useAnswerName } from './answers.js'
 import type { AnswerScope } from './answers.js'
 import { translationKey } from './Binding.js'
 import { PropRow, withoutOwn } from './Properties.js'
+import { FIELD_TYPE_NAMES } from './names.js'
 import { numbered, ordinals } from './text.js'
 import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
@@ -89,16 +90,6 @@ const FIELD_TYPES: FieldSchema['type'][] = [
   'object',
   'file',
 ]
-
-const FIELD_TYPE_NAMES: Record<FieldSchema['type'], string> = {
-  string: 'Text',
-  number: 'Number',
-  boolean: 'Yes / No',
-  date: 'Date',
-  array: 'List',
-  object: 'Group',
-  file: 'File',
-}
 
 const UNLISTED = '(unlisted)'
 

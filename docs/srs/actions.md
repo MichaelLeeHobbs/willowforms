@@ -133,6 +133,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-AUTH-28 | The system shall let an author edit any action's parameters as a JSON object unless the host has turned raw editing off.                                           | P2  | Test   | Accepted                  |
 | ACT-AUTH-29 | The system shall let an author edit a code action's source unless the host has turned raw editing off.                                                             | P1  | Test   | Accepted                  |
 | ACT-AUTH-30 | The system shall let an author edit a code action's default parameters unless the host has turned raw editing off.                                                 | P1  | Test   | Accepted                  |
+| ACT-AUTH-31 | The system shall show, beside each target field and component to focus, the words on that component.                                                               | P2  | Test   | Proposed                  |
 
 - ACT-AUTH-01: source: docs/spec/09-actions.md "Inspector" ("lists only events declared by the selected kit component"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event". The tab also says when a component raises no events (packages/designer/src/panels/Actions.tsx); no separate row is written.
 - ACT-AUTH-02: source: docs/spec/09-actions.md "Inspector" ("an ordered list with add, remove, and move controls"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event".
@@ -161,3 +162,4 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-AUTH-28: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-18, which contradicts HOST-DSGN-15.
 - ACT-AUTH-29: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-23 with ACT-AUTH-30, splitting source from default parameters; ACT-AUTH-23 contradicts HOST-DSGN-16.
 - ACT-AUTH-30: source: independent review of PR 273 on 2026-12-07. The other half of ACT-AUTH-23; see ACT-AUTH-29. The default parameters are JSON, so HOST-DSGN-15 covers them.
+- ACT-AUTH-31: source: issue 705, where every picker listed only keys; docs/spec/06-inspector.md "Naming a component"; packages/designer/src/panels/ActionFields.test.tsx "what the pickers call a field". Where fields that share an address show different words, only the address is shown.

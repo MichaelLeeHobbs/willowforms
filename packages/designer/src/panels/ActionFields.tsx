@@ -19,7 +19,7 @@ import type {
 
 import type { RenameResult } from '../store.js'
 import { DraftInput } from './DraftInput.js'
-import { ownText, withText } from './names.js'
+import { FIELD_TYPE_NAMES, ownText, withText } from './names.js'
 
 interface Target {
   address: string
@@ -138,9 +138,7 @@ export function ActionFields({
             <ValueField
               key={address}
               value={params['value'] ?? null}
-              kind={
-                holdsLines(target.node, kit) ? 'multiline' : (target.node.schema?.type ?? 'string')
-              }
+              kind={valueKind(target.node, kit)}
               options={options}
               onChange={(value) => write({ value })}
             />
@@ -204,6 +202,11 @@ export function ActionFields({
   }
 }
 
+function valueKind(node: ComponentNode, kit: Kit): string {
+  const type = node.schema?.type ?? 'string'
+  return type === 'string' && holdsLines(node, kit) ? 'multiline' : type
+}
+
 function holdsLines(node: ComponentNode, kit: Kit): boolean {
   const def = indexKit(kit).get(node.type)
   if (typeof def?.multiline !== 'string') return def?.multiline === true
@@ -227,6 +230,8 @@ function optionsFor(node: ComponentNode, kit: Kit): PropOption[] {
       )
     : []
   if (options.length || (prop && prop.kind !== 'static')) return options
+  // Choices inside a repeater are answers to a row's questions, not values for the list.
+  if (isRowScope(node)) return options
   return optionItemsOf(node).flatMap((child) => {
     const value = child.props['value']
     const label = child.props['label']
@@ -290,17 +295,10 @@ function ValueField({
               )
             }}
           >
-            {['string', 'number', 'boolean', 'array', 'object'].map((type) => (
+            {(['string', 'number', 'boolean', 'array', 'object'] as const).map((type) => (
               <option key={type} value={type}>
-                {
-                  {
-                    string: 'Text',
-                    number: 'Number',
-                    boolean: 'True / false',
-                    array: 'List (JSON)',
-                    object: 'Object (JSON)',
-                  }[type]
-                }
+                {FIELD_TYPE_NAMES[type]}
+                {type === 'array' || type === 'object' ? ' (JSON)' : ''}
               </option>
             ))}
           </select>
@@ -338,8 +336,8 @@ function ValueField({
             onChange={(e) => onChange(e.target.value === '' ? null : e.target.value === 'true')}
           >
             <option value="">No value</option>
-            <option value="true">True</option>
-            <option value="false">False</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
             {value !== null && typeof value !== 'boolean' && (
               <option value="unknown" disabled>
                 Current value: {JSON.stringify(value)}

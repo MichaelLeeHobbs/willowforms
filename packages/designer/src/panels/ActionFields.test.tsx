@@ -154,6 +154,59 @@ describe('the value box for a text answer', () => {
   )
 })
 
+describe('the values offered for a field', () => {
+  const items: ComponentNode[] = ['red', 'blue'].map((value) => ({
+    key: value,
+    type: 'RadioItem',
+    props: { label: prop(value.toUpperCase()), value: prop(value) },
+  }))
+
+  it('offers the choices of a group, whatever the kit calls its type', () => {
+    draw([{ ...field('colour'), type: 'ChoiceList', children: items }], {
+      name: 'setValue',
+      address: 'colour',
+    })
+    expect(offered('Value')).toEqual(['RED', 'BLUE'])
+  })
+
+  it('takes a JSON list for a repeater, whatever choices its rows hold', () => {
+    draw([{ ...field('orders'), type: 'Repeater', schema: { type: 'array' }, children: items }], {
+      name: 'setValue',
+      address: 'orders',
+    })
+    expect(screen.getByLabelText('Value (JSON)').tagName).toBe('TEXTAREA')
+  })
+
+  it('keeps the number box for a number answer in a multiline field', () => {
+    draw(
+      [{ ...field('age'), schema: { type: 'number' } }],
+      { name: 'setValue', address: 'age' },
+      { multiline: true },
+    )
+    expect(screen.getByLabelText('Value')).toHaveProperty('type', 'number')
+  })
+
+  it('names the kinds of value as the Rules tab names data types', () => {
+    render(
+      <ActionFields
+        action={{ type: 'builtin', name: 'setContext', params: { path: 'ready', value: true } }}
+        document={document()}
+        kit={kit}
+        onChange={() => {}}
+      />,
+    )
+    const kinds = within(screen.getByLabelText('Value type')).getAllByRole('option')
+    expect(kinds.map((kind) => kind.textContent)).toEqual([
+      'Text',
+      'Number',
+      'Yes / No',
+      'List (JSON)',
+      'Group (JSON)',
+    ])
+    expect(offered('Value')).toEqual(['Yes', 'No'])
+  })
+})
+
 describe('an Emit payload', () => {
   it('is left out of the action once cleared, rather than sent as null', async () => {
     const user = userEvent.setup()
