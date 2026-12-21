@@ -15,6 +15,7 @@ import type { RowContext } from './rows.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, rulesOf } from './nodes.js'
 import { flatten } from './tree.js'
 import { unreadableTag } from './exhaustive.js'
+import { fillText } from './fill-text.js'
 import { isRecord } from './guards.js'
 import { isVisible } from './visibility.js'
 import type {
@@ -22,6 +23,8 @@ import type {
   FieldSchema,
   FormContext,
   FormData,
+  FormError,
+  FormErrorCode,
   FormErrors,
   JsonValue,
   PropValue,
@@ -40,14 +43,15 @@ export interface EvalOptions {
 
 export { isRowScope }
 
+/** `{limit}` is replaced by the rule's bound, here and in an author's message. */
 export const DEFAULT_MESSAGES: Record<ValidationRule['key'], string> = {
   required: 'This field is required.',
-  minLength: 'Too short.',
-  maxLength: 'Too long.',
-  minItems: 'Add more items.',
-  maxItems: 'Remove some items.',
-  min: 'Too small.',
-  max: 'Too large.',
+  minLength: 'Too short. The minimum length is {limit}.',
+  maxLength: 'Too long. The maximum length is {limit}.',
+  minItems: 'Add more items. The minimum is {limit}.',
+  maxItems: 'Remove some items. The maximum is {limit}.',
+  min: 'Enter {limit} or more.',
+  max: 'Enter {limit} or less.',
   matches: 'Values do not match.',
   after: 'Must be later.',
   pattern: 'Invalid format.',
@@ -88,12 +92,17 @@ const PATTERN_INPUT_LIMIT = 4096
 const PATTERN_PROGRAM_LIMIT = 512
 const PATTERN_CACHE_LIMIT = 256
 
+/** Counted in code points, two code units at most, so a huge text is refused without counting it. */
+function longerThan(text: string, limit: number): boolean {
+  return text.length > limit * 2 || (text.length > limit && lengthOf(text) > limit)
+}
+
 type CompiledPattern = { regex: RE2JS } | { problem: string }
 
 const compiledPatterns = new Map<string, CompiledPattern>()
 
 function compilePattern(pattern: string): CompiledPattern {
-  if (pattern.length > PATTERN_SOURCE_LIMIT) {
+  if (longerThan(pattern, PATTERN_SOURCE_LIMIT)) {
     return {
       problem: `A pattern cannot be longer than ${String(PATTERN_SOURCE_LIMIT)} characters.`,
     }
@@ -156,7 +165,7 @@ export function hasUsableParameter(rule: ValidationRule): boolean {
 }
 
 function matchesPattern(pattern: string, value: string): boolean {
-  if (value.length > PATTERN_INPUT_LIMIT) return false
+  if (longerThan(value, PATTERN_INPUT_LIMIT)) return false
   const compiled = compiledPattern(pattern)
   return 'regex' in compiled && compiled.regex.test(value)
 }
@@ -282,8 +291,40 @@ export function applyRule(
   value: JsonValue | undefined,
   data: FormData,
   options: EvalOptions = {},
-): string | undefined {
+): FormError | undefined {
   return checkRule(rule, value, data, options, false)
+}
+
+const refusal = (code: FormErrorCode, message: string): FormError => ({ code, message })
+
+const unreadableRule = (): FormError => refusal('unreadableRule', UNREADABLE_RULE)
+
+const limited = (code: FormErrorCode, message: string, limit: number | string): FormError => ({
+  code,
+  message: fillText(message, { limit: String(limit) }),
+  limit,
+})
+
+/** As the renderer resolves a translated property: the key itself where the bundle has no text. */
+const translated = (key: string, messages: EvalOptions['messages']): string =>
+  (messages && Object.hasOwn(messages, key) ? messages[key] : undefined) ?? key
+
+/** The bound as the rule enforces it. Undefined for a rule with none, or one it cannot use. */
+function limitOf(rule: ValidationRule): number | undefined {
+  if (!hasUsableParameter(rule)) return undefined
+  switch (rule.key) {
+    case 'minLength':
+    case 'minItems':
+      return lowestCount(rule.value)
+    case 'maxLength':
+    case 'maxItems':
+      return highestCount(rule.value)
+    case 'min':
+    case 'max':
+      return rule.value
+    default:
+      return undefined
+  }
 }
 
 function checkRule(
@@ -292,17 +333,16 @@ function checkRule(
   data: FormData,
   options: EvalOptions,
   choosing: boolean,
-): string | undefined {
-  if (!rule || typeof rule !== 'object') return UNREADABLE_RULE
+): FormError | undefined {
+  if (!rule || typeof rule !== 'object') return unreadableRule()
 
   if (!guardPasses(rule.when, data, options)) return undefined
 
   // Before the empty short-circuit: a mistyped `required` arrives with an empty
   // value and must still fail.
-  if (!isReadableRule(rule)) return UNREADABLE_RULE
+  if (!isReadableRule(rule)) return unreadableRule()
 
-  const fail = (): string => {
-    const fallback = DEFAULT_MESSAGES[rule.key]
+  const textOr = (fallback: string): string => {
     const message = rule.message
     if (typeof message === 'string') return message || fallback
     if (!message || typeof message !== 'object') return fallback
@@ -312,11 +352,8 @@ function checkRule(
     }
     if (message.kind === 'i18n') {
       if (typeof message.key !== 'string' || !message.key) return fallback
-      const translated =
-        options.messages && Object.hasOwn(options.messages, message.key)
-          ? options.messages[message.key]
-          : undefined
-      return typeof translated === 'string' && translated ? translated : message.key
+      const text: unknown = translated(message.key, options.messages)
+      return typeof text === 'string' && text ? text : message.key
     }
     if (message.kind === 'computed' && options.evaluate) {
       try {
@@ -328,6 +365,13 @@ function checkRule(
       }
     }
     return fallback
+  }
+  const fail = (): FormError => {
+    const limit = limitOf(rule)
+    if (limit !== undefined) return limited(rule.key, textOr(DEFAULT_MESSAGES[rule.key]), limit)
+    // A bound that is not a number has no limit to name, and no answer satisfies it.
+    const unusableBound = !hasUsableParameter(rule) && rule.key !== 'pattern'
+    return refusal(rule.key, textOr(unusableBound ? UNREADABLE_RULE : DEFAULT_MESSAGES[rule.key]))
   }
 
   if (rule.key === 'required') return isMissing(value, choosing) ? fail() : undefined
@@ -396,7 +440,7 @@ function checkRule(
       }
 
     default:
-      return unreadableTag(rule, UNREADABLE_RULE)
+      return unreadableTag(rule, unreadableRule())
   }
 }
 
@@ -435,20 +479,88 @@ export function itemLimits(
   return { min, max }
 }
 
+/** A date field's own bounds, the properties a Date picker limits its calendar with. */
+const DATE_BOUNDS = [
+  {
+    prop: 'min',
+    code: 'minDate',
+    message: 'Enter a date on or after {limit}.',
+    refuses: (date: string, bound: string) => date < bound,
+  },
+  {
+    prop: 'max',
+    code: 'maxDate',
+    message: 'Enter a date on or before {limit}.',
+    refuses: (date: string, bound: string) => date > bound,
+  },
+] as const
+
+function boundProp(node: ComponentNode, prop: 'min' | 'max'): PropValue | undefined {
+  const props: unknown = node.props
+  return isRecord(props) && Object.hasOwn(props, prop) ? (props[prop] as PropValue) : undefined
+}
+
+/** The bound the kits hand the date input, or undefined for text the input ignores. */
+function dateBound(
+  node: ComponentNode,
+  prop: 'min' | 'max',
+  data: FormData,
+  options: EvalOptions,
+): string | undefined {
+  const authored = boundProp(node, prop)
+  let bound: JsonValue | undefined
+  if (authored?.kind === 'static') bound = authored.value
+  else if (authored?.kind === 'i18n') bound = translated(authored.key, options.messages)
+  else if (authored?.kind === 'computed' && options.evaluate) {
+    try {
+      const scoped = expressionData(data, options.row)
+      bound = options.evaluate(authored.expression, scoped, options.context)
+    } catch {
+      return undefined
+    }
+  }
+  return typeof bound === 'string' && isCalendarDate(bound) ? bound : undefined
+}
+
+function checkDateBounds(
+  node: ComponentNode,
+  held: JsonValue | undefined,
+  data: FormData,
+  options: EvalOptions,
+): FormError | undefined {
+  if (node.schema?.type !== 'date' || typeof held !== 'string' || isEmpty(held)) return undefined
+  for (const { prop, code, message, refuses } of DATE_BOUNDS) {
+    const bound = dateBound(node, prop, data, options)
+    if (bound !== undefined && refuses(held, bound)) return limited(code, message, bound)
+  }
+  return undefined
+}
+
+/** The bounds validation holds a date field to, or may once it has an evaluator or a language. */
+export function dateBoundsOf(node: ComponentNode): ('min' | 'max')[] {
+  if (node.schema?.type !== 'date') return []
+  return DATE_BOUNDS.map(({ prop }) => prop).filter((prop) => {
+    const kind = boundProp(node, prop)?.kind
+    return kind === 'computed' || kind === 'i18n' || dateBound(node, prop, {}, {}) !== undefined
+  })
+}
+
 export function validateField(
   node: ComponentNode,
   data: FormData,
   options: EvalOptions = {},
-): string | undefined {
+): FormError | undefined {
   if (!node.schema) return undefined
   const held = valueOf(options.row?.values ?? data, dataKeyOf(node))
-  if (!matchesFieldType(node.schema.type, held)) return INVALID_TYPE
+  if (!matchesFieldType(node.schema.type, held)) {
+    return refusal('invalidType', INVALID_TYPE)
+  }
   const choosing = offersOptions(node)
   for (const rule of rulesOf(node)) {
     const error = checkRule(rule, held, data, options, choosing)
     if (error) return error
   }
-  return undefined
+  return checkDateBounds(node, held, data, options)
 }
 
 /**
@@ -475,7 +587,7 @@ export function validateForm(
     // Reported, not returned silently: an unchecked subtree would read as valid.
     if (depth > MAX_TREE_DEPTH) {
       const at = addressOf(path, node.key)
-      if (!Object.hasOwn(errors, at)) errors[at] = TOO_DEEP
+      if (!Object.hasOwn(errors, at)) errors[at] = refusal('tooDeep', TOO_DEEP)
       return
     }
     const error = validateField(node, data, scope)
@@ -488,7 +600,9 @@ export function validateForm(
       // field inside optional.
       if (stored !== undefined && stored !== null && !Array.isArray(stored)) {
         const at = addressOf(path, node.key)
-        if (!Object.hasOwn(errors, at) || errors[at] === INVALID_TYPE) errors[at] = NOT_A_LIST
+        if (!Object.hasOwn(errors, at) || errors[at]?.code === 'invalidType') {
+          errors[at] = refusal('notAList', NOT_A_LIST)
+        }
         return
       }
 
@@ -500,7 +614,7 @@ export function validateForm(
       if (all.length > MAX_ROWS) {
         // Keep the repeater's own rule failure, the message a person can act on.
         const at = addressOf(path, node.key)
-        if (!Object.hasOwn(errors, at)) errors[at] = TOO_MANY_ROWS
+        if (!Object.hasOwn(errors, at)) errors[at] = refusal('tooManyRows', TOO_MANY_ROWS)
         return
       }
 
@@ -639,8 +753,8 @@ export function validateAcross(
   const merged: FormErrors = Object.create(null) as FormErrors
 
   for (const scope of scopes) {
-    for (const [key, message] of Object.entries(validateForm(root, data, scope))) {
-      merged[key] ??= message
+    for (const [key, error] of Object.entries(validateForm(root, data, scope))) {
+      merged[key] ??= error
     }
   }
 

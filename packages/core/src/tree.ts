@@ -1,17 +1,19 @@
-import { MAX_CONDITION_DEPTH } from './condition.js'
+import { MAX_CONDITION_DEPTH, same } from './condition.js'
 import { BUILTIN_ACTION_NAMES } from './actions.js'
 import { isRecord } from './guards.js'
 import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
 import { languageTag } from './language.js'
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope } from './nodes.js'
 import { rowScopeProblems } from './rows.js'
 import type {
   ActionRef,
+  CodeAction,
   ComponentNode,
   Condition,
   Device,
   EventName,
   FieldSchema,
+  JsonValue,
   Language,
   Operand,
   PropValue,
@@ -275,6 +277,186 @@ export function writersOf(root: ComponentNode, dataKey: string): string[] {
   return keys
 }
 
+/** Children first. A node `update` returns as it came keeps its identity, unless a child changed. */
+function mapNodes(
+  node: ComponentNode,
+  update: (node: ComponentNode) => ComponentNode,
+  depth = 0,
+): ComponentNode {
+  if (!isRecord(node) || depth > MAX_TREE_DEPTH) return node
+  if (!Array.isArray(node.children)) return update(node)
+
+  const before = node.children
+  const children = before.map((child) => mapNodes(child, update, depth + 1))
+  return update(children.some((child, i) => child !== before[i]) ? { ...node, children } : node)
+}
+
+/** The repeater whose rows each component answers in, by key; undefined for the form's own. */
+function rowOwners(root: ComponentNode): Map<string, string | undefined> {
+  const owners = new Map<string, string | undefined>()
+  walk(root, (node, parent) => {
+    owners.set(node.key, parent && (isRowScope(parent) ? parent.key : owners.get(parent.key)))
+  })
+  return owners
+}
+
+function repointNodeData(
+  node: ComponentNode,
+  from: string,
+  to: string,
+  scope: 'form' | 'row',
+): ComponentNode {
+  const binding = (value: PropValue): PropValue => repointDataKey(value, from, to, scope)
+  const next = {
+    ...node,
+    ...(isRecord(node.props)
+      ? {
+          props: Object.fromEntries(
+            Object.entries(node.props).map(([name, value]) => [name, binding(value)]),
+          ),
+        }
+      : {}),
+    ...(node.renderWhen ? { renderWhen: binding(node.renderWhen) } : {}),
+    ...(Array.isArray(node.schema?.validations)
+      ? {
+          schema: {
+            ...node.schema,
+            // An entry that is not a rule object is kept: validation fails every answer under
+            // it, so dropping it would loosen the form.
+            validations: node.schema.validations.map((rule) =>
+              isRecord(rule)
+                ? {
+                    ...rule,
+                    ...((rule.key === 'matches' || rule.key === 'after') &&
+                    rule.field === from &&
+                    (rule.scope ?? 'form') === scope
+                      ? { field: to }
+                      : {}),
+                    ...(rule.when ? { when: binding(rule.when) } : {}),
+                  }
+                : rule,
+            ),
+          },
+        }
+      : {}),
+  }
+  return (['props', 'renderWhen', 'schema'] as const).every((name) =>
+    same(node[name] as JsonValue | undefined, next[name] as JsonValue | undefined),
+  )
+    ? node
+    : next
+}
+
+/**
+ * Moves the references to the answer `writer` holds, in the scope that holds it. Form references
+ * can occur in any row; row references belong to one repeater.
+ */
+function repointAnswer(root: ComponentNode, writer: ComponentNode, to: string): ComponentNode {
+  if (!writer.schema) return root
+
+  const from = dataKeyOf(writer)
+  const owners = rowOwners(root)
+  const owner = owners.get(writer.key)
+  const stillWritten = writersOf(root, from).some(
+    (key) => key !== writer.key && owners.get(key) === owner,
+  )
+  if (stillWritten) return root
+
+  return mapNodes(root, (node) => {
+    if (owner === undefined) return repointNodeData(node, from, to, 'form')
+    return owners.get(node.key) === owner ? repointNodeData(node, from, to, 'row') : node
+  })
+}
+
+export type RenameNodeResult = { ok: true; root: ComponentNode } | { ok: false; reason: string }
+
+const noSuchNode = (key: string): RenameNodeResult => ({
+  ok: false,
+  reason: 'There is no component keyed ' + key + ' any more.',
+})
+
+/**
+ * While the component answers under its key, the conditions, rule guards and field comparisons that
+ * read that answer follow it, unless another component in the same scope still writes the old name.
+ * Expressions and action parameters are never rewritten.
+ */
+export function renameNode(root: ComponentNode, key: string, nextKey: string): RenameNodeResult {
+  if (nextKey === key) return { ok: true, root }
+
+  const problem = keyProblem(nextKey)
+  if (problem) return { ok: false, reason: problem }
+  if (findNode(root, nextKey)) {
+    return { ok: false, reason: nextKey + ' is already used by another component.' }
+  }
+
+  const node = findNode(root, key)
+  if (!node) return noSuchNode(key)
+
+  const repointed = node.dataKey === undefined ? repointAnswer(root, node, nextKey) : root
+  return {
+    ok: true,
+    root: updateNode(repointed, key, (found) => ({
+      ...found,
+      key: nextKey,
+      ...(found.renderWhen ? { renderWhen: repointBinding(found.renderWhen, key, nextKey) } : {}),
+    })),
+  }
+}
+
+/**
+ * Names the answer a component writes, moving the references to it as `renameNode` does. The
+ * component's own key removes the `dataKey` instead of storing a copy of the key.
+ */
+export function setNodeDataKey(
+  root: ComponentNode,
+  key: string,
+  dataKey: string,
+): RenameNodeResult {
+  const node = findNode(root, key)
+  if (!node) return noSuchNode(key)
+
+  const stored = dataKey === key ? undefined : dataKey
+  const problem = stored === undefined ? undefined : keyProblem(stored)
+  if (problem) return { ok: false, reason: problem }
+  if (node.dataKey === stored) return { ok: true, root }
+
+  return {
+    ok: true,
+    root: updateNode(repointAnswer(root, node, dataKey), key, (found) => {
+      if (stored !== undefined) return { ...found, dataKey: stored }
+      const { dataKey: _dropped, ...rest } = found
+      return rest
+    }),
+  }
+}
+
+/** Removes every reference to a code action that `actions` does not hold. */
+export function pruneActionRefs(
+  root: ComponentNode,
+  actions: Readonly<Record<string, CodeAction>>,
+): ComponentNode {
+  const dangling = (ref: ActionRef): boolean =>
+    isRecord(ref) && ref.type === 'code' && !Object.hasOwn(actions, ref.name)
+
+  return mapNodes(root, (node) => {
+    if (!isRecord(node.events)) return node
+
+    const entries = Object.entries(node.events)
+    const holdsDangling = (refs: unknown): refs is ActionRef[] =>
+      Array.isArray(refs) && refs.some(dangling)
+    if (!entries.some(([, refs]) => holdsDangling(refs))) return node
+
+    const kept = entries.flatMap(([event, refs]) => {
+      if (!holdsDangling(refs)) return [[event, refs] as const]
+      const left = refs.filter((ref) => !dangling(ref))
+      return left.length > 0 ? [[event, left] as const] : []
+    })
+    if (kept.length > 0) return { ...node, events: Object.fromEntries(kept) }
+    const { events: _dropped, ...rest } = node
+    return rest
+  })
+}
+
 /**
  * Returns the re-keyed copy of the subtree at `key`, inserted nowhere. Nothing for a subtree that
  * goes past `MAX_TREE_DEPTH`, since `insertNode` would refuse the copy beside it.
@@ -340,6 +522,12 @@ export function updateNode(
   return changed ? { ...root, children } : root
 }
 
+/** `splice` reads NaN as 0, so a non-finite index would prepend. It appends instead. */
+function slotAt(index: number | undefined, length: number): number {
+  const at = Number.isFinite(index) ? (index as number) : length
+  return Math.max(0, Math.min(at, length))
+}
+
 /**
  * Appends when `index` is omitted. Returns the tree unchanged if the result would nest deeper than
  * `MAX_TREE_DEPTH`, which `validateDocument` refuses.
@@ -360,10 +548,7 @@ export function insertNode(
     if (!Array.isArray(parent.children)) return parent
 
     const children = [...parent.children]
-
-    // `splice` reads NaN as 0, so a non-finite index would prepend. It appends instead.
-    const at = Number.isFinite(index) ? (index as number) : children.length
-    children.splice(Math.max(0, Math.min(at, children.length)), 0, node)
+    children.splice(slotAt(index, children.length), 0, node)
     return { ...parent, children }
   })
 }
@@ -399,7 +584,8 @@ export function removeNode(root: ComponentNode, key: string, depth = 0): Compone
 
 /**
  * Returns the tree unchanged if the move is illegal, such as an unknown key, the root, a node into
- * itself, or a result nested deeper than `MAX_TREE_DEPTH`.
+ * itself, or a result nested deeper than `MAX_TREE_DEPTH`, and if the node already sits in that
+ * place.
  */
 export function moveNode(
   root: ComponentNode,
@@ -417,6 +603,11 @@ export function moveNode(
   if (!Array.isArray(parent.children)) return root
 
   if (pathTo(node, newParentKey).length > 0) return root
+
+  const siblings = childNodesOf(parent)
+  const held = siblings.indexOf(node)
+  if (held !== -1 && held === slotAt(index, siblings.length - 1)) return root
+
   // Asked here too: `insertNode` would refuse after the node had already been removed.
   if (passesBound(node, pathTo(root, newParentKey).length)) return root
   return insertNode(removeNode(root, key), newParentKey, node, index)

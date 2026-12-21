@@ -385,7 +385,9 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     const radios = group(document, numbers, 'string', ['a'])
     const form = open(document)
 
-    act(() => form.api().removeComponent(radios + '_a'))
+    act(() => {
+      form.api().removeComponent(radios + '_a')
+    })
     expect(form.typeOf(radios)).toBe('number')
     expect(validateForm(form.api().document.root, { [radios]: 2 })).toEqual({})
 
@@ -529,7 +531,9 @@ describe("CONF-OPT-09: a Radio item edit re-derives its group's data type", () =
     document.root.children!.find((child) => child.key === radios)!.children = [broken]
     const form = open(document)
 
-    act(() => form.api().removeComponent('broken'))
+    act(() => {
+      form.api().removeComponent('broken')
+    })
     expect(form.items(radios)).toEqual([])
   })
 })

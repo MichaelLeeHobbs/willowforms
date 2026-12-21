@@ -144,5 +144,24 @@ export type FormData = Record<string, JsonValue>
  */
 
 export type FormContext = Readonly<Record<string, JsonValue>>
+/** The rule an answer failed, or what else validation refused it for. */
+export type FormErrorCode =
+  | ValidationKey
+  | 'minDate'
+  | 'maxDate'
+  | 'invalidType'
+  | 'notAList'
+  | 'tooDeep'
+  | 'tooManyRows'
+  | 'unreadableRule'
+
+export interface FormError {
+  code: FormErrorCode
+  /** Ready to show, with the limit written in. */
+  message: string
+  /** The bound a length, item, number or date check compared with, for a host's own wording. */
+  limit?: number | string
+}
+
 /** Runtime validation errors, keyed by component key. */
-export type FormErrors = Record<string, string>
+export type FormErrors = Record<string, FormError>
