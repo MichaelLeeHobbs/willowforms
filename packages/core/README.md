@@ -25,6 +25,7 @@ export const errors = validateForm(form.root, answers)
 - `FormDocument` and `ComponentNode`, the recursive tree that is the source of truth
 - Immutable tree operations (`insertNode`, `moveNode`, `removeNode`, `updateNode`), each returning a
   new tree that shares structure with the old one
+- `renameNode` and `setNodeDataKey`, which change a component's key or answer name and move what reads the answer
 - `validateForm` and `validateField`, plus the rule set
 - The `Kit` metadata contract that palettes and property panels are built from
 

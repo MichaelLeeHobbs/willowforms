@@ -99,7 +99,7 @@ export { findLanguage, isLanguage, languageTag, languagesOf } from './language.j
 export type { JsonSchema, JsonSchemaProperty } from './schema.js'
 export { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 
-export type { FlatNode, StructuralError } from './tree.js'
+export type { FlatNode, RenameNodeResult, StructuralError } from './tree.js'
 export {
   flatten,
   collectKeys,
@@ -110,9 +110,12 @@ export {
   insertNode,
   moveNode,
   pathTo,
+  pruneActionRefs,
   removeNode,
+  renameNode,
   repointBinding,
   repointDataKey,
+  setNodeDataKey,
   writersOf,
   updateNode,
   validateDocument,

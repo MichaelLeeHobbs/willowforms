@@ -6,8 +6,15 @@ import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
 import { languagesOf } from './language.js'
 import { validateForm } from './validation.js'
 import type { ComponentDef } from './kit.js'
-import type { ComponentNode, FormDocument } from './types.js'
-import { childNodesOf, dataKeyOf } from './nodes.js'
+import type {
+  ActionRef,
+  CodeAction,
+  ComponentNode,
+  FormDocument,
+  PropValue,
+  ValidationRule,
+} from './types.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf } from './nodes.js'
 import {
   collectKeys,
   duplicateNode,
@@ -18,12 +25,15 @@ import {
   insertNode,
   moveNode,
   pathTo,
+  pruneActionRefs,
   removeNode,
+  renameNode,
+  setNodeDataKey,
   updateNode,
   validateDocument,
   walk,
 } from './tree.js'
-import type { StructuralError } from './tree.js'
+import type { RenameNodeResult, StructuralError } from './tree.js'
 
 function leaf(key: string): ComponentNode {
   return { key, type: 'TextField', props: {} }
@@ -223,6 +233,20 @@ describe('moveNode', () => {
         'c',
       ])
     }
+  })
+
+  it('returns the same tree when the node already sits in that place', () => {
+    const before = fixture()
+    expect(moveNode(before, 'a', 'stack', 0)).toBe(before)
+    expect(moveNode(before, 'b', 'stack', 1)).toBe(before)
+    expect(moveNode(before, 'b', 'stack', 9), 'past the end is the end').toBe(before)
+    expect(moveNode(before, 'b', 'stack'), 'no index is the end').toBe(before)
+    expect(moveNode(before, 'a', 'stack', -1), 'before the start is the start').toBe(before)
+  })
+
+  it('still moves a node to the same index of another parent', () => {
+    const after = moveNode(fixture(), 'a', 'root', 0)
+    expect(after.children?.map((child) => child.key)).toEqual(['a', 'stack', 'c'])
   })
 
   it('moves to the end when no index is given', () => {
@@ -1087,7 +1111,7 @@ describe('validateDocument and unrecognised tags', () => {
   it('rejects a renderWhen whose kind is not one of them', () => {
     expect(
       codes({ renderWhen: { kind: 'conditon' } } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('rejects a rule guard whose kind is not one of them', () => {
@@ -1098,7 +1122,7 @@ describe('validateDocument and unrecognised tags', () => {
           validations: [{ key: 'required', when: { kind: 'conditon' } }],
         },
       } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('rejects a validation whose key is not a rule', () => {
@@ -1106,7 +1130,7 @@ describe('validateDocument and unrecognised tags', () => {
       codes({
         schema: { type: 'string', validations: [{ key: 'requird' }] },
       } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('accepts the rules that do exist', () => {
@@ -1143,7 +1167,7 @@ describe('validateDocument over the whole document', () => {
 
   describe('the document envelope', () => {
     it('rejects a version this library did not write', () => {
-      expect(codes(docWith({ version: '2' }))).toContain('malformed')
+      expect(codes(docWith({ version: '2' }))).toContain('unsupported')
       expect(codes(docWith({ version: undefined }))).toContain('malformed')
     })
 
@@ -1158,7 +1182,7 @@ describe('validateDocument over the whole document', () => {
 
     it('rejects settings that are not an object or are not defined by version 1', () => {
       expect(codes(docWith({ settings: 'nope' }))).toContain('malformed')
-      expect(codes(docWith({ settings: { errorType: 'Alert' } }))).toContain('malformed')
+      expect(codes(docWith({ settings: { errorType: 'Alert' } }))).toContain('unsupported')
     })
 
     it('accepts the reserved empty settings object', () => {
@@ -1167,7 +1191,7 @@ describe('validateDocument over the whole document', () => {
 
     it('rejects a language entry missing the parts the renderer reads', () => {
       const languages = [{ code: 'en', name: 'English', bidi: 'sideways' }]
-      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('malformed')
+      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('unsupported')
       expect(
         codes(docWith({ languages: [{ code: 'en', bidi: 'ltr' }], defaultLanguage: 'en' })),
       ).toContain('malformed')
@@ -1254,12 +1278,12 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects an operator it does not have', () => {
-      expect(codes(renderWhen({ op: 'equals', left: {}, right: {} }))).toContain('malformed')
+      expect(codes(renderWhen({ op: 'equals', left: {}, right: {} }))).toContain('unsupported')
     })
 
     it('rejects an operand that is not one', () => {
       expect(codes(renderWhen({ op: 'truthy', value: { kind: 'field', dataKey: 'a' } }))).toContain(
-        'malformed',
+        'unsupported',
       )
       expect(codes(renderWhen({ op: 'truthy', value: { kind: 'ref' } }))).toContain('malformed')
       expect(codes(renderWhen({ op: 'truthy', value: 'a' }))).toContain('malformed')
@@ -1270,7 +1294,7 @@ describe('validateDocument over the whole document', () => {
         codes(
           renderWhen({ op: 'truthy', value: { kind: 'ref', dataKey: 'a', scope: 'sideways' } }),
         ),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
 
     it('rejects a membership test whose options are not a list', () => {
@@ -1287,14 +1311,14 @@ describe('validateDocument over the whole document', () => {
             conditions: [{ op: 'not', condition: { op: 'equals', left: {}, right: {} } }],
           }),
         ),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
   })
 
   describe('a field schema', () => {
     it('rejects a data type this library does not have', () => {
       expect(codes(nodeWith({ schema: { type: 'integer', validations: [] } }))).toContain(
-        'malformed',
+        'unsupported',
       )
     })
 
@@ -1348,7 +1372,7 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects a device this library does not have', () => {
-      expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('malformed')
+      expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('unsupported')
     })
 
     it('accepts the devices it does have', () => {
@@ -1365,14 +1389,14 @@ describe('validateDocument over the whole document', () => {
   describe('events', () => {
     it('rejects an action reference whose type is neither kind', () => {
       expect(codes(nodeWith({ events: { onChange: [{ name: 'go', type: 'magic' }] } }))).toContain(
-        'malformed',
+        'unsupported',
       )
     })
 
     it('rejects an event this library does not raise', () => {
       expect(
         codes(nodeWith({ events: { onTelepathy: [{ name: 'go', type: 'builtin' }] } })),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
 
     it('accepts a known builtin reference', () => {
@@ -1384,7 +1408,7 @@ describe('validateDocument over the whole document', () => {
     it('rejects an unknown builtin reference', () => {
       expect(
         codes(nodeWith({ events: { onChange: [{ name: 'submit', type: 'builtin' }] } })),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
   })
 })
@@ -1741,7 +1765,7 @@ describe('validateDocument and a node with no usable key', () => {
     const codes = validateDocument(broken(key)).map((problem) => problem.code)
 
     expect(codes.length).toBeGreaterThan(1)
-    expect(codes.some((code) => code === 'malformed')).toBe(true)
+    expect(codes).toContain('unsupported')
   })
 
   it('still reports nothing for a node that is fine', () => {
@@ -1801,6 +1825,96 @@ describe('walk', () => {
     walk(leaf('only'), (node) => seen.push(node.key))
 
     expect(seen).toEqual(['only'])
+  })
+})
+
+describe('tree edits at the depth bound', () => {
+  /** `from` is the outermost key's number, so the node keyed `n7` of `chain('n', 0, 9)` is at depth 7. */
+  const chain = (prefix: string, from: number, to: number): ComponentNode => {
+    let node = container(prefix + String(to), [])
+    for (let i = to - 1; i >= from; i -= 1) node = container(prefix + String(i), [node])
+    return node
+  }
+  const n = (depth: number): string => 'n' + String(depth)
+
+  it('BUILD-TREE-16: inserts at the deepest level a walker reads, and refuses the one below it', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH)
+
+    const deepest = insertNode(root, n(MAX_TREE_DEPTH - 1), leaf('z'))
+    expect(findParent(deepest, 'z')?.key).toBe(n(MAX_TREE_DEPTH - 1))
+    expect(insertNode(root, n(MAX_TREE_DEPTH), leaf('z'))).toBe(root)
+  })
+
+  it('measures an inserted subtree by its deepest branch', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH - 3)
+    const branches = (deepest: number): ComponentNode =>
+      container('z', [leaf('short'), chain('b', 1, deepest)])
+
+    expect(findNode(insertNode(root, n(MAX_TREE_DEPTH - 3), branches(2)), 'b2')?.key).toBe('b2')
+    expect(insertNode(root, n(MAX_TREE_DEPTH - 3), branches(3))).toBe(root)
+  })
+
+  it('leaves alone a node too deep to look up', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH + 1)
+    expect(findNode(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+    expect(findParent(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+    expect(findParent(root, n(MAX_TREE_DEPTH))?.key).toBe(n(MAX_TREE_DEPTH - 1))
+
+    expect(removeNode(root, n(MAX_TREE_DEPTH + 1))).toBe(root)
+    expect(updateNode(root, n(MAX_TREE_DEPTH + 1), (node) => ({ ...node, type: 'X' }))).toBe(root)
+    expect(findNode(removeNode(root, n(MAX_TREE_DEPTH)), n(MAX_TREE_DEPTH))).toBeUndefined()
+  })
+
+  it('updates the node a lookup finds when a deeper one, out of reach, holds its key', () => {
+    const buried = insertNode(chain('n', 0, 300), 'n300', leaf('spare'))
+    const root = container('top', [
+      updateNode(buried, 'spare', () => chain('m', 301, MAX_TREE_DEPTH + 1)),
+      leaf('m' + String(MAX_TREE_DEPTH)),
+    ])
+
+    const next = updateNode(root, 'm' + String(MAX_TREE_DEPTH), (node) => ({ ...node, type: 'X' }))
+
+    expect(findNode(root, 'm' + String(MAX_TREE_DEPTH))).toBe(root.children?.[1])
+    expect(next.children?.[1]?.type).toBe('X')
+  })
+
+  it('BUILD-TREE-16: moves a subtree as deep as a document may nest, and keeps it when the move goes deeper', () => {
+    const root = container('top', [chain('n', 1, 300), chain('m', 0, 200)])
+
+    const moved = moveNode(root, 'm0', 'n299')
+    expect(pathTo(moved, 'm200')).toHaveLength(MAX_TREE_DEPTH + 1)
+    expect(validateDocument({ ...createDocument('Deep', 'deep'), root: moved })).toEqual([])
+
+    expect(moveNode(root, 'm0', 'n300')).toBe(root)
+  })
+
+  it('BUILD-SEL-20: mints no key that a node past the bound already holds', () => {
+    const deep = chain('n', 1, MAX_TREE_DEPTH)
+    const holding = updateNode(deep, n(MAX_TREE_DEPTH), (node) => ({
+      ...node,
+      children: [leaf('a2'), leaf('textField')],
+    }))
+    const root = container('top', [leaf('a'), holding])
+    expect(findNode(root, 'a2')).toBeUndefined()
+
+    expect(duplicateNode(root, 'a')?.key).toBe('a3')
+    expect(generateKey(root, 'TextField')).toBe('textField2')
+  })
+
+  it('mints a key for a tree that contains itself', () => {
+    const root = container('top', [leaf('a')])
+    root.children?.push(root)
+
+    expect(duplicateNode(root, 'a')?.key).toBe('a2')
+  })
+
+  it('BUILD-TREE-16: duplicates down to the bound and refuses a subtree that goes past it', () => {
+    const atBound = chain('n', 0, MAX_TREE_DEPTH)
+    const copy = duplicateNode(atBound, 'n1')
+    expect(copy && flatten(copy)).toHaveLength(MAX_TREE_DEPTH)
+
+    expect(duplicateNode(chain('n', 0, MAX_TREE_DEPTH + 1), 'n1')).toBeUndefined()
+    expect(duplicateNode(chain('n', 0, 20_000), 'n1')).toBeUndefined()
   })
 })
 
@@ -2043,5 +2157,283 @@ describe('invariant 4 on the operations that had no assertion for it', () => {
     expect(source.events?.onChange).toEqual([{ name: 'save', type: 'code' }])
     expect(source.schema?.validations).toEqual([{ key: 'required' }])
     expect(source.css?.['any']).toBe('color:red')
+  })
+})
+
+describe('renaming a component, or the answer it writes', () => {
+  const reads = (dataKey: string, scope: 'form' | 'row' = 'form'): PropValue => ({
+    kind: 'condition',
+    condition: { op: 'notEmpty', value: { kind: 'ref', dataKey, scope } },
+  })
+  const field = (key: string, more: Partial<ComponentNode> = {}): ComponentNode => ({
+    ...leaf(key),
+    schema: { type: 'string', validations: [] },
+    ...more,
+  })
+  const repeater = (key: string, children: ComponentNode[]): ComponentNode => ({
+    ...container(key, children),
+    schema: { type: 'array', validations: [] },
+  })
+  /** Reads the answer in every place a reference can sit. */
+  const reader = (key: string, dataKey: string, scope: 'form' | 'row' = 'form'): ComponentNode =>
+    field(key, {
+      props: { label: { kind: 'static', value: dataKey }, disabled: reads(dataKey, scope) },
+      renderWhen: reads(dataKey, scope),
+      schema: {
+        type: 'string',
+        validations: [
+          { key: 'required', when: reads(dataKey, scope) },
+          { key: 'matches', field: dataKey, scope },
+          { key: 'after', field: dataKey, scope },
+        ],
+      },
+    })
+  const rooted = (result: RenameNodeResult): ComponentNode => {
+    if (!result.ok) throw new Error(result.reason)
+    return result.root
+  }
+
+  const OPERATIONS = [
+    { name: 'renameNode', run: renameNode, renamed: 'contact' },
+    { name: 'setNodeDataKey', run: setNodeDataKey, renamed: 'email' },
+  ]
+
+  for (const { name, run, renamed } of OPERATIONS) {
+    describe(`${name} and the answer it renames`, () => {
+      it('moves every reference to the answer, in the form and inside a repeater', () => {
+        const root = rooted(
+          run(
+            container('root', [
+              field('email'),
+              reader('note', 'email'),
+              repeater('people', [reader('inRow', 'email')]),
+            ]),
+            'email',
+            'contact',
+          ),
+        )
+
+        expect(findNode(root, 'note')).toEqual({
+          ...reader('note', 'contact'),
+          props: { label: { kind: 'static', value: 'email' }, disabled: reads('contact') },
+        })
+        expect(findNode(root, 'inRow')?.renderWhen).toEqual(reads('contact'))
+        const writer = findNode(root, renamed)
+        expect(writer && dataKeyOf(writer)).toBe('contact')
+      })
+
+      it('moves row references only in the repeater that holds the answer', () => {
+        const before = container('root', [
+          repeater('people', [
+            field('email'),
+            reader('ownRow', 'email', 'row'),
+            reader('ownForm', 'email'),
+          ]),
+          repeater('pets', [
+            field('petEmail', { dataKey: 'email' }),
+            reader('other', 'email', 'row'),
+          ]),
+        ])
+        const root = rooted(run(before, 'email', 'contact'))
+
+        expect(findNode(root, 'ownRow')?.renderWhen).toEqual(reads('contact', 'row'))
+        expect(findNode(root, 'ownForm')?.renderWhen).toEqual(reads('email'))
+        expect(root.children?.[1]).toBe(before.children?.[1])
+      })
+
+      it('leaves the rows of a repeater inside the one that holds the answer alone', () => {
+        const inner = repeater('pets', [reader('innerRow', 'email', 'row')])
+        const before = container('root', [
+          repeater('people', [field('email'), reader('outerRow', 'email', 'row'), inner]),
+        ])
+        const root = rooted(run(before, 'email', 'contact'))
+
+        expect(findNode(root, 'outerRow')?.renderWhen).toEqual(reads('contact', 'row'))
+        expect(findNode(root, 'pets')).toBe(inner)
+      })
+
+      it('leaves references alone while another component in the scope writes the old name', () => {
+        const before = container('root', [
+          field('email'),
+          field('emailAgain', { dataKey: 'email' }),
+          reader('note', 'email'),
+        ])
+        const root = rooted(run(before, 'email', 'contact'))
+
+        expect(findNode(root, 'note')).toBe(findNode(before, 'note'))
+        const writer = findNode(root, renamed)
+        expect(writer && dataKeyOf(writer)).toBe('contact')
+      })
+
+      it('moves them when the other writer of that name is in another scope', () => {
+        const root = rooted(
+          run(
+            container('root', [
+              field('email'),
+              repeater('people', [field('rowEmail', { dataKey: 'email' })]),
+              reader('note', 'email'),
+            ]),
+            'email',
+            'contact',
+          ),
+        )
+        expect(findNode(root, 'note')?.renderWhen).toEqual(reads('contact'))
+      })
+
+      it('keeps every component it had nothing to change in as the same object', () => {
+        const before = container('root', [
+          container('stack', [field('email'), field('phone')]),
+          container('aside', [reader('other', 'phone')]),
+        ])
+        const root = rooted(run(before, 'email', 'contact'))
+
+        expect(findNode(root, 'phone')).toBe(findNode(before, 'phone'))
+        expect(root.children?.[1]).toBe(before.children?.[1])
+      })
+
+      it('keeps a rule that is not an object, and reads a node with no props', () => {
+        const rules = [null, { key: 'matches', field: 'email' }] as unknown as ValidationRule[]
+        const { props: _none, ...bare } = field('bare', { renderWhen: reads('email') })
+        const root = rooted(
+          run(
+            container('root', [
+              field('email'),
+              field('note', { schema: { type: 'string', validations: rules } }),
+              bare as ComponentNode,
+              null as unknown as ComponentNode,
+            ]),
+            'email',
+            'contact',
+          ),
+        )
+
+        expect(findNode(root, 'note')?.schema?.validations).toEqual([
+          null,
+          { key: 'matches', field: 'contact' },
+        ])
+        expect(findNode(root, 'bare')).toEqual({ ...bare, renderWhen: reads('contact') })
+      })
+
+      it('refuses a name the key grammar does not allow, and a component that is not there', () => {
+        const before = container('root', [field('email')])
+        expect(run(before, 'email', 'first-name')).toEqual({
+          ok: false,
+          reason: keyProblem('first-name'),
+        })
+        expect(run(before, 'gone', 'contact')).toEqual({
+          ok: false,
+          reason: 'There is no component keyed gone any more.',
+        })
+      })
+
+      it('returns the same tree for the name it already has', () => {
+        const before = container('root', [field('email'), reader('note', 'email')])
+        expect(run(before, 'email', 'email')).toEqual({ ok: true, root: before })
+        expect(rooted(run(before, 'email', 'email'))).toBe(before)
+      })
+    })
+  }
+
+  it('renameNode refuses a key another component holds', () => {
+    expect(renameNode(container('root', [field('a'), field('b')]), 'a', 'b')).toEqual({
+      ok: false,
+      reason: 'b is already used by another component.',
+    })
+  })
+
+  it('renameNode leaves an answer with a name of its own, and what reads it, alone', () => {
+    const before = container('root', [
+      field('email', { dataKey: 'contact' }),
+      reader('note', 'contact'),
+    ])
+    const root = rooted(renameNode(before, 'email', 'address'))
+
+    expect(findNode(root, 'address')?.dataKey).toBe('contact')
+    expect(findNode(root, 'note')).toBe(findNode(before, 'note'))
+  })
+
+  it('renameNode moves no reference for a component that writes no answer', () => {
+    const before = container('root', [container('email', []), reader('note', 'email')])
+    const root = rooted(renameNode(before, 'email', 'contact'))
+    expect(findNode(root, 'note')).toBe(findNode(before, 'note'))
+  })
+
+  it('renameNode re-points a step’s own condition at its new key', () => {
+    const onStep = (value: string): PropValue => ({
+      kind: 'condition',
+      condition: {
+        op: 'eq',
+        left: { kind: 'context', path: 'step' },
+        right: { kind: 'literal', value },
+      },
+    })
+    const step = { ...container('one', []), renderWhen: onStep('one') }
+    const root = rooted(renameNode(container('root', [step]), 'one', 'details'))
+    expect(findNode(root, 'details')?.renderWhen).toEqual(onStep('details'))
+  })
+
+  it('setNodeDataKey removes the name when it is set back to the key, and references follow', () => {
+    const before = container('root', [
+      field('email', { dataKey: 'contact' }),
+      reader('note', 'contact'),
+    ])
+    const root = rooted(setNodeDataKey(before, 'email', 'email'))
+
+    expect(findNode(root, 'email')).toEqual(field('email'))
+    expect(findNode(root, 'note')?.renderWhen).toEqual(reads('email'))
+  })
+
+  it('setNodeDataKey accepts a name another component already writes', () => {
+    const root = rooted(
+      setNodeDataKey(
+        container('root', [field('email'), field('phone'), reader('note', 'email')]),
+        'email',
+        'phone',
+      ),
+    )
+    expect(findNode(root, 'note')?.renderWhen).toEqual(reads('phone'))
+  })
+})
+
+describe('pruneActionRefs', () => {
+  const kept: CodeAction = { name: 'kept', body: '', params: {} }
+  const code = (name: string): ActionRef => ({ type: 'code', name })
+  const builtin: ActionRef = { type: 'builtin', name: 'clearValue' }
+
+  it('removes references to actions that are gone, and an event left with none', () => {
+    const root = pruneActionRefs(
+      container('root', [
+        { ...leaf('a'), events: { onClick: [code('gone'), code('kept'), builtin] } },
+        { ...leaf('b'), events: { onClick: [code('gone')], onChange: [builtin] } },
+        { ...leaf('c'), events: { onClick: [code('gone')] } },
+      ]),
+      { kept },
+    )
+
+    expect(findNode(root, 'a')?.events).toEqual({ onClick: [code('kept'), builtin] })
+    expect(findNode(root, 'b')?.events).toEqual({ onChange: [builtin] })
+    expect(findNode(root, 'c')).toEqual(leaf('c'))
+  })
+
+  it('keeps every component that held no such reference as the same object', () => {
+    const before = container('root', [
+      container('left', [{ ...leaf('a'), events: { onClick: [code('gone')] } }, leaf('b')]),
+      container('right', [{ ...leaf('c'), events: { onClick: [code('kept')] } }]),
+    ])
+    const after = pruneActionRefs(before, { kept })
+
+    expect(findNode(after, 'a')?.events).toBeUndefined()
+    expect(findNode(after, 'b')).toBe(findNode(before, 'b'))
+    expect(after.children?.[1]).toBe(before.children?.[1])
+    expect(pruneActionRefs(after, { kept })).toBe(after)
+  })
+
+  it('leaves an event that is not a list, and an entry that is not a reference, as they are', () => {
+    const events = { onClick: 'broken', onChange: [null, code('gone')] }
+    const root = pruneActionRefs(
+      container('root', [{ ...leaf('a'), events } as unknown as ComponentNode]),
+      {},
+    )
+    expect(findNode(root, 'a')?.events).toEqual({ onClick: 'broken', onChange: [null] })
   })
 })

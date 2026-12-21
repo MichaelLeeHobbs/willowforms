@@ -16,7 +16,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 
 ### Added
 
-- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
+- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key, or changing its answer name, updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
 - Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
@@ -35,6 +35,11 @@ These affect anyone who built from the repository before this release.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
 - The designer no longer passes its own `color-scheme` to the form on the canvas and in Preview. Both kits set it on their Screen instead, so a date picker's icon or a select's list follows the form's theme.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
+- `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
+- A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
+- `insertNode`, `moveNode` and `duplicateNode` refuse a result nested more than 500 components deep, which `loadDocument` would refuse.
+- A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.
+- A component whose type is an `Object.prototype` member name, such as `toString`, gets the missing-component notice instead of failing to render.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
 - `loadDocument` and code-action effects refuse a `Map`, `Date`, typed array or other object that is not a plain one, because its data would be lost as JSON.
 - `decodeAddress` and `applyChange` refuse an address that starts with a dot, such as `.email`.
@@ -49,6 +54,7 @@ These affect anyone who built from the repository before this release.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.
 - The Material UI kit separates the children of a Card by 16px, or 12px when compact. They had no space between them. Each child is now on its own line and as wide as the Card, so two Buttons that sat side by side stack: put them in a Button group or a row Stack to keep the row.
+- A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.
 - `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.

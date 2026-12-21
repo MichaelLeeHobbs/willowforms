@@ -114,20 +114,16 @@ function componentsOf(kit: Kit): ComponentDef[] {
 
 export function indexKit(kit: Kit): ReadonlyMap<string, ComponentDef> {
   const byType = new Map<string, ComponentDef>()
-  for (const component of componentsOf(kit)) {
-    if (!byType.has(component.type)) byType.set(component.type, component)
-  }
+  // The later declaration wins (KIT-CUST-13), in the place the first one held.
+  for (const component of componentsOf(kit)) byType.set(component.type, component)
   return byType
 }
 
 export function groupKit(kit: Kit): Array<{ group: PaletteGroup; components: ComponentDef[] }> {
   const out: Array<{ group: PaletteGroup; components: ComponentDef[] }> = []
 
-  const resolved = indexKit(kit)
-
-  for (const component of componentsOf(kit)) {
+  for (const component of indexKit(kit).values()) {
     if (component.root === true) continue
-    if (resolved.get(component.type) !== component) continue
     let bucket = out.find((b) => b.group === component.group)
     if (!bucket) {
       bucket = { group: component.group, components: [] }

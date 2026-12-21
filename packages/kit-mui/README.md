@@ -4,14 +4,48 @@ The Material UI kit for [WillowForms](https://github.com/MichaelLeeHobbs/willowf
 implementation of the kit contract.
 
 ```bash
-npm install @willowforms/kit-mui@beta @mui/material@9 @emotion/react @emotion/styled
+npm install @willowforms/kit-mui@beta @willowforms/renderer@beta @willowforms/core@beta @mui/material@9 @emotion/react @emotion/styled
+```
+
+Fill in a form:
+
+```tsx
+import { useState } from 'react'
+import { applyChange } from '@willowforms/core'
+import type { FormData, FormDocument } from '@willowforms/core'
+import { muiRendererKit } from '@willowforms/kit-mui'
+import { FormRenderer } from '@willowforms/renderer'
+
+export function Form({ document }: { document: FormDocument }) {
+  const [data, setData] = useState<FormData>({})
+  return (
+    <FormRenderer
+      document={document}
+      kit={muiRendererKit}
+      data={data}
+      onChange={(address, value) => setData((current) => applyChange(current, address, value))}
+    />
+  )
+}
+```
+
+Design one, which needs the designer too:
+
+```bash
+npm install @willowforms/designer@beta
 ```
 
 ```tsx
+import { createDocument } from '@willowforms/core'
+import { Designer } from '@willowforms/designer'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
+import '@willowforms/designer/styles.css'
 
-export const kit = muiKit
-export const renderers = muiRendererKit
+const contact = createDocument('Contact us', 'contact')
+
+export function Editor() {
+  return <Designer initialDocument={contact} kit={muiKit} rendererKit={muiRendererKit} />
+}
 ```
 
 A kit has two halves that live in different packages. `muiKit` is the metadata half, a `Kit` from `@willowforms/core`, and the designer builds its palette and properties panel from it. `muiRendererKit` is the rendering half, a `RendererKit` from `@willowforms/renderer`, and it is all the form renderer ever sees. The designer takes both, because its canvas draws the form with the renderer.

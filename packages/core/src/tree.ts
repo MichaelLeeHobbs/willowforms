@@ -1,17 +1,19 @@
-import { MAX_CONDITION_DEPTH } from './condition.js'
+import { MAX_CONDITION_DEPTH, same } from './condition.js'
 import { BUILTIN_ACTION_NAMES } from './actions.js'
 import { isRecord } from './guards.js'
 import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
 import { languageTag } from './language.js'
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope } from './nodes.js'
 import { rowScopeProblems } from './rows.js'
 import type {
   ActionRef,
+  CodeAction,
   ComponentNode,
   Condition,
   Device,
   EventName,
   FieldSchema,
+  JsonValue,
   Language,
   Operand,
   PropValue,
@@ -42,7 +44,8 @@ export function findNode(root: ComponentNode, key: string, depth = 0): Component
 }
 
 export function findParent(root: ComponentNode, key: string, depth = 0): ComponentNode | undefined {
-  if (!root || typeof root !== 'object' || depth > MAX_TREE_DEPTH) return undefined
+  // One level short of `findNode`, since what this finds is a child.
+  if (!root || typeof root !== 'object' || depth >= MAX_TREE_DEPTH) return undefined
   for (const child of childNodesOf(root)) {
     if (child.key === key) return root
     const hit = findParent(child, key, depth + 1)
@@ -64,6 +67,11 @@ export function pathTo(root: ComponentNode, key: string): string[] {
     return undefined
   }
   return search(root, [], 0) ?? []
+}
+
+/** Whether a subtree placed at `depth` goes past the depth every walker stops at. */
+function passesBound(node: ComponentNode, depth: number): boolean {
+  return depth > MAX_TREE_DEPTH || childNodesOf(node).some((child) => passesBound(child, depth + 1))
 }
 
 export interface FlatNode {
@@ -108,7 +116,19 @@ export function generateKey(root: ComponentNode, type: string): string {
   const cleaned = camel.replace(/[^A-Za-z0-9_]/g, '')
   const base = keyProblem(cleaned) ? 'field' : cleaned
 
-  return freeKey(new Set(collectKeys(root)), base)
+  return freeKey(takenKeys(root), base)
+}
+
+/*
+ * Every key, past `MAX_TREE_DEPTH` too: a move can bring a buried node up beside a new one. The set
+ * of nodes grows as it is walked, so a tree that contains itself still ends.
+ */
+function takenKeys(root: ComponentNode): Set<string> {
+  const nodes = new Set<ComponentNode>(isRecord(root) ? [root] : [])
+  for (const node of nodes) {
+    for (const child of childNodesOf(node)) nodes.add(child)
+  }
+  return new Set([...nodes].map((node) => node.key))
 }
 
 function freeKey(taken: Set<string>, base: string): string {
@@ -257,12 +277,195 @@ export function writersOf(root: ComponentNode, dataKey: string): string[] {
   return keys
 }
 
-/** Returns the re-keyed copy of the subtree at `key`, inserted nowhere. */
+/** Children first. A node `update` returns as it came keeps its identity, unless a child changed. */
+function mapNodes(
+  node: ComponentNode,
+  update: (node: ComponentNode) => ComponentNode,
+  depth = 0,
+): ComponentNode {
+  if (!isRecord(node) || depth > MAX_TREE_DEPTH) return node
+  if (!Array.isArray(node.children)) return update(node)
+
+  const before = node.children
+  const children = before.map((child) => mapNodes(child, update, depth + 1))
+  return update(children.some((child, i) => child !== before[i]) ? { ...node, children } : node)
+}
+
+/** The repeater whose rows each component answers in, by key; undefined for the form's own. */
+function rowOwners(root: ComponentNode): Map<string, string | undefined> {
+  const owners = new Map<string, string | undefined>()
+  walk(root, (node, parent) => {
+    owners.set(node.key, parent && (isRowScope(parent) ? parent.key : owners.get(parent.key)))
+  })
+  return owners
+}
+
+function repointNodeData(
+  node: ComponentNode,
+  from: string,
+  to: string,
+  scope: 'form' | 'row',
+): ComponentNode {
+  const binding = (value: PropValue): PropValue => repointDataKey(value, from, to, scope)
+  const next = {
+    ...node,
+    ...(isRecord(node.props)
+      ? {
+          props: Object.fromEntries(
+            Object.entries(node.props).map(([name, value]) => [name, binding(value)]),
+          ),
+        }
+      : {}),
+    ...(node.renderWhen ? { renderWhen: binding(node.renderWhen) } : {}),
+    ...(Array.isArray(node.schema?.validations)
+      ? {
+          schema: {
+            ...node.schema,
+            // An entry that is not a rule object is kept: validation fails every answer under
+            // it, so dropping it would loosen the form.
+            validations: node.schema.validations.map((rule) =>
+              isRecord(rule)
+                ? {
+                    ...rule,
+                    ...((rule.key === 'matches' || rule.key === 'after') &&
+                    rule.field === from &&
+                    (rule.scope ?? 'form') === scope
+                      ? { field: to }
+                      : {}),
+                    ...(rule.when ? { when: binding(rule.when) } : {}),
+                  }
+                : rule,
+            ),
+          },
+        }
+      : {}),
+  }
+  return (['props', 'renderWhen', 'schema'] as const).every((name) =>
+    same(node[name] as JsonValue | undefined, next[name] as JsonValue | undefined),
+  )
+    ? node
+    : next
+}
+
+/**
+ * Moves the references to the answer `writer` holds, in the scope that holds it. Form references
+ * can occur in any row; row references belong to one repeater.
+ */
+function repointAnswer(root: ComponentNode, writer: ComponentNode, to: string): ComponentNode {
+  if (!writer.schema) return root
+
+  const from = dataKeyOf(writer)
+  const owners = rowOwners(root)
+  const owner = owners.get(writer.key)
+  const stillWritten = writersOf(root, from).some(
+    (key) => key !== writer.key && owners.get(key) === owner,
+  )
+  if (stillWritten) return root
+
+  return mapNodes(root, (node) => {
+    if (owner === undefined) return repointNodeData(node, from, to, 'form')
+    return owners.get(node.key) === owner ? repointNodeData(node, from, to, 'row') : node
+  })
+}
+
+export type RenameNodeResult = { ok: true; root: ComponentNode } | { ok: false; reason: string }
+
+const noSuchNode = (key: string): RenameNodeResult => ({
+  ok: false,
+  reason: 'There is no component keyed ' + key + ' any more.',
+})
+
+/**
+ * While the component answers under its key, the conditions, rule guards and field comparisons that
+ * read that answer follow it, unless another component in the same scope still writes the old name.
+ * Expressions and action parameters are never rewritten.
+ */
+export function renameNode(root: ComponentNode, key: string, nextKey: string): RenameNodeResult {
+  if (nextKey === key) return { ok: true, root }
+
+  const problem = keyProblem(nextKey)
+  if (problem) return { ok: false, reason: problem }
+  if (findNode(root, nextKey)) {
+    return { ok: false, reason: nextKey + ' is already used by another component.' }
+  }
+
+  const node = findNode(root, key)
+  if (!node) return noSuchNode(key)
+
+  const repointed = node.dataKey === undefined ? repointAnswer(root, node, nextKey) : root
+  return {
+    ok: true,
+    root: updateNode(repointed, key, (found) => ({
+      ...found,
+      key: nextKey,
+      ...(found.renderWhen ? { renderWhen: repointBinding(found.renderWhen, key, nextKey) } : {}),
+    })),
+  }
+}
+
+/**
+ * Names the answer a component writes, moving the references to it as `renameNode` does. The
+ * component's own key removes the `dataKey` instead of storing a copy of the key.
+ */
+export function setNodeDataKey(
+  root: ComponentNode,
+  key: string,
+  dataKey: string,
+): RenameNodeResult {
+  const node = findNode(root, key)
+  if (!node) return noSuchNode(key)
+
+  const stored = dataKey === key ? undefined : dataKey
+  const problem = stored === undefined ? undefined : keyProblem(stored)
+  if (problem) return { ok: false, reason: problem }
+  if (node.dataKey === stored) return { ok: true, root }
+
+  return {
+    ok: true,
+    root: updateNode(repointAnswer(root, node, dataKey), key, (found) => {
+      if (stored !== undefined) return { ...found, dataKey: stored }
+      const { dataKey: _dropped, ...rest } = found
+      return rest
+    }),
+  }
+}
+
+/** Removes every reference to a code action that `actions` does not hold. */
+export function pruneActionRefs(
+  root: ComponentNode,
+  actions: Readonly<Record<string, CodeAction>>,
+): ComponentNode {
+  const dangling = (ref: ActionRef): boolean =>
+    isRecord(ref) && ref.type === 'code' && !Object.hasOwn(actions, ref.name)
+
+  return mapNodes(root, (node) => {
+    if (!isRecord(node.events)) return node
+
+    const entries = Object.entries(node.events)
+    const holdsDangling = (refs: unknown): refs is ActionRef[] =>
+      Array.isArray(refs) && refs.some(dangling)
+    if (!entries.some(([, refs]) => holdsDangling(refs))) return node
+
+    const kept = entries.flatMap(([event, refs]) => {
+      if (!holdsDangling(refs)) return [[event, refs] as const]
+      const left = refs.filter((ref) => !dangling(ref))
+      return left.length > 0 ? [[event, left] as const] : []
+    })
+    if (kept.length > 0) return { ...node, events: Object.fromEntries(kept) }
+    const { events: _dropped, ...rest } = node
+    return rest
+  })
+}
+
+/**
+ * Returns the re-keyed copy of the subtree at `key`, inserted nowhere. Nothing for a subtree that
+ * goes past `MAX_TREE_DEPTH`, since `insertNode` would refuse the copy beside it.
+ */
 export function duplicateNode(root: ComponentNode, key: string): ComponentNode | undefined {
   const source = findNode(root, key)
-  if (!source) return undefined
+  if (!source || passesBound(source, pathTo(root, key).length - 1)) return undefined
 
-  const taken = new Set(collectKeys(root))
+  const taken = takenKeys(root)
 
   const copy = (node: ComponentNode): ComponentNode => {
     const nextKey = copyKey(taken, node.key)
@@ -310,7 +513,7 @@ export function updateNode(
   let changed = false
   const children = childNodesOf(root).map((child) => {
     if (found) return child
-    if (findNode(child, key)) found = true
+    if (findNode(child, key, depth + 1)) found = true
     const next = updateNode(child, key, update, depth + 1)
     if (next !== child) changed = true
     return next
@@ -319,13 +522,24 @@ export function updateNode(
   return changed ? { ...root, children } : root
 }
 
-/** Appends when `index` is omitted. */
+/** `splice` reads NaN as 0, so a non-finite index would prepend. It appends instead. */
+function slotAt(index: number | undefined, length: number): number {
+  const at = Number.isFinite(index) ? (index as number) : length
+  return Math.max(0, Math.min(at, length))
+}
+
+/**
+ * Appends when `index` is omitted. Returns the tree unchanged if the result would nest deeper than
+ * `MAX_TREE_DEPTH`, which `validateDocument` refuses.
+ */
 export function insertNode(
   root: ComponentNode,
   parentKey: string,
   node: ComponentNode,
   index?: number,
 ): ComponentNode {
+  if (passesBound(node, pathTo(root, parentKey).length)) return root
+
   return updateNode(root, parentKey, (parent) => {
     /*
      * A leaf (no `children` array) is never given children: no renderer draws
@@ -334,18 +548,15 @@ export function insertNode(
     if (!Array.isArray(parent.children)) return parent
 
     const children = [...parent.children]
-
-    // `splice` reads NaN as 0, so a non-finite index would prepend. It appends instead.
-    const at = Number.isFinite(index) ? (index as number) : children.length
-    children.splice(Math.max(0, Math.min(at, children.length)), 0, node)
+    children.splice(slotAt(index, children.length), 0, node)
     return { ...parent, children }
   })
 }
 
 /** Removing the root is a no-op. */
 export function removeNode(root: ComponentNode, key: string, depth = 0): ComponentNode {
-  // Total and bounded, for the reason `updateNode` gives.
-  if (!root || typeof root !== 'object' || depth > MAX_TREE_DEPTH) return root
+  // Bounded one level short of `updateNode`, since what this changes is a child.
+  if (!root || typeof root !== 'object' || depth >= MAX_TREE_DEPTH) return root
   if (root.key === key) return root
   if (!Array.isArray(root.children)) return root
 
@@ -372,8 +583,9 @@ export function removeNode(root: ComponentNode, key: string, depth = 0): Compone
 }
 
 /**
- * Returns the tree unchanged if the move is illegal, such as an unknown key, the root, or a
- * node into itself.
+ * Returns the tree unchanged if the move is illegal, such as an unknown key, the root, a node into
+ * itself, or a result nested deeper than `MAX_TREE_DEPTH`, and if the node already sits in that
+ * place.
  */
 export function moveNode(
   root: ComponentNode,
@@ -391,10 +603,22 @@ export function moveNode(
   if (!Array.isArray(parent.children)) return root
 
   if (pathTo(node, newParentKey).length > 0) return root
+
+  const siblings = childNodesOf(parent)
+  const held = siblings.indexOf(node)
+  if (held !== -1 && held === slotAt(index, siblings.length - 1)) return root
+
+  // Asked here too: `insertNode` would refuse after the node had already been removed.
+  if (passesBound(node, pathTo(root, newParentKey).length)) return root
   return insertNode(removeNode(root, key), newParentKey, node, index)
 }
 
 export interface StructuralError {
+  /**
+   * `unsupported` is a name this version does not define, in a list that grows without a new
+   * document `version`: most likely a newer WillowForms wrote the document. Where one is reported,
+   * the other errors may only follow from it.
+   */
   code:
     | 'duplicate-key'
     | 'unknown-action'
@@ -405,6 +629,7 @@ export interface StructuralError {
     | 'row-scope'
     | 'unknown-language'
     | 'malformed'
+    | 'unsupported'
   message: string
   key?: string
 }
@@ -545,18 +770,25 @@ function inspectDocument(document: unknown): StructuralError[] {
     errors.push({ code: 'malformed', message })
   }
 
+  /** For a value outside a closed list. Only text can name a member a newer version added. */
+  const unlisted = (value: unknown, message: string): void => {
+    const named = typeof value === 'string' && value !== ''
+    errors.push({ code: named ? 'unsupported' : 'malformed', message })
+  }
+
   const candidate: unknown = document
   if (!isRecord(candidate)) {
     malformed('A form document must be an object.')
     return errors
   }
 
-  if (candidate['version'] !== '1') {
-    malformed(
-      'version is ' +
-        JSON.stringify(candidate['version']) +
-        ', and this library writes version "1".',
-    )
+  const version = candidate['version']
+  if (version !== '1') {
+    const later = typeof version === 'string' && /^[1-9][0-9]*$/.test(version)
+    errors.push({
+      code: later ? 'unsupported' : 'malformed',
+      message: 'version is ' + JSON.stringify(version) + ', and this library writes version "1".',
+    })
   }
   if (typeof candidate['id'] !== 'string') malformed('id must be text.')
   if (typeof candidate['name'] !== 'string') malformed('name must be text.')
@@ -566,7 +798,10 @@ function inspectDocument(document: unknown): StructuralError[] {
     if (!isRecord(settings)) {
       malformed('settings must be an object.')
     } else if (Object.keys(settings).length > 0) {
-      malformed('version 1 does not define document settings.')
+      errors.push({
+        code: 'unsupported',
+        message: 'this library does not define document settings.',
+      })
     }
   }
 
@@ -686,7 +921,8 @@ function inspectDocument(document: unknown): StructuralError[] {
 
     const oneOf = (value: unknown, allowed: ReadonlySet<string>, what: string): boolean => {
       if (typeof value === 'string' && allowed.has(value)) return true
-      malformed(
+      unlisted(
+        value,
         where(what) +
           ' is ' +
           JSON.stringify(value) +
@@ -878,9 +1114,7 @@ function inspectDocument(document: unknown): StructuralError[] {
         text(rule['value'], named + "'s pattern")
       } else if (k === 'matches' || k === 'after') {
         text(rule['field'], named + "'s field")
-        if (rule['scope'] !== undefined && rule['scope'] !== 'form' && rule['scope'] !== 'row') {
-          malformed(where(named) + "'s scope must be form or row.")
-        }
+        if (rule['scope'] !== undefined) oneOf(rule['scope'], ROW_SCOPES, named + "'s scope")
       } else if (k === 'custom') {
         text(rule['expression'], named + "'s expression")
       }
@@ -902,7 +1136,8 @@ function inspectDocument(document: unknown): StructuralError[] {
 
     for (const [event, refs] of Object.entries(events)) {
       if (!EVENT_NAMES.has(event)) {
-        malformed(
+        unlisted(
+          event,
           'Component ' +
             key +
             ' subscribes to ' +
@@ -929,7 +1164,8 @@ function inspectDocument(document: unknown): StructuralError[] {
           malformed(path + '.events contains an action reference whose params are not an object.')
         }
         if (!ACTION_REF_TYPES.has(ref['type'] as string)) {
-          malformed(
+          unlisted(
+            ref['type'],
             'Component ' +
               key +
               ' references ' +
@@ -942,7 +1178,7 @@ function inspectDocument(document: unknown): StructuralError[] {
         }
         if (ref['type'] === 'builtin') {
           if (!BUILTIN_ACTIONS.has(name)) {
-            malformed('Component ' + key + ' references unknown built-in action ' + name + '.')
+            unlisted(name, 'Component ' + key + ' references unknown built-in action ' + name + '.')
           }
           continue
         }
@@ -989,7 +1225,8 @@ function inspectDocument(document: unknown): StructuralError[] {
     }
     if (typeof language['name'] !== 'string') malformed('every language needs a name.')
     if (!BIDI.has(language['bidi'] as string)) {
-      malformed(
+      unlisted(
+        language['bidi'],
         which +
           ' is ' +
           JSON.stringify(language['bidi']) +

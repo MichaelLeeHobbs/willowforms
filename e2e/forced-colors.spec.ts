@@ -117,7 +117,15 @@ test('a switch and a progress bar still show their state under forced colours', 
   await expect.poll(thumb).toBe(system.text)
   await outlined(track)
 
-  await page.getByRole('switch', { name: 'Subscribe' }).check({ force: true })
+  const toggle = page.getByRole('switch', { name: 'Subscribe' })
+  await toggle.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(toggle).toBeFocused()
+  await expect(track, 'the focus ring').toHaveCSS('outline-color', system.highlight)
+  await expect(track, 'the focus ring').toHaveCSS('outline-width', '2px')
+
+  await toggle.check({ force: true })
   await expect(track).toHaveCSS('background-color', system.highlight)
   await expect.poll(thumb).toBe(system.canvas)
 

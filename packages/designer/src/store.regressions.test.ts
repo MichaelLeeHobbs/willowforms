@@ -4,7 +4,7 @@
 
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ComponentDef, FormDocument, Language } from '@willowforms/core'
+import type { ComponentDef, FormDocument, Language, PropValue } from '@willowforms/core'
 import {
   collectKeys as collect,
   emptyRoot,
@@ -14,6 +14,7 @@ import {
 } from '@willowforms/core'
 
 import { historyOps, useDesigner } from './store.js'
+import type { DesignerApi } from './store.js'
 
 const field: ComponentDef = {
   type: 'Field',
@@ -829,6 +830,21 @@ describe('a rename that moves the answer name with it', () => {
     return left?.kind === 'ref' ? left.dataKey : undefined
   }
 
+  it('CONF-KEY-16: moves the conditions that read an answer to its new name, in one undo step', () => {
+    const document = reading('email')
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      expect(result.current.setDataKey('email', ' contact ')).toEqual({ ok: true })
+    })
+    expect(findNode(result.current.document.root, 'email')?.dataKey).toBe('contact')
+    expect(refOf(result.current.document, 'note')).toBe('contact')
+
+    act(() => {
+      result.current.undo()
+    })
+    expect(result.current.document).toBe(document)
+  })
+
   it('carries every condition that reads the renamed answer', () => {
     const { result } = renderHook(() => useDesigner(reading('email')))
 
@@ -1173,5 +1189,117 @@ describe('two different writers in one tick', () => {
 
     const keys = (result.current.document.root.children ?? []).map((child) => child.key)
     expect(new Set(keys).size, 'two nodes share a key').toBe(keys.length)
+  })
+})
+
+describe('edits that change nothing', () => {
+  const dressed = (): FormDocument => ({
+    ...documentWith(),
+    actions: { save: { name: 'save', body: '', params: {} } },
+    translations: { en: { greeting: 'Hello' } },
+  })
+
+  const EDITS: Record<string, (api: DesignerApi, document: FormDocument) => void> = {
+    'replacing the document with the same one read back from JSON': (api, document) =>
+      api.replaceDocument(structuredClone(document)),
+    'dropping a component in its own place': (api) => {
+      api.moveComponent('email', 'root', 0)
+    },
+    'setting a translation to its own text': (api) => api.setTranslation('en', 'greeting', 'Hello'),
+    'clearing a translation that is not there': (api) => api.setTranslation('fr', 'greeting', ''),
+    'setting the actions it has': (api, document) =>
+      api.setCodeActions(structuredClone(document.actions)),
+    'setting the languages it has': (api, document) =>
+      api.setLanguages(structuredClone(document.languages), document.defaultLanguage),
+    'removing the root': (api) => {
+      api.removeComponent('root')
+    },
+    'setting the answer name it has': (api) => {
+      api.setDataKey('email', 'email')
+    },
+  }
+
+  for (const [name, run] of Object.entries(EDITS)) {
+    it(`BUILD-UNDO-09: ${name} takes no undo step and keeps redo and the selection`, () => {
+      const { result } = renderHook(() => useDesigner(dressed()))
+      act(() => {
+        result.current.renameDocument('Renamed')
+      })
+      act(() => {
+        result.current.undo()
+        result.current.select('root')
+      })
+      const before = result.current.document
+
+      act(() => run(result.current, before))
+
+      expect(result.current.document).toBe(before)
+      expect(result.current.canUndo).toBe(false)
+      expect(result.current.canRedo).toBe(true)
+      expect(result.current.selectedKey).toBe('root')
+    })
+  }
+
+  it('says whether a removal removed anything', () => {
+    const { result } = renderHook(() => useDesigner(documentWith()))
+    act(() => {
+      expect(result.current.removeComponent('root')).toBe(false)
+      expect(result.current.removeComponent('nowhere')).toBe(false)
+      expect(result.current.removeComponent('email')).toBe(true)
+    })
+    expect(rootKeys(result.current.document)).toEqual(['phone', 'group'])
+  })
+})
+
+describe('undo, redo and an edit in one tick', () => {
+  const said = (value: string): PropValue => ({ kind: 'static', value })
+  const relabelled = (): { current: DesignerApi } => {
+    const { result } = renderHook(() => useDesigner(documentWith()))
+    act(() => {
+      result.current.setProp('email', 'label', said('A'))
+    })
+    return result
+  }
+  const added = (api: DesignerApi): void => api.setProp('email', 'placeholder', said('B'))
+  const before = findNode(documentWith().root, 'email')?.props
+
+  it('BUILD-UNDO-13: keeps an undo that another edit follows in the same tick', () => {
+    const result = relabelled()
+    act(() => {
+      result.current.undo()
+      added(result.current)
+    })
+    expect(findNode(result.current.document.root, 'email')?.props).toEqual({
+      ...before,
+      placeholder: said('B'),
+    })
+  })
+
+  it('keeps a redo that another edit follows in the same tick', () => {
+    const result = relabelled()
+    act(() => {
+      result.current.undo()
+    })
+    act(() => {
+      result.current.redo()
+      added(result.current)
+    })
+    expect(findNode(result.current.document.root, 'email')?.props).toEqual({
+      ...before,
+      label: said('A'),
+      placeholder: said('B'),
+    })
+  })
+})
+
+describe('repairing a host document the gate would refuse', () => {
+  it('adds an action to a document with no actions object', () => {
+    const { actions: _none, ...bare } = documentWith()
+    const { result } = renderHook(() => useDesigner(bare as FormDocument))
+    const actions = { save: { name: 'save', body: '', params: {} } }
+    act(() => {
+      result.current.setCodeActions(actions)
+    })
+    expect(result.current.document.actions).toEqual(actions)
   })
 })

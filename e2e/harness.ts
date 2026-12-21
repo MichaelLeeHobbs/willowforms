@@ -1,7 +1,7 @@
 import axe from 'axe-core'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import type { Language } from '../packages/core/src/index.js'
+import type { FormDocument, Language } from '../packages/core/src/index.js'
 
 export const STORAGE_KEY = 'willowforms.playground.document'
 
@@ -116,6 +116,19 @@ export const test = base.extend<{ designer: Designer }>({
     await use(designer)
   },
 })
+
+/** Opens a document in the designer's Preview, drawn by one of the two kits. */
+export async function previewForm(page: Page, kit: string, document: FormDocument): Promise<void> {
+  await page.addInitScript(
+    ({ key, text, kitId }) => {
+      localStorage.setItem(key, text)
+      localStorage.setItem('willowforms.playground.kit', kitId)
+    },
+    { key: STORAGE_KEY, text: JSON.stringify(document), kitId: kit },
+  )
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+}
 
 /**
  * `boundingBox()` does not wait for an element to stop moving, so this waits for two equal
