@@ -10,6 +10,8 @@ export type {
   FormContext,
   FormData,
   FormDocument,
+  FormError,
+  FormErrorCode,
   FormErrors,
   FormSettings,
   JsonValue,
@@ -146,6 +148,7 @@ export {
   validateForm,
 } from './validation.js'
 
+export { fillText } from './fill-text.js'
 export { createDocument, emptyRoot, instantiate, prop } from './factory.js'
 
 export type { DocumentLoadResult } from './document.js'

@@ -2,16 +2,12 @@ import { jsonToString } from '@willowforms/core'
 import type { JsonValue } from '@willowforms/core'
 import type { NodeEventHandlers } from './index.js'
 
+export { fillText } from '@willowforms/core'
+
 export const str = (v: unknown, fallback = ''): string => {
   const text = typeof v === 'string' ? v : jsonToString(v as JsonValue | undefined)
   return text === '' ? fallback : text
 }
-
-/** A placeholder with no value stays as written, so a translator's typo shows. */
-export const fillText = (template: string, values: Record<string, string>): string =>
-  template.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    Object.hasOwn(values, name) ? (values[name] ?? whole) : whole,
-  )
 
 /**
  * React leaves the text of a number input alone while its `value` is an equal number, and rewrites

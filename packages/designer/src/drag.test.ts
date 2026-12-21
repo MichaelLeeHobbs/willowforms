@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
 import { useDrag } from './drag.js'
-import type { DragSource, DropCommit, DropResolver } from './drag.js'
+import type { DragController, DragSource, DropCommit, DropResolver } from './drag.js'
 
 const press = (x: number, y: number, pointerId = 0): ReactPointerEvent =>
   ({ clientX: x, clientY: y, pointerId }) as ReactPointerEvent
@@ -771,6 +771,13 @@ describe('a press whose release the page never saw', () => {
   const mouse = (type: string, x: number, buttons: number, pointerType = 'mouse'): void => {
     window.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: x, pointerType, buttons }))
   }
+  const overCanvas = (onCommit: Parameters<typeof useDrag>[0]): { current: DragController } => {
+    const { result } = renderHook(() => useDrag(onCommit))
+    act(() => {
+      result.current.registerZone('canvas', () => ({ parentKey: 'root', index: 0 }))
+    })
+    return result
+  }
 
   it.each([
     ['a mouse move with no button held', 'mouse', 0],
@@ -778,10 +785,7 @@ describe('a press whose release the page never saw', () => {
     ['a hovering pen', 'pen', 0],
   ])('starts no drag from %s, and commits nothing', (_what, pointerType, buttons) => {
     const onCommit = vi.fn()
-    const { result } = renderHook(() => useDrag(onCommit))
-    act(() => {
-      result.current.registerZone('canvas', () => ({ parentKey: 'root', index: 0 }))
-    })
+    const result = overCanvas(onCommit)
 
     act(() => {
       result.current.begin(source, press(10, 10))
@@ -807,11 +811,8 @@ describe('a press whose release the page never saw', () => {
 
   it('takes a new press from the same pointer in place of the lost one', () => {
     const onCommit = vi.fn()
-    const { result } = renderHook(() => useDrag(onCommit))
+    const result = overCanvas(onCommit)
     const next: DragSource = { kind: 'move', key: 'email', label: 'email' }
-    act(() => {
-      result.current.registerZone('canvas', () => ({ parentKey: 'root', index: 0 }))
-    })
 
     act(() => {
       result.current.begin(source, press(10, 10))

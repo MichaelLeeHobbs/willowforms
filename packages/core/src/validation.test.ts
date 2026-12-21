@@ -18,17 +18,20 @@ import {
   TOO_DEEP,
   TOO_MANY_ROWS,
   UNREADABLE_RULE,
-  applyRule,
   isRequired,
   autoValidateKeys,
   patternProblem,
   submittedAcross,
   NOT_A_LIST,
   submittedData,
+} from './validation.js'
+import {
+  applyRule,
+  defaultText,
   validateAcross,
   validateField,
   validateForm,
-} from './validation.js'
+} from '../../../test/validation-text.js'
 
 const NO_DATA: FormData = {}
 
@@ -237,9 +240,9 @@ describe('format rules', () => {
 describe('range rules', () => {
   it('applies length bounds inclusively', () => {
     expect(check({ key: 'minLength', value: 3 }, 'abc')).toBeUndefined()
-    expect(check({ key: 'minLength', value: 3 }, 'ab')).toBe(DEFAULT_MESSAGES.minLength)
+    expect(check({ key: 'minLength', value: 3 }, 'ab')).toBe(defaultText('minLength', 3))
     expect(check({ key: 'maxLength', value: 3 }, 'abc')).toBeUndefined()
-    expect(check({ key: 'maxLength', value: 3 }, 'abcd')).toBe(DEFAULT_MESSAGES.maxLength)
+    expect(check({ key: 'maxLength', value: 3 }, 'abcd')).toBe(defaultText('maxLength', 3))
   })
 
   it('VAL-RULE-22: counts a character outside the Basic Multilingual Plane once, as JSON Schema counts it', () => {
@@ -247,30 +250,30 @@ describe('range rules', () => {
 
     expect(answer).toHaveLength(3)
     expect(check({ key: 'minLength', value: 2 }, answer)).toBeUndefined()
-    expect(check({ key: 'minLength', value: 3 }, answer)).toBe(DEFAULT_MESSAGES.minLength)
+    expect(check({ key: 'minLength', value: 3 }, answer)).toBe(defaultText('minLength', 3))
     expect(check({ key: 'maxLength', value: 2 }, answer)).toBeUndefined()
-    expect(check({ key: 'maxLength', value: 1 }, answer)).toBe(DEFAULT_MESSAGES.maxLength)
+    expect(check({ key: 'maxLength', value: 1 }, answer)).toBe(defaultText('maxLength', 1))
   })
 
   it('applies numeric bounds inclusively', () => {
     expect(check({ key: 'min', value: 10 }, 10)).toBeUndefined()
-    expect(check({ key: 'min', value: 10 }, 9)).toBe(DEFAULT_MESSAGES.min)
+    expect(check({ key: 'min', value: 10 }, 9)).toBe(defaultText('min', 10))
     expect(check({ key: 'max', value: 10 }, 10)).toBeUndefined()
-    expect(check({ key: 'max', value: 10 }, 11)).toBe(DEFAULT_MESSAGES.max)
+    expect(check({ key: 'max', value: 10 }, 11)).toBe(defaultText('max', 10))
   })
 
   it('applies list bounds inclusively', () => {
     expect(check({ key: 'minItems', value: 2 }, ['one', 'two'])).toBeUndefined()
-    expect(check({ key: 'minItems', value: 2 }, ['one'])).toBe(DEFAULT_MESSAGES.minItems)
+    expect(check({ key: 'minItems', value: 2 }, ['one'])).toBe(defaultText('minItems', 2))
     expect(check({ key: 'maxItems', value: 2 }, ['one', 'two'])).toBeUndefined()
     expect(check({ key: 'maxItems', value: 2 }, ['one', 'two', 'three'])).toBe(
-      DEFAULT_MESSAGES.maxItems,
+      defaultText('maxItems', 2),
     )
   })
 
   it('rejects a list rule applied to a non-list value', () => {
-    expect(check({ key: 'minItems', value: 1 }, 'one')).toBe(DEFAULT_MESSAGES.minItems)
-    expect(check({ key: 'maxItems', value: 1 }, { one: true })).toBe(DEFAULT_MESSAGES.maxItems)
+    expect(check({ key: 'minItems', value: 1 }, 'one')).toBe(defaultText('minItems', 1))
+    expect(check({ key: 'maxItems', value: 1 }, { one: true })).toBe(defaultText('maxItems', 1))
   })
 })
 
@@ -571,7 +574,7 @@ describe('validateForm', () => {
   it('collects errors from nested fields, keyed by component key', () => {
     expect(validateForm(root, { age: 12 })).toEqual({
       first: DEFAULT_MESSAGES.required,
-      age: DEFAULT_MESSAGES.min,
+      age: defaultText('min', 18),
     })
   })
 })
@@ -1064,13 +1067,13 @@ describe('validateAcross and a key that lives on Object.prototype', () => {
 describe('length rules on a value that is not text', () => {
   it('counts the items in an array', () => {
     expect(check({ key: 'minLength', value: 2 }, ['a', 'b'])).toBeUndefined()
-    expect(check({ key: 'minLength', value: 3 }, ['a', 'b'])).toBe(DEFAULT_MESSAGES.minLength)
-    expect(check({ key: 'maxLength', value: 1 }, ['a', 'b'])).toBe(DEFAULT_MESSAGES.maxLength)
+    expect(check({ key: 'minLength', value: 3 }, ['a', 'b'])).toBe(defaultText('minLength', 3))
+    expect(check({ key: 'maxLength', value: 1 }, ['a', 'b'])).toBe(defaultText('maxLength', 1))
     expect(check({ key: 'maxLength', value: 2 }, ['a', 'b'])).toBeUndefined()
   })
 
   it('still measures text by its characters', () => {
-    expect(check({ key: 'minLength', value: 3 }, 'ab')).toBe(DEFAULT_MESSAGES.minLength)
+    expect(check({ key: 'minLength', value: 3 }, 'ab')).toBe(defaultText('minLength', 3))
     expect(check({ key: 'minLength', value: 2 }, 'ab')).toBeUndefined()
   })
 
@@ -1336,15 +1339,15 @@ describe('branches this file used to leave unexecuted', () => {
 
 describe('bounds and schemes', () => {
   it('fails min and max on a value that is not a number', () => {
-    expect(check({ key: 'min', value: 18 }, 'not telling')).toBe(DEFAULT_MESSAGES.min)
-    expect(check({ key: 'max', value: 65 }, 'not telling')).toBe(DEFAULT_MESSAGES.max)
+    expect(check({ key: 'min', value: 18 }, 'not telling')).toBe(defaultText('min', 18))
+    expect(check({ key: 'max', value: 65 }, 'not telling')).toBe(defaultText('max', 65))
   })
 
   it('still compares numbers, however they were typed', () => {
     expect(check({ key: 'min', value: 18 }, 21)).toBeUndefined()
     expect(check({ key: 'min', value: 18 }, '21')).toBeUndefined()
-    expect(check({ key: 'min', value: 18 }, 3)).toBe(DEFAULT_MESSAGES.min)
-    expect(check({ key: 'max', value: 65 }, '70')).toBe(DEFAULT_MESSAGES.max)
+    expect(check({ key: 'min', value: 18 }, 3)).toBe(defaultText('min', 18))
+    expect(check({ key: 'max', value: 65 }, '70')).toBe(defaultText('max', 65))
   })
 
   it.each(['javascript:alert(1)', 'data:text/html,<script>', 'vbscript:x', 'file:///etc/passwd'])(
@@ -1653,7 +1656,7 @@ describe('a repeater failing its own rule and the row limit at once', () => {
   it('keeps the rule failure rather than replacing it with the limit', () => {
     const rows = { addresses: Array.from({ length: MAX_ROWS + 1 }, () => ({ line1: 'x' })) }
 
-    expect(validateForm(root, rows)).toEqual({ addressList: DEFAULT_MESSAGES.maxLength })
+    expect(validateForm(root, rows)).toEqual({ addressList: defaultText('maxLength', 3) })
   })
 
   it('still reports the limit when the repeater own rules pass', () => {
