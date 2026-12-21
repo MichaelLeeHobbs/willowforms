@@ -553,6 +553,26 @@ function Toolbar({
   )
 }
 
+const TEXTLESS_INPUTS: ReadonlySet<string> = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+])
+
+/** Whether the control edits text, which it has its own undo and Delete for. */
+function editsText(target: Element): boolean {
+  if (target instanceof HTMLInputElement) return !TEXTLESS_INPUTS.has(target.type)
+  return (
+    target.tagName === 'TEXTAREA' || (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
+
 function useKeyboardShortcuts(
   api: DesignerApi,
   shell: RefObject<HTMLDivElement | null>,
@@ -570,16 +590,10 @@ function useKeyboardShortcuts(
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
-      const editable = event.target instanceof HTMLElement ? event.target : null
-      const tag = target?.tagName
-      const typing =
-        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || editable?.isContentEditable
-      if (typing) return
+      if (!target || editsText(target)) return
 
-      if (target?.closest('dialog[open]')) return
-      if (target?.closest('.fs-shell[data-fs-preview="true"]')) return
-
-      if (!target) return
+      if (target.closest('dialog[open]:not(.fs-drawer)')) return
+      if (target.closest('.fs-shell[data-fs-preview="true"]')) return
 
       const mod = event.ctrlKey || event.metaKey
 
@@ -596,8 +610,7 @@ function useKeyboardShortcuts(
       }
 
       const backspaceIsSafe =
-        target?.classList.contains('fs-shell') === true ||
-        Boolean(target?.closest('[data-fs-tree-row]'))
+        target.classList.contains('fs-shell') || Boolean(target.closest('[data-fs-tree-row]'))
 
       if (event.key === 'Backspace' && !backspaceIsSafe) return
 
@@ -608,6 +621,8 @@ function useKeyboardShortcuts(
       }
       if (event.key === 'Escape' && selectedKey) {
         if (dragging.current) return
+        // Escape closes an open drawer or an open list there.
+        if (target.closest('.fs-drawer, select')) return
 
         event.preventDefault()
         select(undefined)

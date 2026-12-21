@@ -56,6 +56,21 @@ test('the frame follows the component when the canvas scrolls', async ({ designe
   expect(Math.abs(frame.y - node.y)).toBeLessThanOrEqual(1)
 })
 
+test('selecting a component above the view brings its toolbar and name into view with it', async ({
+  designer,
+}) => {
+  await designer.page.setViewportSize({ width: 1280, height: 420 })
+  const surface = designer.page.locator('.fs-canvas__surface')
+  await designer.select('submit')
+  const view = await stableBox(surface)
+  expect((await stableBox(designer.node('email'))).y).toBeLessThan(view.y)
+
+  await designer.select('email')
+  for (const part of ['.fs-selection__toolbar', '.fs-selection__label']) {
+    expect((await stableBox(designer.page.locator(part))).y, part).toBeGreaterThanOrEqual(view.y)
+  }
+})
+
 test('selecting a field does not type into it, and the keystrokes reach the shell', async ({
   designer,
 }) => {
