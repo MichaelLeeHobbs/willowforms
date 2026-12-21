@@ -16,7 +16,13 @@ import type {
   FormDocument,
   PropValue,
 } from '@willowforms/core'
-import { MAX_ROWS, applyChange, contextValues, validateAcross } from '@willowforms/core'
+import {
+  MAX_ROWS,
+  applyChange,
+  contextValues,
+  validateAcross,
+  validateForm,
+} from '@willowforms/core'
 
 import { FormRenderer, resolveProp } from './index.js'
 import type { FormRendererProps, NodeRenderer, NodeRendererProps, RendererKit } from './index.js'
@@ -158,6 +164,31 @@ describe('data keys in the renderer', () => {
     )
 
     expect(screen.getByTestId('emailField-error').textContent).toBe('Required.')
+  })
+
+  it("shows core's error, or a host's own text for it, as text", () => {
+    const named: ComponentNode = {
+      ...field('nameField', 'name'),
+      schema: { type: 'string', validations: [{ key: 'minLength', value: 3 }] },
+    }
+    const form = documentOf([named, field('emailField', 'email')])
+    const found = validateForm(form.root, { name: 'Al' })
+    expect(found['nameField']?.code).toBe('minLength')
+
+    render(
+      <FormRenderer
+        document={form}
+        kit={kit}
+        data={{ name: 'Al' }}
+        errors={{ ...found, emailField: 'Already registered.' }}
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(screen.getByTestId('nameField-error').textContent).toBe(
+      'Too short. The minimum length is 3.',
+    )
+    expect(screen.getByTestId('emailField-error').textContent).toBe('Already registered.')
   })
 
   it('gives two components sharing a data key the same value and separate errors', () => {

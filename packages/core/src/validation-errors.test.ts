@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest'
+
+import { unexportableRules } from './schema.js'
+import { createDocument } from './factory.js'
+import { NO_ROWS, rowContext } from './rows.js'
+import type { ComponentNode, FormError, JsonValue, PropValue, ValidationRule } from './types.js'
+import { UNREADABLE_RULE, applyRule, validateField, validateForm } from './validation.js'
+
+describe('what a failed answer reports beside its message', () => {
+  it.each<[ValidationRule, JsonValue, FormError]>([
+    [{ key: 'required' }, '', { code: 'required', message: 'This field is required.' }],
+    [
+      { key: 'minLength', value: 7 },
+      '555',
+      { code: 'minLength', message: 'Too short. The minimum length is 7.', limit: 7 },
+    ],
+    [
+      { key: 'maxLength', value: 2 },
+      '555',
+      { code: 'maxLength', message: 'Too long. The maximum length is 2.', limit: 2 },
+    ],
+    [
+      { key: 'minItems', value: 2 },
+      ['a'],
+      { code: 'minItems', message: 'Add more items. The minimum is 2.', limit: 2 },
+    ],
+    [
+      { key: 'maxItems', value: 1 },
+      ['a', 'b'],
+      { code: 'maxItems', message: 'Remove some items. The maximum is 1.', limit: 1 },
+    ],
+    [{ key: 'min', value: 0.5 }, 0, { code: 'min', message: 'Enter 0.5 or more.', limit: 0.5 }],
+    [{ key: 'max', value: 40 }, 41, { code: 'max', message: 'Enter 40 or less.', limit: 40 }],
+    [{ key: 'pattern', value: '^a' }, 'b', { code: 'pattern', message: 'Invalid format.' }],
+  ])('names the rule, and its limit when it has one: %j', (rule, answer, error) => {
+    expect(applyRule(rule, answer, {})).toStrictEqual(error)
+  })
+
+  it('names the whole count a fractional length bound asks for', () => {
+    expect(applyRule({ key: 'minLength', value: 2.5 }, 'ab', {})?.limit).toBe(3)
+    expect(applyRule({ key: 'maxLength', value: 2.5 }, 'abc', {})?.limit).toBe(2)
+  })
+
+  it.each<ValidationRule['key']>(['minLength', 'maxLength', 'minItems', 'maxItems', 'min', 'max'])(
+    'names no limit for a %s rule whose bound is not a number, since no answer satisfies it',
+    (key) => {
+      const rule = { key, value: 'three' } as unknown as ValidationRule
+
+      expect(applyRule(rule, ['a'], {})).toStrictEqual({ code: key, message: UNREADABLE_RULE })
+    },
+  )
+
+  it('names the structural failures, which come from no rule', () => {
+    const list: ComponentNode = {
+      key: 'lineList',
+      dataKey: 'lines',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array' },
+      children: [],
+    }
+    const text = (validations: unknown[]): ComponentNode =>
+      ({ key: 'a', type: 'TextField', props: {}, schema: { type: 'string', validations } }) as never
+    const codeOf = (root: ComponentNode, data: Record<string, JsonValue>): string[] =>
+      Object.values(validateForm(root, data)).map((error) => error.code)
+
+    expect(codeOf(text([]), { a: 5 })).toEqual(['invalidType'])
+    expect(codeOf(text([{ key: 'future' }]), { a: 'x' })).toEqual(['unreadableRule'])
+    expect(codeOf(list, { lines: 'nope' })).toEqual(['notAList'])
+    expect(codeOf(list, { lines: Array.from({ length: 5001 }, () => ({})) })).toEqual([
+      'tooManyRows',
+    ])
+  })
+})
+
+describe("the limit in an author's own message", () => {
+  const max = (message: string | PropValue): ValidationRule => ({ key: 'max', value: 40, message })
+
+  it.each<[string, string | PropValue]>([
+    ['plain text', 'At most {limit} hours'],
+    ['a static value', { kind: 'static', value: 'At most {limit} hours' }],
+    ['a translation', { kind: 'i18n', key: 'hours' }],
+    ['a computed message', { kind: 'computed', expression: 'x' }],
+  ])('is written in place of {limit} in %s', (_, message) => {
+    const error = applyRule(
+      max(message),
+      41,
+      {},
+      {
+        messages: { hours: 'At most {limit} hours' },
+        evaluate: () => 'At most {limit} hours',
+      },
+    )
+
+    expect(error?.message).toBe('At most 40 hours')
+  })
+
+  it('leaves braces that name nothing as the author wrote them', () => {
+    expect(applyRule(max('{max} of {limit}'), 41, {})?.message).toBe('{max} of 40')
+    const required: ValidationRule = { key: 'required', message: 'Give {limit}' }
+    expect(applyRule(required, '', {})?.message).toBe('Give {limit}')
+  })
+})
+
+describe("VAL-RULE-19: a date answer outside its Date picker's earliest and latest dates", () => {
+  const picker = (
+    props: Record<string, PropValue>,
+    validations: ValidationRule[] = [],
+  ): ComponentNode => ({
+    key: 'startDate',
+    dataKey: 'starts',
+    type: 'DatePicker',
+    props,
+    schema: { type: 'date', validations },
+  })
+  const fixed = (value: JsonValue): PropValue => ({ kind: 'static', value })
+  const year = picker({ min: fixed('2026-01-01'), max: fixed('2026-12-31') })
+
+  it('is refused, naming the bound it is past', () => {
+    expect(validateForm(year, { starts: '2025-12-31' })).toEqual({
+      startDate: {
+        code: 'minDate',
+        message: 'Enter a date on or after 2026-01-01.',
+        limit: '2026-01-01',
+      },
+    })
+    expect(validateForm(year, { starts: '2027-01-01' })).toEqual({
+      startDate: {
+        code: 'maxDate',
+        message: 'Enter a date on or before 2026-12-31.',
+        limit: '2026-12-31',
+      },
+    })
+  })
+
+  it.each(['2026-01-01', '2026-06-15', '2026-12-31', '', null])('accepts %j', (starts) => {
+    expect(validateForm(year, { starts })).toEqual({})
+  })
+
+  it.each<[string, PropValue]>([
+    ['blank, as the kits default it', fixed('')],
+    ['text that is no calendar date', fixed('2026-1-1')],
+    ['a number', fixed(2026)],
+    ['a translation key', { kind: 'i18n', key: '2026-01-01' }],
+  ])('has no bound to pass when it is %s, which the date input ignores too', (_, min) => {
+    expect(validateForm(picker({ min }), { starts: '1999-01-01' })).toEqual({})
+    expect(unexportableRules({ ...createDocument('Trip', 'trip'), root: picker({ min }) })).toEqual(
+      [],
+    )
+  })
+
+  it('reads a computed bound through the evaluator, in a row, and has none without one', () => {
+    const node = picker({ min: { kind: 'computed', expression: 'data.opens' } })
+    const row = rowContext(NO_ROWS, { starts: '2026-03-01', opens: '2026-04-01' })
+    const evaluate = (_: string, data: Record<string, JsonValue>): JsonValue =>
+      data['opens'] ?? null
+
+    expect(validateField(node, {}, { row, evaluate })?.code).toBe('minDate')
+    expect(validateField(node, {}, { row })).toBeUndefined()
+    expect(
+      validateField(
+        node,
+        {},
+        {
+          row,
+          evaluate: () => {
+            throw new Error('no')
+          },
+        },
+      ),
+    ).toBeUndefined()
+  })
+
+  it("reports the author's rule first, whose message they wrote", () => {
+    const node = picker({ min: fixed('2026-01-01') }, [
+      { key: 'pattern', value: '^2026', message: 'Only 2026.' },
+    ])
+
+    expect(validateForm(node, { starts: '2025-01-01' })['startDate']?.message).toBe('Only 2026.')
+  })
+
+  it('reads the properties of a date field alone, and no inherited one', () => {
+    const text: ComponentNode = { ...year, schema: { type: 'string' } }
+    const inherited = picker(Object.create({ min: fixed('2026-01-01') }) as Record<string, never>)
+
+    expect(validateForm(text, { starts: '1999-01-01' })).toEqual({})
+    expect(validateForm(inherited, { starts: '1999-01-01' })).toEqual({})
+  })
+
+  it('DOC-SCH-04: is reported by the JSON Schema export, which has no keyword for it', () => {
+    const lost = (root: ComponentNode): string[] =>
+      unexportableRules({ ...createDocument('Trip', 'trip'), root }).map((loss) => loss.rule)
+
+    expect(lost(year)).toEqual(['an earliest date', 'a latest date'])
+    expect(lost(picker({ max: { kind: 'computed', expression: 'x' } }))).toEqual(['a latest date'])
+  })
+})
+
+describe('SEC-LIM-07: an answer longer than 4096 characters under a pattern rule', () => {
+  const grin = String.fromCodePoint(0x1f600)
+
+  it.each([
+    ['one code unit', 'a'],
+    ['two code units, such as an emoji', grin],
+  ])('is refused, counting characters of %s', (_, character) => {
+    const rule: ValidationRule = { key: 'pattern', value: '^.*$' }
+
+    expect(applyRule(rule, character.repeat(4096), {})).toBeUndefined()
+    expect(applyRule(rule, character.repeat(4097), {})?.code).toBe('pattern')
+  })
+
+  it('counts a mix of both, on either side of the limit', () => {
+    const rule: ValidationRule = { key: 'pattern', value: '^.*$' }
+
+    expect(applyRule(rule, grin.repeat(96) + 'a'.repeat(4000), {})).toBeUndefined()
+    expect(applyRule(rule, grin.repeat(97) + 'a'.repeat(4000), {})?.code).toBe('pattern')
+  })
+})
