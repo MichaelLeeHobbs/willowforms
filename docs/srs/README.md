@@ -114,6 +114,8 @@ Not generated yet.
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
 - 2026-12-21: Proposed HOST-REND-09 (issue 611), FILL-RES-09 (issue 613), ACT-CODE-14 (issue 663), FILL-ERR-06 and PREV-RUN-35 (issue 731), and WORK-SHELL-14 (issue 743).
+- 2026-12-21: Proposed BUILD-SEL-23, BUILD-TREE-17, CONF-COND-17, CONF-RULE-26 and ACT-AUTH-31 (issues 705 and 708), and LOC-DIR-08 (issue 655).
+- 2026-12-21: Proposed DOC-SCH-19.
 - 2026-12-21: Proposed BUILD-PAL-14, BUILD-PAL-15 and BUILD-PAL-16, to replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 (issue 707).
 - 2026-12-21: Proposed WORK-SHELL-11 and WORK-SHELL-12 (issue 588), and WORK-SHELL-13 (issue 699).
 - 2026-12-21: Proposed SEC-LIM-10 (issue 575).

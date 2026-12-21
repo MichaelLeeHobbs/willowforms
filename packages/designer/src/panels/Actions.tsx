@@ -157,8 +157,8 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
   return (
     <div className="fs-actions">
       <p className="fs-rules__note">
-        Choose what happens on each event. The host application applies the actions. Code actions
-        require a host-provided sandbox.
+        Choose what happens on each event. The website that shows the form carries the actions out,
+        and must supply a sandboxed evaluator to run code actions.
       </p>
       {supported.map((event) => {
         const refs = node.events?.[event] ?? []

@@ -174,6 +174,15 @@ export function Canvas({
     }
   }, [selected, selectedKey, parent, kit, addComponent, duplicateComponent, removeComponent])
 
+  const selectedType = api.selectedNode?.type
+  const selectedLabel = useMemo(
+    () =>
+      selectedType === undefined
+        ? undefined
+        : (indexKit(kit).get(selectedType)?.label ?? selectedType),
+    [kit, selectedType],
+  )
+
   const surfaceRef = useRef<HTMLDivElement>(null)
   const stepSelectRef = useRef<HTMLSelectElement>(null)
   const shownStep = useRef(current)
@@ -280,7 +289,9 @@ export function Canvas({
         else if (effect.kind === 'emit' && effect.event !== 'submit')
           notes.push(`Event “${effect.event}” requested. Preview only; no data was sent.`)
         else if (effect.kind !== 'emit' && effect.kind !== 'validate')
-          notes.push(`Action “${effect.kind}” requires a host handler; Preview did not apply it.`)
+          notes.push(
+            `Action “${effect.kind}” is for the website to carry out; Preview did not apply it.`,
+          )
       }
       setActionNote(notes.join(' '))
     },
@@ -594,7 +605,7 @@ export function Canvas({
             rendererKit={rendererKit}
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
-            selectedType={api.selectedNode?.type}
+            selectedLabel={selectedLabel}
             hoverKey={dragState ? undefined : hoverKey}
             {...(dragState || hover.row === undefined ? {} : { hoverRow: hover.row })}
             {...(selectionActions ? { actions: selectionActions } : {})}

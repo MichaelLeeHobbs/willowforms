@@ -18,7 +18,7 @@ be selected, moved, or dropped near.
 
 **Status: built.**
 
-Clicking a component selects it. A solid frame with a type label marks the selection; a dashed outline
+Clicking a component selects it. A solid frame labelled with the component's palette name marks the selection; a dashed outline
 follows the pointer. Both are absolutely positioned siblings measured from the target's
 `getBoundingClientRect`, never wrappers, so nothing about selection can disturb the kit's layout.
 
