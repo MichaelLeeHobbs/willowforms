@@ -380,6 +380,7 @@ describe('writing an answer at an address', () => {
       'addresses[1].__proto__',
       'addresses[1].bad-name',
       'addresses[-1].postcode',
+      '.email',
     ]) {
       expect(applyChange(data, address, 'x'), address).toBe(data)
     }
@@ -397,6 +398,7 @@ describe('writing an answer at an address', () => {
     expect(decodeAddress('addresses[1].postcode')?.key).toBe('postcode')
     expect(encodeRow(decodeAddress('addresses[1].postcode')?.path ?? NO_ROWS)).toBe('addresses[1]')
     expect(decodeAddress('addresses[1]')).toBeUndefined()
+    expect(decodeAddress('.postcode')).toBeUndefined()
   })
 })
 
