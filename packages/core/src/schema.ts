@@ -1,6 +1,6 @@
 /**
  * A one-way projection of the submitted data, never storage. See
- * docs/ARCHITECTURE.md.
+ * [the document model](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/ARCHITECTURE.md#the-document-model).
  */
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'

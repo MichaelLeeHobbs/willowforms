@@ -52,12 +52,16 @@ import '@willowforms/designer/styles.css'
 | `initialDocument` | `FormDocument`                     | yes      | Starting document                       |
 | `kit`             | `Kit`                              | yes      | Palette metadata                        |
 | `rendererKit`     | `RendererKit`                      | yes      | Canvas renderers for the same kit       |
-| `onChange`        | `(document: FormDocument) => void` | no       | Fires on every change                   |
+| `onChange`        | `(document: FormDocument) => void` | no       | Fires at mount, then on every change    |
 | `onSave`          | `(document: FormDocument) => void` | no       | Shows a Save button when passed         |
 | `theme`           | `'system' \| 'light' \| 'dark'`    | no       | Controlled designer colour mode         |
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection |
 | `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`    |
 | `rawEditing`      | `boolean`                          | no       | `false` turns off raw editing           |
+
+`createDocument(name, id)` from `@willowforms/core` makes the empty document a new form starts from; `id` is the host's own identifier for the form. A stored document goes through `loadDocument`.
+
+`onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -133,7 +137,7 @@ const [data, setData] = useState<FormData>({})
 const [errors, setErrors] = useState<FormErrors>({})
 
 <FormRenderer
-  document={doc}
+  document={formDocument}
   kit={renderers}
   data={data}
   errors={errors}
@@ -154,7 +158,7 @@ the literal text `addresses[1].line1` rather than updating the row, and the form
 discarding every keystroke inside a repeater. `applyChange` also refuses a reserved name and returns
 the input unchanged when the address cannot be placed, so a hostile index cannot mint a sparse array.
 
-Submitting is `setErrors(validateForm(doc.root, data))` and checking whether the result is empty. That is
+Submitting is `setErrors(validateForm(formDocument.root, data))` and checking whether the result is empty. That is
 the same call a server makes on the same document, which is the whole reason validation lives in core.
 See [08-validation.md](08-validation.md#server-parity).
 

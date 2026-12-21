@@ -13,7 +13,7 @@ export type PropValue =
 
 /**
  * Closed on purpose: evaluated without executing anything. See
- * [01-document-model.md](../../../docs/spec/01-document-model.md).
+ * [the document model](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/01-document-model.md#conditions).
  */
 export type Condition =
   | { op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte'; left: Operand; right: Operand }
@@ -140,7 +140,7 @@ export type FormData = Record<string, JsonValue>
 /**
  * Never submitted. JSON only: `renderWhen` gates validation, so a server must be able to
  * hold the same context as the browser, or it silently skips fields the browser checked.
- * See [12-api.md](../../../docs/spec/12-api.md#state-that-is-not-an-answer).
+ * See [the public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#state-that-is-not-an-answer).
  */
 
 export type FormContext = Readonly<Record<string, JsonValue>>

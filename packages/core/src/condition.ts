@@ -1,4 +1,7 @@
-/** A closed vocabulary, not a language: see docs/spec/01-document-model.md#conditions. */
+/**
+ * A closed vocabulary, not a language: see
+ * [conditions](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/01-document-model.md#conditions).
+ */
 
 import { isEmpty, readPath, valueOf } from './json.js'
 import type { RowContext } from './rows.js'
