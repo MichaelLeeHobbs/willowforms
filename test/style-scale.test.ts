@@ -65,7 +65,7 @@ const SHEETS: [name: string, sheet: Sheet][] = [
         '.fs-dialog__close 18px',
         '.fs-binding__default 10px',
         '.fs-rules__count 10px',
-        '.fs-prop-row label 13px',
+        '.fs-prop-row label, .fs-prop-row__caption 13px',
       ],
       spacing: [
         '.fs-visually-hidden -1px',

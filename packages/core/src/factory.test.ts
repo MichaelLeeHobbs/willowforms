@@ -168,6 +168,37 @@ describe('the prototype-pollution defence the restructure was for', () => {
   })
 })
 
+describe('a kit that declares one type twice', () => {
+  const declare = (type: string, label: string): ComponentDef => ({
+    type,
+    label,
+    icon: 'text',
+    group: 'inputs',
+    defaultProps: {},
+    props: [],
+    events: [],
+  })
+  const own = declare('Field', "The host's")
+  const kit: Kit = {
+    id: 'k',
+    label: 'K',
+    components: [declare('Field', "The kit's"), declare('Other', 'Other'), own],
+  }
+
+  it('KIT-CUST-13: describes the type by the later declaration', () => {
+    expect(indexKit(kit).get('Field')).toBe(own)
+  })
+
+  it('KIT-CUST-13: offers the later declaration once, where the first one stood', () => {
+    expect(groupKit(kit)).toEqual([
+      { group: 'inputs', components: [own, declare('Other', 'Other')] },
+    ])
+    expect(groupKit({ ...kit, components: [own, own] })).toEqual([
+      { group: 'inputs', components: [own] },
+    ])
+  })
+})
+
 describe('a kit whose component list is not one', () => {
   it.each([
     ['absent', undefined],

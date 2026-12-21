@@ -1504,6 +1504,30 @@ describe('the renderer over an untrusted document', () => {
   })
 })
 
+describe('a component type named after an Object.prototype member', () => {
+  it.each(Object.getOwnPropertyNames(Object.prototype))(
+    'FILL-RES-06, FILL-ERR-03: %s gets the notice and its error, on a server too',
+    (type) => {
+      const node: ComponentNode = { key: 'mystery', type, props: {} }
+
+      const html = renderToString(
+        <FormRenderer
+          document={documentOf([node])}
+          kit={kit}
+          data={{}}
+          errors={{ mystery: 'This field is required.' }}
+          onChange={() => undefined}
+        />,
+      )
+
+      const shown = new DOMParser().parseFromString(html, 'text/html')
+      expect(shown.querySelector('[data-fs-key="mystery"]')?.textContent).toBe(
+        'No renderer for component type ' + type + ' (key mystery).This field is required.',
+      )
+    },
+  )
+})
+
 describe('a throw from RenderNode before it reaches the kit component', () => {
   const kitThrowingOn = (type: string): RendererKit => ({
     id: 'hostile',
