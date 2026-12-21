@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type {
   FieldSchema,
   JsonValue,
+  KeyScopes,
   PropSchema,
   PropValue,
   ValidationKey,
@@ -19,8 +20,10 @@ import {
 } from '@willowforms/core'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
+import { encodeRef } from './answers.js'
+import type { AnswerScope } from './answers.js'
 import { translationKey } from './Binding.js'
-import { PropRow } from './Properties.js'
+import { PropRow, withoutOwn } from './Properties.js'
 import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
 import { GuardRow } from './GuardRow.js'
@@ -34,6 +37,8 @@ interface RuleDef {
   label: string
   parameter: Parameter
   hint?: string
+  /** The data types docs/spec/08-validation.md applies it to. Absent: every one. */
+  types?: FieldSchema['type'][]
 }
 
 const NOT_EXPORTED =
@@ -41,18 +46,29 @@ const NOT_EXPORTED =
 
 const RULES: RuleDef[] = [
   { key: 'required', label: 'Required', parameter: 'none' },
-  { key: 'minLength', label: 'Minimum length', parameter: 'number' },
-  { key: 'maxLength', label: 'Maximum length', parameter: 'number' },
-  { key: 'minItems', label: 'Minimum items', parameter: 'number' },
-  { key: 'maxItems', label: 'Maximum items', parameter: 'number' },
-  { key: 'min', label: 'Minimum', parameter: 'number' },
-  { key: 'max', label: 'Maximum', parameter: 'number' },
+  { key: 'minLength', label: 'Minimum length', parameter: 'number', types: ['string', 'array'] },
+  { key: 'maxLength', label: 'Maximum length', parameter: 'number', types: ['string', 'array'] },
+  { key: 'minItems', label: 'Minimum items', parameter: 'number', types: ['array'] },
+  { key: 'maxItems', label: 'Maximum items', parameter: 'number', types: ['array'] },
+  { key: 'min', label: 'Minimum', parameter: 'number', types: ['number'] },
+  { key: 'max', label: 'Maximum', parameter: 'number', types: ['number'] },
   { key: 'matches', label: 'Matches field', parameter: 'field' },
-  { key: 'after', label: 'After field', parameter: 'field' },
-  { key: 'pattern', label: 'Pattern', parameter: 'text', hint: 'Regular expression' },
-  { key: 'email', label: 'Email', parameter: 'none' },
-  { key: 'url', label: 'URL', parameter: 'none' },
-  { key: 'uuid', label: 'UUID', parameter: 'none' },
+  {
+    key: 'after',
+    label: 'After field',
+    parameter: 'field',
+    types: ['string', 'date', 'number'],
+  },
+  {
+    key: 'pattern',
+    label: 'Pattern',
+    parameter: 'text',
+    hint: 'Regular expression',
+    types: ['string'],
+  },
+  { key: 'email', label: 'Email', parameter: 'none', types: ['string'] },
+  { key: 'url', label: 'URL', parameter: 'none', types: ['string'] },
+  { key: 'uuid', label: 'UUID', parameter: 'none', types: ['string'] },
   {
     key: 'custom',
     label: 'Custom expression',
@@ -72,6 +88,8 @@ const FIELD_TYPES: FieldSchema['type'][] = [
   'object',
   'file',
 ]
+
+const UNLISTED = '(unlisted)'
 
 function makeRule(key: ValidationKey): ValidationRule {
   switch (key) {
@@ -238,6 +256,15 @@ export function Rules({ api }: RulesProps): ReactNode {
   const taken = keysInUse(api.document)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
+  const typeListed = FIELD_TYPES.includes(schema.type)
+  const suits = (r: RuleDef): boolean => !typeListed || !r.types || r.types.includes(schema.type)
+  const unsuited = addable.filter((r) => !suits(r))
+
+  // Compared with itself, After never passes and Matches never fails. Its answer goes to the
+  // nearest scope, so in a row the form may hold a different answer of the same name.
+  const comparable: KeyScopes = scopes.row
+    ? { form: scopes.form, row: withoutOwn(scopes.row, node) }
+    : { form: withoutOwn(scopes.form, node) }
 
   return (
     <div className="fs-rules">
@@ -245,10 +272,15 @@ export function Rules({ api }: RulesProps): ReactNode {
         <label htmlFor={idBase + '-fs-field-type'}>Data type</label>
         <select
           id={idBase + '-fs-field-type'}
-          value={schema.type}
+          value={typeListed ? schema.type : UNLISTED}
           onChange={(e) => write({ type: e.target.value as FieldSchema['type'] })}
           aria-describedby={typeNote}
         >
+          {!typeListed && (
+            <option value={UNLISTED}>
+              {schema.type === undefined ? '(none)' : 'Other: ' + String(schema.type)}
+            </option>
+          )}
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
               {type}
@@ -300,6 +332,7 @@ export function Rules({ api }: RulesProps): ReactNode {
                 onRemove={() => remove(at)}
                 dataKeys={scopes.form}
                 rowDataKeys={scopes.row}
+                comparable={comparable}
                 componentKey={node.key}
                 taken={taken}
                 messageKey={freshKey(
@@ -343,8 +376,8 @@ export function Rules({ api }: RulesProps): ReactNode {
             const key = e.target.value as ValidationKey
             if (!key) return
             if (key === 'matches' || key === 'after') {
-              const rowField = scopes.row?.[0]
-              const formField = scopes.form[0] ?? ''
+              const rowField = comparable.row?.[0]
+              const formField = comparable.form[0] ?? ''
               write({
                 validations: [
                   ...stored,
@@ -357,14 +390,21 @@ export function Rules({ api }: RulesProps): ReactNode {
           }}
         >
           <option value="">Add a rule…</option>
-          {addable.map((r) => (
-            <option key={r.key} value={r.key}>
-              {r.label}
-            </option>
-          ))}
+          {addable.filter(suits).map(ruleOption)}
+          {unsuited.length > 0 && (
+            <optgroup label="For other data types">{unsuited.map(ruleOption)}</optgroup>
+          )}
         </select>
       </div>
     </div>
+  )
+}
+
+function ruleOption({ key, label }: RuleDef): ReactNode {
+  return (
+    <option key={key} value={key}>
+      {label}
+    </option>
   )
 }
 
@@ -438,6 +478,8 @@ interface RuleRowProps {
   onRemove: () => void
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
+  /** What Matches and After are offered: `dataKeys` and `rowDataKeys` without the field's own. */
+  comparable: KeyScopes
   componentKey: string
   taken: ReadonlySet<string>
   messageKey: string
@@ -486,6 +528,7 @@ function RuleRow({
   onRemove,
   dataKeys,
   rowDataKeys,
+  comparable,
   componentKey,
   taken,
   messageKey,
@@ -567,36 +610,7 @@ function RuleRow({
         )}
 
         {(rule.key === 'matches' || rule.key === 'after') && (
-          <div className="fs-prop-row">
-            <label htmlFor={id + '-field'}>Compare with</label>
-            <select
-              id={id + '-field'}
-              value={(rule.scope ?? 'form') + ':' + rule.field}
-              onChange={(event) => {
-                const separator = event.target.value.indexOf(':')
-                const scope = event.target.value.slice(0, separator) as 'form' | 'row'
-                const field = event.target.value.slice(separator + 1)
-                if (scope === 'row') {
-                  onChange({ ...rule, field, scope })
-                } else {
-                  const { scope: _scope, ...rest } = rule
-                  onChange({ ...rest, field })
-                }
-              }}
-            >
-              <option value="form:">Choose a field…</option>
-              {dataKeys.map((key) => (
-                <option key={'form:' + key} value={'form:' + key}>
-                  Form: {key}
-                </option>
-              ))}
-              {rowDataKeys?.map((key) => (
-                <option key={'row:' + key} value={'row:' + key}>
-                  This row: {key}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CompareWith id={id + '-field'} rule={rule} comparable={comparable} onChange={onChange} />
         )}
 
         <RuleMessage
@@ -629,6 +643,53 @@ function RuleRow({
         />
       </div>
     </li>
+  )
+}
+
+function CompareWith({
+  id,
+  rule,
+  comparable,
+  onChange,
+}: {
+  id: string
+  rule: Extract<ValidationRule, { key: 'matches' | 'after' }>
+  comparable: KeyScopes
+  onChange: (rule: ValidationRule) => void
+}): ReactNode {
+  const scope: AnswerScope = rule.scope === 'row' ? 'row' : 'form'
+  // A host's document can hold anything here, and React throws on an object it is given to draw.
+  const field = typeof rule.field === 'string' ? rule.field : ''
+  const listed = scope === 'row' ? (comparable.row ?? []) : comparable.form
+  const option = (of: AnswerScope, key: string): ReactNode => (
+    <option key={encodeRef(of, key)} value={encodeRef(of, key)}>
+      {of === 'row' ? 'This row' : 'Form'}: {key}
+    </option>
+  )
+
+  return (
+    <div className="fs-prop-row">
+      <label htmlFor={id}>Compare with</label>
+      <select
+        id={id}
+        value={encodeRef(scope, field)}
+        onChange={(event) => {
+          const separator = event.target.value.indexOf(':')
+          const chosen = event.target.value.slice(separator + 1)
+          if (event.target.value.slice(0, separator) === 'row') {
+            onChange({ ...rule, field: chosen, scope: 'row' })
+          } else {
+            const { scope: _scope, ...rest } = rule
+            onChange({ ...rest, field: chosen })
+          }
+        }}
+      >
+        <option value="form:">Choose a field…</option>
+        {field && !listed.includes(field) && option(scope, field)}
+        {comparable.form.map((key) => option('form', key))}
+        {comparable.row?.map((key) => option('row', key))}
+      </select>
+    </div>
   )
 }
 
@@ -669,16 +730,10 @@ function RuleMessage({
   | 'batch'
   | 'onChange'
 > & { rule: ValidationRule }): ReactNode {
-  const value = messageValue(rule.message)
   return (
     <PropRow
-      // A stored expression or condition, which the row does not offer, still names itself in the picker.
-      schema={{
-        ...MESSAGE,
-        computable: value?.kind === 'computed',
-        conditional: value?.kind === 'condition',
-      }}
-      value={value}
+      schema={MESSAGE}
+      value={messageValue(rule.message)}
       defaultValue={undefined}
       placeholder={DEFAULT_MESSAGES[rule.key]}
       componentKey={componentKey}

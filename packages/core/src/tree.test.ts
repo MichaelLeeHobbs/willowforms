@@ -14,7 +14,7 @@ import type {
   PropValue,
   ValidationRule,
 } from './types.js'
-import { childNodesOf, dataKeyOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf } from './nodes.js'
 import {
   collectKeys,
   duplicateNode,
@@ -1111,7 +1111,7 @@ describe('validateDocument and unrecognised tags', () => {
   it('rejects a renderWhen whose kind is not one of them', () => {
     expect(
       codes({ renderWhen: { kind: 'conditon' } } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('rejects a rule guard whose kind is not one of them', () => {
@@ -1122,7 +1122,7 @@ describe('validateDocument and unrecognised tags', () => {
           validations: [{ key: 'required', when: { kind: 'conditon' } }],
         },
       } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('rejects a validation whose key is not a rule', () => {
@@ -1130,7 +1130,7 @@ describe('validateDocument and unrecognised tags', () => {
       codes({
         schema: { type: 'string', validations: [{ key: 'requird' }] },
       } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('accepts the rules that do exist', () => {
@@ -1167,7 +1167,7 @@ describe('validateDocument over the whole document', () => {
 
   describe('the document envelope', () => {
     it('rejects a version this library did not write', () => {
-      expect(codes(docWith({ version: '2' }))).toContain('malformed')
+      expect(codes(docWith({ version: '2' }))).toContain('unsupported')
       expect(codes(docWith({ version: undefined }))).toContain('malformed')
     })
 
@@ -1182,7 +1182,7 @@ describe('validateDocument over the whole document', () => {
 
     it('rejects settings that are not an object or are not defined by version 1', () => {
       expect(codes(docWith({ settings: 'nope' }))).toContain('malformed')
-      expect(codes(docWith({ settings: { errorType: 'Alert' } }))).toContain('malformed')
+      expect(codes(docWith({ settings: { errorType: 'Alert' } }))).toContain('unsupported')
     })
 
     it('accepts the reserved empty settings object', () => {
@@ -1191,7 +1191,7 @@ describe('validateDocument over the whole document', () => {
 
     it('rejects a language entry missing the parts the renderer reads', () => {
       const languages = [{ code: 'en', name: 'English', bidi: 'sideways' }]
-      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('malformed')
+      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('unsupported')
       expect(
         codes(docWith({ languages: [{ code: 'en', bidi: 'ltr' }], defaultLanguage: 'en' })),
       ).toContain('malformed')
@@ -1278,12 +1278,12 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects an operator it does not have', () => {
-      expect(codes(renderWhen({ op: 'equals', left: {}, right: {} }))).toContain('malformed')
+      expect(codes(renderWhen({ op: 'equals', left: {}, right: {} }))).toContain('unsupported')
     })
 
     it('rejects an operand that is not one', () => {
       expect(codes(renderWhen({ op: 'truthy', value: { kind: 'field', dataKey: 'a' } }))).toContain(
-        'malformed',
+        'unsupported',
       )
       expect(codes(renderWhen({ op: 'truthy', value: { kind: 'ref' } }))).toContain('malformed')
       expect(codes(renderWhen({ op: 'truthy', value: 'a' }))).toContain('malformed')
@@ -1294,7 +1294,7 @@ describe('validateDocument over the whole document', () => {
         codes(
           renderWhen({ op: 'truthy', value: { kind: 'ref', dataKey: 'a', scope: 'sideways' } }),
         ),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
 
     it('rejects a membership test whose options are not a list', () => {
@@ -1311,14 +1311,14 @@ describe('validateDocument over the whole document', () => {
             conditions: [{ op: 'not', condition: { op: 'equals', left: {}, right: {} } }],
           }),
         ),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
   })
 
   describe('a field schema', () => {
     it('rejects a data type this library does not have', () => {
       expect(codes(nodeWith({ schema: { type: 'integer', validations: [] } }))).toContain(
-        'malformed',
+        'unsupported',
       )
     })
 
@@ -1372,7 +1372,7 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects a device this library does not have', () => {
-      expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('malformed')
+      expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('unsupported')
     })
 
     it('accepts the devices it does have', () => {
@@ -1389,14 +1389,14 @@ describe('validateDocument over the whole document', () => {
   describe('events', () => {
     it('rejects an action reference whose type is neither kind', () => {
       expect(codes(nodeWith({ events: { onChange: [{ name: 'go', type: 'magic' }] } }))).toContain(
-        'malformed',
+        'unsupported',
       )
     })
 
     it('rejects an event this library does not raise', () => {
       expect(
         codes(nodeWith({ events: { onTelepathy: [{ name: 'go', type: 'builtin' }] } })),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
 
     it('accepts a known builtin reference', () => {
@@ -1408,7 +1408,7 @@ describe('validateDocument over the whole document', () => {
     it('rejects an unknown builtin reference', () => {
       expect(
         codes(nodeWith({ events: { onChange: [{ name: 'submit', type: 'builtin' }] } })),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
   })
 })
@@ -1765,7 +1765,7 @@ describe('validateDocument and a node with no usable key', () => {
     const codes = validateDocument(broken(key)).map((problem) => problem.code)
 
     expect(codes.length).toBeGreaterThan(1)
-    expect(codes.some((code) => code === 'malformed')).toBe(true)
+    expect(codes).toContain('unsupported')
   })
 
   it('still reports nothing for a node that is fine', () => {
@@ -1825,6 +1825,96 @@ describe('walk', () => {
     walk(leaf('only'), (node) => seen.push(node.key))
 
     expect(seen).toEqual(['only'])
+  })
+})
+
+describe('tree edits at the depth bound', () => {
+  /** `from` is the outermost key's number, so the node keyed `n7` of `chain('n', 0, 9)` is at depth 7. */
+  const chain = (prefix: string, from: number, to: number): ComponentNode => {
+    let node = container(prefix + String(to), [])
+    for (let i = to - 1; i >= from; i -= 1) node = container(prefix + String(i), [node])
+    return node
+  }
+  const n = (depth: number): string => 'n' + String(depth)
+
+  it('BUILD-TREE-16: inserts at the deepest level a walker reads, and refuses the one below it', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH)
+
+    const deepest = insertNode(root, n(MAX_TREE_DEPTH - 1), leaf('z'))
+    expect(findParent(deepest, 'z')?.key).toBe(n(MAX_TREE_DEPTH - 1))
+    expect(insertNode(root, n(MAX_TREE_DEPTH), leaf('z'))).toBe(root)
+  })
+
+  it('measures an inserted subtree by its deepest branch', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH - 3)
+    const branches = (deepest: number): ComponentNode =>
+      container('z', [leaf('short'), chain('b', 1, deepest)])
+
+    expect(findNode(insertNode(root, n(MAX_TREE_DEPTH - 3), branches(2)), 'b2')?.key).toBe('b2')
+    expect(insertNode(root, n(MAX_TREE_DEPTH - 3), branches(3))).toBe(root)
+  })
+
+  it('leaves alone a node too deep to look up', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH + 1)
+    expect(findNode(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+    expect(findParent(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+    expect(findParent(root, n(MAX_TREE_DEPTH))?.key).toBe(n(MAX_TREE_DEPTH - 1))
+
+    expect(removeNode(root, n(MAX_TREE_DEPTH + 1))).toBe(root)
+    expect(updateNode(root, n(MAX_TREE_DEPTH + 1), (node) => ({ ...node, type: 'X' }))).toBe(root)
+    expect(findNode(removeNode(root, n(MAX_TREE_DEPTH)), n(MAX_TREE_DEPTH))).toBeUndefined()
+  })
+
+  it('updates the node a lookup finds when a deeper one, out of reach, holds its key', () => {
+    const buried = insertNode(chain('n', 0, 300), 'n300', leaf('spare'))
+    const root = container('top', [
+      updateNode(buried, 'spare', () => chain('m', 301, MAX_TREE_DEPTH + 1)),
+      leaf('m' + String(MAX_TREE_DEPTH)),
+    ])
+
+    const next = updateNode(root, 'm' + String(MAX_TREE_DEPTH), (node) => ({ ...node, type: 'X' }))
+
+    expect(findNode(root, 'm' + String(MAX_TREE_DEPTH))).toBe(root.children?.[1])
+    expect(next.children?.[1]?.type).toBe('X')
+  })
+
+  it('BUILD-TREE-16: moves a subtree as deep as a document may nest, and keeps it when the move goes deeper', () => {
+    const root = container('top', [chain('n', 1, 300), chain('m', 0, 200)])
+
+    const moved = moveNode(root, 'm0', 'n299')
+    expect(pathTo(moved, 'm200')).toHaveLength(MAX_TREE_DEPTH + 1)
+    expect(validateDocument({ ...createDocument('Deep', 'deep'), root: moved })).toEqual([])
+
+    expect(moveNode(root, 'm0', 'n300')).toBe(root)
+  })
+
+  it('BUILD-SEL-20: mints no key that a node past the bound already holds', () => {
+    const deep = chain('n', 1, MAX_TREE_DEPTH)
+    const holding = updateNode(deep, n(MAX_TREE_DEPTH), (node) => ({
+      ...node,
+      children: [leaf('a2'), leaf('textField')],
+    }))
+    const root = container('top', [leaf('a'), holding])
+    expect(findNode(root, 'a2')).toBeUndefined()
+
+    expect(duplicateNode(root, 'a')?.key).toBe('a3')
+    expect(generateKey(root, 'TextField')).toBe('textField2')
+  })
+
+  it('mints a key for a tree that contains itself', () => {
+    const root = container('top', [leaf('a')])
+    root.children?.push(root)
+
+    expect(duplicateNode(root, 'a')?.key).toBe('a2')
+  })
+
+  it('BUILD-TREE-16: duplicates down to the bound and refuses a subtree that goes past it', () => {
+    const atBound = chain('n', 0, MAX_TREE_DEPTH)
+    const copy = duplicateNode(atBound, 'n1')
+    expect(copy && flatten(copy)).toHaveLength(MAX_TREE_DEPTH)
+
+    expect(duplicateNode(chain('n', 0, MAX_TREE_DEPTH + 1), 'n1')).toBeUndefined()
+    expect(duplicateNode(chain('n', 0, 20_000), 'n1')).toBeUndefined()
   })
 })
 

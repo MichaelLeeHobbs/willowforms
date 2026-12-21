@@ -16,6 +16,7 @@ CI typechecks and runs the unit and integration suites twice: on React 19 with M
 ## Change rules
 
 - The document `version` changes only when an existing document needs migration.
+- A new rule, condition operator, binding or operand kind, scope, data type, device, event, action, writing direction or document setting is additive, so it keeps the document `version`. An earlier `loadDocument` still refuses a document that uses one, because it cannot enforce what it does not know, and reports it under the `unsupported` code. A host that deploys the designer and a server gate separately upgrades the gate first.
 - `loadDocument` owns migrations and remains the supported boundary for stored or network input.
 - Additive optional fields and new exports are compatible within a pre-release line.
 - Removing or renaming a public export, prop, document field, component type, rule, event, or effect must

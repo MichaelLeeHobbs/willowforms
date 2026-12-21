@@ -64,6 +64,15 @@ gets, with a message that names the limit; a default text field is about 19 valu
 if it is a plain one, so a `Map` or a `Date` is refused. An object held in two places is not a cycle and
 loads: tree edits share structure, so a document the designer edited in memory usually holds one.
 
+**A name this version does not define is `unsupported`, not `malformed`.** The closed lists of a version
+`'1'` document (rules, condition operators, binding and operand kinds, scopes, data types, devices, events,
+actions, writing directions and settings) grow without a new `version`. A document using a member this
+library does not know was most likely written by a newer one, and so was one whose `version` is a later
+whole number. Either is refused under `unsupported`, so a host can say "upgrade" instead of "broken". A
+misspelled name gets the same code, since nothing tells the two apart. A value that is not text where a
+name belongs is `malformed`. A host that finds one `unsupported` error treats the document that way,
+whatever else is listed: the other errors may only follow from the part it could not read.
+
 **Core owns migrations.** `loadDocument(unknown)` takes arbitrary JSON and returns either a document at
 the current version or the list of reasons it cannot be one. Every host would otherwise reimplement the
 same upgrade logic, badly and differently, and a form definition outlives the code that wrote it.
@@ -73,8 +82,8 @@ same upgrade logic, badly and differently, and a form definition outlives the co
 - Migrations are ordered and total: each takes version N to N+1 and cannot fail. A document that cannot
   be migrated is rejected at load, not half-converted.
 - A migration is found by the document's `version` as an own key of the registry. A version that names
-  an inherited property, such as `"toString"` or `"__proto__"`, is an unknown version and gets the same
-  error as any other version that has no migration.
+  an inherited property, such as `"toString"` or `"__proto__"`, is an unknown version. It is `malformed`,
+  like any other version that is not a later whole number.
 - An export carries the version it was written against, which is what makes the above possible.
 - `validateDocument` stays separate. Migration answers "what shape is this", validation answers "is this
   shape coherent", and conflating them means a structurally broken document at the current version gets
@@ -243,7 +252,10 @@ The empty case is subtler than it sounds. An empty `and` is true and an empty
 `or` is false, because that is what those operations mean over no arguments and it lets a half-built
 condition in the panel behave. But a `conditions` that is not a list is malformed, and routing it through
 an empty array would make `and` true and **show** a component whose visibility rule is broken. The same
-applies to `notIn` with a malformed option list. Both are false.
+applies to `notIn` with a malformed option list. Both are false. Two values the
+evaluator has not told apart when it reaches 200 levels, where it stops, are unreadable as well, so `ne`
+and `notIn` do not call them different. It stops there for good, without looking for a difference in a part
+it had yet to read.
 
 `empty` and `truthy` are different questions and the vocabulary keeps them apart: `0` and `false` are
 answers, so they are not empty, and both are falsy. `isEmpty` is shared with validation, because "empty"
