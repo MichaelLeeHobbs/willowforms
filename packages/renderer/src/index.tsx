@@ -60,7 +60,7 @@ import type {
 
 import { sha256Hex } from './digest.js'
 
-export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
+export { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './kit-props.js'
 export { headingLevel } from './heading-level.js'
 export type { HeadingLevel } from './heading-level.js'
 
@@ -740,7 +740,7 @@ export interface FormRendererProps {
   /**
    * Never submitted. A path this does not hold quietly hides the component that reads it,
    * and on a server also skips validating it: call `missingContext(document.root, context)`
-   * at startup.
+   * at startup, once per step's context for a form with steps.
    */
   context?: FormContext
   navigation?: FormNavigation

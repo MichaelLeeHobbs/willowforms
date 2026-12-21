@@ -381,3 +381,27 @@ describe('a form under a right-to-left host set up as MUI documents', () => {
     expect(container.querySelector('[data-fs-key="name"] input')).toBe(input)
   })
 })
+
+describe('a Card', () => {
+  it.each([
+    ['comfortable', '16px'],
+    ['compact', '12px'],
+  ])('separates its children in a %s form by %s', (density, gap) => {
+    const card: ComponentNode = {
+      key: 'card',
+      type: 'Card',
+      props: { density: prop(density) },
+      children: [{ key: 'inside', type: 'Text', props: { text: prop('Inside') } }],
+    }
+    const { container } = render(
+      <FormRenderer
+        document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [card] })}
+        kit={muiRendererKit}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    const inside = container.querySelector('[data-fs-key="inside"]')!
+    expect(getComputedStyle(inside.parentElement!).gap).toBe(gap)
+  })
+})

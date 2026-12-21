@@ -13,14 +13,14 @@ clean commit whose specification status matches the implementation.
 5. Run `pnpm e2e` and `pnpm e2e:dist`. The second command builds the playground through package export
    maps and opens the production bundle in Chromium.
 6. When package contents changed, run `npm pack --dry-run` in each changed package and inspect the file
-   list; the distribution check runs it too but prints only a summary.
+   list; the distribution check reads the same list but prints only a summary.
 7. Verify package versions, peer ranges, changelog entries, and document migrations as one change. The
    five packages share one version, and `CHANGELOG.md` has a `## [<version>]` section for it.
 8. Tag the reviewed commit on `main` as `v<version>` and push the tag. The tag starts
    `.github/workflows/publish.yml`, which runs every CI job again on that commit, refuses a tag that is
    not on `main` or that disagrees with the package versions or the changelog
-   (`node scripts/check-release.mjs v<version>` runs the same check locally), then publishes all five
-   packages with npm provenance. A prerelease goes to the dist-tag named by its label, so
+   (`node scripts/check-release.mjs v<version>` runs the same check locally), packs and checks the five
+   tarballs, then publishes those same files with npm provenance from a job that runs nothing else. A prerelease goes to the dist-tag named by its label, so
    `0.1.0-beta.0` publishes under `beta`; a stable version goes to `latest`. Merging to `main` never
    publishes.
 9. Install the published packages into a fresh consumer before promoting the release.

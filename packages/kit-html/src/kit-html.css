@@ -29,6 +29,7 @@
   /* Unset, so secondary text falls back to --fsh-muted until an author sets it on a Box. */
   --fsh-box-muted: initial;
 
+  color-scheme: light;
   display: flex;
   flex-direction: column;
   margin-inline: auto;
@@ -55,6 +56,8 @@
     --fsh-warning: #e0a33c;
     --fsh-shadow: 0 2px 14px rgb(0 0 0 / 55%);
     --fsh-scrollbar-thumb: #79828f;
+
+    color-scheme: dark;
   }
 }
 
@@ -71,6 +74,8 @@
   --fsh-warning: #e0a33c;
   --fsh-shadow: 0 2px 14px rgb(0 0 0 / 55%);
   --fsh-scrollbar-thumb: #79828f;
+
+  color-scheme: dark;
 }
 
 .fsh-screen::-webkit-scrollbar,
@@ -164,6 +169,10 @@
 .fsh-field__label {
   font-size: var(--fsh-font-size-sm);
   font-weight: 600;
+}
+
+.fsh-field__required {
+  margin-inline-start: 2px;
 }
 
 /* They paint their own surface, so a Box's muted colour stops at them. */
