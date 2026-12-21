@@ -113,6 +113,8 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-21: Proposed DOC-LOAD-18 (issue 674).
+- 2026-12-21: Proposed BUILD-TREE-16 (issue 610).
 - 2026-12-21: Proposed CONF-COND-15, CONF-COND-16, CONF-RULE-23 (issue 709) and CONF-RULE-24 (issue 631).
 - 2026-12-21: Proposed CONF-PROP-27 (issue 706) and A11Y-SR-25 (issue 641).
 - 2026-12-10: Superseded A11Y-FORM-09 by A11Y-FORM-29, relayed by the manager session (issue 462). A11Y-FORM-29 names the condition A11Y-FORM-09 left out: forms in separate React roots stay apart only when the roots share one id counter or the host gives each its own identifier prefix (HOST-REND-08). "Yes, all as recommended"
