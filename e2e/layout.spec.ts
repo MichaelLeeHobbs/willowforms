@@ -75,7 +75,7 @@ test('a long Properties panel keeps its hidden labels inside it, so scrolling it
   expect(panel.scroll).toBeGreaterThan(panel.client * 2)
 
   expect(await pageHeight()).toEqual(before)
-  // The shell clips what escapes a pane, so the page alone cannot show that the pane contains it.
+  // The shell clips or scrolls what escapes a pane, so the page alone cannot show that the pane contains it.
   const shell = await heights(page.locator('.fs-shell'))
   expect(shell.scroll).toBe(shell.client)
 

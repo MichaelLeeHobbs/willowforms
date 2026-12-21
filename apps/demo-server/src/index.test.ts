@@ -291,7 +291,7 @@ describe('localized validation messages', () => {
     expect(response.status).toBe(422)
     expect(await response.json()).toEqual({
       ok: false,
-      errors: { name: 'Please enter your name.' },
+      errors: { name: { code: 'required', message: 'Please enter your name.' } },
     })
   })
 })

@@ -34,10 +34,6 @@ const overrides = {
 const root = new URL('../', import.meta.url)
 const workspace = new URL('pnpm-workspace.yaml', root)
 const settings = readFileSync(workspace, 'utf8')
-if (/^overrides:/m.test(settings)) {
-  console.error('pnpm-workspace.yaml already has overrides; merge these by hand')
-  process.exit(1)
-}
 const projects = ['./', ...workspaceDirs('packages'), ...workspaceDirs('apps')].map((project) => {
   /** @type {Manifest} */
   const manifest = JSON.parse(readFileSync(new URL(`${project}package.json`, root), 'utf8'))
@@ -59,7 +55,14 @@ stopOn(
 )
 
 const lines = Object.entries(overrides).map(([name, version]) => `  '${name}': ${version}`)
-writeFileSync(workspace, `${settings.trimEnd()}\n\noverrides:\n${lines.join('\n')}\n`)
+const block = `overrides:\n${lines.join('\n')}`
+const existing = /^overrides:[ \t\r]*$/m
+writeFileSync(
+  workspace,
+  existing.test(settings)
+    ? settings.replace(existing, () => block)
+    : `${settings.trimEnd()}\n\n${block}\n`,
+)
 
 execSync('pnpm install --no-frozen-lockfile', { cwd: fileURLToPath(root), stdio: 'inherit' })
 

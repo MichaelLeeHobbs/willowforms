@@ -22,7 +22,7 @@ Three panes under a toolbar. **Status: built.** The diagram describes the curren
 └────────────┴────────────────────────────────────┴────────────────┘
 ```
 
-The left pane has Components, Tree, and Settings tabs. The inspector has Properties, Style, Actions, and Rules tabs. Toolbar controls and a pane's tabs wrap when space is limited, a tab holding the width its label takes in bold so that choosing it moves no tab, the palette lists components in one column where two would not hold their names, long form names truncate, and scrolling stays within the designer's panes and canvas. When the toolbar has less than 560px inside its padding, the viewport switch fills the rest of whichever row it wraps onto, and its four buttons are at least 40px tall so they are easy to tap.
+The left pane has Components, Tree, and Settings tabs. The inspector has Properties, Style, Actions, and Rules tabs. Toolbar controls and a pane's tabs wrap when space is limited, a tab holding the width its label takes in bold so that choosing it moves no tab, the palette lists components in one column where two would not hold their names, long form names truncate, and scrolling stays within the designer's panes and canvas, except in a short window (below). When the toolbar has less than 560px inside its padding, the viewport switch fills the rest of whichever row it wraps onto, and its four buttons are at least 40px tall so they are easy to tap.
 
 Both side panes start at `--fs-panel-width` (288px). Each desktop pane can be resized independently between 240px and 560px using the divider beside the canvas. The canvas retains at least 320px; panels temporarily shrink when necessary without overwriting the user's preferred widths. Narrow layouts continue to use drawers.
 
@@ -30,7 +30,9 @@ Both side panes start at `--fs-panel-width` (288px). Each desktop pane can be re
 
 Widths are browser view preferences, stored under `willowforms.designer.panel-widths.v1` in local storage and shared across forms and kits on the same origin. They never enter form JSON or document undo history. Invalid preferences are ignored, and unavailable storage leaves resizing functional for the session. Drag completion and keyboard changes save the preference; canceled drags do not.
 
-The dividers are focusable vertical separators with names, panel references, and current/minimum/maximum widths announced in pixels. Left/Right moves the divider by 10px, or 40px with Shift. Home/End selects the available minimum/maximum. Escape cancels an active drag without clearing the selected component. Enter or double-click restores the host's default width for that panel. The existing collapse buttons remain separate; collapse and Preview preserve saved widths, and hidden panels have no resize handle.
+The dividers are focusable vertical separators with names, panel references, and current/minimum/maximum widths announced in pixels. Left/Right moves the divider by 10px, or 40px with Shift, the way the arrow points in a right-to-left host too. Home/End selects the available minimum/maximum. Escape cancels an active drag without clearing the selected component. Enter or double-click restores the host's default width for that panel. The existing collapse buttons remain separate; collapse and Preview preserve saved widths, and hidden panels have no resize handle.
+
+**Short windows.** The panes and canvas are never shorter than 320px, or than the shell when that is less. When the toolbar leaves them less, as at 400% zoom, the shell scrolls as a whole, so the toolbar moves out of the way of the canvas.
 
 The full-screen demo keeps overflow inside the panes and canvas rather than scrolling the document. A
 pane grip is 15px including its one-pixel divider, so its 14px glyph fits inside the border box instead
@@ -127,7 +129,7 @@ here: `e2e/viewport.spec.ts` selects and drags at 390px wide.
 
 ## Narrow layouts and Preview
 
-Below 960px of shell width, authoring panels use modal drawers opened by the **Components and structure** and **Component properties** buttons. They leave the canvas width available when closed. Each drawer has a close button, which takes focus when the drawer opens, traps keyboard focus, closes with Escape, and restores focus to its opener. Adding a palette component closes the drawer so the result is visible; on narrow layouts palette insertion uses its click/keyboard action, while the Tree retains keyboard rearrangement. Desktop collapsed-panel preferences are independent of drawer state. Crossing the breakpoint remounts panel-local tab state.
+Below 960px of shell width, authoring panels use modal drawers opened by the **Components and structure** and **Component properties** buttons. They leave the canvas width available when closed. Each drawer has a close button, which takes focus when the drawer opens, traps keyboard focus, closes with Escape, and restores focus to its opener. Adding a palette component closes the drawer so the result is visible; on narrow layouts palette insertion uses its click/keyboard action, while the Tree retains keyboard rearrangement. Desktop collapsed-panel preferences are independent of drawer state. Crossing the breakpoint remounts panel-local tab state. Growing past it closes an open drawer and moves focus to the shell, because the opener is gone.
 
 Preview hides the authoring panels and their openers at every width without changing desktop collapse preferences. Returning to editing restores those preferences and leaves focus on the Preview toggle. Preview disables shell document-editing shortcuts. Diagnostics are optional rather than taking space from the form by default.
 
@@ -183,7 +185,8 @@ rules are:
 - **`Ctrl`/`Cmd` + `D` duplicates** the focused tree row, in beside itself, and moves focus to the copy.
   It is refused on the root, which has no siblings to sit among.
 - **Shortcuts do not fire while typing.** A handler that undid the document because someone typed `z`
-  in a label would be worse than no shortcut.
+  in a label would be worse than no shortcut. A checkbox, a radio button, a select and a slider hold no text, so shortcuts fire from them.
+- **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer only closes it.
 
 ### Known conflict
 

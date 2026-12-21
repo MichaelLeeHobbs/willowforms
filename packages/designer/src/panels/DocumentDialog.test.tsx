@@ -139,14 +139,15 @@ describe('the JSON dialog', () => {
     expect(screen.queryByLabelText('Form document JSON')).toBeNull()
   })
 
-  it('refuses malformed JSON and keeps the document', async () => {
+  it('refuses malformed JSON in the product’s words and keeps the document', async () => {
     const { user, open, editor, latest } = setup()
 
     await open()
     await replaceEditor(user, editor(), '{ not json')
     await user.click(screen.getByRole('button', { name: 'Apply' }))
 
-    expect(screen.getByRole('alert')).toBeTruthy()
+    const items = within(screen.getByRole('alert')).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual(['Enter valid JSON.'])
     expect(latest().name).toBe('Contact request')
   })
 

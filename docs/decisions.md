@@ -39,6 +39,17 @@ Core provides no evaluator. Hosts that enable computed expressions, custom rules
 the sandbox, resource limits, and client/server parity. Actions return a closed list of effects; they do
 not receive direct host capabilities.
 
+## The pattern matcher
+
+Core matches a `pattern` rule with `re2js` and imports it statically, so every page that draws a form carries it, about 45 KB gzipped. It stays built in for the beta, and a host cannot inject another matcher.
+
+- An author's pattern runs against a respondent's answer on the server, so it must run in linear time. The browser's own `RegExp` backtracks, and a host that swapped it in to save the bytes would hand every author a way to stall its server.
+- One matcher on both sides gives one verdict. A lighter matcher in the browser would accept answers the server refuses, or the reverse.
+- Injection alone would save nothing. Core's default would still be a static import, so a smaller page needs a second entry point that leaves the matcher out, and a rule for what a `pattern` does without one.
+- Loading it only for a form that has a `pattern` rule would make validation asynchronous for every host.
+
+Revisit it when an integrator asks for a smaller page. The likely shape is that second entry point, with a `pattern` rule refusing to validate rather than passing when no matcher was given (issue 711).
+
 ## Compatibility
 
 Document formats use ordered string versions and total migrations. Public package APIs receive an

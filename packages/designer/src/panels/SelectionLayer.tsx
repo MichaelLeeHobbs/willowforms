@@ -52,6 +52,9 @@ export interface SelectionLayerProps {
   actions?: SelectionActions
 }
 
+/** The room the toolbar and name label take above a frame, by their rules in designer.css. */
+const CHROME = 36
+
 interface SelectionActions {
   onDuplicate: () => void
   onAddSibling: () => void
@@ -135,9 +138,12 @@ export function SelectionLayer({
     // Not `scrollIntoView`, which also scrolls every ancestor, the host page included.
     const box = element.getBoundingClientRect()
     const view = surface.getBoundingClientRect()
+    const top = box.top - CHROME
 
-    if (box.top < view.top) surface.scrollTop -= view.top - box.top
-    else if (box.bottom > view.bottom) surface.scrollTop += box.bottom - view.bottom
+    if (top < view.top) surface.scrollTop -= view.top - top
+    else if (box.bottom > view.bottom) {
+      surface.scrollTop += Math.min(box.bottom - view.bottom, top - view.top)
+    }
 
     if (box.left < view.left) surface.scrollLeft -= view.left - box.left
     else if (box.right > view.right) surface.scrollLeft += box.right - view.right

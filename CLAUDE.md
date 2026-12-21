@@ -86,7 +86,7 @@ Search for an existing helper by what it does before writing one. These each had
 - `str`, `num`, `bool`, `changed`, `requiredProps` (`@willowforms/renderer`): kit prop readers.
 - `numberInputValue` (`@willowforms/renderer`): the `value` for a number input; a number stays a number, because React rewrites a string-valued one mid-typing.
 - `headingLevel` (`@willowforms/renderer`, `src/heading-level.ts`): a Heading's `level` as `h1` to `h6`, `h2` for anything else, so a document cannot draw a `script` or `iframe` tag.
-- `fillText` (`@willowforms/renderer`): replaces `{name}` placeholders in a document's text; unknown ones stay as written.
+- `fillText` (`@willowforms/core`, `src/fill-text.ts`; the renderer re-exports it for kits): replaces `{name}` placeholders in a document's text; unknown ones stay as written.
 - `paramsText` (designer `src/panels/text.ts`), `nameOf` (designer `src/language.ts`), `copyText` (designer `src/clipboard.ts`): designer-internal.
 - `bundleFor`, `textFor` (designer `src/panels/translations.ts`): one language's bundle from a document's translations, and one key's text in it, both guarded against a malformed document.
 - `DraftInput` (designer `src/panels/DraftInput.tsx`, internal): a text box or textarea edited as a draft, committed on blur or Enter and restored on Escape, with its refusal shown beneath it. Every designer field that commits a typed value uses it.

@@ -16,7 +16,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 
 ### Added
 
-- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
+- Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key, or changing its answer name, updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
 - Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
@@ -51,10 +51,20 @@ These affect anyone who built from the repository before this release.
 - `validateAcross` and `submittedAcross` throw a `RangeError` when given no scopes, where they reported a form nobody had checked as valid. A form with no steps passes one scope, `[{ context }]`.
 - Embedded image data must start with the bytes of a PNG, JPEG, WebP or GIF file, not only declare one of those types.
 - Validation accepts a `date` answer only as a calendar date written `YYYY-MM-DD`, what a date input writes; other text fails with `INVALID_TYPE`.
+- `validateForm`, `validateField`, `validateAcross` and `applyRule` report an error as `{ code, message, limit? }` instead of its message alone, so a host can translate or reword one by its `code`. `FormRenderer`'s `errors` takes that result, plain text, or both.
+- Default messages for length, item and number rules name the limit, and `{limit}` in an author's message is replaced by it.
+- Validation refuses a `date` answer outside the field's `min` and `max` properties, which limited only the browser's calendar. JSON Schema export reports each as a loss.
+- An option whose value is `null` or blank text, or is spelled like an earlier option's of another type (`"1"` after `1`), renders by its position. The first showed as chosen on an unanswered question, and the second submitted the earlier option's value.
+- The 4096-character limit on an answer under a `pattern` rule, and the 1024-character limit on the pattern, count Unicode code points, not UTF-16 code units.
+- `fillText` is exported by `@willowforms/core`; `@willowforms/renderer` still exports it.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.
 - The Material UI kit separates the children of a Card by 16px, or 12px when compact. They had no space between them. Each child is now on its own line and as wide as the Card, so two Buttons that sat side by side stack: put them in a Button group or a row Stack to keep the row.
+- A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
+- `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.
+- The Material UI kit sizes a compact form's text from the host theme's `typography.body1`, where it was always 13px and 14px, and a host's own style override wins over it. A comfortable form keeps the host's text sizes, which it used to replace.
+- The Material UI kit stops an indeterminate Progress, and the pulse on a focused control, when the system asks for reduced motion.
 - The packages require Node 24 or later.
 - `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
 - `ParsedAddress`, which `decodeAddress` returns, names an address's last segment `key`, not `name`: it is a data key in an answer address and a node key in an error address ([docs/glossary.md](docs/glossary.md)).

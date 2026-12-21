@@ -1,4 +1,4 @@
-import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useId, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
 import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowforms/core'
@@ -8,7 +8,7 @@ import { useAnnouncement } from './announce.js'
 import { dragLabel, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
-import { nameOf } from './language.js'
+import { spokenNames } from './language.js'
 import {
   DEFAULT_FIXED_SIZE,
   FixedCanvasControls,
@@ -473,6 +473,8 @@ function Toolbar({
 }): ReactNode {
   const idBase = useId()
   const languages = languagesOf(api.document)
+  const names = spokenNames(languages)
+
   return (
     <header className="fs-toolbar">
       <h1 className="fs-toolbar__title">{api.document.name}</h1>
@@ -507,7 +509,7 @@ function Toolbar({
               {/* Keyed by position too: nothing dedupes `languages` by tag. */}
               {languages.map((entry, at) => (
                 <option key={String(at) + ':' + languageTag(entry)} value={languageTag(entry)}>
-                  {nameOf(entry) || languageTag(entry)}
+                  {names[at]}
                 </option>
               ))}
             </select>
@@ -553,6 +555,26 @@ function Toolbar({
   )
 }
 
+const TEXTLESS_INPUTS: ReadonlySet<string> = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+])
+
+/** Whether the control edits text, which it has its own undo and Delete for. */
+function editsText(target: Element): boolean {
+  if (target instanceof HTMLInputElement) return !TEXTLESS_INPUTS.has(target.type)
+  return (
+    target.tagName === 'TEXTAREA' || (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
+
 function useKeyboardShortcuts(
   api: DesignerApi,
   shell: RefObject<HTMLDivElement | null>,
@@ -567,50 +589,62 @@ function useKeyboardShortcuts(
     dragging.current = isDragging
   }, [isDragging])
 
+  // A shortcut can remove the control it was pressed on. The browser then moves focus to the body,
+  // outside the shell, where the next shortcut would not be heard.
+  const pressedOn = useRef<Element | undefined>(undefined)
+  useLayoutEffect(() => {
+    const control = pressedOn.current
+    pressedOn.current = undefined
+    const element = shell.current
+    if (!element || !control || control.isConnected) return
+    if (element.contains(element.ownerDocument.activeElement)) return
+    const home = element.querySelector<HTMLElement>('.fs-drawer[open] button') ?? element
+    home.focus({ preventScroll: true })
+  })
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
-      const editable = event.target instanceof HTMLElement ? event.target : null
-      const tag = target?.tagName
-      const typing =
-        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || editable?.isContentEditable
-      if (typing) return
+      if (!target || editsText(target)) return
 
-      if (target?.closest('dialog[open]')) return
-      if (target?.closest('.fs-shell[data-fs-preview="true"]')) return
-
-      if (!target) return
+      if (target.closest('dialog[open]:not(.fs-drawer)')) return
+      if (target.closest('.fs-shell[data-fs-preview="true"]')) return
 
       const mod = event.ctrlKey || event.metaKey
 
-      if (mod && event.key.toLowerCase() === 'z') {
+      const claim = (): void => {
         event.preventDefault()
+        pressedOn.current = target
+      }
+
+      if (mod && event.key.toLowerCase() === 'z') {
+        claim()
         if (event.shiftKey) redo()
         else undo()
         return
       }
       if (mod && event.key.toLowerCase() === 'y') {
-        event.preventDefault()
+        claim()
         redo()
         return
       }
 
       const backspaceIsSafe =
-        target?.classList.contains('fs-shell') === true ||
-        Boolean(target?.closest('[data-fs-tree-row]'))
+        target.classList.contains('fs-shell') || Boolean(target.closest('[data-fs-tree-row]'))
 
       if (event.key === 'Backspace' && !backspaceIsSafe) return
 
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedKey) {
-        event.preventDefault()
-        removeComponent(selectedKey)
-        announce(selectedKey + ' removed.')
+        claim()
+        if (removeComponent(selectedKey)) announce(selectedKey + ' removed.')
         return
       }
       if (event.key === 'Escape' && selectedKey) {
         if (dragging.current) return
+        // Escape closes an open drawer or an open list there.
+        if (target.closest('.fs-drawer, select')) return
 
-        event.preventDefault()
+        claim()
         select(undefined)
         announce('Selection cleared.')
       }

@@ -88,7 +88,7 @@ import { FormRenderer } from '@willowforms/renderer'
 | `kit`            | `RendererKit`                                 | yes      | Renderers                                                       |
 | `data`           | `FormData`                                    | yes      | Current values, keyed by data key; rows nest under the repeater |
 | `onChange`       | `(address: string, value: JsonValue) => void` | yes      | One field changed, at an address                                |
-| `errors`         | `FormErrors`                                  | no       | Messages to display, keyed by address                           |
+| `errors`         | `ShownErrors`                                 | no       | What `validateForm` returned, or text, keyed by address         |
 | `language`       | `string`                                      | no       | BCP 47 tag; defaults to the document                            |
 | `evaluate`       | `Evaluator`                                   | no       | Sandbox for computed props                                      |
 | `device`         | `Device`                                      | no       | Render `css` for one device, not by media query                 |
@@ -115,6 +115,8 @@ answers and the kits display position without a potentially false total.
 The host may hold the current step in local state or its existing router. WillowForms provides neither routing nor a branching workflow engine. The built-in display remains position-only; a host may show a known total for a fixed linear form.
 
 A component that threw is drawn again only once something it draws from changes: the document, the answers, `errors`, the language, `context`, its navigation step, the density it inherits, or `revealHidden`. These are compared by content, so a host may write them inline and set its own state in `onError`. Callbacks the renderer calls only on an event are not compared. What runs while drawing counts by identity: the kit's `renderers` object and its `fallback`, and `evaluate` for a component with a computed binding. Keep each of those the same across renders. If one is rebuilt every render and `onError` sets state, a component that always throws is retried without end.
+
+`errors` takes what `validateForm` returns as it is. An entry may also be plain text, or any object with a `message`, so a host can show a server's own reply or its translation of an error's `code` ([08-validation.md](08-validation.md#messages)) without rebuilding the rest. A kit's renderer receives the text alone, as `error`.
 
 ### The host owns the data
 
@@ -381,7 +383,7 @@ typed through the panel — and it is not the same string as its trimmed twin an
 rename of the same field would produce the trimmed one. Two components could otherwise hold what
 everything downstream treats as one name, with the duplicate check unable to see it.
 
-`keyProblem(key)` returns the reason or nothing. Four callers hand it to somebody: `renameKey` and `setDataKey` give it back for the Properties panel to show, the Settings tab shows it against a new code action's name, and `validateDocument` reports `invalid-key`
+`keyProblem(key)` returns the reason or nothing. Four callers hand it to somebody: `renameNode` and `setNodeDataKey` return it as their reason, and the hook's `renameKey` and `setDataKey` give it back for the Properties panel to show, the Settings tab shows it against a new code action's name, and `validateDocument` reports `invalid-key`
 or `invalid-data-key` against a pasted document. One rule decides all four, so a rename, a data key, an
 action name and a paste are judged the same way.
 
@@ -424,6 +426,31 @@ Schema.
 This is a breaking change for a document holding a key outside the grammar. It was deliberate, and it
 landed before the first published version.
 
+### Renaming a component or its answer
+
+**Status: built.** Two functions in `@willowforms/core`, so a migration script or a server renames as the designer does:
+
+```ts
+export type RenameNodeResult = { ok: true; root: ComponentNode } | { ok: false; reason: string }
+
+export declare function renameNode(
+  root: ComponentNode,
+  key: string,
+  nextKey: string,
+): RenameNodeResult
+export declare function setNodeDataKey(
+  root: ComponentNode,
+  key: string,
+  dataKey: string,
+): RenameNodeResult
+```
+
+`renameNode` changes a component's key. While the component answers under its key, its answer name changes with it. `setNodeDataKey` changes the answer name alone; giving it the component's own key removes the `dataKey`.
+
+When the answer name changes, both move the conditions, rule guards and `matches`/`after` comparisons that read it, in the scope that holds it. They move nothing while another component in that scope still writes the old name, because every reference to it still resolves; from then on those references read that other component, so a later rename of this one does not move them. Expressions and action parameters are never rewritten. Neither trims its argument.
+
+`pruneActionRefs(root, actions)` removes every event reference to a code action that `actions` does not hold, for a host that removes an action.
+
 ## Undo
 
 **Status: built.** `MAX_HISTORY` is 100 and is exported. The store keeps the last hundred documents to go
@@ -431,7 +458,7 @@ back through, plus the one on screen, and
 consecutive edits to one property coalesce into a single entry, so a typed label costs one slot rather
 than thirteen. See [06-inspector.md](06-inspector.md#editing-granularity).
 
-`replaceDocument` takes an entry like any other edit, so applying pasted JSON is undoable.
+`replaceDocument` takes an entry like any other edit, so applying pasted JSON is undoable. No edit that leaves the content the same takes an entry, so applying the JSON unedited keeps redo and the selection.
 
 `batch(run)` records every edit `run` makes as one entry, for one author action that takes several writes, such as changing a translation key. The edit after it starts a new entry even when it would otherwise fold into the batch's last write. `run` makes its edits synchronously, and a nested `batch` joins the outer one.
 

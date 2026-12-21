@@ -56,6 +56,8 @@ Turning a static label into an expression does not seed the expression with the 
 is not a label; `Email address` as JavaScript is a syntax error that looks authored. The same applies in
 reverse. Undo covers a mistake, and a visibly empty editor is better than a plausibly broken one.
 
+A translation starts empty too, but text is what a translation holds, so retyping it would be wasted work. While the default language has no text, a button under its box offers the text the property showed before the switch, whether the author's or the kit's default, and one click uses it. The offer lasts while the property stays open in the panel and keeps the key the switch started.
+
 ## Computed
 
 **Status: built.** Expressions are a specialized integration surface authored in a plain textarea. Completion, syntax services, debugging, and in-panel evaluation are not planned. Ordinary visibility and conditional validation use the structured condition editor without an evaluator.

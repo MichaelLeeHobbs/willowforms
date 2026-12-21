@@ -376,6 +376,20 @@ describe('the undo and redo shortcuts', () => {
       .map((element) => element.getAttribute('data-fs-key') ?? '')
       .filter((key) => key !== 'root')
 
+  it('BUILD-TREE-15: Delete on the root removes nothing, says nothing and keeps the selection', async () => {
+    const { user, shell, latest } = setup()
+    await user.click(screen.getByRole('tab', { name: 'Tree' }))
+    const row = shell.querySelector<HTMLElement>('[data-fs-tree-row="root"]')
+    if (!row) throw new Error('no root row')
+    await user.click(row)
+    expect(row.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(row, { key: 'Delete' })
+
+    expect(latest().root.children?.map((child) => child.key)).toEqual(['email'])
+    expect(shell.querySelector('.fs-visually-hidden[role="status"]')?.textContent).toBe('')
+    expect(row.getAttribute('aria-selected')).toBe('true')
+  })
+
   it('takes an edit back on Ctrl+Z and puts it back on Ctrl+Y', async () => {
     const harness = await withAnEdit()
     const { shell, latest } = harness
@@ -403,6 +417,21 @@ describe('the undo and redo shortcuts', () => {
 
     fireEvent.keyDown(shell, { key: 'z', metaKey: true })
     expect(latest().root.children?.map((child) => child.key)).toEqual(['email'])
+  })
+
+  it('BUILD-UNDO-03: undoes from a checkbox or a select, which have no text to undo', async () => {
+    const { user, latest } = await withAnEdit()
+    await user.click(screen.getByRole('tab', { name: 'Settings' }))
+    const [checkbox] = screen.getAllByRole('checkbox')
+    if (!checkbox) throw new Error('Settings has no checkbox')
+
+    for (const control of [checkbox, screen.getByLabelText('Designer theme')]) {
+      control.focus()
+      fireEvent.keyDown(control, { key: 'z', ctrlKey: true })
+      expect(latest().root.children?.map((child) => child.key)).toEqual(['email'])
+      fireEvent.keyDown(control, { key: 'y', ctrlKey: true })
+      expect(latest().root.children).toEqual([])
+    }
   })
 
   it('leaves the shortcut alone while a text field has focus', async () => {

@@ -7,10 +7,12 @@ import { Icon } from '../Icon.js'
 
 export function ImageSource({
   id,
+  hintId,
   value,
   onChange,
 }: {
   id: string
+  hintId?: string | undefined
   value: string
   onChange: (value: string) => void
 }): ReactNode {
@@ -62,7 +64,9 @@ export function ImageSource({
         readOnly={embedded}
         placeholder="https://… or /images/logo.svg"
         aria-invalid={!!problem}
-        aria-describedby={problem ? id + '-error' : id + '-hint'}
+        aria-describedby={
+          problem ? id + '-error' : id + '-source-hint' + (hintId ? ' ' + hintId : '')
+        }
         onChange={(event) => {
           request.current.version++
           setDraft(event.target.value)
@@ -146,7 +150,7 @@ export function ImageSource({
           Remove image
         </button>
       )}
-      <p id={id + '-hint'} className="fs-prop-row__hint">
+      <p id={id + '-source-hint'} className="fs-prop-row__hint">
         Linked images keep the form small. Embedded images are saved inside the form; no upload is
         required.
       </p>

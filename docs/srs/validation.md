@@ -39,8 +39,8 @@ Limits that bound the work a submission can cause belong to `SEC`.
 - VAL-RULE-16: source: docs/spec/08-validation.md "The rule catalogue". A throwing evaluator is VAL-WHEN-09.
 - VAL-RULE-17: source: docs/spec/08-validation.md "Only `required` fails on an empty value" (`UNREADABLE_RULE`).
 - VAL-RULE-18: source: packages/core/src/validation.test.ts "a rule with no value to check against". A test is the only source.
-- VAL-RULE-19: source: decided 2026-11-25 while accepting CAT-INP-07, which limits only the picker. Validation accepts any text for a date answer (packages/core/src/validation.ts `matchesFieldType`), so a server accepts dates outside the bounds.
-- VAL-RULE-20: source: the same finding; packages/core/src/schema.ts exports a date answer with `format: date`, which validation does not check. Proposed alongside VAL-RULE-19, not asked for separately.
+- VAL-RULE-19: source: decided 2026-11-25 while accepting CAT-INP-07, which limits only the picker. Until issue 601 a server accepted dates outside the bounds; docs/spec/08-validation.md "A date field is held to its own earliest and latest dates".
+- VAL-RULE-20: source: the same finding; packages/core/src/schema.ts exports a date answer with `format: date`; docs/spec/08-validation.md "Field schemas enforce value types". Proposed alongside VAL-RULE-19, not asked for separately.
 - VAL-RULE-21: source: discovered while fixing issue 288; docs/spec/08-validation.md "The rule catalogue" (the box is the component, not the value). VAL-RULE-04 still holds for a Checkbox or Switch.
 - VAL-RULE-22: source: issue 546, where the form counted UTF-16 code units and the exported schema's `minLength` counted code points, so the schema refused answers the form accepted; docs/spec/08-validation.md "The rule catalogue". JSON Schema counts code points too. It makes VAL-RULE-07's length the one the export carries.
 

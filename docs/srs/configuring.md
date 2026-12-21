@@ -34,6 +34,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 | CONF-PROP-24 | The system shall let an author choose a comfortable or compact density for the whole form when the kit supports density.                                                                                                                            | P2  | Test       | Accepted                   |
 | CONF-PROP-25 | The system shall give each property the editor its kit declares, unless the host has turned raw editing off and the editor is JSON: single-line text, multi-line text, number, checkbox, picker, image, choice options, JSON, colour, icon or code. | P1  | Test       | Accepted                   |
 | CONF-PROP-26 | The system shall offer an expression as a property's value unless the property's kit forbids one or the host has turned raw editing off.                                                                                                            | P1  | Test       | Accepted                   |
+| CONF-PROP-27 | The system shall, when the author switches a property from text to a translation, offer the text it showed as the default language's text.                                                                                                          | P1  | Test       | Proposed                   |
 
 - CONF-PROP-01: source: docs/spec/06-inspector.md "Tabs". The tablist's keyboard behaviour belongs to `A11Y`.
 - CONF-PROP-02: source: docs/spec/06-inspector.md "Properties" ("One row per `PropSchema` ... in declaration order. Above them, the component's key").
@@ -54,6 +55,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-PROP-24: source: docs/spec/11-theming.md "Form density"; packages/designer/src/panels/FormSettings.tsx (the density control, offered only when the kit's root declares `density`). Found missing while drafting `WORK`: CAT-LAY-15 assigned this control to `CONF`. How density inherits is CAT-LAY-15 and CAT-LAY-16.
 - CONF-PROP-25: source: independent review of PR 273 on 2026-12-07. Replaces CONF-PROP-05, which offers the JSON editor even while HOST-DSGN-11 forbids it.
 - CONF-PROP-26: source: independent review of PR 273 on 2026-12-07. Replaces CONF-PROP-09, which contradicts HOST-DSGN-10.
+- CONF-PROP-27: source: issue 706, found in the beta release review, where making a form bilingual meant retyping every string. CONF-PROP-12 stands: the translation starts empty, and the author chooses to use the text. docs/spec/07-bindings.md "Switching modes discards the value"; packages/designer/src/panels/Binding.test.tsx "CONF-PROP-27".
 
 ## Choices (OPT)
 
@@ -175,7 +177,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-KEY-03, CONF-KEY-15: source: docs/spec/12-api.md "Keys" ("`renameKey` and `setDataKey` give it back for the Properties panel to show"); packages/designer/src/panels/Properties.test.tsx "refuses a key the grammar does not allow" and "a data key that breaks the key grammar". The rules themselves are `DOC-LOAD-09`, `DOC-LOAD-10` and `DOC-LOAD-11`.
 - CONF-KEY-05, CONF-KEY-06, CONF-KEY-07, CONF-KEY-08, CONF-KEY-09: source: docs/spec/06-inspector.md "Properties" (the rename paragraph); docs/spec/01-document-model.md "dataKey"; packages/designer/src/store.rename.test.ts "renaming answer references"; packages/designer/src/store.regressions.test.ts "a rename that moves the answer name with it". A Step's own condition following a rename is `FLOW-STEP-22`; translation keys staying put is `LOC-TRN-10`.
 - CONF-KEY-10, CONF-KEY-11, CONF-KEY-12, CONF-KEY-13, CONF-KEY-14: source: docs/spec/01-document-model.md "dataKey"; packages/designer/src/panels/Properties.test.tsx "the data key field". That two components may share an answer name is `DOC-LOAD-08`.
-- CONF-KEY-16: source: decided 2026-11-25 while accepting CONF-KEY-05. A rename moves these references, but an answer-name change moves none today, so a condition that read the old name reads nothing.
+- CONF-KEY-16: source: decided 2026-11-25 while accepting CONF-KEY-05; packages/core/src/tree.test.ts "renaming a component, or the answer it writes"; packages/designer/src/store.regressions.test.ts "moves the conditions that read an answer to its new name, in one undo step". As in `CONF-KEY-06`, the references stay while another component in the same scope still writes the old name, which this row does not say.
 
 ## Authoring rules (RULE)
 

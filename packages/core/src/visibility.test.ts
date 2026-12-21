@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ComponentNode, Condition, Evaluator } from './index.js'
-import { isVisible, validateForm } from './index.js'
+import { isVisible } from './index.js'
+import { validateForm } from '../../../test/validation-text.js'
 
 const required = { type: 'string' as const, validations: [{ key: 'required' as const }] }
 

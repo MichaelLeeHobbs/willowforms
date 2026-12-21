@@ -36,7 +36,7 @@ roving tabindex subtly wrong.
 
 ## Properties
 
-Renaming a component key also updates structured references when its answer name follows that key and no other component in the same scope still writes the old answer. Visibility, property conditions, rule guards, and cross-field validation stay aligned; form references and each repeater's row references remain separate. An explicit `dataKey` remains stable. Expressions and action parameters are author-written source or arbitrary JSON and must be reviewed manually after a rename.
+Renaming a component key also updates structured references when its answer name follows that key and no other component in the same scope still writes the old answer. Visibility, property conditions, rule guards, and cross-field validation stay aligned; form references and each repeater's row references remain separate. An explicit `dataKey` remains stable. Changing the answer name itself moves the references by the same rule. Expressions and action parameters are author-written source or arbitrary JSON and must be reviewed manually after either change.
 
 **Status: built.**
 
@@ -150,7 +150,9 @@ Authoring a tablet rule with no way to see a tablet is writing blind. See
 
 The Style tab leads with plain controls for text alignment (Left, Center, Right), Bold, Italic, Underline, Strikethrough, font family, text size, text color, and component width. Font families are familiar local font stacks with fallbacks; the selector loads no remote fonts. Existing custom stacks remain visible and editable through Advanced CSS. Text size offers a number and unit, including relative units. Underline and strikethrough can be toggled independently. Spacing offers separate Top, Right, Bottom, and Left sizes for inside and outside spacing. Background and border controls provide a color picker, thickness, appearance, and corner rounding. Sizes use numeric inputs with explicit units; authors do not need to learn CSS shorthand. Text alignment positions content within a component; whole-component placement uses the parent layout's alignment properties.
 
-Raw declarations and shorthand inputs live in a collapsed **Advanced CSS** section for experienced authors and AI-assisted editing. Both interfaces edit the same `node.css` string. Friendly controls read shorthand declarations and device overrides, preserve unrelated declarations and text decorations, and leave unsupported values visible as custom values rather than silently replacing them. Individual spacing edits affect only the chosen side. Border appearance controls apply to all four sides. Clearing a size removes that explicit longhand override, revealing any shorthand or inherited base value.
+Raw declarations and shorthand inputs live in a collapsed **Advanced CSS** section for experienced authors and AI-assisted editing. Both interfaces edit the same `node.css` string. Friendly controls read shorthand declarations and device overrides, preserve unrelated declarations and text decorations, and leave unsupported values visible as custom values rather than silently replacing them. Individual spacing edits affect only the chosen side. Border appearance controls apply to all four sides. Clearing a size removes that explicit longhand override, revealing any shorthand or inherited base value. Clearing the border thickness also removes the appearance set beside it when no shorthand or base thickness is left, since a border with an appearance and no thickness is drawn at the browser's own.
+
+A control that holds one value is judged on that value alone, so it takes no `;` or `!`, and a declaration already refused elsewhere in the layer does not stop it. While the layer holds one, none of the layer is applied, and the note under the raw box names the properties at fault.
 
 The kit's own properties whose `PropSchema.section` is `style` appear first. A Stack's gap and alignment are available without writing CSS. All per-node appearance changes participate in undo and retain the existing CSS safety boundary.
 
@@ -225,6 +227,8 @@ Two halves:
 
 Both surfaces state that code actions require a host-injected sandbox evaluator. Built-ins remain
 available without one.
+
+Each action is a group named by what it does and the event it answers, such as "Set field value on onClick", and Move up, Move down and Remove carry the same name. Actions that would read alike are numbered in order, as rules are. A code action in Settings is a group named by the action, and each language's Default, Right to left and Remove name the language, with its tag where two share a name.
 
 ## Rules
 

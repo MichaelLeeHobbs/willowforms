@@ -40,7 +40,7 @@ designer chrome. The HTML Screen uses its surface token; the MUI Screen uses `ba
 
 `density` is a form-author choice independent of color. The renderer exports `FormDensity` (`comfortable | compact`), passes the inherited value through optional `NodeRendererProps.density`, and includes `data-fs-density` in node attributes when a choice is active. Older documents omit it and keep their host styling. Custom kits may use this value without depending on either reference kit.
 
-The HTML kit styles its own controls using that attribute. The MUI kit applies a nested theme at explicit density boundaries, preserving the host palette, variants, and unrelated component defaults. Compact MUI labels remain above their controls even when empty. Comfortable restores normal sizing within a compact form. Authored gaps override density's fallback spacing. The D&D example uses a document-level compact choice; its host theme now supplies colors and button typography rather than required sizing overrides.
+The HTML kit styles its own controls using that attribute. The MUI kit applies a nested theme at explicit density boundaries, preserving the host palette, typography, variants, and unrelated component defaults. Compact scales its text from the host's `typography.body1`, media rules included, and the host's own style override for the same component wins over it. Compact MUI labels remain above their controls even when empty. Comfortable puts back the component settings the enclosing density replaced and sets MUI's medium sizes, so it restores normal sizing within a compact form. A theme that a provider sets between two boundaries is kept. Authored gaps override density's fallback spacing. The D&D example uses a document-level compact choice; its host theme now supplies colors and button typography rather than required sizing overrides.
 
 ## Designer tokens
 
@@ -154,17 +154,7 @@ Spacing steps: `2px`, `4px`, `6px`, `8px`, `10px`, `12px`, `16px`, `20px`, `24px
 
 ## Light and dark
 
-**Status: built.** Light is the base. Dark is a token swap under both `prefers-color-scheme` and an
-explicit attribute, so a host managing its own theme can force either:
-
-```css
-.fs-shell:where([data-fs-theme='dark']) {
-  /* ... */
-}
-.fsh-screen:where([data-fsh-theme='dark']) {
-  /* ... */
-}
-```
+**Status: built.** Light is the base. Dark is a token swap under both `prefers-color-scheme` and an explicit attribute, `light` or `dark`, so a host managing its own theme can force either. The designer's attribute goes on `.fs-shell`, which its toolbar sets. A host sets the HTML kit's `data-fsh-theme` on any element around the form, such as `<html>` or a wrapper, or on `.fsh-screen` itself through a `Screen` renderer of its own. When two elements carry it, the nearer one decides.
 
 In each stylesheet the system's dark block and the chosen one have the specificity of one class, so a host rule on `.fs-shell` or `.fsh-screen` that loads after the stylesheet applies in every mode, whether dark was chosen or came from the system. A host whose value does not suit the dark palette sets another one for it, in both places dark can come from. The designer and the kit have different attributes:
 
@@ -173,19 +163,22 @@ In each stylesheet the system's dark block and the chosen one have the specifici
   .fs-shell:not([data-fs-theme='light']) {
     --fs-primary: #c4b5fd;
   }
-  .fsh-screen:not([data-fsh-theme='light']) {
+  .fsh-screen:not([data-fsh-theme='light'], [data-fsh-theme='light'] *) {
     --fsh-accent: #c4b5fd;
   }
 }
 .fs-shell[data-fs-theme='dark'] {
   --fs-primary: #c4b5fd;
 }
-.fsh-screen[data-fsh-theme='dark'] {
+.fsh-screen[data-fsh-theme='dark'],
+[data-fsh-theme='dark'] .fsh-screen:not([data-fsh-theme='light']) {
   --fsh-accent: #c4b5fd;
 }
 ```
 
-`e2e/html-theme.spec.ts` holds both for the designer and the HTML kit.
+A page that puts a `light` element around a form, inside a `dark` one, sets its value on that inner element's form as well: these selectors do not work out which of two surrounding elements is nearer.
+
+`e2e/html-theme.spec.ts` holds both for the designer and the HTML kit, and `e2e/html-host.spec.ts` the element around the form.
 
 The toolbar sets that designer attribute and reports the same choice to the host. **System is the absence
 of it**, not a third palette: the stylesheet already answers `prefers-color-scheme`, so writing an
@@ -207,7 +200,7 @@ dark palette and never once against the light one.
 **Status: built.** Both the designer and HTML kit use thin scrollbars with transparent tracks and
 token-controlled thumbs.
 
-Thin scrollbars on both panes, the inspector's tab panel, the canvas, and the preview data block, with a
+Thin scrollbars on the shell, both panes, the inspector's tab panel, the canvas, and the preview data block, with a
 transparent track so the thumb sits directly on the surface below it. `scrollbar-width` and
 `scrollbar-color` carry it, and the `::-webkit-scrollbar` rules say the same thing to browsers that never
 shipped those. `test/contrast.test.ts` holds the thumb at 3:1 against all three surfaces it can land on.
