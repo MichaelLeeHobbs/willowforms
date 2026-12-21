@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { packedProblems } from '../scripts/check-dist.mjs'
+import { dependenciesFirst, packedProblems } from '../scripts/check-dist.mjs'
 import { distTagOf, npmCanUseOidc, releaseProblems } from '../scripts/check-release.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -138,6 +138,25 @@ describe('packedProblems', () => {
     expect(packedProblems(unresolved, FILES, [])).toEqual([
       'packs @willowforms/core as workspace:*',
     ])
+  })
+})
+
+describe('dependenciesFirst', () => {
+  it('puts a package after everything it depends on', () => {
+    const manifests = new Map([
+      ['app', { name: 'app', dependencies: { middle: '1.0.0', outside: '1.0.0' } }],
+      ['middle', { name: 'middle', dependencies: { base: '1.0.0' } }],
+      ['base', { name: 'base' }],
+    ])
+    expect(dependenciesFirst(manifests)).toEqual(['base', 'middle', 'app'])
+  })
+
+  it('refuses packages that depend on each other', () => {
+    const manifests = new Map([
+      ['a', { name: 'a', dependencies: { b: '1.0.0' } }],
+      ['b', { name: 'b', dependencies: { a: '1.0.0' } }],
+    ])
+    expect(() => dependenciesFirst(manifests)).toThrow('depend on each other: a, b')
   })
 })
 

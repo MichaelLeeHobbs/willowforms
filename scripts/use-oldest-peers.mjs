@@ -9,6 +9,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
+import { stopOn } from './shared.mjs'
+
 /** @type {Record<string, string>} */
 const overrides = {
   react: '18.0.0',
@@ -90,15 +92,4 @@ function workspaceDirs(parent) {
   return readdirSync(new URL(`${parent}/`, root), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `./${parent}/${entry.name}/`)
-}
-
-/**
- * @param {string} heading
- * @param {string[]} problems
- */
-function stopOn(heading, problems) {
-  if (problems.length === 0) return
-  console.error(heading)
-  for (const line of problems) console.error('  ' + line)
-  process.exit(1)
 }

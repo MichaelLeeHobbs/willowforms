@@ -13,11 +13,12 @@ import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, posix, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 
 import { ASSETS } from './copy-assets.mjs'
+import { slashes, stopOn } from './shared.mjs'
 
 /**
  * @typedef {object} Manifest
@@ -34,8 +35,6 @@ const root = new URL('../', import.meta.url)
 const run = promisify(execFile)
 /** @param {string} path */
 const at = (path) => fileURLToPath(new URL(path, root))
-/** @param {string} path */
-const slashes = (path) => path.split(sep).join('/')
 
 /**
  * Every file an `exports` value names, through its conditions and fallback arrays.
@@ -84,22 +83,11 @@ export function packedProblems(manifest, files, stylesheets) {
 }
 
 /**
- * @param {string} heading
- * @param {string[]} lines
- */
-function stopOn(heading, lines) {
-  if (lines.length === 0) return
-  console.error(heading)
-  for (const line of new Set(lines)) console.error('  ' + line)
-  process.exit(1)
-}
-
-/**
  * Dependencies before the packages that need them.
  *
  * @param {Map<string, Manifest>} manifests By folder.
  */
-function dependenciesFirst(manifests) {
+export function dependenciesFirst(manifests) {
   /** @type {string[]} */
   const ordered = []
   const waiting = new Map(manifests)

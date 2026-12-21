@@ -1,11 +1,11 @@
 // tsc does not emit non-TS files, so every stylesheet is copied into dist here.
 import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
-import { relative, resolve, sep } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { slashes } from './shared.mjs'
+
 const root = fileURLToPath(new URL('../', import.meta.url))
-/** @param {string} path */
-const slashes = (path) => path.split(sep).join('/')
 
 // Found, not listed, and exported so `check-dist.mjs` checks the same files.
 export const ASSETS = readdirSync(resolve(root, 'packages'), { withFileTypes: true })
