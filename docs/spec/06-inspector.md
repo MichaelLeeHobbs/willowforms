@@ -115,6 +115,10 @@ A property bound to an expression, a translation or a condition takes the whole 
 
 Select and Radio group use the options editor for static label/value arrays. Authors can add and remove rows, move them up or down, or sort labels alphabetically in either direction. Sorting writes the saved array order; subsequent edits return to fixed/manual mode. Values keep their JSON types, including numbers and booleans, and the field's data type follows them ([03-components.md](03-components.md#selection)). Unrelated option fields are preserved. Computed bindings retain their expression editor. All edits participate in undo.
 
+### With raw editing off
+
+**Status: built.** A host can turn off editing raw CSS, expressions and JSON with the designer's `rawEditing` prop ([12-api.md](12-api.md#embedding-the-designer)). Where this document describes an expression, a JSON value, code action source or the Advanced CSS section, it describes the panel with raw editing on. With it off, a stored expression, JSON value or code action source is shown read-only beside the reason, stored CSS stays in force, and a property edited only as JSON that holds nothing is left out of the panel.
+
 ### The JSON editor is controlled
 
 **Status: built**, and the reason is a bug worth remembering. It was uncontrolled, reading its value once
