@@ -46,27 +46,11 @@ function document(): FormDocument {
 }
 
 describe('ActionFields error text', () => {
-  it('names the maximum when a row number is above the range', async () => {
-    const user = userEvent.setup()
-    render(
-      <ActionFields
-        action={{ type: 'builtin', name: 'clearValue', params: { address: 'addresses[0].line1' } }}
-        document={document()}
-        kit={kit}
-        onChange={() => {}}
-      />,
-    )
-    const box = screen.getByLabelText('Row number')
-    await user.clear(box)
-    await user.type(box, '1000000000000000')
-    await user.tab()
-    expect(screen.getByRole('alert').textContent).toContain('at most 999999999999999')
-  })
-
   it.each([
-    ['a fraction', '1.5'],
-    ['nothing', '{Backspace}'],
-  ])('asks for a whole number when a row number is %s', async (_label, typed) => {
+    ['above the range', '1000000000000000', 'Enter a valid number of at most 999999999999999.'],
+    ['a fraction', '1.5', 'Enter a whole number.'],
+    ['empty', '{Backspace}', 'Enter a whole number.'],
+  ])('says what is wrong with a row number that is %s', async (_label, typed, message) => {
     const user = userEvent.setup()
     render(
       <ActionFields
@@ -80,7 +64,7 @@ describe('ActionFields error text', () => {
     await user.clear(box)
     await user.type(box, typed)
     await user.tab()
-    expect(screen.getByRole('alert').textContent).toBe('Enter a whole number.')
+    expect(screen.getByRole('alert').textContent).toBe(message)
   })
 
   it('uses product words for an invalid JSON object box', async () => {
