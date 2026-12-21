@@ -7,7 +7,7 @@ import type {
   FormData,
   JsonValue,
 } from './types.js'
-import { isRecord } from './guards.js'
+import { isPlainObject, isRecord } from './guards.js'
 
 export interface ActionInvocation {
   event: EventName
@@ -45,14 +45,25 @@ function jsonValue(value: unknown): value is JsonValue {
   return walkJson(value, ACTION_VALUE_LIMIT) === 'json'
 }
 
+/* Unreachable from the value being walked, so no input can forge one. */
+const LEAVE = Symbol('leave')
+
+/*
+ * Refuses a cycle but not an object reached twice: tree edits share structure (invariant 4), and
+ * `limit` bounds the work a shared graph can cause.
+ */
 function walkJson(value: unknown, limit: number): JsonShape {
   const pending: unknown[] = [value]
-  const seen = new WeakSet<object>()
+  const ancestors = new Set<unknown>()
   let visited = 0
 
   while (pending.length > 0) {
-    if (++visited > limit) return 'too-large'
     const current = pending.pop()
+    if (current === LEAVE) {
+      ancestors.delete(pending.pop())
+      continue
+    }
+    if (++visited > limit) return 'too-large'
     if (
       current === null ||
       typeof current === 'string' ||
@@ -61,12 +72,15 @@ function walkJson(value: unknown, limit: number): JsonShape {
     ) {
       continue
     }
-    if (!current || typeof current !== 'object' || seen.has(current)) return 'not-json'
-    seen.add(current)
+    if (!current || typeof current !== 'object' || ancestors.has(current)) return 'not-json'
+    ancestors.add(current)
+    pending.push(current, LEAVE)
     if (Array.isArray(current)) {
       for (const item of current as unknown[]) pending.push(item)
     } else {
-      for (const item of Object.values(current as Record<string, unknown>)) pending.push(item)
+      // A Map, Date or typed array holds its data outside its own values, so it would serialize to `{}`.
+      if (!isPlainObject(current)) return 'not-json'
+      for (const item of Object.values(current)) pending.push(item)
     }
   }
   return 'json'

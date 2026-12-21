@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDocument, emptyRoot, instantiate, prop } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
 import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
+import { languagesOf } from './language.js'
 import { validateForm } from './validation.js'
 import type { ComponentDef } from './kit.js'
 import type { ComponentNode, FormDocument } from './types.js'
@@ -385,7 +386,7 @@ describe('validateDocument against malformed input', () => {
     [
       'a language with no code',
       (d: Record<string, unknown>) => (d['languages'] = [{ name: 'X' }]),
-      'every language needs a string code.',
+      'every language needs a code, as text.',
     ],
     [
       'a null for actions',
@@ -554,6 +555,28 @@ describe('duplicateNode', () => {
     const document = { ...createDocument('Duplicated', 'doc'), root: next }
 
     expect(validateDocument(document)).toEqual([])
+  })
+
+  const copyKeyOf = (key: string, ...others: string[]): string | undefined =>
+    duplicateNode(container('root', [key, ...others].map(leaf)), key)?.key
+
+  it('BUILD-SEL-19: counts on from a number of any length', () => {
+    expect(copyKeyOf('a1' + '0'.repeat(21))).toBe('a1' + '0'.repeat(20) + '1')
+    expect(copyKeyOf('a9007199254740993')).toBe('a9007199254740994')
+  })
+
+  it('BUILD-SEL-20: skips a taken key past the largest exact number', () => {
+    expect(copyKeyOf('a9007199254740992', 'a9007199254740993')).toBe('a9007199254740994')
+  })
+
+  it('BUILD-SEL-19: starts again from 2 when the next number would fill the whole key', () => {
+    const longest = 'a' + '9'.repeat(MAX_KEY_LENGTH - 1)
+    expect(copyKeyOf(longest)).toBe('a2')
+    expect(copyKeyOf(longest, 'a2')).toBe('a3')
+
+    const last = 'a' + '9'.repeat(MAX_KEY_LENGTH - 2) + '8'
+    expect(copyKeyOf(last)).toBe(longest)
+    expect(copyKeyOf(last, longest)).toBe('a2')
   })
 
   it('re-points a condition that named the copied node at the copy', () => {
@@ -1150,6 +1173,30 @@ describe('validateDocument over the whole document', () => {
       ).toContain('malformed')
     })
 
+    it.each([
+      ['an empty code', { code: '' }, 'every language needs a code, as text.'],
+      ['a dialect that is a number', { dialect: 7 }, 'language en has a dialect that is not text.'],
+      ['a null dialect', { dialect: null }, 'language en has a dialect that is not text.'],
+    ])('LOC-LANG-03: rejects a language with %s, which no reader would list', (_n, part, said) => {
+      const language = { code: 'en', name: 'English', bidi: 'ltr', ...part }
+      const document = docWith({ languages: [language], defaultLanguage: language.code })
+
+      expect(languagesOf(document)).toEqual([])
+      expect(validateDocument(document).map((error) => error.message)).toContain(said)
+    })
+
+    it('DOC-LOAD-06: reports what else is wrong with a language that has no code', () => {
+      const languages = [{ code: '', dialect: 7, bidi: 'sideways' }]
+
+      expect(validateDocument(docWith({ languages })).map((error) => error.message)).toEqual([
+        'a language with no code has a dialect that is not text.',
+        'every language needs a name.',
+        'a language with no code is "sideways", and a language reads left to right or right to left.',
+        'every language needs a code, as text.',
+        'defaultLanguage en-US is not in languages.',
+      ])
+    })
+
     it('rejects an action that is not one', () => {
       expect(codes(docWith({ actions: { go: 'nope' } }))).toContain('malformed')
       expect(codes(docWith({ actions: { go: { name: 'go' } } }))).toContain('malformed')
@@ -1735,6 +1782,18 @@ describe('walk', () => {
     walk(fixture(), (node, parent) => seen.push(node.key + '<' + (parent?.key ?? '-')))
 
     expect(seen).toEqual(['root<-', 'stack<root', 'a<stack', 'b<stack', 'c<root'])
+  })
+
+  it('passes over an array where a component belongs, and what it holds', () => {
+    const root = {
+      ...container('root', []),
+      children: [[leaf('nested')], leaf('a')],
+    } as unknown as ComponentNode
+    const seen: unknown[] = []
+    walk(root, (node) => seen.push(node))
+
+    expect(seen).toEqual([root, leaf('a')])
+    expect(collectKeys(root)).toEqual(['root', 'a'])
   })
 
   it('visits a leaf it is handed directly', () => {
