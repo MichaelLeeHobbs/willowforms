@@ -1,6 +1,6 @@
 import type { FormDocument } from './types.js'
 import { jsonShape } from './actions.js'
-import { isRecord } from './guards.js'
+import { isPlainObject, isRecord } from './guards.js'
 import { validateDocument } from './tree.js'
 import type { StructuralError } from './tree.js'
 
@@ -39,12 +39,13 @@ function migrate(value: unknown): unknown {
   return current
 }
 
+// Copies plain objects only: a copied `Map` would reach the JSON check as an empty object and pass.
 function withParams(actions: unknown): unknown {
-  if (!isRecord(actions)) return actions
+  if (!isPlainObject(actions)) return actions
   return Object.fromEntries(
     Object.entries(actions).map(([name, action]) => [
       name,
-      isRecord(action) && action['params'] === undefined ? { ...action, params: {} } : action,
+      isPlainObject(action) && action['params'] === undefined ? { ...action, params: {} } : action,
     ]),
   )
 }

@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { runActions } from './actions.js'
+import { jsonShape, runActions } from './actions.js'
 import type { ActionRef, CodeAction } from './types.js'
 
 const invocation = { event: 'onClick' as const, nodeKey: 'submit', address: 'items[2].submit' }
@@ -178,6 +178,7 @@ describe('runActions', () => {
     inner['list'] = [shared, { back: inner }]
 
     expect(returning({ shared, inner }).ok).toBe(false)
+    expect(jsonShape({ shared, inner }, 10_000)).toBe('not-json')
   })
 
   it('bounds the work of a small value that shares itself at every level', () => {

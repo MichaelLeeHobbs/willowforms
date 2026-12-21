@@ -1185,6 +1185,18 @@ describe('validateDocument over the whole document', () => {
       expect(validateDocument(document).map((error) => error.message)).toContain(said)
     })
 
+    it('DOC-LOAD-06: reports what else is wrong with a language that has no code', () => {
+      const languages = [{ code: '', dialect: 7, bidi: 'sideways' }]
+
+      expect(validateDocument(docWith({ languages })).map((error) => error.message)).toEqual([
+        'a language with no code has a dialect that is not text.',
+        'every language needs a name.',
+        'a language with no code is "sideways", and a language reads left to right or right to left.',
+        'every language needs a code, as text.',
+        'defaultLanguage en-US is not in languages.',
+      ])
+    })
+
     it('rejects an action that is not one', () => {
       expect(codes(docWith({ actions: { go: 'nope' } }))).toContain('malformed')
       expect(codes(docWith({ actions: { go: { name: 'go' } } }))).toContain('malformed')

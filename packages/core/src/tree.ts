@@ -128,7 +128,7 @@ function numberedKey(taken: Set<string>, base: string, from: bigint): string {
     return base.slice(0, MAX_KEY_LENGTH - digits.length) + digits
   }
 
-  // A key starts with a letter, so digits that fill the whole length start again from 2.
+  // A key cannot be digits alone, so digits that fill the whole length start again from 2.
   const fits = (n: bigint): boolean => String(n).length < MAX_KEY_LENGTH
 
   let n = fits(from) ? from : 2n
@@ -979,23 +979,24 @@ function inspectDocument(document: unknown): StructuralError[] {
 
   const tags = languages.map((language) => {
     if (!isRecord(language)) return undefined
-    if (typeof language['code'] !== 'string' || language['code'] === '') return undefined
+    const code = language['code']
+    const coded = typeof code === 'string' && code !== ''
+    const which = coded ? 'language ' + code : 'a language with no code'
 
     // What `isLanguage` refuses, this refuses: a language it dropped would load and then not exist.
     if (language['dialect'] !== undefined && typeof language['dialect'] !== 'string') {
-      malformed('language ' + language['code'] + ' has a dialect that is not text.')
+      malformed(which + ' has a dialect that is not text.')
     }
     if (typeof language['name'] !== 'string') malformed('every language needs a name.')
     if (!BIDI.has(language['bidi'] as string)) {
       malformed(
-        'language ' +
-          language['code'] +
+        which +
           ' is ' +
           JSON.stringify(language['bidi']) +
           ', and a language reads left to right or right to left.',
       )
     }
-    return languageTag(language as unknown as Language)
+    return coded ? languageTag(language as unknown as Language) : undefined
   })
 
   if (tags.some((tag) => tag === undefined)) malformed('every language needs a code, as text.')

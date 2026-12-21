@@ -52,6 +52,26 @@ describe('loadDocument', () => {
     ).toEqual({ ok: true, effects: [{ kind: 'halt' }] })
   })
 
+  it.each([
+    ['a Map', new Map([['go', { name: 'go', body: '', params: {} }]])],
+    ['a Date', new Date(0)],
+    ['a Map as one action', { go: new Map([['name', 'go']]) }],
+    [
+      'a class instance as one action',
+      {
+        go: new (class {
+          name = 'go'
+          body = ''
+        })(),
+      },
+    ],
+  ])('refuses actions held as %s rather than loading without them', (_what, actions) => {
+    expect(loadDocument({ ...createDocument('Contact', 'contact'), actions })).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
+    })
+  })
+
   it.each([null, 'go', []])('still rejects action params that are %j', (params) => {
     const input = {
       ...createDocument('Contact', 'contact'),
@@ -150,7 +170,11 @@ describe('loadDocument', () => {
     const cyclic: Record<string, unknown> = { ...document }
     cyclic['self'] = cyclic
 
-    expect(loadDocument(cyclic).ok).toBe(false)
+    // The message, because a missed cycle would still be refused, as too many values.
+    expect(loadDocument(cyclic)).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
+    })
     expect(
       loadDocument({
         ...document,

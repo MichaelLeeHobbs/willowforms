@@ -7,7 +7,7 @@ import type {
   FormData,
   JsonValue,
 } from './types.js'
-import { isRecord } from './guards.js'
+import { isPlainObject, isRecord } from './guards.js'
 
 export interface ActionInvocation {
   event: EventName
@@ -43,15 +43,6 @@ export function jsonShape(value: unknown, limit: number): JsonShape {
 
 function jsonValue(value: unknown): value is JsonValue {
   return walkJson(value, ACTION_VALUE_LIMIT) === 'json'
-}
-
-/*
- * True for a plain object of any realm: a sandbox in a frame or a `vm` context returns objects
- * whose prototype is its own `Object.prototype`, not this one.
- */
-function isPlainObject(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value)
-  return prototype === null || Object.getPrototypeOf(prototype) === null
 }
 
 /* Unreachable from the value being walked, so no input can forge one. */
