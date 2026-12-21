@@ -570,12 +570,15 @@ function JsonEditor({
             onClear()
             return
           }
+          let parsed: JsonValue
           try {
-            onChange(JSON.parse(text) as JsonValue)
-            setError('')
-          } catch (problem) {
-            setError(problem instanceof Error ? problem.message : 'That is not valid JSON.')
+            parsed = JSON.parse(text) as JsonValue
+          } catch {
+            setError('Enter valid JSON.')
+            return
           }
+          onChange(parsed)
+          setError('')
         }}
       />
       {error && (
