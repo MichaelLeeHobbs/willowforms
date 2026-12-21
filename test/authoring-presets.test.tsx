@@ -55,6 +55,24 @@ for (const kit of [htmlKit, muiKit]) {
       expect(result.current.document).toEqual(inserted)
     })
 
+    it('goes ahead of the button that sends the form', () => {
+      const initial = createDocument('Presets', 'presets')
+      initial.root.children = [
+        {
+          key: 'send',
+          type: 'Button',
+          props: {},
+          events: { onClick: [{ type: 'builtin', name: 'emit', params: { event: 'submit' } }] },
+        },
+      ]
+      const { result } = renderHook(() => useDesigner(initial))
+      act(() => {
+        result.current.addPreset('statistics', kit)
+      })
+      const { selectedKey, document } = result.current
+      expect(document.root.children?.map((child) => child.key)).toEqual([selectedKey, 'send'])
+    })
+
     it('keeps preset parts editable and loadable as ordinary versioned JSON', () => {
       const { result } = renderHook(() => useDesigner(createDocument('Presets', 'presets')))
       act(() => {

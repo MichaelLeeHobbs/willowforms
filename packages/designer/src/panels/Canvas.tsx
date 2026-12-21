@@ -25,7 +25,6 @@ import {
   findNode,
   findParent,
   indexKit,
-  isRecord,
   jsonToString,
   same,
   validateForm,
@@ -49,6 +48,7 @@ import { useDragSnapshot } from '../snapshot.js'
 import type { DesignerApi } from '../store.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { PreviewData } from './PreviewData.js'
+import { bundleFor } from './translations.js'
 
 const NO_ERRORS: FormErrors = Object.freeze({})
 
@@ -123,17 +123,10 @@ export function Canvas({
     () => (current === undefined ? undefined : { step: current }),
     [current],
   )
-  const messages = useMemo(() => {
-    const bundles: unknown = api.document.translations
-    if (!isRecord(bundles)) return undefined
-    const bundle: unknown = bundles[language ?? api.document.defaultLanguage]
-    if (!isRecord(bundle)) return undefined
-    return Object.fromEntries(
-      Object.entries(bundle).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    )
-  }, [api.document.defaultLanguage, api.document.translations, language])
+  const messages = useMemo(
+    () => bundleFor(api.document.translations, language ?? api.document.defaultLanguage),
+    [api.document.defaultLanguage, api.document.translations, language],
+  )
   const [data, setData] = useState<FormData>({})
   // What `data` becomes: a field's own action runs in the event that changes it.
   const dataRef = useRef(data)
@@ -183,7 +176,11 @@ export function Canvas({
 
   const surfaceRef = useRef<HTMLDivElement>(null)
   const stepSelectRef = useRef<HTMLSelectElement>(null)
+  const shownStep = useRef(current)
   useEffect(() => {
+    // Turning Preview on changes no step, so focus stays on its button.
+    if (same(shownStep.current, current)) return
+    shownStep.current = current
     if (!preview || current === undefined) return
     if (surfaceRef.current) surfaceRef.current.scrollTop = 0
     stepSelectRef.current?.focus({ preventScroll: true })
@@ -368,6 +365,8 @@ export function Canvas({
   const onClickCapture = useCallback(
     (event: MouseEvent) => {
       if (isOwnChrome(event.target)) return
+      // A checkbox ticks on the click itself, whatever happened to the `mousedown`.
+      event.preventDefault()
       event.stopPropagation()
       if (consumeClick()) return
       const key = keyFromEventTarget(event.target)
@@ -459,7 +458,7 @@ export function Canvas({
     <div className="fs-canvas__inner">
       <div className="fs-canvas__bar">
         <button
-          className="fs-canvas__preview"
+          className={'fs-canvas__preview' + (preview ? '' : ' is-primary')}
           type="button"
           onClick={() => {
             onPreview(!preview)
@@ -468,7 +467,6 @@ export function Canvas({
             setActionNote('')
             setHover({ key: undefined, row: undefined })
           }}
-          aria-pressed={preview}
         >
           {preview ? 'Back to editing' : 'Preview'}
         </button>
@@ -581,6 +579,7 @@ export function Canvas({
           <SelectionLayer
             surfaceRef={surfaceRef}
             document={api.document}
+            rendererKit={rendererKit}
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
             selectedType={api.selectedNode?.type}

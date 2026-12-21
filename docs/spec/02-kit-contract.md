@@ -110,35 +110,35 @@ nowhere -- so a third-party kit author budgeted against this table, added their 
 met a suite naming rules that did not exist on paper. Both counts are checked against the suite by
 `test/docs.test.ts`.
 
-| Rule                                                             | Why                                                                                                           |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Both halves declare the same `id`                                | A mismatched pairing is otherwise impossible to spot                                                          |
-| Every palette entry has a renderer                               | A component that cannot render should not be offered                                                          |
-| Every reference-kit renderer has matching metadata               | Keeps this repository's authoring and rendering catalogues aligned                                            |
-| At least one component is a container                            | Nothing can be composed otherwise                                                                             |
-| Component types are unique                                       | The type is the lookup key                                                                                    |
-| Every data-bound component declares a `dataType`                 | The Rules tab has nothing to validate against otherwise                                                       |
-| Every prop schema has a name and a label                         | An unlabelled row in the panel is unusable                                                                    |
-| Every `select` editor supplies options                           | An empty picker is a dead end                                                                                 |
-| Every renderer puts `data-fs-key` in the DOM                     | The designer cannot select it otherwise                                                                       |
-| Every renderer puts `data-fs-scope` in the DOM                   | Two forms on one page otherwise share a key namespace, and each other's CSS                                   |
-| Containers render children inside themselves                     | Rendering them outside breaks drop targeting                                                                  |
-| Data-bound components survive an absent value                    | A freshly dropped field has no data yet                                                                       |
-| Every data-bound component displays its error                    | A failed submit that says nothing is the worst outcome                                                        |
-| The message carries `role="alert"` when it errors                | A silent failure is announced to nobody                                                                       |
-| Every control describes itself by an element that already exists | A description added with the error is announced late or not at all                                            |
-| Exactly one component is the root, and it is not in the palette  | The root exists already, as the `Screen` node `createDocument` makes; a second one nests a screen in a screen |
-| Every reference-kit palette entry declares an icon               | Keeps the shipped palette presentation consistent                                                             |
-| A RadioItem child can be selected in its group                   | A child that looks like an option and answers nothing is worse than no child                                  |
-| The palette index has no colliding types                         | The type is how a node finds its renderer                                                                     |
-| A length-valued prop is CSS pixels                               | A number that means two things is a document that renders two ways                                            |
-| Two different lengths render differently                         | A kit hard-coding the tested value would satisfy the rule above                                               |
-| Every length-valued prop the kit declares is driven              | The rows were hand-written, so a prop escaped by not being listed                                             |
-| There are lengths to drive at all                                | A derived list that came back empty would report a clean sweep of nothing                                     |
-| A radio group carries `role="radiogroup"`                        | A `<fieldset>` maps to `group`, which has no invalid or required state                                        |
-| A required control is marked where a screen reader reads it      | A marking inside `aria-hidden` reaches nobody                                                                 |
-| A progress value that is not a number is not reported            | `NaN` is a number, and `aria-valuenow="NaN"` is worse than none                                               |
-| A progress value that is one still is                            | A bar that reported nothing would satisfy the rule above                                                      |
+| Rule                                                             | Why                                                                          |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Both halves declare the same `id`                                | A mismatched pairing is otherwise impossible to spot                         |
+| Every palette entry has a renderer                               | A component that cannot render should not be offered                         |
+| Every reference-kit renderer has matching metadata               | Keeps this repository's authoring and rendering catalogues aligned           |
+| At least one component is a container                            | Nothing can be composed otherwise                                            |
+| Component types are unique                                       | The type is the lookup key                                                   |
+| Every data-bound component declares a `dataType`                 | The Rules tab has nothing to validate against otherwise                      |
+| Every prop schema has a name and a label                         | An unlabelled row in the panel is unusable                                   |
+| Every `select` editor supplies options                           | An empty picker is a dead end                                                |
+| Every renderer puts `data-fs-key` in the DOM                     | The designer cannot select it otherwise                                      |
+| Every renderer puts `data-fs-scope` in the DOM                   | Two forms on one page otherwise share a key namespace, and each other's CSS  |
+| Containers render children inside themselves                     | Rendering them outside breaks drop targeting                                 |
+| Data-bound components survive an absent value                    | A freshly dropped field has no data yet                                      |
+| Every data-bound component displays its error                    | A failed submit that says nothing is the worst outcome                       |
+| The message carries `role="alert"` when it errors                | A silent failure is announced to nobody                                      |
+| Every control describes itself by an element that already exists | A description added with the error is announced late or not at all           |
+| Exactly one component is the root, and it is not in the palette  | The root exists already; a second one nests a screen in a screen             |
+| Every reference-kit palette entry declares an icon               | Keeps the shipped palette presentation consistent                            |
+| A RadioItem child can be selected in its group                   | A child that looks like an option and answers nothing is worse than no child |
+| The palette index has no colliding types                         | The type is how a node finds its renderer                                    |
+| A length-valued prop is CSS pixels                               | A number that means two things is a document that renders two ways           |
+| Two different lengths render differently                         | A kit hard-coding the tested value would satisfy the rule above              |
+| Every length-valued prop the kit declares is driven              | The rows were hand-written, so a prop escaped by not being listed            |
+| There are lengths to drive at all                                | A derived list that came back empty would report a clean sweep of nothing    |
+| A radio group carries `role="radiogroup"`                        | A `<fieldset>` maps to `group`, which has no invalid or required state       |
+| A required control is marked where a screen reader reads it      | A marking inside `aria-hidden` reaches nobody                                |
+| A progress value that is not a number is not reported            | `NaN` is a number, and `aria-valuenow="NaN"` is worse than none              |
+| A progress value that is one still is                            | A bar that reported nothing would satisfy the rule above                     |
 
 ### And the rules driven per kit from outside that block
 

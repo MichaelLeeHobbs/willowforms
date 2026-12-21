@@ -8,6 +8,7 @@ import { useAnnouncement } from './announce.js'
 import { dragLabel, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
+import { describeDuplicate } from './keyboard.js'
 import { spokenNames } from './language.js'
 import {
   DEFAULT_FIXED_SIZE,
@@ -53,6 +54,12 @@ export interface DesignerProps {
    * `'unsafe-inline'` drops silently. Pass the nonce the page's policy names.
    */
   nonce?: string
+  /**
+   * False turns off editing raw CSS, expressions, JSON and code action source. What a document
+   * already holds is kept. Not a security control: an imported file can still carry any of them. See
+   * [12-api.md](../../../docs/spec/12-api.md#embedding-the-designer).
+   */
+  rawEditing?: boolean
 }
 
 /**
@@ -70,6 +77,7 @@ export function Designer({
   theme: controlledTheme,
   onThemeChange,
   nonce,
+  rawEditing = true,
 }: DesignerProps): ReactNode {
   const idBase = useId()
   const api = useDesigner(initialDocument)
@@ -151,10 +159,27 @@ export function Designer({
     () => ({
       ...api,
       select: selectFromCanvas,
-      addComponent: (def: ComponentDef, parentKey?: string, index?: number) =>
-        added(def.label, () => api.addComponent(def, parentKey, index)),
+      addComponent: (def: ComponentDef, parentKey?: string, index?: number) => {
+        const done = added(def.label, () => api.addComponent(def, parentKey, index))
+        if (done) announce(def.label + ' added.')
+        return done
+      },
+      duplicateComponent: (key: string) => {
+        const copy = api.duplicateComponent(key)
+        announce(describeDuplicate(key, copy))
+        return copy
+      },
+      removeComponent: (key: string) => {
+        const removed = api.removeComponent(key)
+        if (removed) {
+          announce(key + ' removed.')
+          // The button that did it goes with the component, and focus with the button.
+          shellRef.current?.focus({ preventScroll: true })
+        }
+        return removed
+      },
     }),
-    [added, api, selectFromCanvas],
+    [added, announce, api, selectFromCanvas],
   )
 
   const drag = useDrag(commitDrop)
@@ -304,6 +329,7 @@ export function Designer({
           <LeftPane
             api={api}
             kit={kit}
+            rawEditing={rawEditing}
             drag={drag}
             announce={announce}
             onAdd={(def) => {
@@ -368,6 +394,7 @@ export function Designer({
           <Inspector
             api={api}
             kit={kit}
+            rawEditing={rawEditing}
             device={styleDevice}
             onDevice={(next) => {
               if (next !== 'any') {
@@ -396,6 +423,7 @@ export function Designer({
       <DocumentDialog
         open={jsonOpen}
         document={api.document}
+        rawEditing={rawEditing}
         onClose={() => setJsonOpen(false)}
         onReplace={api.replaceDocument}
       />

@@ -1,5 +1,11 @@
 import { createDocument, emptyRoot, instantiate, prop } from '@willowforms/core'
-import type { ComponentNode, FormDocument, JsonValue, ValidationRule } from '@willowforms/core'
+import type {
+  ComponentNode,
+  Condition,
+  FormDocument,
+  JsonValue,
+  ValidationRule,
+} from '@willowforms/core'
 import { htmlKit } from '@willowforms/kit-html'
 
 export function node(
@@ -83,8 +89,10 @@ export function repeat(
   label: string,
   children: ComponentNode[],
   help: string,
+  rules: ValidationRule[] = [],
 ): ComponentNode {
-  const result = field('Repeater', key + 'List', label, [{ key: 'maxItems', value: 30 }], {
+  const limits: ValidationRule[] = [...rules, { key: 'maxItems', value: 30 }]
+  const result = field('Repeater', key + 'List', label, limits, {
     helperText: help,
     gap: 20,
   })
@@ -93,17 +101,22 @@ export function repeat(
   return result
 }
 
-export function visibleIf(
+export const equals = (dataKey: string, value: JsonValue): Condition => ({
+  op: 'eq',
+  left: { kind: 'ref', dataKey },
+  right: { kind: 'literal', value },
+})
+
+export function visibleWhen(component: ComponentNode, condition: Condition): ComponentNode {
+  component.renderWhen = { kind: 'condition', condition }
+  return component
+}
+
+export const visibleIf = (
   component: ComponentNode,
   dataKey: string,
   value: JsonValue,
-): ComponentNode {
-  component.renderWhen = {
-    kind: 'condition',
-    condition: { op: 'eq', left: { kind: 'ref', dataKey }, right: { kind: 'literal', value } },
-  }
-  return component
-}
+): ComponentNode => visibleWhen(component, equals(dataKey, value))
 
 export function step(key: string, title: string, children: ComponentNode[]): ComponentNode {
   const result = node('Step', key, { gap: 24 }, [

@@ -5,6 +5,8 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*", "vite.config.ts"],
+  /* It imports `examples/`, where package names resolve only through the paths in tsconfig.eslint.json, which checks it. */
+  "exclude": ["src/submission-host.tsx"],
   /* So `tsc --build` builds these packages before this app; a clean checkout otherwise fails TS2307 (c8096ef). */
   "references": [
     { "path": "../../packages/core" },

@@ -7,6 +7,10 @@ export interface MoveTarget {
   index: number
 }
 
+export function describeDuplicate(key: string, copy: string | undefined): string {
+  return copy ? key + ' duplicated as ' + copy + '.' : key + ' cannot be duplicated.'
+}
+
 const at = (treeRows: FlatNode[], key: string): number =>
   treeRows.findIndex((r) => r.node.key === key)
 

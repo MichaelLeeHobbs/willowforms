@@ -15,11 +15,14 @@ import type {
 
 import { buildPreset } from './presets.js'
 import type { PresetId } from './presets.js'
+import { bundleFor } from './panels/translations.js'
 import {
   same,
+  childNodesOf,
   duplicateNode,
   findNode,
   findParent,
+  flatten,
   insertNode,
   instantiate,
   isRecord,
@@ -164,6 +167,44 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
     node = parent
   }
   return node.key
+}
+
+/**
+ * Where an addition that names no place goes: after a component that holds none, else last in it,
+ * and ahead of a last part that only submits either way.
+ */
+function placeFor(
+  root: ComponentNode,
+  key: string | undefined,
+): { parentKey: string; index: number } {
+  const node = (key === undefined ? undefined : findNode(root, key)) ?? root
+  const parent = Array.isArray(node.children) ? undefined : findParent(root, node.key)
+  const into = parent ?? node
+  // `insertNode` counts every entry, those a malformed document holds that are not components too.
+  const entries: unknown[] = Array.isArray(into.children) ? into.children : []
+  const last = childNodesOf(into).at(-1)
+  const end = last && onlySubmits(last) ? entries.indexOf(last) : entries.length
+  return { parentKey: into.key, index: parent ? Math.min(entries.indexOf(node) + 1, end) : end }
+}
+
+/** The part that ends a form: it sends the answers and asks for none. */
+function onlySubmits(node: ComponentNode): boolean {
+  const parts = flatten(node).map((part) => part.node)
+  return (
+    parts.every((part) => !part.schema) &&
+    parts.some((part) =>
+      Object.values(isRecord(part.events) ? part.events : {})
+        .flat()
+        .some(
+          (ref: unknown) =>
+            isRecord(ref) &&
+            ref['type'] === 'builtin' &&
+            ref['name'] === 'emit' &&
+            isRecord(ref['params']) &&
+            ref['params']['event'] === 'submit',
+        ),
+    )
+  )
 }
 
 const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
@@ -366,8 +407,11 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const node = instantiate(def, document.root)
       if (!node) return false
 
-      const container = containerFor(document.root, parentKey)
-      const root = insertNode(document.root, container, node, index)
+      const place =
+        index === undefined
+          ? placeFor(document.root, parentKey)
+          : { parentKey: containerFor(document.root, parentKey), index }
+      const root = insertNode(document.root, place.parentKey, node, place.index)
 
       if (root === document.root) return false
 
@@ -387,7 +431,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const document = live.current.present
       const node = buildPreset(id, kit, document.root)
       if (!node) return false
-      const root = insertNode(document.root, containerFor(document.root, parentKey), node)
+      const place = placeFor(document.root, parentKey)
+      const root = insertNode(document.root, place.parentKey, node, place.index)
       if (root === document.root) return false
       const next = { ...document, root }
       commitDecided(
@@ -492,8 +537,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
             document.translations && typeof document.translations === 'object'
               ? document.translations
               : {}
-          const held = bundles[language]
-          const bundle = { ...(held && typeof held === 'object' ? held : {}) }
+          const bundle = { ...bundleFor(bundles, language) }
 
           if (text ? bundle[key] === text : !Object.hasOwn(bundle, key)) return document
           if (text) bundle[key] = text
