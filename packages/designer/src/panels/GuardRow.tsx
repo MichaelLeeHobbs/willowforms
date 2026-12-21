@@ -1,9 +1,10 @@
-import { useId } from 'react'
+import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
 import type { PropValue } from '@willowforms/core'
 
 import { ComputedEditor } from './Binding.js'
 import { ConditionEditor, guardMode, useNewCondition } from './ConditionEditor.js'
+import { RawEditing } from './rawEditing.js'
 
 export interface GuardRowProps {
   /** The row's label, such as Show when or Apply when. */
@@ -40,6 +41,7 @@ export function GuardRow({
   const inRow = rowDataKeys?.[0]
   const testable = (rowDataKeys?.length ?? 0) + dataKeys.length
   const mode = guardMode(value)
+  const raw = useContext(RawEditing)
 
   return (
     <div
@@ -55,6 +57,7 @@ export function GuardRow({
           id={id + '-mode'}
           className="fs-binding__mode"
           value={mode}
+          disabled={!raw && mode === 'computed'}
           aria-describedby={testable === 0 ? id + '-hint' : undefined}
           onChange={(e) => {
             const chosen = e.target.value
@@ -77,7 +80,7 @@ export function GuardRow({
           <option value="condition" disabled={testable === 0}>
             A condition
           </option>
-          <option value="computed">An expression</option>
+          {(raw || mode === 'computed') && <option value="computed">An expression</option>}
         </select>
 
         {value?.kind === 'condition' && (

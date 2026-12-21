@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
 import {
   indexKit,
@@ -15,6 +15,7 @@ import type { Device, Kit } from '@willowforms/core'
 import type { DesignerApi, RenameResult } from '../store.js'
 import { DraftInput } from './DraftInput.js'
 import { PropRows } from './Properties.js'
+import { RawEditing } from './rawEditing.js'
 import { FriendlyStyle } from './FriendlyStyle.js'
 
 const CONTROLS: { name: string; label: string; placeholder: string }[] = [
@@ -44,6 +45,7 @@ export interface StyleTabProps {
 
 export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNode {
   const idBase = useId()
+  const rawEditing = useContext(RawEditing)
   const node = api.selectedNode
 
   if (!node) {
@@ -123,37 +125,37 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
         base={device === 'any' ? '' : typeof node.css?.any === 'string' ? node.css.any : ''}
         onChange={(next) => api.setNodeCss(node.key, device, next)}
       />
-      <details className="fs-style-tools__section">
-        <summary>Advanced CSS</summary>
-        {CONTROLS.map((control) => (
-          <DeclarationField
-            key={node.key + ':' + device + ':' + control.name}
-            control={control}
-            value={readDeclaration(text, control.name)}
-            onCommit={(draft) => {
-              const next = draft.trim()
-              if (next && !safeStyleValue(next)) return { ok: false, reason: REFUSED_VALUE }
-              if (next && parseDeclarations('a: ' + next + '; b: 0').length !== 2)
-                return { ok: false, reason: 'Close the brackets in that value.' }
-              const written = setDeclaration(text, control.name, next)
-              // Clearing can uncover an earlier fallback, which is what it is for.
-              if (next && readDeclaration(written, control.name) !== next)
-                return {
-                  ok: false,
-                  reason: 'Close the quotes and brackets in the CSS below first.',
-                }
-              api.setNodeCss(node.key, device, written)
-              return { ok: true }
-            }}
-          />
-        ))}
+      {rawEditing && (
+        <details className="fs-style-tools__section">
+          <summary>Advanced CSS</summary>
+          {CONTROLS.map((control) => (
+            <DeclarationField
+              key={node.key + ':' + device + ':' + control.name}
+              control={control}
+              value={readDeclaration(text, control.name)}
+              onCommit={(draft) => {
+                const next = draft.trim()
+                if (next && !safeStyleValue(next)) return { ok: false, reason: REFUSED_VALUE }
+                const written = setDeclaration(text, control.name, next)
+                // Clearing can uncover an earlier fallback, which is what it is for.
+                if (next && readDeclaration(written, control.name) !== next)
+                  return {
+                    ok: false,
+                    reason: 'Close the quotes and brackets in the CSS below first.',
+                  }
+                api.setNodeCss(node.key, device, written)
+                return { ok: true }
+              }}
+            />
+          ))}
 
-        <RawCss
-          key={node.key + ':' + device}
-          value={text}
-          onCommit={(next) => api.setNodeCss(node.key, device, next)}
-        />
-      </details>
+          <RawCss
+            key={node.key + ':' + device}
+            value={text}
+            onCommit={(next) => api.setNodeCss(node.key, device, next)}
+          />
+        </details>
+      )}
     </section>
   )
 }
@@ -161,7 +163,8 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
 // Names everything `safeDeclarations` refuses (docs/spec/06-inspector.md, CONF-STYLE-14).
 const REFUSED_TEXT =
   'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
-  'unclosed quotes, or calls to url(), image-set(), element() or cross-fade().'
+  'a line break inside quotes, unclosed quotes or brackets, or calls to url(), src(), image(), ' +
+  'image-set(), element(), cross-fade() or filter().'
 
 const REFUSED_VALUE =
   'That value cannot be written as CSS: one value may not contain ; or !, and ' + REFUSED_TEXT

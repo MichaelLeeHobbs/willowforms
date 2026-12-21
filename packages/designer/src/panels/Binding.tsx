@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { languageTag } from '@willowforms/core'
 import type { Language, PropSchema, PropValue } from '@willowforms/core'
@@ -9,6 +10,7 @@ import type { RenameResult } from '../store.js'
 import { useNewCondition } from './ConditionEditor.js'
 import { DraftInput } from './DraftInput.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
+import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, textFor } from './translations.js'
 
 export type BindingKind = PropValue['kind']
@@ -21,9 +23,9 @@ export function translationKey(componentKey: string, propName: string): string {
   return componentKey + '_' + propName
 }
 
-export function kindsFor(schema: PropSchema): BindingKind[] {
+export function kindsFor(schema: PropSchema, rawEditing = true): BindingKind[] {
   const kinds: BindingKind[] = ['static']
-  if (schema.computable !== false) kinds.push('computed')
+  if (rawEditing && schema.computable !== false) kinds.push('computed')
   if (schema.localizable) kinds.push('i18n')
   if (schema.conditional) kinds.push('condition')
   return kinds
@@ -45,6 +47,8 @@ export interface BindingKindPickerProps {
   firstDataKey?: string
   /** `row` inside a repeater: a form-scope seed there is false on arrival. */
   firstDataKeyScope?: 'form' | 'row'
+  /** Names the stored kind without letting the author replace it. */
+  disabled?: boolean
   onChange: (value: PropValue | undefined) => void
 }
 
@@ -55,10 +59,11 @@ export function BindingKindPicker({
   translationSeed,
   firstDataKey,
   firstDataKeyScope,
+  disabled,
   onChange,
 }: BindingKindPickerProps): ReactNode {
   const newCondition = useNewCondition()
-  const offered = kindsFor(schema)
+  const offered = kindsFor(schema, useContext(RawEditing))
   const current: BindingKind = value?.kind ?? 'static'
   // A stored kind the kit does not offer is still named: the select would show its first one.
   const kinds = offered.includes(current) ? offered : [...offered, current]
@@ -72,6 +77,7 @@ export function BindingKindPicker({
       <select
         id={id}
         className="fs-binding__mode"
+        disabled={disabled}
         value={current}
         onChange={(e) => {
           const kind = e.target.value as BindingKind
@@ -134,13 +140,15 @@ export function ComputedEditor({
   withoutEvaluator,
   onChange,
 }: ComputedEditorProps): ReactNode {
+  const readOnly = !useContext(RawEditing)
   return (
     <>
       <textarea
         id={id}
         className="fs-binding__expression"
         aria-label={(label ? label + ' ' : '') + 'expression'}
-        aria-describedby={evaluatorNoteId(id)}
+        aria-describedby={evaluatorNoteId(id) + (readOnly ? ' ' + id + '-read-only' : '')}
+        readOnly={readOnly}
         rows={2}
         spellCheck={false}
         placeholder="data.firstName + ' ' + data.lastName"
@@ -148,6 +156,7 @@ export function ComputedEditor({
         onChange={(e) => onChange({ kind: 'computed', expression: e.target.value })}
       />
       <EvaluatorNote fieldId={id} withoutEvaluator={withoutEvaluator} />
+      {readOnly && <ReadOnlyNote id={id + '-read-only'} what="expressions" />}
     </>
   )
 }

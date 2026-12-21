@@ -5,6 +5,7 @@ import type { Device, Kit } from '@willowforms/core'
 import type { DesignerApi } from '../store.js'
 import { YesNoAnswers, yesNoAnswers } from './answers.js'
 import { Properties } from './Properties.js'
+import { RawEditing } from './rawEditing.js'
 import { Rules } from './Rules.js'
 import { Actions } from './Actions.js'
 import { StyleTab } from './StyleTab.js'
@@ -23,11 +24,12 @@ const TABS: TabDef<TabId>[] = [
 export interface InspectorProps {
   api: DesignerApi
   kit: Kit
+  rawEditing: boolean
   device: Device
   onDevice: (next: Device) => void
 }
 
-export function Inspector({ api, kit, device, onDevice }: InspectorProps): ReactNode {
+export function Inspector({ api, kit, rawEditing, device, onDevice }: InspectorProps): ReactNode {
   const [active, setActive] = useState<TabId>('properties')
   const { root } = api.document
   const selected = api.selectedNode?.key
@@ -36,14 +38,16 @@ export function Inspector({ api, kit, device, onDevice }: InspectorProps): React
   return (
     <section className="fs-inspector">
       <Tabs label="Component inspector" tabs={TABS} active={active} onSelect={setActive}>
-        <YesNoAnswers.Provider value={yesNo}>
-          {active === 'properties' && <Properties api={api} kit={kit} />}
-          {active === 'style' && (
-            <StyleTab api={api} kit={kit} device={device} onDevice={onDevice} />
-          )}
-          {active === 'actions' && <Actions api={api} kit={kit} />}
-          {active === 'rules' && <Rules api={api} />}
-        </YesNoAnswers.Provider>
+        <RawEditing.Provider value={rawEditing}>
+          <YesNoAnswers.Provider value={yesNo}>
+            {active === 'properties' && <Properties api={api} kit={kit} />}
+            {active === 'style' && (
+              <StyleTab api={api} kit={kit} device={device} onDevice={onDevice} />
+            )}
+            {active === 'actions' && <Actions api={api} kit={kit} />}
+            {active === 'rules' && <Rules api={api} />}
+          </YesNoAnswers.Provider>
+        </RawEditing.Provider>
       </Tabs>
     </section>
   )

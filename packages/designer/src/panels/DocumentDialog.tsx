@@ -5,6 +5,7 @@ import { loadDocument, toJsonSchema, unexportableRules } from '@willowforms/core
 
 import { useAnnouncement } from '../announce.js'
 import { copyText } from '../clipboard.js'
+import { ReadOnlyNote } from './rawEditing.js'
 import { Tabs } from './Tabs.js'
 
 // Bound memory use before decoding a file into the editor.
@@ -20,6 +21,7 @@ const VIEWS: { id: View; label: string }[] = [
 export interface DocumentDialogProps {
   open: boolean
   document: FormDocument
+  rawEditing: boolean
   onClose: () => void
   onReplace: (document: FormDocument) => void
 }
@@ -27,6 +29,7 @@ export interface DocumentDialogProps {
 export function DocumentDialog({
   open,
   document,
+  rawEditing,
   onClose,
   onReplace,
 }: DocumentDialogProps): ReactNode {
@@ -41,18 +44,21 @@ export function DocumentDialog({
 
   return (
     <dialog ref={ref} className="fs-dialog" onClose={onClose} aria-label="Form JSON">
-      {open && <DialogBody document={document} onClose={onClose} onReplace={onReplace} />}
+      {open && (
+        <DialogBody
+          document={document}
+          rawEditing={rawEditing}
+          onClose={onClose}
+          onReplace={onReplace}
+        />
+      )}
     </dialog>
   )
 }
 
-interface DialogBodyProps {
-  document: FormDocument
-  onClose: () => void
-  onReplace: (document: FormDocument) => void
-}
+type DialogBodyProps = Omit<DocumentDialogProps, 'open'>
 
-function DialogBody({ document, onClose, onReplace }: DialogBodyProps): ReactNode {
+function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProps): ReactNode {
   const idBase = useId()
   const documentJson = JSON.stringify(document, null, 2)
   const schemaJson = JSON.stringify(toJsonSchema(document), null, 2)
@@ -178,6 +184,8 @@ function DialogBody({ document, onClose, onReplace }: DialogBodyProps): ReactNod
               id={idBase + '-fs-document-json'}
               className="fs-dialog__editor"
               spellCheck={false}
+              readOnly={!rawEditing}
+              aria-describedby={rawEditing ? undefined : idBase + '-read-only'}
               value={draft}
               onChange={(e) => {
                 fileRead.current.version++
@@ -185,6 +193,7 @@ function DialogBody({ document, onClose, onReplace }: DialogBodyProps): ReactNod
                 setNote('')
               }}
             />
+            {!rawEditing && <ReadOnlyNote id={idBase + '-read-only'} what="JSON" />}
 
             {errors.length > 0 && (
               <ul key={refusals} className="fs-dialog__errors" role="alert">
