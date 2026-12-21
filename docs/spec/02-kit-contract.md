@@ -306,7 +306,7 @@ vocabulary is legitimate, it just will not be a drop-in replacement.
 
 ## Community component packages
 
-The existing kit interface supports community extensions as ordinary application dependencies. A package can export one or more `ComponentDef` entries and matching `NodeRenderer` components. The host combines the metadata with `Kit.components` and the React components with `RendererKit.renderers`, using unique component type names and matching kit IDs. The same component set must be available in the designer and wherever those forms are rendered.
+The existing kit interface supports community extensions as ordinary application dependencies. A package can export one or more `ComponentDef` entries and matching `NodeRenderer` components. The host combines the metadata with `Kit.components` and the React components with `RendererKit.renderers`, using unique component type names and matching kit IDs. A type declared twice takes its later declaration in the palette, the Inspector and the form, so a host replaces a standard component by adding its own after it. The same component set must be available in the designer and wherever those forms are rendered.
 
 Service-dependent components receive their integration through a host wrapper or React context. Their compiled React code is part of the application's trusted code, separate from author-controlled expressions. The host installs and configures the package; a form document contains component types and JSON properties, never instructions to download or execute a package.
 

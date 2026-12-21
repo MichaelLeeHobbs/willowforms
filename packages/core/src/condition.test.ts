@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { evaluateCondition } from './condition.js'
+import { MAX_CONDITION_DEPTH, evaluateCondition } from './condition.js'
 import type { Condition, FormData, JsonValue, Operand } from './types.js'
 
 const data: FormData = {
@@ -461,6 +461,68 @@ describe('a condition nested beyond any reasonable depth, through not and throug
         {},
       ),
     ).not.toThrow()
+  })
+})
+
+describe('values nested past the depth the evaluator reads', () => {
+  const nest = (levels: number, inside: JsonValue): JsonValue => {
+    let value = inside
+    for (let i = 0; i < levels; i += 1) value = i % 2 === 0 ? [value] : { inner: value }
+    return value
+  }
+  const past = MAX_CONDITION_DEPTH + 50
+  const deep = nest(past, 'a')
+  const twin = nest(past, 'a')
+
+  const compared = (op: 'eq' | 'ne', left: JsonValue, right: JsonValue): Condition => ({
+    op,
+    left: lit(left),
+    right: lit(right),
+  })
+  const member = (op: 'in' | 'notIn', value: JsonValue, options: JsonValue[]): Condition => ({
+    op,
+    value: lit(value),
+    options,
+  })
+
+  it.each([
+    ['eq', compared('eq', deep, twin)],
+    ['ne', compared('ne', deep, twin)],
+    ['in', member('in', deep, ['x', twin])],
+    ['notIn', member('notIn', deep, ['x', twin])],
+  ])('hides the component for %s, and not does not turn that into showing it', (_op, condition) => {
+    expect(evaluateCondition(condition, {})).toBe(false)
+    expect(evaluateCondition({ op: 'not', condition }, {})).toBe(false)
+  })
+
+  it('still answers when a readable part settles it', () => {
+    expect(evaluateCondition(compared('ne', deep, 'a'), {})).toBe(true)
+    expect(evaluateCondition(compared('ne', [1, deep], [2, twin]), {})).toBe(true)
+    expect(evaluateCondition(member('in', deep, [twin, deep]), {})).toBe(true)
+    expect(evaluateCondition(member('notIn', deep, [twin, deep]), {})).toBe(false)
+    expect(evaluateCondition(member('notIn', deep, ['x', 7]), {})).toBe(true)
+  })
+
+  it('tells apart scalars at the last depth it reads', () => {
+    const left = nest(MAX_CONDITION_DEPTH + 1, 'a')
+
+    expect(evaluateCondition(compared('eq', left, nest(MAX_CONDITION_DEPTH + 1, 'a')), {})).toBe(
+      true,
+    )
+    expect(evaluateCondition(compared('ne', left, nest(MAX_CONDITION_DEPTH + 1, 'b')), {})).toBe(
+      true,
+    )
+  })
+
+  it('stops for good at the bound, for a value that holds itself twice', () => {
+    const looped = (): JsonValue => {
+      const value: Record<string, JsonValue> = {}
+      value['one'] = value
+      value['two'] = value
+      return value
+    }
+
+    expect(evaluateCondition(compared('ne', looped(), looped()), {})).toBe(false)
   })
 })
 
