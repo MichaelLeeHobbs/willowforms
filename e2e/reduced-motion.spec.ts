@@ -24,7 +24,7 @@ const running = (page: Page, key: string): Promise<number> =>
     .locator(`[data-fs-key="${key}"]`)
     .evaluate((element) => element.getAnimations({ subtree: true }).length)
 
-for (const kit of ['html']) {
+for (const kit of ['html', 'mui']) {
   test(`A11Y-VIS-09: ${kit} stops an indeterminate Progress under reduced motion`, async ({
     page,
   }) => {
@@ -53,4 +53,48 @@ test('html moves its Switch at once under reduced motion', async ({ page }) => {
   expect(
     await track.evaluate((element) => getComputedStyle(element, '::after').transitionProperty),
   ).toBe('none')
+})
+
+test('mui does not pulse a focused control under reduced motion', async ({ page }) => {
+  const controls = createDocument('Controls', 'controls')
+  controls.root.children = [
+    { key: 'send', type: 'Button', props: { text: prop('Send') } },
+    {
+      key: 'agree',
+      type: 'Checkbox',
+      props: { label: prop('Agree') },
+      schema: { type: 'boolean', validations: [] },
+    },
+    ...form.root.children!.filter(({ type }) => type === 'Switch'),
+    {
+      key: 'size',
+      type: 'RadioGroup',
+      props: { label: prop('Size'), options: prop([{ label: 'Small', value: 's' }]) },
+      schema: { type: 'string', validations: [] },
+    },
+  ]
+  await previewForm(page, 'mui', controls)
+  const looping = (key: string): Promise<number> =>
+    page.locator(`[data-fs-key="${key}"]`).evaluate(
+      (element) =>
+        [element, ...element.querySelectorAll('*')].filter((each) => {
+          const style = getComputedStyle(each)
+          return style.animationName !== 'none' && style.animationIterationCount === 'infinite'
+        }).length,
+    )
+  await page.getByRole('button', { name: 'Back to editing' }).focus()
+  const reached: string[] = []
+  for (let presses = 0; presses < 30 && reached.length < 4; presses++) {
+    await page.keyboard.press('Tab')
+    const key = await page.evaluate(
+      () => document.activeElement?.closest<HTMLElement>('[data-fs-key]')?.dataset['fsKey'],
+    )
+    if (key === undefined || key === 'root') continue
+    reached.push(key)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect.poll(() => looping(key), key + ' pulses').toBe(1)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(() => looping(key), key + ' holds still').toBe(0)
+  }
+  expect(reached).toEqual(['send', 'agree', 'news', 'size'])
 })
