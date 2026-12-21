@@ -82,7 +82,7 @@ export function isReadableRule(rule: unknown): rule is ValidationRule {
 }
 
 const PATTERN_SOURCE_LIMIT = 1024
-const PATTERN_INPUT_LIMIT = 4096
+export const PATTERN_INPUT_LIMIT = 4096
 /*
  * Matching is linear in the input, but the cost per character grows with the
  * compiled program. Counted repeats expand it: `(a|b){999}` is ten characters of

@@ -201,7 +201,12 @@ describe('the Style tab', () => {
     ['color: red /* x', '/* and */'],
     ['color: red */', '/* and */'],
     ["content: 'x", 'unclosed quotes'],
+    ["content: 'x{Enter}'", 'a line break inside quotes'],
+    ['width: calc(1px', 'unclosed quotes or brackets'],
     ['background: url(https://example.com/x)', 'url()'],
+    ['background: src(x)', 'src()'],
+    ['background: image(x)', 'image()'],
+    ['background: filter(x, none)', 'filter()'],
     ['background: image-set(x 1x)', 'image-set()'],
     ['background: -moz-element(#x)', 'element()'],
     ['background: cross-fade(a, b)', 'cross-fade()'],
@@ -695,7 +700,7 @@ describe('a layer that already holds a declaration the sanitizer refuses', () =>
   it.each([
     ['a stored quote', 'font-family: "Arial', '4px', /in the CSS below/],
     ['a stored bracket', 'width: calc(100% - 10px', '4px', /in the CSS below/],
-    ['a bracket in the value typed', 'color: red', 'calc(100% - 4px', /in that value/],
+    ['a bracket in the value typed', 'color: red', 'calc(100% - 4px', /That value .* brackets/],
   ])('is told to close %s that would take in the next one', async (_what, css, typed, where) => {
     const harness = await styled({ any: css })
 
