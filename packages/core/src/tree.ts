@@ -978,13 +978,18 @@ function inspectDocument(document: unknown): StructuralError[] {
   }
 
   const tags = languages.map((language) => {
-    if (!isRecord(language) || typeof language['code'] !== 'string') return undefined
+    if (!isRecord(language)) return undefined
+    if (typeof language['code'] !== 'string' || language['code'] === '') return undefined
 
+    // What `isLanguage` refuses, this refuses: a language it dropped would load and then not exist.
+    if (language['dialect'] !== undefined && typeof language['dialect'] !== 'string') {
+      malformed('language ' + language['code'] + ' has a dialect that is not text.')
+    }
     if (typeof language['name'] !== 'string') malformed('every language needs a name.')
     if (!BIDI.has(language['bidi'] as string)) {
       malformed(
         'language ' +
-          String(language['code']) +
+          language['code'] +
           ' is ' +
           JSON.stringify(language['bidi']) +
           ', and a language reads left to right or right to left.',
@@ -993,7 +998,7 @@ function inspectDocument(document: unknown): StructuralError[] {
     return languageTag(language as unknown as Language)
   })
 
-  if (tags.some((tag) => tag === undefined)) malformed('every language needs a string code.')
+  if (tags.some((tag) => tag === undefined)) malformed('every language needs a code, as text.')
 
   const named = tags.filter((tag): tag is string => tag !== undefined)
 

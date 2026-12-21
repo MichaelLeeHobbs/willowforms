@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDocument, emptyRoot, instantiate, prop } from './factory.js'
 import { toJsonSchema, unexportableRules } from './schema.js'
 import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
+import { languagesOf } from './language.js'
 import { validateForm } from './validation.js'
 import type { ComponentDef } from './kit.js'
 import type { ComponentNode, FormDocument } from './types.js'
@@ -385,7 +386,7 @@ describe('validateDocument against malformed input', () => {
     [
       'a language with no code',
       (d: Record<string, unknown>) => (d['languages'] = [{ name: 'X' }]),
-      'every language needs a string code.',
+      'every language needs a code, as text.',
     ],
     [
       'a null for actions',
@@ -1170,6 +1171,18 @@ describe('validateDocument over the whole document', () => {
       expect(
         codes(docWith({ languages: [{ code: 'en', bidi: 'ltr' }], defaultLanguage: 'en' })),
       ).toContain('malformed')
+    })
+
+    it.each([
+      ['an empty code', { code: '' }, 'every language needs a code, as text.'],
+      ['a dialect that is a number', { dialect: 7 }, 'language en has a dialect that is not text.'],
+      ['a null dialect', { dialect: null }, 'language en has a dialect that is not text.'],
+    ])('LOC-LANG-03: rejects a language with %s, which no reader would list', (_n, part, said) => {
+      const language = { code: 'en', name: 'English', bidi: 'ltr', ...part }
+      const document = docWith({ languages: [language], defaultLanguage: language.code })
+
+      expect(languagesOf(document)).toEqual([])
+      expect(validateDocument(document).map((error) => error.message)).toContain(said)
     })
 
     it('rejects an action that is not one', () => {
