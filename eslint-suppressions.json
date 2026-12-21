@@ -69,11 +69,6 @@
       "count": 1
     }
   },
-  "packages/kit-mui/src/DensityTheme.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "packages/renderer/src/index.tsx": {
     "complexity": {
       "count": 1

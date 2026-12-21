@@ -115,6 +115,7 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 
 - 2026-12-21: Proposed BUILD-SEL-23, BUILD-TREE-17, CONF-COND-17 and CONF-RULE-25 (issues 705 and 708), and LOC-DIR-08 (issue 655).
 - 2026-12-21: Proposed BUILD-PAL-14, BUILD-PAL-15 and BUILD-PAL-16, to replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 (issue 707).
+- 2026-12-21: Proposed WORK-SHELL-11 and WORK-SHELL-12 (issue 588), and WORK-SHELL-13 (issue 699).
 - 2026-12-21: Proposed SEC-LIM-10 (issue 575).
 - 2026-12-21: Proposed DOC-LOAD-18 (issue 674).
 - 2026-12-21: Proposed BUILD-TREE-16 (issue 610).

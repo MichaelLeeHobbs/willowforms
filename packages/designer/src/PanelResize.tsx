@@ -79,6 +79,12 @@ function measure({ panel, canvas }: ResizeParts): Size | undefined {
   }
 }
 
+/** 1 where moving the divider right widens its pane. A right-to-left host draws the panes mirrored. */
+function rightward(side: Side, handle: HTMLElement): 1 | -1 {
+  const mirrored = getComputedStyle(handle).direction === 'rtl'
+  return (side === 'left') === mirrored ? -1 : 1
+}
+
 export function PanelResize({
   side,
   controls,
@@ -93,7 +99,14 @@ export function PanelResize({
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ width: 288, max: MAX_WIDTH })
   const drag = useRef<
-    | { id: number; x: number; width: number; original: number | undefined; latest: number }
+    | {
+        id: number
+        x: number
+        sign: 1 | -1
+        width: number
+        original: number | undefined
+        latest: number
+      }
     | undefined
   >(undefined)
   const resize = useRef(onResize)
@@ -157,6 +170,7 @@ export function PanelResize({
         drag.current = {
           id: event.pointerId,
           x: event.clientX,
+          sign: rightward(side, event.currentTarget),
           width,
           original: preferred,
           latest: width,
@@ -165,10 +179,7 @@ export function PanelResize({
       onPointerMove={(event) => {
         const current = drag.current
         if (!current || current.id !== event.pointerId) return
-        const next = clamp(
-          current.width + (event.clientX - current.x) * (side === 'left' ? 1 : -1),
-          size.max,
-        )
+        const next = clamp(current.width + (event.clientX - current.x) * current.sign, size.max)
         if (next === current.latest) return
         current.latest = next
         onResize(current.latest, false)
@@ -186,15 +197,17 @@ export function PanelResize({
       onPointerCancel={cancel}
       onLostPointerCapture={cancel}
       onKeyDownCapture={(event) => {
-        event.stopPropagation()
         if (event.key === 'Escape') {
           event.preventDefault()
+          event.stopPropagation()
           cancel()
           return
         }
-        if (drag.current) return
-        const direction = side === 'left' ? 1 : -1
-        const delta = (event.shiftKey ? 40 : 10) * direction
+        if (drag.current) {
+          event.stopPropagation()
+          return
+        }
+        const delta = (event.shiftKey ? 40 : 10) * rightward(side, event.currentTarget)
         const { width, max } = currentSize()
         const next =
           event.key === 'ArrowLeft'
@@ -208,10 +221,12 @@ export function PanelResize({
                   : undefined
         if (next !== undefined) {
           event.preventDefault()
+          event.stopPropagation()
           onResize(clamp(next, max), true)
         }
         if (event.key === 'Enter') {
           event.preventDefault()
+          event.stopPropagation()
           onResize(undefined, true)
         }
       }}

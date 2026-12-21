@@ -432,6 +432,21 @@ describe('the undo and redo shortcuts', () => {
     expect(latest().root.children?.map((child) => child.key)).toEqual(['email'])
   })
 
+  it('BUILD-UNDO-03: undoes from a checkbox or a select, which have no text to undo', async () => {
+    const { user, latest } = await withAnEdit()
+    await user.click(screen.getByRole('tab', { name: 'Settings' }))
+    const [checkbox] = screen.getAllByRole('checkbox')
+    if (!checkbox) throw new Error('Settings has no checkbox')
+
+    for (const control of [checkbox, screen.getByLabelText('Designer theme')]) {
+      control.focus()
+      fireEvent.keyDown(control, { key: 'z', ctrlKey: true })
+      expect(latest().root.children?.map((child) => child.key)).toEqual(['email'])
+      fireEvent.keyDown(control, { key: 'y', ctrlKey: true })
+      expect(latest().root.children).toEqual([])
+    }
+  })
+
   it('leaves the shortcut alone while a text field has focus', async () => {
     const { user, latest } = await withAnEdit()
 

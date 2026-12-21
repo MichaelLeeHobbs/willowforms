@@ -67,6 +67,9 @@ These affect anyone who built from the repository before this release.
 - The Material UI kit separates the children of a Card by 16px, or 12px when compact. They had no space between them. Each child is now on its own line and as wide as the Card, so two Buttons that sat side by side stack: put them in a Button group or a row Stack to keep the row.
 - A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
+- `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.
+- The Material UI kit sizes a compact form's text from the host theme's `typography.body1`, where it was always 13px and 14px, and a host's own style override wins over it. A comfortable form keeps the host's text sizes, which it used to replace.
+- The Material UI kit stops an indeterminate Progress, and the pulse on a focused control, when the system asks for reduced motion.
 - The packages require Node 24 or later.
 - `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
 - `ParsedAddress`, which `decodeAddress` returns, names an address's last segment `key`, not `name`: it is a data key in an answer address and a node key in an error address ([docs/glossary.md](docs/glossary.md)).
