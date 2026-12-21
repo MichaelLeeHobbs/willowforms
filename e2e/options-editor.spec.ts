@@ -30,7 +30,7 @@ for (const kit of ['html', 'mui']) {
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     await page.locator('[data-fs-key="choice"]').click()
     const panel = page.getByRole('complementary', { name: 'Component properties' })
-    const editor = panel.getByRole('group', { name: 'Options', exact: true })
+    const editor = panel.getByRole('group', { name: /^Options/ })
     const row = (at: number): Locator =>
       editor.getByRole('group', { name: `Option ${at}`, exact: true })
     const saved = (): Promise<JsonValue> =>

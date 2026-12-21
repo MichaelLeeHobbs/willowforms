@@ -8,6 +8,7 @@ it('preserves distinct JSON types and extra fields when their displayed values c
   render(
     <OptionsEditor
       id="choices"
+      labelledBy="choices-caption"
       value={[
         { label: 'Number', value: 0 },
         { label: 'Text', value: '0', disabled: true },

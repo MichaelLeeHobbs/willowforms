@@ -809,6 +809,7 @@ describe('the visibility row', () => {
     })
 
     await harness.user.type(screen.getByLabelText('Subject'), 'user.role')
+    await harness.user.tab()
     expect(harness.latest()?.renderWhen).toEqual({
       kind: 'condition',
       condition: { op: 'truthy', value: { kind: 'context', path: 'user.role' } },
