@@ -45,6 +45,15 @@ function jsonValue(value: unknown): value is JsonValue {
   return walkJson(value, ACTION_VALUE_LIMIT) === 'json'
 }
 
+/*
+ * True for a plain object of any realm: a sandbox in a frame or a `vm` context returns objects
+ * whose prototype is its own `Object.prototype`, not this one.
+ */
+function isPlainObject(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return prototype === null || Object.getPrototypeOf(prototype) === null
+}
+
 function walkJson(value: unknown, limit: number): JsonShape {
   const pending: unknown[] = [value]
   const seen = new WeakSet<object>()
@@ -66,6 +75,8 @@ function walkJson(value: unknown, limit: number): JsonShape {
     if (Array.isArray(current)) {
       for (const item of current as unknown[]) pending.push(item)
     } else {
+      // A Map, Date or typed array holds its data outside its own values, so it would serialize to `{}`.
+      if (!isPlainObject(current)) return 'not-json'
       for (const item of Object.values(current as Record<string, unknown>)) pending.push(item)
     }
   }

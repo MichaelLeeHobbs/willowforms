@@ -112,6 +112,18 @@ describe('loadDocument', () => {
     ).toBe(false)
     expect(loadDocument({ ...document, settings: { score: Number.NaN } }).ok).toBe(false)
     expect(
+      loadDocument({
+        ...document,
+        root: {
+          ...document.root,
+          props: { due: { kind: 'static', value: new Date(0) } },
+        },
+      }),
+    ).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
+    })
+    expect(
       loadDocument(
         new Proxy(
           {},

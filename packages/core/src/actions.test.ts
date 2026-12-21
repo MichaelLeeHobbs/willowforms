@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm'
+
 import { describe, expect, it, vi } from 'vitest'
 
 import { runActions } from './actions.js'
@@ -127,6 +129,44 @@ describe('runActions', () => {
       evaluate: () => [{ kind: 'setValue', address: 'x', value: cyclic }] as never,
     })
     expect(result.ok).toBe(false)
+  })
+
+  const returning = (value: unknown): ReturnType<typeof runActions> =>
+    runActions(
+      [{ type: 'code', name: 'go' }],
+      { go: { name: 'go', body: 'return value', params: {} } },
+      {},
+      invocation,
+      { evaluate: () => [{ kind: 'setValue', address: 'x', value }] as never },
+    )
+
+  it.each([
+    ['a Map', new Map([['k', 1]])],
+    ['a Date', new Date(0)],
+    ['a typed array', new Uint8Array(3)],
+    ['a Map inside a plain object', { held: new Map([['k', 1]]) }],
+  ])('rejects %s, whose data JSON would drop', (_name, value) => {
+    expect(returning(value)).toEqual({
+      ok: false,
+      error: 'Code action returned an invalid effect.',
+      action: 'go',
+    })
+  })
+
+  it('accepts a plain object from another realm, which is what a sandbox returns', () => {
+    const foreign: unknown = runInNewContext('({ line1: "one", tags: ["a"] })')
+    expect(Object.getPrototypeOf(foreign)).not.toBe(Object.prototype)
+
+    expect(returning(foreign)).toEqual({
+      ok: true,
+      effects: [{ kind: 'setValue', address: 'x', value: foreign }],
+    })
+  })
+
+  it('accepts an object with no prototype', () => {
+    const bare = Object.assign(Object.create(null) as object, { a: 1 })
+
+    expect(returning(bare).ok).toBe(true)
   })
 
   it('rejects non-JSON parameters before calling the evaluator', () => {
