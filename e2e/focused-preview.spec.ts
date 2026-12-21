@@ -24,6 +24,30 @@ test('Preview preserves editing panels and keeps diagnostics optional', async ({
   )
 })
 
+test('A11Y-TGT-01: each phone drawer fits the window, so its last control can be scrolled into view', async ({
+  page,
+}) => {
+  const viewport = { width: 390, height: 700 }
+  await page.setViewportSize(viewport)
+  await page.goto('/?example=contact-request')
+  // The playground's MUI baseline makes every box `border-box`. A host need not.
+  await page.addStyleTag({ content: 'html:root { box-sizing: content-box }' })
+
+  for (const name of ['Components and structure', 'Component properties']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    const drawer = page.getByRole('dialog', { name, exact: true })
+    const box = await drawer.boundingBox()
+    if (!box) throw new Error(name + ' has no box.')
+
+    expect(box.y).toBe(0)
+    expect(box.height).toBe(viewport.height)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    expect(box.width).toBeLessThanOrEqual(360)
+    await page.keyboard.press('Escape')
+  }
+})
+
 test('phone authoring panels are keyboard-accessible drawers and leave Preview usable', async ({
   page,
 }) => {

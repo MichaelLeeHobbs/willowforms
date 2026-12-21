@@ -1,10 +1,47 @@
 // Dragging onto and out of the structure tree. Needs real layout: the tree measures its rows.
 
+import type { Locator } from '@playwright/test'
+
 import { dragOnto, dragOver, expect, stableBox, test } from './harness.js'
 
 const TREE_ROW = '.fs-tree__row'
 const TREE_DROP = '[class*="is-drop-"]'
 const CANVAS_DROP = '.fs-drop'
+
+/** The caps on a drop line's ends, which tell it from a border without its colour. */
+const caps = (line: Locator, pseudos: string[]): Promise<{ width: number; drawn: boolean }[]> =>
+  line.evaluate(
+    (element, names) =>
+      names.map((name) => {
+        const style = getComputedStyle(element, name)
+        return {
+          width: parseFloat(style.width),
+          drawn: style.content !== 'none' && style.backgroundColor !== 'rgba(0, 0, 0, 0)',
+        }
+      }),
+    pseudos,
+  )
+
+test('A11Y-VIS-07: a drop line has caps wider than the line, in the tree and on the canvas', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const cap = { width: 8, drawn: true }
+
+  await dragOver(page, designer.row('submit'), designer.row('email'), 'top')
+  const row = page.locator(TREE_ROW + '.is-drop-before')
+  expect(await caps(row, ['::after'])).toEqual([cap])
+  expect(await row.evaluate((element) => getComputedStyle(element, '::before').height)).toBe('2px')
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+
+  await dragOver(page, designer.row('submit'), designer.node('email'), 'top')
+  const bar = page.locator(CANVAS_DROP + '--bar')
+  expect(await caps(bar, ['::before', '::after'])).toEqual([cap, cap])
+  expect(Math.round((await stableBox(bar)).height)).toBe(2)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+})
 
 test('a row dragged onto a container row moves inside it', async ({ designer }) => {
   expect(await designer.childrenOf('name')).toEqual(['firstName', 'lastName'])
