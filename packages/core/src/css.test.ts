@@ -157,7 +157,9 @@ describe('styleSheetFor', () => {
 
   it('escapes a key that would otherwise break out of the selector', () => {
     const sheet = styleSheetFor(root([node('a"] , body [x="', { any: 'color: red' })]))
-    expect(sheet).toBe('[data-fs-key="a\\000022 ] , body [x=\\000022 "]{color: red}')
+    expect(sheet).toBe(
+      '[data-fs-key="a\\000022 \\00005d  , body \\00005b x=\\000022 "]{color: red}',
+    )
   })
 
   it('terminates an escape so it cannot eat the character after it', () => {
@@ -183,6 +185,15 @@ describe('styleSheetFor', () => {
     expect(sheet).toContain('[data-fs-key="a\\00005c "]{color: red}')
     expect(sheet).toContain('[data-fs-key="b"]{color: blue}')
     expect(sheet).not.toContain('\\"')
+  })
+
+  it('escapes each character CSS gives a meaning to, even outside a string', () => {
+    const special = ['{', '}', '(', ')', '[', ']', '@', ';', "'", '/']
+    for (const character of special) {
+      const sheet = styleSheetFor(root([node(character, { any: 'color: red' })]))
+      const hex = character.charCodeAt(0).toString(16)
+      expect(sheet).toBe('[data-fs-key="\\0000' + hex + ' "]{color: red}')
+    }
   })
 
   it('escapes a newline in a key, which would end the string on its own', () => {
@@ -376,6 +387,8 @@ describe('safeStyleValue', () => {
     ['an image-set', 'image-set("https://evil.example/p.png" 1x)'],
     ['a prefixed image-set', '-webkit-image-set("https://evil.example/p.png" 1x)'],
     ['an element reference', 'element(#somewhere)'],
+    ['a src', 'src("https://evil.example/p.png")'],
+    ['an image', 'image("https://evil.example/p.png")'],
     ['a cross-fade', 'cross-fade(url(https://evil.example/p.png), red)'],
     ['a data uri', 'url(data:image/svg+xml;base64,AAA)'],
   ])('refuses %s, because a fetch is exfiltration on a form', (_what, value) => {
@@ -464,11 +477,30 @@ describe('a raw declaration block this will not emit', () => {
     ['an unterminated double quote', 'content: "'],
     ['an unterminated single quote', "content: '"],
     ['a quote that hides a brace', 'content: "} body { display: none'],
+    ['a line feed in a double-quoted string', 'content: "\n"'],
+    ['a line feed in a single-quoted string', "content: '\n'"],
+    ['a carriage return in a string', 'content: "\r"'],
+    ['a form feed in a string', 'content: "\f"'],
+    ['an unclosed parenthesis', 'width: calc(1px'],
+    ['an unclosed square bracket', 'grid-template-columns: [start'],
+    ['a parenthesis nothing opened', 'width: 1px)'],
+    ['a square bracket nothing opened', 'grid-template-columns: start]'],
+    ['brackets closed in the wrong order', 'width: ([)]'],
+    ['an inner parenthesis left open', 'width: min(calc(1px + 2px), 3px'],
   ])('refuses %s', (_what, text) => {
     // `styleSheetFor` joins rules with no newline between them, so an unterminated
     // string runs past the block's closing brace to the next quote, taking later
     // rules with it.
     expect(safeDeclarations(text)).toBeUndefined()
+  })
+
+  it.each([
+    ['line breaks between declarations', 'color: red;\n  padding:\r\n8px;\f'],
+    ['nested brackets', 'grid-template-columns: [start] minmax(calc(1px + 2px), 1fr) [end]'],
+    ['brackets inside a string', 'content: "([)"; color: red'],
+    ['a line break after a string closes', 'content: "a"\n"b"'],
+  ])('keeps %s', (_what, text) => {
+    expect(safeDeclarations(text)).toBe(text.trim())
   })
 
   it('refuses a block that fetches, which the single-value sink already refused', () => {

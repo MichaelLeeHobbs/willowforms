@@ -164,16 +164,16 @@ a test enforcing that for the designer's own stylesheet; a Style tab that let an
 prevent, one form at a time.
 
 The text is **declarations only**, applied scoped to the element carrying `data-fs-key`. `{`, `}`, `<`,
-`@`, `\` and the CSS comment delimiters `/*` and `*/` are refused, as is a block whose quotes are not all
-closed or that calls `url()`, `image-set()`, `element()` or `cross-fade()`. The first four characters are
+`@`, `\` and the CSS comment delimiters `/*` and `*/` are refused, as is a block whose quotes or brackets are not all
+closed, in order, that has a line break inside quotes, or that calls `url()`, `src()`, `image()`, `image-set()`, `element()` or `cross-fade()`. The first four characters are
 how a component's styling would end its own block and reach the page, leave CSS through `</style>`, or
 open an `@import`; the backslash is how it would spell one of them anyway, since `\3c` is `<` to a CSS
 parser; and a comment delimiter is how it would swallow the rules after it -- these blocks share one
-sheet, so an unbalanced `/*` takes other components' styling with it. The fetching functions were refused
+sheet, so an unbalanced `/*` takes other components' styling with it. An open bracket does the same, and so does a line break inside quotes, which ends the string there and leaves the closing quote to open another. The fetching functions were refused
 for this panel in particular: `background: url(https://…)` on a page collecting answers makes the form
 call out to whoever wrote the document.
 
-Stated in full because this panel reports the refusal to the author, and a list that omitted three of
+Stated in full because this panel reports the refusal to the author, and a list that omitted some of
 them left somebody reading "refused" with nothing here to explain which character offended. Refused rather than escaped, because escaping invites an
 argument about which escape is sufficient, and refused rather than cleaned, because silently rewriting
 what an author typed is how a rule ends up meaning something nobody asked for. The panel says the text
@@ -181,7 +181,7 @@ was refused; the renderer leaves it out.
 
 Keys are author-controlled too, and they are escaped rather than refused, because unlike the
 declarations they are not something an author is writing here and refusing one would break a document
-that already renders over a character in a name. `<` is escaped along with the quotes: a key holding
+that already renders over a character in a name. Every character CSS gives a meaning to is escaped, brackets, braces, `@`, `;` and `/` among them, so a key is text even outside its quotes. `<` is escaped along with them: a key holding
 `</style>` never has to be valid CSS to be a problem, since it closes the element the stylesheet sits in.
 
 Rules are confined to one rendered form as well as to one component. A key is unique inside a document

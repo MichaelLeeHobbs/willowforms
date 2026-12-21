@@ -30,15 +30,24 @@ export const DEVICE_QUERY: Record<Exclude<Device, 'any'>, string> = {
 /** Tokens that can escape, obscure, or extend the generated declaration block. */
 const FORBIDDEN = /[{}<@\\]|\/\*|\*\//
 
-// Callers refuse a backslash first, so no quote here is escaped.
-function quotesBalanced(text: string): boolean {
-  let single = false
-  let double = false
+/**
+ * Whether the block closes every string and bracket it opens. A CSS parser ends a string at a line
+ * break and reads on to the matching bracket past any `}`, so either one left open takes in the
+ * rules after it. Callers refuse a backslash first, so no quote here is escaped.
+ */
+function closesWhatItOpens(text: string): boolean {
+  let quote: string | undefined
+  const closers: string[] = []
   for (const ch of text) {
-    if (ch === "'" && !double) single = !single
-    if (ch === '"' && !single) double = !double
+    if (quote !== undefined) {
+      if (ch === '\n' || ch === '\r' || ch === '\f') return false
+      if (ch === quote) quote = undefined
+    } else if (ch === '"' || ch === "'") quote = ch
+    else if (ch === '(') closers.push(')')
+    else if (ch === '[') closers.push(']')
+    else if ((ch === ')' || ch === ']') && closers.pop() !== ch) return false
   }
-  return !single && !double
+  return quote === undefined && closers.length === 0
 }
 
 /** Refuses rather than cleans up: a partly kept rule means something its author did not write. */
@@ -48,21 +57,21 @@ export function safeDeclarations(text: string | undefined): string | undefined {
   const trimmed = text.trim()
   if (!trimmed) return undefined
   if (FORBIDDEN.test(trimmed)) return undefined
-  if (!quotesBalanced(trimmed)) return undefined
+  if (!closesWhatItOpens(trimmed)) return undefined
   if (FETCHING.test(trimmed)) return undefined
   return trimmed
 }
 
 /**
  * Added to everything `safeDeclarations` refuses, because this judges one value, not a
- * list: `;` would start a second declaration, `!` an unasked `!important`, and a newline
- * ends a CSS string.
+ * list: `;` would start a second declaration, `!` an unasked `!important`, and no value here
+ * needs a control character.
  */
 // eslint-disable-next-line no-control-regex
 const FORBIDDEN_IN_VALUE = /[;!]|[\u0000-\u001f\u007f]/
 
 /** Resource-producing CSS functions, matched inside vendor-prefixed spellings too. */
-const FETCHING = /(url|image-set|element|cross-fade)\s*\(/i
+const FETCHING = /(url|src|image|image-set|element|cross-fade)\s*\(/i
 
 /**
  * Call at the sink, not at document load: a `computed` binding's value need not appear in
@@ -73,11 +82,12 @@ export function safeStyleValue(value: string | undefined): string | undefined {
   return FORBIDDEN_IN_VALUE.test(declared ?? '') ? undefined : declared
 }
 
+/** Everything CSS gives a meaning to, in a string or out of one, so a key is text wherever it lands. */
 function escapeKey(key: string): string {
   return key.replace(
     // Control characters on purpose: a raw newline inside a CSS string ends it.
     // eslint-disable-next-line no-control-regex
-    /["\\<]|[\u0000-\u001f\u007f]/g,
+    /["'\\<{}()[\]@;/]|[\u0000-\u001f\u007f]/g,
     (ch) => '\\' + (ch.codePointAt(0) ?? 0).toString(16).padStart(6, '0') + ' ',
   )
 }

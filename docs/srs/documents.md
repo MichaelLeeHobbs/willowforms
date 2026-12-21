@@ -87,6 +87,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-SCH-16 | The system shall accept in the schema every answer the form accepts under an email or URL rule.                | P1  | Test   | Accepted                 |
 | DOC-SCH-17 | The system shall refuse in the schema an empty answer to each question the schema lists as required.           | P1  | Test   | Accepted                 |
 | DOC-SCH-18 | The system shall write each pattern it generates for the schema in syntax both ECMA-262 and RE2 read alike.    | P2  | Test   | Accepted                 |
+| DOC-SCH-19 | The system shall refuse in the schema an answer longer than 4096 characters under a pattern rule.              | P1  | Test   | Proposed                 |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".
@@ -99,6 +100,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 - DOC-SCH-16: source: issue 560, found in the review of the issue 551 fix, where the export wrote `format: email` and `format: uri`, which a validator with the standard formats asserts, and so refused `a,b@example.com` and `https://例え.jp`, which the form accepts; docs/spec/10-interchange.md "What it cannot carry". It makes the export agree with VAL-RULE-10 and VAL-RULE-11. The date half of the issue is VAL-RULE-20.
 - DOC-SCH-17: source: issue 562, found in the review of the issue 556 fix, where a required text question exported as `{ type: 'string' }` in the `required` array accepted blank text, and a required list or repeater accepted an empty list, both of which the form refuses; docs/spec/10-interchange.md "What it cannot carry". It makes the export agree with VAL-RULE-01 and VAL-RULE-02. A required question is one with an unguarded `required` on a component that is always shown, other than a repeater at the document's root, whose own rules are reported under DOC-SCH-04 rather than exported.
 - DOC-SCH-18: source: issue 571, found in the review of the issue 562 fix, where the blank-text, required and `email` patterns wrote whitespace as `\u` escapes and a class holding `\S` ended at `\u{10FFFF}`, which Go's `regexp` cannot compile and ECMA-262 without the `u` flag reads as other characters; docs/spec/10-interchange.md "JSON Schema export". A pattern it generates is one the export writes itself or a token it rewrites in an author's pattern; the rest of an author's pattern is exported as written.
+- DOC-SCH-19: source: docs/spec/10-interchange.md "What it cannot carry". It makes the export agree with SEC-LIM-07, or with SEC-LIM-10 if that is accepted, whose code points are what JSON Schema counts.
 
 ## Handing over (SAVE)
 

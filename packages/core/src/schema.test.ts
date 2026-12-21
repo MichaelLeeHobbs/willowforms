@@ -561,6 +561,7 @@ describe('a known rule whose parameter validation cannot use', () => {
       type: 'string',
       pattern: '^a',
       minLength: 1,
+      maxLength: 4096,
     })
     expect(unexportableRules(document)).toEqual([])
   })
@@ -864,7 +865,42 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
     expect(exportOf(document).properties['a']).toStrictEqual({
       type: 'string',
       pattern: '^a',
+      maxLength: 4096,
     })
+  })
+
+  it.each<[string, ValidationRule[], number | undefined]>([
+    ['a pattern', [{ key: 'pattern', value: 'a' }], 4096],
+    [
+      'a pattern after a lower limit of its own',
+      [
+        { key: 'maxLength', value: 9 },
+        { key: 'pattern', value: 'a' },
+      ],
+      9,
+    ],
+    [
+      'a pattern before a higher limit of its own',
+      [
+        { key: 'pattern', value: 'a' },
+        { key: 'maxLength', value: 5000 },
+      ],
+      4096,
+    ],
+    ['an email, which the form checks at any length', [{ key: 'email' }], undefined],
+    ['no pattern', [{ key: 'required' }], undefined],
+  ])('refuses the answers too long for the form under %s', (_what, rules, limit) => {
+    const document = documentWith([field('a', 'string', rules)])
+    const property = exportOf(document).properties['a']
+    expect(property?.maxLength).toBe(limit)
+
+    const accepts = validator.compile(toJsonSchema(document))
+    for (const length of [9, 10, 4096, 4097]) {
+      const answers = { a: 'a'.repeat(length) }
+      if (rules.some((rule) => rule.key === 'email')) answers.a += '@b.c'
+      const form = Object.keys(validateForm(document.root, answers)).length === 0
+      expect(accepts(answers), String(length)).toBe(form)
+    }
   })
 })
 
@@ -1388,6 +1424,7 @@ describe('DOC-SCH-17: an empty answer to a required question', () => {
     expect(toJsonSchema(document).properties['a']).toStrictEqual({
       type: 'string',
       pattern: '^[a-z ]*$',
+      maxLength: 4096,
       allOf: [{ pattern: NOT_BLANK }],
     })
     expectJudgedAsForm(document, ['', '   ', ' ab ', 'abc', 'ABC'])

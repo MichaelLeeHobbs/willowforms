@@ -164,11 +164,11 @@ simulation, which had to come first: authoring a tablet rule is meaningless with
 tablet.
 
 The text is **declarations only**. `safeDeclarations` refuses a block holding `{`, `}`, `<`, `@`, `\`, or
-a CSS comment delimiter (`/*` or `*/`); a block whose quotes are not all closed; and a block calling
-`url()`, `image-set()`, `element()` or `cross-fade()`. A component's styling that can leave its own block
+a CSS comment delimiter (`/*` or `*/`); a block whose quotes and brackets are not all closed, in order; a block with a line break inside quotes; and a block calling
+`url()`, `src()`, `image()`, `image-set()`, `element()` or `cross-fade()`. A component's styling that can leave its own block
 can style the whole page, and a document is data.
 
-The three that are not obvious from that sentence. The comment delimiters, because these blocks are
+The ones that are not obvious from that sentence. The brackets, because a CSS parser reads on from an open `(` or `[` to its match, past the `}` that ends the block. The line break, because it ends a CSS string, so the closing quote opens another; between declarations it is only space. The comment delimiters, because these blocks are
 concatenated into one sheet, so an unbalanced `/*` comments out every rule after it, other components'
 included. The backslash, because `\3c` is `<` to a CSS parser and the character list alone would not stop
 it. The fetching functions, because `background: url(https://…)` on a page collecting answers makes the

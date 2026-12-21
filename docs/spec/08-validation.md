@@ -149,8 +149,8 @@ Three of these degrade towards failing rather than passing, and they are the one
 - Pattern matching remains unanchored. A pattern that also compiles as an ECMA-262 regular expression
   with the `u` flag is written into the JSON Schema export with the meaning RE2 gives it; one in RE2-only syntax, such as
   `(?i)` or `\pL`, is left out of the export and reported ([10-interchange.md](10-interchange.md)). A host
-  that evaluates exported schemas must choose a validator with appropriate resource limits; WillowForms
-  controls only its own validation engine.
+  that evaluates an exported schema must run its patterns with a linear-time engine such as RE2 (Ajv takes one as `code.regExp`): the
+  schema writes the 4096-character limit as `maxLength`, but WillowForms controls only its own validation engine.
 
 - A **rule key the engine does not recognise fails with `UNREADABLE_RULE`.** This is the one place a rule
   reports rather than passes on an empty value, and deliberately: an unknown key is a document from a
