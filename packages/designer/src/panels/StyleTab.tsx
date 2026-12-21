@@ -160,7 +160,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
 const REFUSED_TEXT =
   'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
   'a line break inside quotes, unclosed quotes or brackets, or calls to url(), src(), image(), ' +
-  'image-set(), element() or cross-fade().'
+  'image-set(), element(), cross-fade() or filter().'
 
 const REFUSED_VALUE =
   'That value cannot be written as CSS: one value may not contain ; or !, and ' + REFUSED_TEXT

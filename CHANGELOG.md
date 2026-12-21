@@ -59,7 +59,7 @@ These affect anyone who built from the repository before this release.
 - An option whose value is `null` or blank text, or is spelled like an earlier option's of another type (`"1"` after `1`), renders by its position. The first showed as chosen on an unanswered question, and the second submitted the earlier option's value.
 - The 4096-character limit on an answer under a `pattern` rule, and the 1024-character limit on the pattern, count Unicode code points, not UTF-16 code units.
 - JSON Schema export writes the form's 4096-character limit as `maxLength` beside an author's `pattern`, or the field's own lower limit.
-- `safeDeclarations` and `safeStyleValue` refuse a line break inside quotes, a bracket that is not closed in order, and a call to `src()` or `image()`, so the Style tab reports such styling as not applied.
+- `safeDeclarations` and `safeStyleValue` refuse a line break inside quotes, a bracket that is not closed in order, and a call to `src()`, `image()` or `filter()`, so the Style tab reports such styling as not applied.
 - `fillText` is exported by `@willowforms/core`; `@willowforms/renderer` still exports it.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.

@@ -71,7 +71,7 @@ export function safeDeclarations(text: string | undefined): string | undefined {
 const FORBIDDEN_IN_VALUE = /[;!]|[\u0000-\u001f\u007f]/
 
 /** Resource-producing CSS functions, matched inside vendor-prefixed spellings too. */
-const FETCHING = /(url|src|image|image-set|element|cross-fade)\s*\(/i
+const FETCHING = /(url|src|image|image-set|element|cross-fade|filter)\s*\(/i
 
 /**
  * Call at the sink, not at document load: a `computed` binding's value need not appear in
@@ -82,7 +82,7 @@ export function safeStyleValue(value: string | undefined): string | undefined {
   return FORBIDDEN_IN_VALUE.test(declared ?? '') ? undefined : declared
 }
 
-/** Everything CSS gives a meaning to, in a string or out of one, so a key is text wherever it lands. */
+/** Escapes what could end the quoted key, close its attribute selector, or open a block or at-rule. */
 function escapeKey(key: string): string {
   return key.replace(
     // Control characters on purpose: a raw newline inside a CSS string ends it.

@@ -187,7 +187,7 @@ describe('styleSheetFor', () => {
     expect(sheet).not.toContain('\\"')
   })
 
-  it('escapes each character CSS gives a meaning to, even outside a string', () => {
+  it('escapes each character that could close the selector or open a block', () => {
     const special = ['{', '}', '(', ')', '[', ']', '@', ';', "'", '/']
     for (const character of special) {
       const sheet = styleSheetFor(root([node(character, { any: 'color: red' })]))
@@ -387,8 +387,9 @@ describe('safeStyleValue', () => {
     ['an image-set', 'image-set("https://evil.example/p.png" 1x)'],
     ['a prefixed image-set', '-webkit-image-set("https://evil.example/p.png" 1x)'],
     ['an element reference', 'element(#somewhere)'],
-    ['a src', 'src("https://evil.example/p.png")'],
-    ['an image', 'image("https://evil.example/p.png")'],
+    ['a src', 'src("https://example.com/p.png")'],
+    ['an image', 'image("https://example.com/p.png")'],
+    ['a filtered image', 'filter("https://example.com/p.png", blur(1px))'],
     ['a cross-fade', 'cross-fade(url(https://evil.example/p.png), red)'],
     ['a data uri', 'url(data:image/svg+xml;base64,AAA)'],
   ])('refuses %s, because a fetch is exfiltration on a form', (_what, value) => {
@@ -495,6 +496,7 @@ describe('a raw declaration block this will not emit', () => {
   })
 
   it.each([
+    ['the filter property', 'filter: blur(2px); backdrop-filter: none'],
     ['line breaks between declarations', 'color: red;\n  padding:\r\n8px;\f'],
     ['nested brackets', 'grid-template-columns: [start] minmax(calc(1px + 2px), 1fr) [end]'],
     ['brackets inside a string', 'content: "([)"; color: red'],

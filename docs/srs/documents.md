@@ -87,7 +87,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 | DOC-SCH-16 | The system shall accept in the schema every answer the form accepts under an email or URL rule.                | P1  | Test   | Accepted                 |
 | DOC-SCH-17 | The system shall refuse in the schema an empty answer to each question the schema lists as required.           | P1  | Test   | Accepted                 |
 | DOC-SCH-18 | The system shall write each pattern it generates for the schema in syntax both ECMA-262 and RE2 read alike.    | P2  | Test   | Accepted                 |
-| DOC-SCH-19 | The system shall refuse in the schema an answer longer than 4096 characters under a pattern rule.              | P1  | Test   | Proposed                 |
+| DOC-SCH-19 | The system shall refuse in the schema an answer longer than 4096 characters under a pattern rule it exports.   | P1  | Test   | Proposed                 |
 
 - DOC-SCH-01, DOC-SCH-02, DOC-SCH-03, DOC-SCH-07: source: docs/spec/10-interchange.md "JSON Schema export".
 - DOC-SCH-04, DOC-SCH-05, DOC-SCH-06, DOC-SCH-08, DOC-SCH-09: source: docs/spec/10-interchange.md "What it cannot carry".

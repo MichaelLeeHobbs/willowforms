@@ -868,7 +868,9 @@ describe('DOC-SCH-13: a rule a field repeats', () => {
       maxLength: 4096,
     })
   })
+})
 
+describe('DOC-SCH-19: an answer too long for a pattern', () => {
   it.each<[string, ValidationRule[], number | undefined]>([
     ['a pattern', [{ key: 'pattern', value: 'a' }], 4096],
     [
