@@ -349,6 +349,25 @@ describe('where an added component lands', () => {
     expect(keysAfterAdding(send, 'email')).toEqual(['email', 'field', 'phone', 'group', 'send'])
   })
 
+  it('BUILD-PAL-14: goes ahead of the button that sends the form when that button is selected', () => {
+    expect(keysAfterAdding(send, 'send')).toEqual(['email', 'phone', 'group', 'field', 'send'])
+  })
+
+  it.each([
+    ['email', [null, 'email', 'field', 'phone', 'group', 'send']],
+    [undefined, [null, 'email', 'phone', 'group', 'field', 'send']],
+  ])('counts past an entry that is not a component when %s is selected', (selected, keys) => {
+    const document = documentWith()
+    document.root.children?.unshift(null as unknown as ComponentNode)
+    document.root.children?.push(send)
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.addComponent(field, selected)
+    })
+    const children: (ComponentNode | null)[] = result.current.document.root.children ?? []
+    expect(children.map((child) => child && child.key)).toEqual(keys)
+  })
+
   it.each([undefined, 'root'])(
     'BUILD-PAL-15, BUILD-PAL-16: goes ahead of the button that sends the form when %s is selected',
     (selected) => {

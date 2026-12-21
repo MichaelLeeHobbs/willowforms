@@ -425,7 +425,9 @@ describe('landmarks and names', () => {
   it('says how to move a component, and ties the hint to the tree', () => {
     setup()
 
-    const hint = screen.getByText(/Press Alt .* and an arrow key/)
+    const hint = screen.getByText(
+      /^Select a row here, then press Alt .* and an arrow key to move it/,
+    )
     expect(screen.getByRole('tree').getAttribute('aria-describedby')).toBe(hint.id)
   })
 

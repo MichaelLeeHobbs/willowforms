@@ -61,6 +61,19 @@ test('Alt with the arrows reorders a component', async ({ designer }) => {
     .toBe(before.indexOf('submit') - 1)
 })
 
+test('a row clicked in the tree moves with Alt and an arrow, as the hint above it says', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+  await designer.row('submit').click()
+
+  await designer.page.keyboard.press('Alt+ArrowUp')
+
+  await expect
+    .poll(async () => (await designer.rootChildren()).indexOf('submit'))
+    .toBe(before.indexOf('submit') - 1)
+})
+
 test('Alt with the arrows moves a component in and out of a container', async ({ designer }) => {
   await designer.row('email').focus()
   // `name` sits directly above `email` and takes children.

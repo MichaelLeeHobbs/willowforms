@@ -276,7 +276,7 @@ export function Tree({
   return (
     <section className="fs-tree">
       <p id={hintId} className="fs-tree__hint">
-        Press Alt (Option on a Mac) and an arrow key to move the selected component.
+        Select a row here, then press Alt (Option on a Mac) and an arrow key to move it.
       </p>
       <ul
         role="tree"

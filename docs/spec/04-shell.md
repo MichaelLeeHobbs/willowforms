@@ -83,7 +83,7 @@ subtly wrong twice, and the inspector's copy had already been wrong once.
 
 ### Where a palette click adds
 
-**Status: built.** Directly after the selected component, or at the end of the selected container. With nothing selected, at the end of the form. A form usually ends with its Send button, and a question belongs above it, so the end is ahead of a last part that submits the form: a component, or a container, in which something raises `submit` and nothing holds an answer. A drop and Add a sibling name their own place and are not affected.
+**Status: built.** Directly after the selected component, or at the end of the selected container. With nothing selected, at the end of the form. A form usually ends with its Send button, and a question belongs above it, so the end is ahead of a last part that submits the form: a component, or a container, in which something raises `submit` and nothing holds an answer. That holds while the Send button itself is selected too. A drop and Add a sibling name their own place and are not affected.
 
 ### Starting layouts
 

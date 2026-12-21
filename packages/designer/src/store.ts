@@ -169,20 +169,22 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
   return node.key
 }
 
-/** Where an addition that names no place goes: after a component that holds none, else last in it. */
+/**
+ * Where an addition that names no place goes: after a component that holds none, else last in it,
+ * and ahead of a last part that only submits either way.
+ */
 function placeFor(
   root: ComponentNode,
   key: string | undefined,
 ): { parentKey: string; index: number } {
   const node = (key === undefined ? undefined : findNode(root, key)) ?? root
   const parent = Array.isArray(node.children) ? undefined : findParent(root, node.key)
-  if (parent) {
-    return { parentKey: parent.key, index: childNodesOf(parent).indexOf(node) + 1 }
-  }
-
-  const children = childNodesOf(node)
-  const last = children.at(-1)
-  return { parentKey: node.key, index: children.length - (last && onlySubmits(last) ? 1 : 0) }
+  const into = parent ?? node
+  // `insertNode` counts every entry, those a malformed document holds that are not components too.
+  const entries: unknown[] = Array.isArray(into.children) ? into.children : []
+  const last = childNodesOf(into).at(-1)
+  const end = last && onlySubmits(last) ? entries.indexOf(last) : entries.length
+  return { parentKey: into.key, index: parent ? Math.min(entries.indexOf(node) + 1, end) : end }
 }
 
 /** The part that ends a form: it sends the answers and asks for none. */
