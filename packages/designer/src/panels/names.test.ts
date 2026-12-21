@@ -38,6 +38,7 @@ describe('ownText', () => {
   it('puts a long text on one line and cuts it to 60 characters', () => {
     expect(textOf({ label: prop('one\n two') })).toBe('one two')
     expect(textOf({ label: prop('x'.repeat(60)) })).toBe('x'.repeat(60))
+    expect(textOf({ label: prop('😀'.repeat(60)) })).toBe('😀'.repeat(60))
     expect(textOf({ label: prop('x'.repeat(61)) })).toBe('x'.repeat(59) + '…')
   })
 })

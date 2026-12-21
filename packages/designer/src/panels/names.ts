@@ -21,7 +21,9 @@ export function ownText(
           ? value['value']
           : undefined
     const text = typeof held === 'string' ? held.trim().replace(/\s+/g, ' ') : ''
-    if (text) return text.length > MAX_TEXT ? [...text].slice(0, MAX_TEXT - 1).join('') + '…' : text
+    if (!text) continue
+    const characters = [...text]
+    return characters.length > MAX_TEXT ? characters.slice(0, MAX_TEXT - 1).join('') + '…' : text
   }
   return ''
 }
