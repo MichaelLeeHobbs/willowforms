@@ -39,12 +39,22 @@ function migrate(value: unknown): unknown {
   return current
 }
 
+function withParams(actions: unknown): unknown {
+  if (!isRecord(actions)) return actions
+  return Object.fromEntries(
+    Object.entries(actions).map(([name, action]) => [
+      name,
+      isRecord(action) && action['params'] === undefined ? { ...action, params: {} } : action,
+    ]),
+  )
+}
+
 function normalize(value: unknown): unknown {
   if (!isRecord(value) || value['version'] !== CURRENT_DOCUMENT_VERSION) return value
 
   return {
     ...value,
-    actions: value['actions'] ?? {},
+    actions: withParams(value['actions'] ?? {}),
     settings: value['settings'] ?? {},
   }
 }

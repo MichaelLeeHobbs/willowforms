@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { runActions } from './actions.js'
 import { loadDocument } from './document.js'
 import { createDocument, prop } from './factory.js'
 import { duplicateNode, insertNode } from './tree.js'
@@ -28,6 +29,39 @@ describe('loadDocument', () => {
     expect(result.document.settings).toEqual({})
     expect(input).not.toHaveProperty('actions')
     expect(input).not.toHaveProperty('settings')
+  })
+
+  it('gives a code action saved without parameters the empty ones it needs to run', () => {
+    const go = { name: 'go', body: 'return []' }
+    const kept = { name: 'kept', body: 'return []', params: { target: 'status' } }
+    const input = { ...createDocument('Contact', 'contact'), actions: { go, kept } }
+
+    const result = loadDocument(input)
+
+    if (!result.ok) throw new Error('loadDocument refused an action with no params')
+    expect(result.document.actions).toEqual({ go: { ...go, params: {} }, kept })
+    expect(go).not.toHaveProperty('params')
+    expect(
+      runActions(
+        [{ type: 'code', name: 'go' }],
+        result.document.actions,
+        {},
+        { event: 'onClick', nodeKey: 'button', address: 'button' },
+        { evaluate: () => [{ kind: 'halt' }] },
+      ),
+    ).toEqual({ ok: true, effects: [{ kind: 'halt' }] })
+  })
+
+  it.each([null, 'go', []])('still rejects action params that are %j', (params) => {
+    const input = {
+      ...createDocument('Contact', 'contact'),
+      actions: { go: { name: 'go', body: 'return []', params } },
+    }
+
+    expect(loadDocument(input)).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'actions.go has params that are not an object.' }],
+    })
   })
 
   it.each([null, [], 'document'])('rejects a non-document value (%s)', (input) => {

@@ -53,7 +53,7 @@ look fixed. One helper decides now, and nothing compares these strings by hand.
 **Status: built.**
 
 `loadDocument(unknown)` is the boundary for stored and imported values. It applies ordered migrations,
-fills version-compatible defaults without mutating its input, validates the complete resulting structure,
+fills version-compatible defaults (`actions`, `settings`, and a code action's `params`) without mutating its input, validates the complete resulting structure,
 and returns a discriminated success or error result. Version `'1'` is currently the only published shape,
 so the migration registry is empty until version `'2'` is introduced.
 
