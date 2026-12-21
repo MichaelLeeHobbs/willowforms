@@ -79,7 +79,7 @@ function loadDraft(id: string): Draft {
     id,
     document,
     error:
-      'Saved draft could not be loaded. Local saving is paused to preserve it. Export your changes from JSON.',
+      'Saved draft could not be loaded. Local saving is paused to preserve it. Export your changes from JSON, or discard the saved draft to save this design in its place.',
   }
 }
 
@@ -106,6 +106,11 @@ function ThemeModeSync({ mode }: { mode: DesignerTheme }): null {
   return null
 }
 
+function saveNoteText(id: string, saveError: string): string {
+  if (isUnlisted(id)) return 'Edits on this page are not kept'
+  return saveError ? 'Not saved locally' : 'Design saved in this browser'
+}
+
 export function App(): ReactNode {
   const [session, setSession] = useState(() => loadDraft(initialExample()))
   const [initial, setInitial] = useState(session.document)
@@ -116,22 +121,35 @@ export function App(): ReactNode {
   const [resetCount, setResetCount] = useState(0)
 
   const latest = useRef(initial)
+  const saveNote = useRef<HTMLSpanElement>(null)
   const drafts = useRef(new Map<string, Draft>())
+
+  const save = (id: string, document: FormDocument): void => {
+    try {
+      localStorage.setItem(draftKey(id), JSON.stringify(document))
+      setSaveError('')
+    } catch {
+      setSaveError('Local saving is unavailable. Export your changes from JSON before leaving.')
+    }
+  }
 
   const persist = useCallback(
     (document: FormDocument) => {
       latest.current = document
       drafts.current.set(session.id, { ...session, document })
-      if (session.error) return
-      try {
-        localStorage.setItem(draftKey(session.id), JSON.stringify(document))
-        setSaveError('')
-      } catch {
-        setSaveError('Local saving is unavailable. Export your changes from JSON before leaving.')
-      }
+      if (session.error || isUnlisted(session.id)) return
+      save(session.id, document)
     },
     [session],
   )
+
+  const discardSavedDraft = (): void => {
+    setSession({ ...session, error: '' })
+    drafts.current.set(session.id, { id: session.id, document: latest.current, error: '' })
+    save(session.id, latest.current)
+    // The button that had focus goes away with the message.
+    saveNote.current?.focus()
+  }
 
   const chooseExample = useCallback(
     (id: string) => {
@@ -150,7 +168,6 @@ export function App(): ReactNode {
   )
 
   const chooseKit = useCallback((id: string) => {
-    setInitial(latest.current)
     setKitId(id)
     try {
       localStorage.setItem(KIT_KEY, id)
@@ -194,7 +211,9 @@ export function App(): ReactNode {
             WillowForms <span className="pg-beta">Beta</span>
           </strong>
           <ExampleGallery activeId={session.id} onChoose={chooseExample} />
-          {session.id && <ResetExample onReset={resetExample} />}
+          {session.id && (
+            <ResetExample onReset={resetExample} discardsSavedDraft={session.error !== ''} />
+          )}
           <div className="pg-kit-switch__control">
             <label htmlFor="pg-kit">Kit</label>
             <select id="pg-kit" value={kitId} onChange={(e) => chooseKit(e.target.value)}>
@@ -227,20 +246,25 @@ export function App(): ReactNode {
               ))}
             </select>
           </div>
-          <span className="pg-kit-switch__note" role="status">
-            {saveError ? 'Not saved locally' : 'Design saved in this browser'}
+          <span className="pg-kit-switch__note" role="status" ref={saveNote} tabIndex={-1}>
+            {saveNoteText(session.id, saveError)}
           </span>
         </div>
 
         {saveError && (
-          <p className="pg-save-error" role="alert">
-            {saveError}
-          </p>
+          <div className="pg-save-error">
+            <p role="alert">{saveError}</p>
+            {session.error && (
+              <button type="button" onClick={discardSavedDraft}>
+                Discard saved draft and resume saving
+              </button>
+            )}
+          </div>
         )}
 
         <div className="pg-designer">
           <Designer
-            key={session.id + ':' + kitId + ':' + String(resetCount)}
+            key={session.id + ':' + String(resetCount)}
             initialDocument={initial}
             kit={active.kit}
             rendererKit={active.renderers}

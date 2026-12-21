@@ -13,7 +13,10 @@ export const SAMPLE_DOCUMENT: FormDocument = {
       {
         key: 'heading',
         type: 'Heading',
-        props: { text: prop('Contact request'), level: prop('h5') },
+        props: { text: prop('Contact request'), level: prop('h1') },
+        css: {
+          any: 'font-size: 24px; line-height: 1.334; font-weight: 400; letter-spacing: normal;',
+        },
       },
       {
         key: 'name',

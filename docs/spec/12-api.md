@@ -58,7 +58,7 @@ import '@willowforms/designer/styles.css'
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection |
 | `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`    |
 
-`initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API.
+`initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
 The stylesheet is a separate import so a host theming by token override can load it once, in its own
 order. See [11-theming.md](11-theming.md).

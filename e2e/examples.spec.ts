@@ -98,12 +98,35 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
+test('keeps undo, redo and preview answers when the kit changes', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Settings' }).click()
+  const name = page.getByRole('textbox', { name: 'Form name' })
+  const original = await name.inputValue()
+  await name.fill('Renamed form')
+  await name.press('Enter')
+  const kit = page.getByLabel('Kit', { exact: true })
+  await kit.selectOption('html')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(name).toHaveValue(original)
+  await kit.selectOption('mui')
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect(name).toHaveValue('Renamed form')
+
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const answer = page.getByRole('textbox', { name: 'First name' })
+  await answer.fill('Ada')
+  await kit.selectOption('html')
+  await expect(page.locator('.fsh-field').first()).toBeVisible()
+  await expect(answer).toHaveValue('Ada')
+})
+
 test('previews every example through both kits', async ({ page }) => {
   for (const example of EXAMPLES) {
     await page.goto('/?example=' + example.id)
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
     for (const kit of ['html', 'mui']) {
       await page.getByLabel('Kit', { exact: true }).selectOption(kit)
-      await page.getByRole('button', { name: 'Preview', exact: true }).click()
       const form = page.locator('[data-fs-key="root"]')
       await expect(
         form.getByRole('heading', { name: example.document.name, exact: true }),
