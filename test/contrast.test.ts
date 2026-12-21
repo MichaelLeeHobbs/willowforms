@@ -130,6 +130,16 @@ describe.each(
     expect(on(fg, bg)).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
+  it('the default-language tag clears AA on the translations box it is drawn in', () => {
+    const colour = styleRules(designerCss)
+      .find(({ selector }) => selector === '.fs-binding__default')
+      ?.declarations.find(([property]) => property === 'color')?.[1]
+    const token = /^var\((--fs-[a-z0-9-]+)\)$/.exec(colour ?? '')?.[1]
+    if (!token) throw new Error('designer.css gives .fs-binding__default no colour token')
+
+    expect(on(token, '--fs-bg-well')).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
   it('primary button text clears AA', () => {
     expect(on('--fs-primary-text', '--fs-primary')).toBeGreaterThanOrEqual(AA_TEXT)
   })

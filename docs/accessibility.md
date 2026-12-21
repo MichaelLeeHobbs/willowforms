@@ -19,6 +19,9 @@ These fail the build, not a review.
 | Contrast for both stylesheets, in both themes                                                           | `test/contrast.test.ts`                                        |
 | Placeholder contrast in the designer's panels, in both themes                                           | `e2e/palettes.spec.ts`                                         |
 | Placeholder contrast in both kits' fields, in both themes                                               | `e2e/kit-placeholders.spec.ts`                                 |
+| The designer's focus ring on every control Tab reaches: wide, phone, JSON dialog and Preview            | `e2e/designer-focus.spec.ts`                                   |
+| Selected, pressed, current-tab and drop states under forced colours                                     | `e2e/forced-colors.spec.ts`                                    |
+| A drop line's end caps, which tell it from a border without colour                                      | `e2e/tree-drag.spec.ts`                                        |
 | Every button in the designer shell has an accessible name                                               | `packages/designer/src/panels/Tree.test.tsx`                   |
 | Every form control in the shell has a label                                                             | same                                                           |
 | Landmarks carry accessible names                                                                        | same                                                           |
@@ -142,6 +145,5 @@ Verification gaps remain even with a defined keyboard authoring path.
   checked. The designer chrome has none, because nothing in it animates; the moment something does, that
   is the first thing to write.
 - **No skip link** past the palette to the canvas.
-- **Colour is load-bearing in one place**: the drop indicator during a drag is a coloured bar with no
-  other signal. It is transient and pointer-only, so it affects nobody using the keyboard path, but it
-  would fail a strict reading of "not by colour alone".
+- **Forced colours are checked by emulation only.** `e2e/forced-colors.spec.ts` runs Chromium's emulated
+  forced colours. Nobody has used the designer in Windows High Contrast.

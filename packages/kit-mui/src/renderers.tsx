@@ -82,7 +82,9 @@ const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
 // too few to 3:1 against the unfocused control. The theme's text colour holds 3:1 against the
 // theme's own surfaces, whatever its brand colours. A host theme that turns on MUI's
 // `focusVisible` draws its own ring, so the kit draws none.
-const focusText = (theme: Theme): string => (theme.vars ?? theme).palette.text.primary
+// MUI 7.0's `Theme` does not declare the `vars` that `cssVariables` adds.
+const focusText = (theme: Theme & { vars?: { palette: { text: { primary: string } } } }): string =>
+  (theme.vars ?? theme).palette.text.primary
 // The option arrived in MUI 9; the oldest supported peer's Theme has no such member.
 const hostRings = (theme: Theme): boolean => 'focusVisible' in theme && Boolean(theme.focusVisible)
 const focusRing = (theme: Theme, offset: number): CSSObject =>
@@ -126,7 +128,7 @@ function fieldLayout(
       htmlInput: requiredInput(required),
       formHelperText: {
         ...alertWhenError(error),
-        sx: inline ? { gridColumn: '1 / -1', marginLeft: 0 } : undefined,
+        ...(inline ? { sx: { gridColumn: '1 / -1', marginLeft: 0 } } : {}),
       },
       ...(inline
         ? {
@@ -149,18 +151,28 @@ function fieldLayout(
   }
 }
 
+// Through `applyStyles`, because under a host's CSS variables theme `palette.mode` stays at the
+// default scheme whichever one is showing.
+const NATIVE_SCHEME = (theme: Theme): CSSObject => ({
+  ...theme.applyStyles('light', { colorScheme: 'light' }),
+  ...theme.applyStyles('dark', { colorScheme: 'dark' }),
+})
+
 function Screen({ props, nodeProps, children }: NodeRendererProps): ReactNode {
   return (
     <Box
       {...nodeProps}
       style={backgroundImageStyle(props)}
-      sx={{
-        maxWidth: px(num(props['maxWidth'], 640)),
-        mx: 'auto',
-        p: 2,
-        color: 'text.primary',
-        bgcolor: 'background.default',
-      }}
+      sx={[
+        {
+          maxWidth: px(num(props['maxWidth'], 640)),
+          mx: 'auto',
+          p: 2,
+          color: 'text.primary',
+          bgcolor: 'background.default',
+        },
+        NATIVE_SCHEME,
+      ]}
     >
       <Stack sx={{ gap: px(num(props['gap'], GAP)) }}>{children}</Stack>
     </Box>

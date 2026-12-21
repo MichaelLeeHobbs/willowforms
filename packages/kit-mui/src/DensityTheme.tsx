@@ -3,11 +3,17 @@ import type { ReactNode } from 'react'
 import { ThemeProvider, useTheme } from '@mui/material/styles'
 import type { FormDensity } from '@willowforms/renderer'
 
+/** An `undefined` value undoes what an enclosing form density set, which MUI 7.0's props do not declare. */
 function defaults<T extends { defaultProps?: object | undefined }>(
   base: T | undefined,
-  values: NonNullable<T['defaultProps']>,
+  values: {
+    [K in keyof NonNullable<T['defaultProps']>]?: NonNullable<T['defaultProps']>[K] | undefined
+  },
 ): { defaultProps: NonNullable<T['defaultProps']> } {
-  return { ...base, defaultProps: { ...base?.defaultProps, ...values } }
+  return {
+    ...base,
+    defaultProps: { ...base?.defaultProps, ...values },
+  }
 }
 
 export function DensityTheme({
