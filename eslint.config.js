@@ -64,20 +64,29 @@ const OPAQUE_IMPORT = {
     'Name the module as a plain string. What a package may import is checked by a selector that reads the specifier, so a template literal, a variable or a concatenation is unreviewable here — which is exactly the form somebody reaches for to get around the rule.',
 }
 
+/** A project reference lets `tsc` follow this path into a package this one may import by name. */
+const RELATIVE_PACKAGE_PATH = {
+  regex: '^[.][.]/(.*/)?(src|dist)/',
+  message: 'Import another package by its name, so it is reached through its entry file.',
+}
+
 /**
  * What a package may not import, in every spelling. The selectors run under a second name for
  * `no-restricted-syntax`, because a shared helper's one definition has to be able to disable that
- * rule and nothing may disable this one.
+ * rule and nothing may disable this one. `test/eslint.config.test.ts` holds the "nothing".
  */
-const boundary = (refused, syntax = []) => ({
-  'no-restricted-imports': ['error', { patterns: refused }],
-  'boundary/no-restricted-syntax': [
-    'error',
-    ...refused.map(({ regex, message }) => ({ selector: inlineImportOf(regex), message })),
-    OPAQUE_IMPORT,
-    ...syntax,
-  ],
-})
+const boundary = (packages, syntax = []) => {
+  const refused = [...packages, RELATIVE_PACKAGE_PATH]
+  return {
+    'no-restricted-imports': ['error', { patterns: refused }],
+    'boundary/no-restricted-syntax': [
+      'error',
+      ...refused.map(({ regex, message }) => ({ selector: inlineImportOf(regex), message })),
+      OPAQUE_IMPORT,
+      ...syntax,
+    ],
+  }
+}
 
 const declares = (names) =>
   `:matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(${names.join('|')})$/]`
@@ -548,7 +557,11 @@ export default tseslint.config(
     },
   },
 
-  // A description does not excuse a package boundary: the code moves, or the boundary does.
+  /*
+   * A description does not excuse a package boundary: the code moves, or the boundary does. A comment
+   * can disable these two rules along with a boundary, so `test/eslint.config.test.ts` also lints
+   * package source with every comment ignored.
+   */
   {
     files: ['packages/*/src/**/*.{ts,tsx}'],
     rules: {

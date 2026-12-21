@@ -170,6 +170,20 @@ const CASES: Case[] = [
     code: "import { flatten } from '@willowforms/core'\nimport { str } from '@willowforms/renderer'\nimport Box from '@mui/material/Box'\nexport const all = [flatten, str, Box]\n",
     rule: null,
   },
+  {
+    what: 'a kit reaching past the entry file of core by a relative path',
+    path: fixture('kit-html', 'kit_relative_core', 'ts'),
+    code: "import { isRecord } from '../../core/src/guards.js'\nexport const r = isRecord\n",
+    rule: 'no-restricted-imports',
+    says: 'by its name',
+  },
+  {
+    what: 'the renderer reaching a kit build by a relative dynamic import',
+    path: fixture('renderer', 'renderer_relative_kit', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('../../kit-mui/dist/index.js')\n",
+    rule: 'boundary/no-restricted-syntax',
+    says: 'by its name',
+  },
   // A described disable comment is the way past every other rule, so each guard refuses it.
   ...(
     [
@@ -938,6 +952,37 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
     },
     120_000,
   )
+
+  /*
+   * A comment that disables a boundary can disable the rule that refuses it in the same breath, and
+   * no rule can report through that. Only this pass, which reads no comment, holds it.
+   */
+  it('finds no package boundary crossed behind a comment', async () => {
+    const BOUNDARIES =
+      /^(no-restricted-imports|no-restricted-globals|boundary\/.*|@typescript-eslint\/triple-slash-reference)$/
+    const eslint = new ESLint({
+      cwd: fileURLToPath(root),
+      allowInlineConfig: false,
+      ruleFilter: ({ ruleId }) => BOUNDARIES.test(ruleId),
+      // None of these rules reads types, and building the project is most of a lint run.
+      overrideConfig: { languageOptions: { parserOptions: { project: null } } },
+    })
+    const crossed = (results: ESLint.LintResult[]): string[] =>
+      results.flatMap((result) =>
+        result.messages.map((message) => basename(result.filePath) + ': ' + String(message.ruleId)),
+      )
+
+    const behindComment = await eslint.lintText(
+      '/* eslint-disable @eslint-community/eslint-comments/no-restricted-disable, no-restricted-imports -- needed */\n' +
+        "import { Box } from '@mui/material'\nexport const B = Box\n",
+      { filePath: abs('packages/designer/src/index.ts') },
+    )
+    expect(crossed(behindComment)).toEqual(['index.ts: no-restricted-imports'])
+
+    const source = await eslint.lintFiles(['packages/*/src/**/*.{ts,tsx}'])
+    expect(source.length).toBeGreaterThan(0)
+    expect(crossed(source)).toEqual([])
+  }, 60_000)
 
   it('refuses Node-only globals in core source but not in its unit tests, which run in Node', async () => {
     const eslint = new ESLint({ cwd: fileURLToPath(root) })
