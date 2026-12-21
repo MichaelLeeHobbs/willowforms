@@ -8,7 +8,7 @@ import {
   missingContext,
 } from './context.js'
 import { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
-import { validateForm } from './validation.js'
+import { validateForm } from '../../../test/validation-text.js'
 import type { ComponentNode, Condition, JsonValue, Operand } from './types.js'
 
 const ctx = (path: string): Operand => ({ kind: 'context', path })

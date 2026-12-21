@@ -9,7 +9,8 @@ import { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 import type { JsonSchemaProperty } from './schema.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
 import type { ComponentNode, FormDocument, JsonValue, ValidationRule } from './types.js'
-import { MAX_ROWS, UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
+import { MAX_ROWS, UNREADABLE_RULE, patternProblem } from './validation.js'
+import { validateForm } from '../../../test/validation-text.js'
 
 function field(
   key: string,
