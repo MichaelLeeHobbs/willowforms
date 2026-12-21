@@ -445,7 +445,7 @@ export declare function setNodeDataKey(
 
 `renameNode` changes a component's key. While the component answers under its key, its answer name changes with it. `setNodeDataKey` changes the answer name alone; giving it the component's own key removes the `dataKey`.
 
-When the answer name changes, both move the conditions, rule guards and `matches`/`after` comparisons that read it, in the scope that holds it. They move nothing while another component in that scope still writes the old name, because every reference to it still resolves. Expressions and action parameters are never rewritten. Neither trims its argument.
+When the answer name changes, both move the conditions, rule guards and `matches`/`after` comparisons that read it, in the scope that holds it. They move nothing while another component in that scope still writes the old name, because every reference to it still resolves; from then on those references read that other component, so a later rename of this one does not move them. Expressions and action parameters are never rewritten. Neither trims its argument.
 
 `pruneActionRefs(root, actions)` removes every event reference to a code action that `actions` does not hold, for a host that removes an action.
 

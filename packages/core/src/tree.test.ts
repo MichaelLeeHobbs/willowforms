@@ -2151,6 +2151,17 @@ describe('renaming a component, or the answer it writes', () => {
         expect(root.children?.[1]).toBe(before.children?.[1])
       })
 
+      it('leaves the rows of a repeater inside the one that holds the answer alone', () => {
+        const inner = repeater('pets', [reader('innerRow', 'email', 'row')])
+        const before = container('root', [
+          repeater('people', [field('email'), reader('outerRow', 'email', 'row'), inner]),
+        ])
+        const root = rooted(run(before, 'email', 'contact'))
+
+        expect(findNode(root, 'outerRow')?.renderWhen).toEqual(reads('contact', 'row'))
+        expect(findNode(root, 'pets')).toBe(inner)
+      })
+
       it('leaves references alone while another component in the scope writes the old name', () => {
         const before = container('root', [
           field('email'),

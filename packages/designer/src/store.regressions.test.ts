@@ -830,6 +830,21 @@ describe('a rename that moves the answer name with it', () => {
     return left?.kind === 'ref' ? left.dataKey : undefined
   }
 
+  it('CONF-KEY-16: moves the conditions that read an answer to its new name, in one undo step', () => {
+    const document = reading('email')
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      expect(result.current.setDataKey('email', ' contact ')).toEqual({ ok: true })
+    })
+    expect(findNode(result.current.document.root, 'email')?.dataKey).toBe('contact')
+    expect(refOf(result.current.document, 'note')).toBe('contact')
+
+    act(() => {
+      result.current.undo()
+    })
+    expect(result.current.document).toBe(document)
+  })
+
   it('carries every condition that reads the renamed answer', () => {
     const { result } = renderHook(() => useDesigner(reading('email')))
 
@@ -1237,41 +1252,42 @@ describe('edits that change nothing', () => {
 })
 
 describe('undo, redo and an edit in one tick', () => {
-  const label = (value: string): PropValue => ({ kind: 'static', value })
-
-  it('BUILD-UNDO-13: keeps an undo that another edit follows in the same tick', () => {
+  const said = (value: string): PropValue => ({ kind: 'static', value })
+  const relabelled = (): { current: DesignerApi } => {
     const { result } = renderHook(() => useDesigner(documentWith()))
     act(() => {
-      result.current.setProp('email', 'label', label('A'))
+      result.current.setProp('email', 'label', said('A'))
     })
+    return result
+  }
+  const added = (api: DesignerApi): void => api.setProp('email', 'placeholder', said('B'))
+  const before = findNode(documentWith().root, 'email')?.props
+
+  it('BUILD-UNDO-13: keeps an undo that another edit follows in the same tick', () => {
+    const result = relabelled()
     act(() => {
       result.current.undo()
-      result.current.setProp('email', 'placeholder', label('B'))
+      added(result.current)
     })
-
     expect(findNode(result.current.document.root, 'email')?.props).toEqual({
-      ...findNode(documentWith().root, 'email')?.props,
-      placeholder: label('B'),
+      ...before,
+      placeholder: said('B'),
     })
   })
 
   it('keeps a redo that another edit follows in the same tick', () => {
-    const { result } = renderHook(() => useDesigner(documentWith()))
-    act(() => {
-      result.current.setProp('email', 'label', label('A'))
-    })
+    const result = relabelled()
     act(() => {
       result.current.undo()
     })
     act(() => {
       result.current.redo()
-      result.current.setProp('email', 'placeholder', label('B'))
+      added(result.current)
     })
-
     expect(findNode(result.current.document.root, 'email')?.props).toEqual({
-      ...findNode(documentWith().root, 'email')?.props,
-      label: label('A'),
-      placeholder: label('B'),
+      ...before,
+      label: said('A'),
+      placeholder: said('B'),
     })
   })
 })
@@ -1285,35 +1301,5 @@ describe('repairing a host document the gate would refuse', () => {
       result.current.setCodeActions(actions)
     })
     expect(result.current.document.actions).toEqual(actions)
-  })
-})
-
-describe('changing an answer name', () => {
-  it('CONF-KEY-16: moves the conditions that read an answer to its new name, in one undo step', () => {
-    const condition = (dataKey: string): PropValue => ({
-      kind: 'condition',
-      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey } },
-    })
-    const document = documentWith()
-    document.root = {
-      key: 'root',
-      type: 'Screen',
-      props: {},
-      children: [
-        { key: 'email', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
-        { key: 'note', type: 'Paragraph', props: {}, renderWhen: condition('email') },
-      ],
-    }
-    const { result } = renderHook(() => useDesigner(document))
-    act(() => {
-      expect(result.current.setDataKey('email', ' contact ')).toEqual({ ok: true })
-    })
-    expect(findNode(result.current.document.root, 'email')?.dataKey).toBe('contact')
-    expect(findNode(result.current.document.root, 'note')?.renderWhen).toEqual(condition('contact'))
-
-    act(() => {
-      result.current.undo()
-    })
-    expect(result.current.document).toBe(document)
   })
 })

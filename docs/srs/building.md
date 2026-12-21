@@ -148,7 +148,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-TREE-11, BUILD-TREE-12: source: docs/accessibility.md "Keyboard"; docs/spec/04-shell.md "Known conflict"; e2e/keyboard.spec.ts "Delete removes once, and one undo brings it back".
 - BUILD-TREE-13: source: docs/spec/04-shell.md "Keyboard"; docs/spec/05-canvas.md "Selection toolbar"; e2e/keyboard.spec.ts "Control+D duplicates a component beside itself and focuses the copy". Where focus goes afterwards belongs to `A11Y`.
 - BUILD-TREE-14: source: e2e/remove-buttons.spec.ts "a Remove button makes no tree row taller, and stays inside its row"; packages/designer/src/panels/Tree.tsx. Tests and code are the only source.
-- BUILD-TREE-15: source: docs/spec/04-shell.md "Keyboard" (duplicate refused on the root); docs/spec/05-canvas.md "Selection toolbar" (the root "cannot be removed"); packages/designer/src/keyboard.test.ts "never moves the root"; e2e/keyboard.spec.ts "Control+D refuses the root rather than nesting a screen in itself".
+- BUILD-TREE-15: source: docs/spec/04-shell.md "Keyboard" (duplicate refused on the root); docs/spec/05-canvas.md "Selection toolbar" (the root "cannot be removed"); packages/designer/src/keyboard.test.ts "never moves the root"; e2e/keyboard.spec.ts "Control+D refuses the root rather than nesting a screen in itself"; packages/designer/src/Designer.test.tsx "Delete on the root removes nothing, says nothing and keeps the selection".
 
 ## Undo (UNDO)
 
