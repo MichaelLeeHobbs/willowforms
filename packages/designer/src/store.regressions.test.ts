@@ -4,7 +4,13 @@
 
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ComponentDef, FormDocument, Language, PropValue } from '@willowforms/core'
+import type {
+  ComponentDef,
+  ComponentNode,
+  FormDocument,
+  Language,
+  PropValue,
+} from '@willowforms/core'
 import {
   collectKeys as collect,
   emptyRoot,
@@ -320,6 +326,82 @@ describe('where an added component lands', () => {
     const group = result.current.document.root.children?.[2]
     expect(group?.children?.map((c) => c.key)).toEqual(['inner', 'field'])
     expect(group?.children?.[0]?.children).toBeUndefined()
+  })
+
+  const send: ComponentNode = {
+    key: 'send',
+    type: 'Button',
+    props: {},
+    events: { onClick: [{ type: 'builtin', name: 'emit', params: { event: 'submit' } }] },
+  }
+
+  function keysAfterAdding(last: ComponentNode, selected: string | undefined): string[] {
+    const document = documentWith()
+    document.root.children?.push(last)
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.addComponent(field, selected)
+    })
+    return rootKeys(result.current.document)
+  }
+
+  it('BUILD-PAL-14: goes directly after a selected component that takes no children', () => {
+    expect(keysAfterAdding(send, 'email')).toEqual(['email', 'field', 'phone', 'group', 'send'])
+  })
+
+  it('BUILD-PAL-14: goes ahead of the button that sends the form when that button is selected', () => {
+    expect(keysAfterAdding(send, 'send')).toEqual(['email', 'phone', 'group', 'field', 'send'])
+  })
+
+  it.each([
+    ['email', [null, 'email', 'field', 'phone', 'group', 'send']],
+    [undefined, [null, 'email', 'phone', 'group', 'field', 'send']],
+  ])('counts past an entry that is not a component when %s is selected', (selected, keys) => {
+    const document = documentWith()
+    document.root.children?.unshift(null as unknown as ComponentNode)
+    document.root.children?.push(send)
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.addComponent(field, selected)
+    })
+    const children: (ComponentNode | null)[] = result.current.document.root.children ?? []
+    expect(children.map((child) => child && child.key)).toEqual(keys)
+  })
+
+  it.each([undefined, 'root'])(
+    'BUILD-PAL-15, BUILD-PAL-16: goes ahead of the button that sends the form when %s is selected',
+    (selected) => {
+      expect(keysAfterAdding(send, selected)).toEqual(['email', 'phone', 'group', 'field', 'send'])
+    },
+  )
+
+  it('goes ahead of a closing row that holds the button', () => {
+    const cancel: ComponentNode = { key: 'cancel', type: 'Button', props: {} }
+    const row: ComponentNode = { key: 'row', type: 'Stack', props: {}, children: [cancel, send] }
+
+    expect(keysAfterAdding(row, undefined)).toEqual(['email', 'phone', 'group', 'field', 'row'])
+  })
+
+  it.each<[string, ComponentNode]>([
+    ['a button that does something else', { ...send, events: {} }],
+    [
+      'a card that asks a question as well as sending the form',
+      {
+        key: 'send',
+        type: 'Stack',
+        props: {},
+        children: [
+          { key: 'consent', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
+          { ...send, key: 'go' },
+        ],
+      },
+    ],
+    [
+      'a button whose events a host wrote wrongly',
+      { ...send, events: { onClick: [null] } as unknown as NonNullable<ComponentNode['events']> },
+    ],
+  ])('goes last, after %s', (_, last) => {
+    expect(keysAfterAdding(last, undefined)).toEqual(['email', 'phone', 'group', 'send', 'field'])
   })
 
   it('adds nothing and passes on the error when the kit cannot build its visibility rule', () => {

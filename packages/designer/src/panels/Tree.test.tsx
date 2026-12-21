@@ -3,7 +3,7 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
@@ -368,6 +368,39 @@ describe('the live region', () => {
     )
   })
 
+  it("announces a removal by a row's Remove button, and moves focus to the next row", async () => {
+    const { user, row, focused, live, keys } = setup()
+
+    await user.click(within(row('heading')).getByRole('button', { name: 'Remove heading' }))
+
+    expect(keys()).toEqual(['root', 'stack', 'first', 'footer'])
+    expect(live()).toBe('heading removed.')
+    await waitFor(() => expect(focused()).toBe('stack'))
+  })
+
+  it("moves focus to the row before when the last row's Remove button is pressed", async () => {
+    const { user, row, focused } = setup()
+
+    await user.click(within(row('footer')).getByRole('button', { name: 'Remove footer' }))
+
+    await waitFor(() => expect(focused()).toBe('first'))
+  })
+
+  it.each([
+    ['Remove heading', 'heading removed.'],
+    ['Duplicate heading', 'heading duplicated as heading2.'],
+    ['Add a sibling after heading', 'Field added.'],
+  ])('announces %s on the canvas toolbar', async (name, said) => {
+    const { user, view, row, live } = setup()
+
+    await user.click(row('heading'))
+    const toolbar = view.container.querySelector<HTMLElement>('.fs-selection__toolbar')
+    if (!toolbar) throw new Error('no selection toolbar')
+    await user.click(within(toolbar).getByRole('button', { name }))
+
+    expect(live()).toBe(said)
+  })
+
   it('announces a palette addition', async () => {
     const { user, live } = setup()
 
@@ -379,6 +412,25 @@ describe('the live region', () => {
 })
 
 describe('landmarks and names', () => {
+  it('A11Y-SR-10: names each palette group by its heading', () => {
+    setup()
+    fireEvent.click(screen.getByRole('tab', { name: 'Components' }))
+
+    const inputs = screen.getByRole('group', { name: 'Inputs' })
+    expect(within(inputs).getByRole('heading', { name: 'Inputs' })).toBeTruthy()
+    expect(within(inputs).getByRole('button', { name: 'Field' })).toBeTruthy()
+    expect(within(inputs).queryByRole('button', { name: 'Stack' })).toBeNull()
+  })
+
+  it('says how to move a component, and ties the hint to the tree', () => {
+    setup()
+
+    const hint = screen.getByText(
+      /^Select a row here, then press Alt .* and an arrow key to move it/,
+    )
+    expect(screen.getByRole('tree').getAttribute('aria-describedby')).toBe(hint.id)
+  })
+
   it('gives every region an accessible name', () => {
     setup()
 
@@ -725,7 +777,7 @@ describe('a keyboard move the tree refuses', () => {
         kit={kit}
         selectedKey={undefined}
         onSelect={() => undefined}
-        onRemove={() => undefined}
+        onRemove={() => false}
         onMove={onMove}
         onDuplicate={() => undefined}
         announce={(message) => said.push(message)}

@@ -15,6 +15,45 @@ test('clicking a component on the canvas selects it and shows its properties', a
   )
 })
 
+for (const kit of ['mui', 'html']) {
+  test(`BUILD-SEL-03: clicking a checkbox on the ${kit} canvas selects it and does not tick it`, async ({
+    designer,
+  }) => {
+    const { page } = designer
+    await page.getByLabel('Kit', { exact: true }).selectOption(kit)
+    const box = designer.node('subscribe').getByRole('checkbox')
+    // MUI draws its own box over an invisible input.
+    const target = await dragFrom(box)
+    const center = { x: target.x + target.width / 2, y: target.y + target.height / 2 }
+
+    await page.mouse.click(center.x, center.y)
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('subscribe')
+    await expect(box).not.toBeChecked()
+
+    await designer.node('subscribe').getByText('Send me occasional product updates').click()
+    await expect(box).not.toBeChecked()
+
+    // The control: the same click ticks it in Preview.
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    await box.click()
+    await expect(box).toBeChecked()
+  })
+}
+
+test('BUILD-PAL-15: a palette click puts a question ahead of the Send button', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+  expect(before.at(-1)).toBe('submit')
+
+  await designer.openTab('Components')
+  await designer.page.getByRole('button', { name: 'Checkbox', exact: true }).click()
+
+  await expect
+    .poll(() => designer.rootChildren())
+    .toEqual([...before.slice(0, -1), 'checkbox', 'submit'])
+})
+
 test('the selection frame sits on the component it selected', async ({ designer }) => {
   await designer.node('email').click()
 
@@ -250,6 +289,11 @@ test('the toolbar removes the selected component', async ({ designer }) => {
   await toolbar.getByRole('button', { name: 'Remove website' }).click()
 
   await expect.poll(() => designer.rootChildren()).not.toContain('website')
+
+  // The button goes with the component, and focus left on the page would end the shortcuts.
+  await expect(designer.page.locator('.fs-shell')).toBeFocused()
+  await designer.page.keyboard.press('Control+z')
+  await expect.poll(() => designer.rootChildren()).toContain('website')
 })
 
 test('a modal of the host covers the selection toolbar', async ({ designer }) => {
