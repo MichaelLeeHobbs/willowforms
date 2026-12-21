@@ -2,12 +2,12 @@
  * @vitest-environment jsdom
  */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import { flatten } from '@willowforms/core'
-import type { ComponentNode, FormDocument, Kit } from '@willowforms/core'
+import type { ComponentNode, Device, FormDocument, Kit } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { Designer } from '../Designer.js'
@@ -426,6 +426,225 @@ it.each([
   expect(screen.getByLabelText('Border thickness')).toHaveProperty('value', '2')
 })
 
+const SIDES = ['top', 'right', 'bottom', 'left']
+const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
+
+const styled = async (css: ComponentNode['css'] = {}): Promise<Harness> => {
+  const harness = setup({ key: 'plain', type: 'Field', props: {}, css })
+  await harness.openStyle()
+  return harness
+}
+
+const leave = async (harness: Harness, name: string, text: string): Promise<void> => {
+  const box = screen.getByLabelText(name)
+  await harness.user.clear(box)
+  await harness.user.type(box, text)
+  await harness.user.tab()
+}
+
+describe('CONF-STYLE-04: a plain control for', () => {
+  it.each([
+    ['Left', 'text-align: left'],
+    ['Center', 'text-align: center'],
+    ['Right', 'text-align: right'],
+    ['Bold', 'font-weight: 700'],
+    ['Italic', 'font-style: italic'],
+    ['Underline', 'text-decoration-line: underline'],
+    ['Strikethrough', 'text-decoration-line: line-through'],
+  ])('%s', async (name, css) => {
+    const harness = await styled()
+    const button = screen.getByRole('button', { name })
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+
+    await harness.user.click(button)
+
+    expect(harness.latest()?.css?.any).toBe(css)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('font family', async () => {
+    const harness = await styled()
+    await harness.user.selectOptions(screen.getByLabelText('Font family'), 'Georgia')
+    expect(harness.latest()?.css?.any).toBe('font-family: Georgia, serif')
+  })
+
+  it.each([
+    ['Text size', '18', 'rem', 'font-size: 18rem'],
+    ['Component width', '50', '%', 'width: 50%'],
+  ])('%s, in the unit chosen', async (name, size, unit, css) => {
+    const harness = await styled()
+    await harness.user.selectOptions(screen.getByLabelText(name + ' unit'), unit)
+    await leave(harness, name, size)
+    expect(harness.latest()?.css?.any).toBe(css)
+  })
+
+  it('text colour', async () => {
+    const harness = await styled()
+    await leave(harness, 'Text color', 'teal')
+    expect(harness.latest()?.css?.any).toBe('color: teal')
+    fireEvent.change(screen.getByLabelText('Choose text color'), { target: { value: '#112233' } })
+    expect(harness.latest()?.css?.any).toBe('color: #112233')
+  })
+})
+
+describe('CONF-STYLE-07: a plain control for', () => {
+  const written = (harness: Harness): string[] =>
+    (harness.latest()?.css?.any ?? '').split(/;\s*/).filter(Boolean).sort()
+  const each = (names: string[], property: (name: string) => string, value: string): string[] =>
+    names.map((name) => property(name) + ': ' + value).sort()
+
+  it('background colour', async () => {
+    const harness = await styled()
+    await leave(harness, 'Background color', 'teal')
+    expect(written(harness)).toEqual(['background-color: teal'])
+  })
+
+  it('border colour, on all four sides', async () => {
+    const harness = await styled()
+    await leave(harness, 'Border color', 'teal')
+    expect(written(harness)).toEqual(each(SIDES, (side) => `border-${side}-color`, 'teal'))
+  })
+
+  it('border thickness, on all four sides, with a line to draw it in', async () => {
+    const harness = await styled()
+    await leave(harness, 'Border thickness', '3')
+    expect(written(harness)).toEqual(
+      [
+        ...each(SIDES, (side) => `border-${side}-width`, '3px'),
+        ...each(SIDES, (side) => `border-${side}-style`, 'solid'),
+      ].sort(),
+    )
+  })
+
+  it.each(['None', 'Solid', 'Dashed', 'Dotted', 'Double'])(
+    'border appearance %s, on all four sides',
+    async (name) => {
+      const harness = await styled()
+      await harness.user.selectOptions(screen.getByLabelText('Border appearance'), name)
+      expect(written(harness)).toEqual(
+        each(SIDES, (side) => `border-${side}-style`, name.toLowerCase()),
+      )
+    },
+  )
+
+  it('corner rounding, on all four corners', async () => {
+    const harness = await styled()
+    await leave(harness, 'Corner rounding', '6')
+    expect(written(harness)).toEqual(each(CORNERS, (corner) => `border-${corner}-radius`, '6px'))
+  })
+})
+
+describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS', () => {
+  const write = (harness: Harness, css: string, device: Device = 'any'): void => {
+    fireEvent.change(screen.getByLabelText('CSS'), { target: { value: css } })
+    fireEvent.blur(screen.getByLabelText('CSS'))
+    expect(harness.latest()?.css?.[device]).toBe(css)
+  }
+  const shown = (names: string[]): Record<string, string> =>
+    Object.fromEntries(
+      names.map((name) => [name, screen.getByLabelText<HTMLInputElement>(name).value]),
+    )
+  const pressed = (name: string): string | null =>
+    screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+  it('show each value it sets, shorthand included', async () => {
+    const harness = await styled()
+    write(
+      harness,
+      'text-align: center; font-weight: bold; font-style: italic; ' +
+        'text-decoration-line: underline line-through; font-family: Georgia, serif; ' +
+        'font-size: 18px; color: teal; width: 50%; padding: 1px 2px 3px 4px; margin: 5px 6px; ' +
+        'background-color: pink; border: 2px dashed red; border-radius: 7px',
+    )
+    expect(['Center', 'Bold', 'Italic', 'Underline', 'Strikethrough'].map(pressed)).toEqual(
+      Array(5).fill('true'),
+    )
+    expect(pressed('Left')).toBe('false')
+    const expected = {
+      'Font family': 'Georgia, serif',
+      'Text size': '18',
+      'Text color': 'teal',
+      'Component width': '50',
+      'Component width unit': '%',
+      'Inside top': '1',
+      'Inside right': '2',
+      'Inside bottom': '3',
+      'Inside left': '4',
+      'Outside top': '5',
+      'Outside right': '6',
+      'Outside bottom': '5',
+      'Outside left': '6',
+      'Background color': 'pink',
+      'Border thickness': '2',
+      'Border appearance': 'dashed',
+      'Border color': 'red',
+      'Corner rounding': '7',
+    }
+    expect(shown(Object.keys(expected))).toEqual(expected)
+  })
+
+  it('show a device override at that device, over the value for every width', async () => {
+    const harness = await styled()
+    const names = ['Inside top', 'Inside left', 'Text size', 'Text color']
+    const base = { 'Inside top': '4', 'Inside left': '8', 'Text size': '18', 'Text color': 'teal' }
+    write(harness, 'padding: 4px 8px; font-size: 18px; color: teal')
+    expect(shown(names)).toEqual(base)
+
+    await harness.user.selectOptions(screen.getByLabelText('Applies to'), 'tablet')
+    expect(shown(names), 'before the override').toEqual(base)
+    write(harness, 'padding: 12px; color: red', 'tablet')
+    expect(shown(names)).toEqual({
+      'Inside top': '12',
+      'Inside left': '12',
+      'Text size': '18',
+      'Text color': 'red',
+    })
+
+    await harness.user.selectOptions(screen.getByLabelText('Applies to'), 'mobile')
+    expect(shown(names), 'at a device with no override').toEqual(base)
+    await harness.user.selectOptions(screen.getByLabelText('Applies to'), 'any')
+    expect(shown(names), 'back at every width').toEqual(base)
+  })
+})
+
+it('CONF-STYLE-18: the Style tab and the canvas share a device, and choosing every width leaves the canvas where it is', async () => {
+  const harness = await styled()
+  const devices = screen.getByLabelText<HTMLSelectElement>('Applies to')
+  const viewport = within(screen.getByRole('group', { name: 'Viewport' }))
+  const canvas = (): (string | null)[] => [
+    document.querySelector('.fs-canvas__frame')?.getAttribute('data-fs-viewport') ?? null,
+    ...viewport
+      .getAllByRole('button', { pressed: true })
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+  ]
+  expect([devices.value, ...canvas()]).toEqual(['any', 'desktop', 'Desktop'])
+
+  for (const [device, name] of [
+    ['tablet', 'Tablet'],
+    ['mobile', 'Mobile'],
+    ['desktop', 'Desktop'],
+  ] as const) {
+    await harness.user.selectOptions(devices, device)
+    expect(canvas(), 'chosen in the Style tab').toEqual([device, name])
+  }
+  for (const [name, device] of [
+    ['Mobile', 'mobile'],
+    ['Tablet', 'tablet'],
+    ['Desktop', 'desktop'],
+    ['Mobile', 'mobile'],
+  ] as const) {
+    await harness.user.click(viewport.getByRole('button', { name }))
+    expect(devices.value, 'chosen for the canvas').toBe(device)
+    await leave(harness, 'Text size', '9')
+    expect(harness.latest()?.css?.[device]).toBe('font-size: 9px')
+  }
+
+  // Away from desktop, where the canvas starts, or staying put would look like going back.
+  await harness.user.selectOptions(devices, 'any')
+  expect(devices.value).toBe('any')
+  expect(canvas()).toEqual(['mobile', 'Mobile'])
+})
+
 it('clears one of two declarations of a property, uncovering the other', async () => {
   const harness = setup({
     key: 'plain',
@@ -443,16 +662,11 @@ it('clears one of two declarations of a property, uncovering the other', async (
 
 describe('a layer that already holds a declaration the sanitizer refuses', () => {
   const refused = 'background: url(https://example.com/a.png)'
-  const open = async (css: string): Promise<Harness> => {
-    const harness = setup({ key: 'plain', type: 'Field', props: {}, css: { any: css } })
-    await harness.openStyle()
-    return harness
-  }
   const describedBy = (control: HTMLElement): string =>
     document.getElementById(control.getAttribute('aria-describedby') ?? '')?.textContent ?? ''
 
   it('still takes a safe value, from a structured control and a friendly one', async () => {
-    const harness = await open(refused)
+    const harness = await styled({ any: refused })
 
     await harness.user.type(screen.getByLabelText('Padding'), '4px')
     await harness.user.tab()
@@ -463,7 +677,7 @@ describe('a layer that already holds a declaration the sanitizer refuses', () =>
   })
 
   it('lets the refused declaration be corrected in its own control', async () => {
-    const harness = await open(refused)
+    const harness = await styled({ any: refused })
 
     await harness.user.clear(screen.getByLabelText('Background'))
     await harness.user.type(screen.getByLabelText('Background'), '#eee')
@@ -473,7 +687,7 @@ describe('a layer that already holds a declaration the sanitizer refuses', () =>
   })
 
   it('is told which declaration is refused', async () => {
-    await open('padding: 4px; ' + refused)
+    await styled({ any: 'padding: 4px; ' + refused })
 
     expect(describedBy(screen.getByLabelText('CSS'))).toMatch(/because of background:/)
   })
@@ -483,7 +697,7 @@ describe('a layer that already holds a declaration the sanitizer refuses', () =>
     ['a stored bracket', 'width: calc(100% - 10px', '4px', /in the CSS below/],
     ['a bracket in the value typed', 'color: red', 'calc(100% - 4px', /in that value/],
   ])('is told to close %s that would take in the next one', async (_what, css, typed, where) => {
-    const harness = await open(css)
+    const harness = await styled({ any: css })
 
     await harness.user.type(screen.getByLabelText('Padding'), typed)
     await harness.user.tab()
