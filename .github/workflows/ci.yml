@@ -103,7 +103,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # React 18 and Material UI 7. The lockfile pins the newer majors, so this job resolves again.
+  # The first release of every peer range. The lockfile pins the newest, so this job resolves again.
   oldest-peers:
     runs-on: ubuntu-latest
     timeout-minutes: 10

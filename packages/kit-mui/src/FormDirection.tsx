@@ -2,7 +2,10 @@ import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import createCache from '@emotion/cache'
 import type { EmotionCache } from '@emotion/cache'
-import { CacheProvider, __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react'
+import { CacheProvider } from '@emotion/react'
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- an unused `@ts-expect-error` is an error on 11.14.
+// @ts-ignore -- every supported emotion exports it, and only 11.14 declares it.
+import { __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react'
 import { ThemeProvider, useTheme } from '@mui/material/styles'
 import rtlPlugin from '@mui/stylis-plugin-rtl'
 import { prefixer } from 'stylis'
