@@ -33,12 +33,27 @@ export function ResponsivePanel({
   width?: number | undefined
 }): ReactNode {
   const ref = useRef<HTMLDialogElement>(null)
+  const pane = useRef<HTMLElement>(null)
+  const wasOpen = useRef(false)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
   const label = side === 'left' ? 'Components and structure' : 'Component properties'
   useEffect(() => {
     const dialog = ref.current
-    if (!dialog) return
+    if (!dialog) {
+      // The shell grew past the breakpoint, which removed an open drawer, and its opener, without a
+      // close event.
+      if (!wasOpen.current) return
+      wasOpen.current = false
+      close.current()
+      pane.current?.closest<HTMLElement>('.fs-shell')?.focus({ preventScroll: true })
+      return
+    }
     if (!hidden && !dialog.open) dialog.showModal()
     if (hidden && dialog.open) dialog.close()
+    wasOpen.current = dialog.open
   }, [hidden, narrow])
 
   const className = 'fs-panel fs-panel--' + side
@@ -57,6 +72,7 @@ export function ResponsivePanel({
     </dialog>
   ) : (
     <aside
+      ref={pane}
       id={id}
       className={className}
       aria-label={label}
