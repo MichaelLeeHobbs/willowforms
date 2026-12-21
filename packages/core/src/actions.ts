@@ -80,7 +80,7 @@ function walkJson(value: unknown, limit: number): JsonShape {
     } else {
       // A Map, Date or typed array holds its data outside its own values, so it would serialize to `{}`.
       if (!isPlainObject(current)) return 'not-json'
-      for (const item of Object.values(current as Record<string, unknown>)) pending.push(item)
+      for (const item of Object.values(current)) pending.push(item)
     }
   }
   return 'json'
