@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -157,6 +157,18 @@ describe('the canvas language control', () => {
   it('is absent when the document has only one language', () => {
     setup([ENGLISH])
     expect(screen.queryByLabelText('Canvas language')).toBeNull()
+  })
+
+  it('LOC-LANG-09: names a language with no display name by its tag', () => {
+    setup([ENGLISH, { code: 'pt', dialect: 'BR', name: '', bidi: 'ltr' }])
+
+    const options = within(screen.getByLabelText('Canvas language')).getAllByRole('option')
+
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Default language',
+      ENGLISH.name,
+      'pt-BR',
+    ])
   })
 
   it('renders the canvas in the chosen language', async () => {
