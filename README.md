@@ -94,6 +94,7 @@ The Node and pnpm versions are in the `engines` of [package.json](package.json).
 ```bash
 pnpm install
 pnpm dev          # playground at http://localhost:5180
+pnpm dev:server   # demo server at http://localhost:5181
 pnpm test         # unit and integration tests
 pnpm e2e          # browser tests
 pnpm build        # tsc --build across all packages
@@ -150,9 +151,9 @@ events: {
 
 `submit`, `saveDraft`, and `cancel` are names your host defines, not special renderer commands. Built-in events need no code evaluator. A button's text alone does not give it submission behavior, and a `validate` action requests validation without automatically blocking subsequent effects.
 
-The typechecked [SubmissionExample](examples/usage.tsx) demonstrates `onEffects`, validation across every page, highlighting errors, preventing duplicate sends, and handling a failed request without losing answers. It accepts a host-provided `save(answers)` function. Use `submittedAcross` to project the payload from the document's active fields; the Preview JSON dialog shows raw current answers, which can still include values from fields subsequently hidden.
+The typechecked [SubmissionExample](examples/usage.tsx) demonstrates `onEffects`, validation across every page, highlighting errors and moving focus to the first one, preventing duplicate sends, and handling a failed request without losing answers. It accepts a host-provided `save(answers)` function. Use `submittedAcross` to project the payload from the document's active fields; the Preview JSON dialog shows raw current answers, which can still include values from fields subsequently hidden.
 
-The backend must validate again against its stored form definition and trusted context before saving. The [demo server](apps/demo-server/src/index.ts) demonstrates this with `POST /api/forms/:id/submit`; it returns validated answers as a demonstration, rather than storing responses. See the [action contract](docs/spec/09-actions.md) and [multi-page validation contract](docs/spec/08-validation.md) for the complete integration details.
+The backend must validate again against its stored form definition and trusted context before saving. The [demo server](apps/demo-server/README.md) demonstrates this with `POST /api/forms/:id/submit`; it returns validated answers as a demonstration, rather than storing responses. Its README lists what to replace before using it as a starting point. See the [action contract](docs/spec/09-actions.md) and [multi-page validation contract](docs/spec/08-validation.md) for the complete integration details.
 
 ## Design commitments
 

@@ -11,6 +11,7 @@ import {
 } from '@willowforms/core'
 import { htmlKit } from '@willowforms/kit-html'
 import { muiKit } from '@willowforms/kit-mui'
+import { SAMPLE_DOCUMENT } from '../sample.js'
 import { EXAMPLES, UNLISTED_EXAMPLES } from './index.js'
 
 describe('playground example documents', () => {
@@ -42,6 +43,23 @@ describe('playground example documents', () => {
         const bundle = document.translations[languageTag(language)] ?? {}
         expect(keys.filter((key) => !bundle[key])).toEqual([])
       }
+    },
+  )
+
+  it.each([...EXAMPLES, { title: 'The sample', document: SAMPLE_DOCUMENT }])(
+    '$title starts its headings at level 1 and skips no level',
+    ({ document }) => {
+      const levels = flatten(document.root).flatMap(({ node }) => {
+        const level = node.props['level']
+        return node.type === 'Heading' &&
+          level?.kind === 'static' &&
+          typeof level.value === 'string'
+          ? [Number(level.value.slice(1))]
+          : []
+      })
+      expect(levels[0]).toBe(1)
+      const skips = levels.filter((level, at) => at > 0 && level > levels[at - 1]! + 1)
+      expect(skips).toEqual([])
     },
   )
 
@@ -109,6 +127,30 @@ describe('playground example documents', () => {
     expect(data).toEqual({ expenses: [{ amount: -5 }] })
     expect(validateForm(document.root, data)).toHaveProperty('expenses[0].amount')
   })
+
+  it('asks an expense report for at least one expense', () => {
+    const { root } = EXAMPLES.find((example) => example.id === 'expense-report')!.document
+    expect(validateForm(root, {})).toHaveProperty('expensesList', 'Add at least one expense.')
+    expect(validateForm(root, { expenses: [{}] })).not.toHaveProperty('expensesList')
+  })
+
+  it.each(['exteriorStatus', 'controlsStatus', 'connectionsStatus', 'accessoriesStatus'])(
+    'asks for the issues found when %s needs attention',
+    (status) => {
+      const { root } = EXAMPLES.find((example) => example.id === 'equipment-inspection')!.document
+      const answers = {
+        exteriorStatus: 'Pass',
+        controlsStatus: 'Pass',
+        connectionsStatus: 'Not applicable',
+        accessoriesStatus: 'Pass',
+      }
+      expect(validateForm(root, answers)).not.toHaveProperty('findingsList')
+      expect(validateForm(root, { ...answers, [status]: 'Needs attention' })).toHaveProperty(
+        'findingsList',
+        'Record at least one issue.',
+      )
+    },
+  )
 
   it('declares three distinct pages for the application', () => {
     const document = EXAMPLES.find((example) => example.id === 'job-application')!.document

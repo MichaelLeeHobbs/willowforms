@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { contextValues, flatten, validateForm } from '@willowforms/core'
+import { contextValues, flatten, prop, validateForm } from '@willowforms/core'
+import type { ComponentNode } from '@willowforms/core'
 import { characterSheet } from './character-sheet.js'
 
 it('keeps the play sheet together with five supporting pages', () => {
@@ -71,4 +72,18 @@ it('validates each spell only when the character uses magic', () => {
       { context },
     ),
   ).toEqual({})
+})
+
+it('heads each section one level below the section around it', () => {
+  const headed: Record<string, unknown> = {}
+  const walk = (node: ComponentNode, above: number): void => {
+    const title = node.children?.find((child) => child.key === node.key + 'Title')
+    if (title) {
+      headed[node.key] = title.props['level']
+      expect(title.props['level'], title.key).toEqual(prop('h' + String(above + 1)))
+    }
+    for (const child of node.children ?? []) walk(child, title ? above + 1 : above)
+  }
+  walk(characterSheet.root, 2)
+  expect(headed['slotLevel1']).toEqual(prop('h5'))
 })
