@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ComponentNode, JsonValue } from '@willowforms/core'
 import {
@@ -9,15 +9,19 @@ import {
   optionsWithItems,
 } from '@willowforms/core'
 
+import { DraftInput } from './DraftInput.js'
 import { RemoveButton } from './RemoveButton.js'
 
 export function OptionsEditor({
   id,
+  labelledBy,
   value,
   node,
   onChange,
 }: {
   id: string
+  /** The element naming the group. A row label cannot: the group holds many controls. */
+  labelledBy: string
   value: JsonValue | undefined
   node?: ComponentNode
   onChange: (value: JsonValue) => void
@@ -46,10 +50,10 @@ export function OptionsEditor({
     onChange(next)
   }
   return (
-    <div className="fs-options-editor" role="group" aria-label="Options">
-      <label htmlFor={id}>Order</label>
+    <div className="fs-options-editor" role="group" aria-labelledby={labelledBy}>
+      <label htmlFor={id + '-order'}>Order</label>
       <select
-        id={id}
+        id={id + '-order'}
         value={order}
         onChange={(event) => {
           const next = event.target.value
@@ -133,6 +137,15 @@ export function OptionsEditor({
   )
 }
 
+/** Undefined, which JSON cannot hold, for text that is not JSON. */
+function readJson(text: string): JsonValue | undefined {
+  try {
+    return JSON.parse(text) as JsonValue
+  } catch {
+    return undefined
+  }
+}
+
 function OptionValue({
   value,
   onChange,
@@ -140,15 +153,7 @@ function OptionValue({
   value: JsonValue
   onChange: (value: JsonValue) => void
 }): ReactNode {
-  const serialized = JSON.stringify(value)
-  const [seen, setSeen] = useState(serialized)
-  const [draft, setDraft] = useState(() => jsonToString(value))
-  const [error, setError] = useState('')
-  if (seen !== serialized) {
-    setSeen(serialized)
-    setDraft(jsonToString(value))
-    setError('')
-  }
+  const id = useId()
   const type = value === null ? 'null' : typeof value
   return (
     <>
@@ -187,39 +192,34 @@ function OptionValue({
             <option value="true">Yes</option>
           </select>
         </label>
+      ) : type === 'string' ? (
+        <label>
+          Value
+          <input value={jsonToString(value)} onChange={(event) => onChange(event.target.value)} />
+        </label>
       ) : (
         type !== 'null' && (
-          <label>
-            Value
-            <input
-              value={draft}
-              aria-invalid={!!error}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                if (type === 'string') onChange(event.target.value)
-              }}
-              onBlur={() => {
-                if (type === 'string') return
-                try {
-                  const parsed = JSON.parse(draft) as JsonValue
-                  if (type === 'number' && (typeof parsed !== 'number' || !Number.isFinite(parsed)))
-                    throw new Error()
-                  onChange(parsed)
-                  setError('')
-                } catch {
-                  setError(
-                    type === 'number' ? 'Enter a finite number.' : 'Enter a valid JSON value.',
-                  )
-                }
+          <>
+            <label htmlFor={id}>Value</label>
+            <DraftInput
+              key={type}
+              id={id}
+              value={JSON.stringify(value)}
+              keepRefused
+              onCommit={(draft) => {
+                const parsed = readJson(draft)
+                if (type === 'number' ? !Number.isFinite(parsed) : parsed === undefined)
+                  return {
+                    ok: false,
+                    reason:
+                      type === 'number' ? 'Enter a finite number.' : 'Enter a valid JSON value.',
+                  }
+                if (JSON.stringify(parsed) !== JSON.stringify(value)) onChange(parsed as JsonValue)
+                return { ok: true }
               }}
             />
-          </label>
+          </>
         )
-      )}
-      {error && (
-        <p role="alert" className="fs-prop-row__error">
-          {error}
-        </p>
       )}
     </>
   )

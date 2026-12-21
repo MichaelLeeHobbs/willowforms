@@ -59,11 +59,6 @@
       "count": 1
     }
   },
-  "packages/designer/src/panels/FriendlyStyle.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "packages/designer/src/panels/Properties.tsx": {
     "complexity": {
       "count": 1

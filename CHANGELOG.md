@@ -35,6 +35,11 @@ These affect anyone who built from the repository before this release.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
 - The designer no longer passes its own `color-scheme` to the form on the canvas and in Preview. Both kits set it on their Screen instead, so a date picker's icon or a select's list follows the form's theme.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
+- `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
+- A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
+- `insertNode`, `moveNode` and `duplicateNode` refuse a result nested more than 500 components deep, which `loadDocument` would refuse.
+- A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.
+- A component whose type is an `Object.prototype` member name, such as `toString`, gets the missing-component notice instead of failing to render.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
 - `loadDocument` and code-action effects refuse a `Map`, `Date`, typed array or other object that is not a plain one, because its data would be lost as JSON.
 - `decodeAddress` and `applyChange` refuse an address that starts with a dot, such as `.email`.

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
@@ -591,7 +591,7 @@ describe('the visibility row', () => {
 
     expect(harness.latest()?.renderWhen).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'firstName' } },
+      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'firstName' } },
     })
   })
 
@@ -649,7 +649,7 @@ describe('the visibility row', () => {
       kind: 'condition',
       condition: {
         op: 'and',
-        conditions: [{ op: 'truthy', value: { kind: 'ref', dataKey: 'firstName' } }],
+        conditions: [{ op: 'notEmpty', value: { kind: 'ref', dataKey: 'firstName' } }],
       },
     })
   })
@@ -661,7 +661,7 @@ describe('the visibility row', () => {
     expect(harness.latest()?.renderWhen).toEqual({
       kind: 'condition',
       condition: {
-        condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'firstName' } },
+        condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'firstName' } },
         op: 'not',
       },
     })
@@ -685,6 +685,126 @@ describe('the visibility row', () => {
       kind: 'condition',
       condition: { op: 'empty', value: { kind: 'ref', dataKey: 'firstName' } },
     })
+  })
+
+  it('CONF-COND-08: carries the compared value out of a group, however deep', async () => {
+    const compared = {
+      op: 'gt',
+      left: { kind: 'ref', dataKey: 'firstName' },
+      right: { kind: 'literal', value: 18 },
+    }
+    const harness = setup(
+      {
+        ...pair(),
+        renderWhen: {
+          kind: 'condition',
+          condition: { op: 'or', conditions: [{ op: 'not', condition: compared }] },
+        } as PropValue,
+      },
+      [{ key: 'firstName', type: 'Field', props: {}, schema: { type: 'string', validations: [] } }],
+    )
+    await harness.select()
+
+    await harness.user.selectOptions(screen.getAllByLabelText('Comparison')[0]!, 'lt')
+
+    expect(harness.latest()?.renderWhen).toEqual({
+      kind: 'condition',
+      condition: { ...compared, op: 'lt' },
+    })
+  })
+
+  describe('the test a condition starts with', () => {
+    const answers: ComponentNode[] = [
+      { key: 'agree', type: 'Field', props: {}, schema: { type: 'boolean', validations: [] } },
+      { key: 'firstName', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
+    ]
+
+    it('is "is on" for a yes or no answer, and follows the answer until one is chosen', async () => {
+      const harness = setup(pair(), answers)
+      await harness.select()
+      await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
+      const test = (): string => screen.getByLabelText<HTMLSelectElement>('Comparison').value
+      expect(test()).toBe('truthy')
+
+      await harness.user.selectOptions(screen.getByLabelText('Subject'), 'form:firstName')
+      expect(test()).toBe('notEmpty')
+      await harness.user.selectOptions(screen.getByLabelText('Subject'), 'form:agree')
+      expect(test()).toBe('truthy')
+
+      await harness.user.selectOptions(screen.getByLabelText('Comparison'), 'falsy')
+      await harness.user.selectOptions(screen.getByLabelText('Subject'), 'form:firstName')
+      expect(test()).toBe('falsy')
+    })
+
+    it.each([
+      ['the row with yes or no and the form with text', 'boolean', 'string'],
+      ['the row with text and the form with yes or no', 'string', 'boolean'],
+    ] as const)(
+      'reads the scope picked when one name is answered by %s',
+      async (_what, row, form) => {
+        const named = (key: string, type: 'boolean' | 'string'): ComponentNode => ({
+          key,
+          dataKey: 'agree',
+          type: 'Field',
+          props: {},
+          schema: { type, validations: [] },
+        })
+        const harness = setup(
+          {
+            key: 'rows',
+            type: 'List',
+            props: {},
+            schema: { type: 'array' },
+            // One box down, so the row is not the picked component's direct parent.
+            children: [
+              { key: 'box', type: 'Row', props: {}, children: [pair()] },
+              named('inner', row),
+            ],
+          },
+          [named('outer', form)],
+        )
+        const startsWith = { boolean: 'truthy', string: 'notEmpty' }
+        await harness.selectKey('website')
+        await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
+
+        await harness.user.selectOptions(screen.getByLabelText('Subject'), 'row:agree')
+        expect(screen.getByLabelText('Comparison')).toHaveProperty('value', startsWith[row])
+        await harness.user.selectOptions(screen.getByLabelText('Subject'), 'form:agree')
+        expect(screen.getByLabelText('Comparison')).toHaveProperty('value', startsWith[form])
+      },
+    )
+
+    it('suits the answer picked for a condition that named none', async () => {
+      const harness = setup(
+        {
+          ...pair(),
+          renderWhen: {
+            kind: 'condition',
+            condition: { op: 'notEmpty', value: { kind: 'literal', value: '' } },
+          },
+        },
+        answers,
+      )
+      await harness.select()
+      await harness.user.selectOptions(screen.getByLabelText('Subject source'), 'ref')
+      await harness.user.selectOptions(screen.getByLabelText('Subject'), 'form:agree')
+
+      expect(screen.getByLabelText('Comparison')).toHaveProperty('value', 'truthy')
+    })
+  })
+
+  it('keeps all of, any of and not apart from the tests', async () => {
+    const harness = await withSibling()
+    await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
+
+    const group = within(screen.getByLabelText('Comparison')).getByRole('group', {
+      name: 'Combine conditions',
+    })
+    expect(
+      within(group)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['all of', 'any of', 'not'])
   })
 
   it('shows a subject the document names but the form no longer has', async () => {
@@ -822,13 +942,14 @@ describe('the visibility row', () => {
     await harness.user.selectOptions(screen.getByLabelText('Subject source'), 'context')
     expect(harness.latest()?.renderWhen).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'context', path: '' } },
+      condition: { op: 'notEmpty', value: { kind: 'context', path: '' } },
     })
 
     await harness.user.type(screen.getByLabelText('Subject'), 'user.role')
+    await harness.user.tab()
     expect(harness.latest()?.renderWhen).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'context', path: 'user.role' } },
+      condition: { op: 'notEmpty', value: { kind: 'context', path: 'user.role' } },
     })
   })
 
@@ -898,8 +1019,20 @@ describe('the condition binding mode', () => {
 
     expect(harness.latest()?.props['locked']).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'website' } },
+      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'website' } },
     })
+  })
+
+  it('names a stored kind the kit does not offer, and lets the author return to a value', async () => {
+    const translated: PropValue = { kind: 'i18n', key: 'locked' }
+    const harness = setup({ ...field(), props: { locked: translated } })
+    await harness.select()
+
+    const picker = screen.getByLabelText<HTMLSelectElement>('Locked binding')
+    expect(picker.selectedOptions[0]?.textContent).toBe('Translation')
+    await harness.user.selectOptions(picker, 'static')
+
+    expect(harness.latest()?.props['locked']).toBeUndefined()
   })
 
   it('refuses the mode when no field is available to seed it', async () => {
@@ -1009,6 +1142,68 @@ describe('the condition editor survives a hand-edited document', () => {
     expect(screen.getByLabelText('Comparison')).toHaveProperty('value', 'truthy')
   })
 
+  it.each(['and', 'or'])('lets a condition be added to an %s that holds no list', async (op) => {
+    const harness = setup(withRenderWhen({ op }), [
+      { key: 'other', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
+    ])
+    await harness.select()
+
+    await harness.user.click(screen.getByRole('button', { name: 'Add condition' }))
+
+    expect(harness.latest()?.renderWhen).toEqual({
+      kind: 'condition',
+      condition: { op, conditions: [{ op: 'notEmpty', value: { kind: 'ref', dataKey: 'other' } }] },
+    })
+  })
+
+  it('draws the test a not leaves out, so it can be filled in', async () => {
+    const harness = setup(withRenderWhen({ op: 'not' }))
+    await harness.select()
+
+    await harness.user.type(screen.getByLabelText('Subject'), 'yes')
+    await harness.user.tab()
+
+    expect(harness.latest()?.renderWhen).toEqual({
+      kind: 'condition',
+      condition: {
+        op: 'not',
+        condition: { op: 'truthy', value: { kind: 'literal', value: 'yes' } },
+      },
+    })
+  })
+
+  it('keeps a test it cannot draw when the not around it becomes a group', async () => {
+    const unknown = { op: 'sorcery', value: { kind: 'ref', dataKey: 'website' } }
+    const harness = setup(withRenderWhen({ op: 'not', condition: unknown }))
+    await harness.select()
+
+    await harness.user.selectOptions(screen.getAllByLabelText('Comparison')[0]!, 'and')
+
+    expect(harness.latest()?.renderWhen).toEqual({
+      kind: 'condition',
+      condition: { op: 'and', conditions: [{ op: 'not', condition: unknown }] },
+    })
+  })
+
+  it('finds the test to keep past a group that holds none', async () => {
+    const kept = {
+      op: 'gt',
+      left: { kind: 'ref', dataKey: 'website' },
+      right: { kind: 'literal', value: 3 },
+    }
+    const harness = setup(
+      withRenderWhen({ op: 'and', conditions: [{ op: 'or', conditions: [] }, kept] }),
+    )
+    await harness.select()
+
+    await harness.user.selectOptions(screen.getAllByLabelText('Comparison')[0]!, 'lt')
+
+    expect(harness.latest()?.renderWhen).toEqual({
+      kind: 'condition',
+      condition: { ...kept, op: 'lt' },
+    })
+  })
+
   it.each(malformed.map((c) => [JSON.stringify(c), c] as const))(
     'renders %s without crashing',
     async (_label, condition) => {
@@ -1043,8 +1238,31 @@ describe('membership options', () => {
     expect(box).toHaveProperty('value', 'a\nb')
   })
 
+  it('keeps an empty and a many-line option when another one is edited', async () => {
+    const harness = setup({
+      ...listy(),
+      renderWhen: {
+        kind: 'condition',
+        condition: {
+          op: 'in',
+          value: { kind: 'ref', dataKey: 'website' },
+          options: ['', 'one\ntwo', ' padded ', null, 'null', 'last'],
+        },
+      },
+    })
+    await harness.select()
+
+    const box = screen.getByLabelText('Options, one per line')
+    expect(box).toHaveProperty('value', '""\n"one\\ntwo"\n" padded "\nnull\n"null"\nlast')
+    await harness.user.type(box, '!')
+    await harness.user.tab()
+
+    expect(harness.latest()?.renderWhen).toMatchObject({
+      condition: { options: ['', 'one\ntwo', ' padded ', null, 'null', 'last!'] },
+    })
+  })
+
   it('drops blank lines and trims the rest', async () => {
-    // A blank option is a value no form data can equal.
     const harness = setup(listy())
     await harness.select()
 
@@ -1294,7 +1512,7 @@ describe('a condition authored inside a row', () => {
 
     expect(harness.node('rowEmail')?.renderWhen).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'kind', scope: 'row' } },
+      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'kind', scope: 'row' } },
     })
   })
 
@@ -1335,7 +1553,7 @@ describe('a condition authored inside a row', () => {
     expect(subject().querySelectorAll('optgroup')).toHaveLength(0)
     expect(harness.node('nameField')?.renderWhen).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'phone' } },
+      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'phone' } },
     })
   })
 })
@@ -1482,6 +1700,7 @@ describe('typing a literal into a condition', () => {
     ['a phone number', '+441234567890', '+441234567890'],
     ['a version', '1.50', '1.50'],
     ['something in exponent form', '1e3', '1e3'],
+    ['a word JSON cannot hold as a number', 'Infinity', 'Infinity'],
   ])('keeps %s as text', async (_what, typed, expected) => {
     const harness = setup(listy())
     await harness.select()
