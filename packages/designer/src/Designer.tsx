@@ -8,6 +8,7 @@ import { useAnnouncement } from './announce.js'
 import { dragLabel, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
+import { nameOf } from './language.js'
 import {
   DEFAULT_FIXED_SIZE,
   FixedCanvasControls,
@@ -506,7 +507,7 @@ function Toolbar({
               {/* Keyed by position too: nothing dedupes `languages` by tag. */}
               {languages.map((entry, at) => (
                 <option key={String(at) + ':' + languageTag(entry)} value={languageTag(entry)}>
-                  {entry.name}
+                  {nameOf(entry) || languageTag(entry)}
                 </option>
               ))}
             </select>

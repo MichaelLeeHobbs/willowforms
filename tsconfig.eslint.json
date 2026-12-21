@@ -19,7 +19,7 @@
     "declarationMap": false,
     "moduleResolution": "bundler",
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
     // `vite/client` declares the stylesheet imports in the playground and examples.
     "types": ["node", "vite/client"],
     "paths": {
