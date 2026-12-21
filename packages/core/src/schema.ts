@@ -4,13 +4,17 @@
  */
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
-import { flatten, walk } from './tree.js'
+import { FIELD_TYPES, flatten, walk } from './tree.js'
 import { isRecord } from './guards.js'
 import {
   EMAIL,
+  MAX_ROWS,
+  UUID,
   hasUsableParameter,
+  highestCount,
   isReadableRule,
   isRowScope,
+  lowestCount,
   offersOptions,
   patternProblem,
 } from './validation.js'
@@ -68,6 +72,7 @@ function readableRulesOf(node: ComponentNode): ValidationRule[] {
 }
 
 const UNREADABLE = 'an unreadable rule'
+const UNREADABLE_TYPE = 'an unreadable data type'
 
 /**
  * Asks the running engine, as ajv's default `u` flag does, so it is only as strict as that engine.
@@ -197,8 +202,8 @@ function conditionalKeys(root: ComponentNode): Set<string> {
  * Every rule `toJsonSchema` drops, overwrites or writes where a validator ignores it,
  * so callers that need to know their export is lossy can ask. `rule` is the rule's
  * key, except for a component whose schema a later one sharing its data key replaces,
- * which is reported as `a schema for <dataKey>`, and an unreadable entry, reported as
- * `an unreadable rule`.
+ * which is reported as `a schema for <dataKey>`, an unreadable entry, reported as
+ * `an unreadable rule`, and a data type core does not know, `an unreadable data type`.
  */
 export function unexportableRules(document: FormDocument): { key: string; rule: string }[] {
   const lossy: { key: string; rule: string }[] = []
@@ -210,6 +215,11 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     // Asked on the exported type, as `withRule` asks it: `date` and `file` export as
     // `string`.
     const exported = node.schema ? baseType(node.schema.type).type : undefined
+
+    // The form refuses every answer but an empty one, and the export writes `string`.
+    if (node.schema && !FIELD_TYPES.has(node.schema.type)) {
+      lossy.push({ key: node.key, rule: UNREADABLE_TYPE })
+    }
 
     for (const rule of rulesOf(node)) {
       if (!isReadableRule(rule)) {
@@ -341,6 +351,11 @@ const BLANK_TEXT = `^[${SPACE}]*$`
  */
 const NOT_BLANK_TEXT = `^[${SPACE}]*[^${SPACE}][\\s\\S]*$`
 
+/** The most rows the form checks before it refuses the list, which the schema refuses too. */
+function rowsProperty(property: JsonSchemaProperty, items: JsonSchemaProperty): JsonSchemaProperty {
+  return { ...property, maxItems: atMost(property.maxItems, MAX_ROWS), items }
+}
+
 /** The form's own email check, so the schema accepts exactly the addresses the form does. */
 const EMAIL_TEXT = EMAIL.source.replaceAll('\\s', SPACE)
 
@@ -364,7 +379,8 @@ function withPattern(property: JsonSchemaProperty, pattern: string): JsonSchemaP
 /**
  * `lengthOf` in `validation.ts` counts an array's items, and JSON Schema ignores
  * `minLength` on an array, so a length rule on a list becomes `minItems`. Validation enforces
- * every bound a field repeats, so the strictest is the one exported.
+ * every bound a field repeats, so the strictest is the one exported. JSON Schema refuses a count
+ * that is negative or not whole, so each is written as the whole count the form enforces.
  */
 function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchemaProperty {
   if (!hasUsableParameter(rule)) return property
@@ -378,20 +394,20 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
     case 'minLength':
       if (!measurable) return property
       return counting
-        ? { ...property, minItems: atLeast(property.minItems, rule.value) }
-        : { ...property, minLength: atLeast(property.minLength, rule.value) }
+        ? { ...property, minItems: atLeast(property.minItems, lowestCount(rule.value)) }
+        : { ...property, minLength: atLeast(property.minLength, lowestCount(rule.value)) }
     case 'maxLength':
       if (!measurable) return property
       return counting
-        ? { ...property, maxItems: atMost(property.maxItems, rule.value) }
-        : { ...property, maxLength: atMost(property.maxLength, rule.value) }
+        ? { ...property, maxItems: atMost(property.maxItems, highestCount(rule.value)) }
+        : { ...property, maxLength: atMost(property.maxLength, highestCount(rule.value)) }
     case 'minItems':
       return property.type === 'array'
-        ? { ...property, minItems: atLeast(property.minItems, rule.value) }
+        ? { ...property, minItems: atLeast(property.minItems, lowestCount(rule.value)) }
         : property
     case 'maxItems':
       return property.type === 'array'
-        ? { ...property, maxItems: atMost(property.maxItems, rule.value) }
+        ? { ...property, maxItems: atMost(property.maxItems, highestCount(rule.value)) }
         : property
     case 'min':
       if (!comparable) return property
@@ -408,7 +424,7 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
     case 'email':
       return property.type === 'string' ? withPattern(property, EMAIL_TEXT) : property
     case 'uuid':
-      return property.type === 'string' ? { ...property, format: 'uuid' } : property
+      return property.type === 'string' ? withPattern(property, UUID.source) : property
     case 'url':
     case 'required':
     case 'matches':
@@ -488,7 +504,7 @@ export function toJsonSchema(document: FormDocument): JsonSchema {
     if (row.required.length > 0) items.required = row.required
 
     // The root's own rules are reported, never exported, so it is never required here.
-    const rows = acceptingEmpty({ type: 'array', items }, true)
+    const rows = acceptingEmpty(rowsProperty({ type: 'array' }, items), true)
     const dataKey = dataKeyOf(document.root)
     const schema: JsonSchema = {
       $schema: DRAFT,
@@ -555,7 +571,7 @@ function objectFor(
       const row = objectFor(node, depth, conditional)
       const items: JsonSchemaProperty = { type: 'object', properties: row.properties }
       if (row.required.length > 0) items.required = row.required
-      properties[dataKey] = { ...property, items }
+      properties[dataKey] = rowsProperty(property, items)
       lists.add(dataKey)
       return
     }

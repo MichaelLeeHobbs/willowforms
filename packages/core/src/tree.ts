@@ -717,7 +717,7 @@ void ACTION_TYPES_COVER_THE_UNION
 void BIDI_COVERS_THE_UNION
 void ROW_SCOPES_COVER_THE_UNION
 
-const FIELD_TYPES: ReadonlySet<string> = new Set(FIELD_TYPE_LIST)
+export const FIELD_TYPES: ReadonlySet<string> = new Set(FIELD_TYPE_LIST)
 const DEVICES: ReadonlySet<string> = new Set(DEVICE_LIST)
 const EVENT_NAMES: ReadonlySet<string> = new Set(EVENT_NAME_LIST)
 const CONDITION_OPS: ReadonlySet<string> = new Set(CONDITION_OP_LIST)
