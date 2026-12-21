@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { loadDocument } from './document.js'
-import { createDocument } from './factory.js'
+import { createDocument, prop } from './factory.js'
+import { duplicateNode, insertNode } from './tree.js'
 
 describe('loadDocument', () => {
   it('loads a current valid document without mutating it', () => {
@@ -96,6 +97,18 @@ describe('loadDocument', () => {
     expect(result.errors.map((error) => error.message)).toEqual([
       'A form document cannot contain more than 1,000,000 JSON values.',
     ])
+  })
+
+  it('DOC-LOAD-01: loads an edited document whose components share an object', () => {
+    const document = createDocument('Contact', 'contact')
+    const field = { key: 'field', type: 'TextField', props: { label: prop('Name') } }
+    const one = insertNode(document.root, document.root.key, field)
+    const copy = duplicateNode(one, 'field')
+    if (!copy) throw new Error('duplicateNode refused a node it should copy')
+    expect(copy.props['label']).toBe(field.props.label)
+    const edited = { ...document, root: insertNode(one, document.root.key, copy) }
+
+    expect(loadDocument(edited)).toEqual({ ok: true, document: edited })
   })
 
   it('rejects values that cannot cross a JSON boundary', () => {

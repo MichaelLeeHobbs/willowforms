@@ -163,6 +163,30 @@ describe('runActions', () => {
     })
   })
 
+  it('accepts a value that holds one object twice', () => {
+    const shared = { a: 1 }
+
+    expect(returning([shared, { again: shared }])).toEqual({
+      ok: true,
+      effects: [{ kind: 'setValue', address: 'x', value: [{ a: 1 }, { again: { a: 1 } }] }],
+    })
+  })
+
+  it('rejects a cycle that closes below the value and beside a shared object', () => {
+    const shared = { a: 1 }
+    const inner: Record<string, unknown> = { shared }
+    inner['list'] = [shared, { back: inner }]
+
+    expect(returning({ shared, inner }).ok).toBe(false)
+  })
+
+  it('bounds the work of a small value that shares itself at every level', () => {
+    let doubled: unknown = 1
+    for (let i = 0; i < 40; i += 1) doubled = [doubled, doubled]
+
+    expect(returning(doubled).ok).toBe(false)
+  })
+
   it('accepts an object with no prototype', () => {
     const bare = Object.assign(Object.create(null) as object, { a: 1 })
 
