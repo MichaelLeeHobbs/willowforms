@@ -114,29 +114,27 @@ export function generateKey(root: ComponentNode, type: string): string {
 
 function freeKey(taken: Set<string>, base: string): string {
   if (!taken.has(base)) return base
-  return numberedKey(taken, base, 2)
+  return numberedKey(taken, base, 2n)
 }
 
 /**
  * Held to `MAX_KEY_LENGTH` so `validateDocument` accepts it. When the digits do
  * not fit, the base is shortened: the digits are what make the key unique.
+ *
+ * `bigint`, because a key may end in more digits than a number counts exactly.
  */
-function numberedKey(taken: Set<string>, base: string, from: number): string {
-  let n = from
-  while (taken.has(base + String(n))) n += 1
-  const minted = base + String(n)
-  if (minted.length <= MAX_KEY_LENGTH) return minted
-
-  const suffix = String(n)
-  const room = MAX_KEY_LENGTH - suffix.length
-  let trimmed = base.slice(0, Math.max(1, room)) + suffix
-  let bump = n
-  while (taken.has(trimmed)) {
-    bump += 1
-    const next = String(bump)
-    trimmed = base.slice(0, Math.max(1, MAX_KEY_LENGTH - next.length)) + next
+function numberedKey(taken: Set<string>, base: string, from: bigint): string {
+  const mint = (n: bigint): string => {
+    const digits = String(n)
+    return base.slice(0, MAX_KEY_LENGTH - digits.length) + digits
   }
-  return trimmed
+
+  // A key starts with a letter, so digits that fill the whole length start again from 2.
+  const fits = (n: bigint): boolean => String(n).length < MAX_KEY_LENGTH
+
+  let n = fits(from) ? from : 2n
+  while (taken.has(mint(n))) n = fits(n + 1n) ? n + 1n : 2n
+  return mint(n)
 }
 
 function baseOf(key: string): string {
@@ -146,7 +144,7 @@ function baseOf(key: string): string {
 function copyKey(taken: Set<string>, key: string): string {
   const base = baseOf(key)
   const digits = /(\d+)$/.exec(key)?.[1]
-  const from = digits === undefined ? 2 : Number(digits) + 1
+  const from = digits === undefined ? 2n : BigInt(digits) + 1n
 
   if (base === key && !taken.has(base)) return base
 

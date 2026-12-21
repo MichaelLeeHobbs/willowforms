@@ -556,6 +556,28 @@ describe('duplicateNode', () => {
     expect(validateDocument(document)).toEqual([])
   })
 
+  const copyKeyOf = (key: string, ...others: string[]): string | undefined =>
+    duplicateNode(container('root', [key, ...others].map(leaf)), key)?.key
+
+  it('BUILD-SEL-19: counts on from a number of any length', () => {
+    expect(copyKeyOf('a1' + '0'.repeat(21))).toBe('a1' + '0'.repeat(20) + '1')
+    expect(copyKeyOf('a9007199254740993')).toBe('a9007199254740994')
+  })
+
+  it('BUILD-SEL-20: skips a taken key past the largest exact number', () => {
+    expect(copyKeyOf('a9007199254740992', 'a9007199254740993')).toBe('a9007199254740994')
+  })
+
+  it('BUILD-SEL-19: starts again from 2 when the next number would fill the whole key', () => {
+    const longest = 'a' + '9'.repeat(MAX_KEY_LENGTH - 1)
+    expect(copyKeyOf(longest)).toBe('a2')
+    expect(copyKeyOf(longest, 'a2')).toBe('a3')
+
+    const last = 'a' + '9'.repeat(MAX_KEY_LENGTH - 2) + '8'
+    expect(copyKeyOf(last)).toBe(longest)
+    expect(copyKeyOf(last, longest)).toBe('a2')
+  })
+
   it('re-points a condition that named the copied node at the copy', () => {
     const original: ComponentNode = {
       key: 'root',
