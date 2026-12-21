@@ -714,6 +714,44 @@ describe('the visibility row', () => {
     })
   })
 
+  it('CONF-COND-17: names an answer by its label, and by its name alone where two labels share it', async () => {
+    const field = (key: string, label: string, dataKey = key): ComponentNode => ({
+      key,
+      dataKey,
+      type: 'Field',
+      props: { label: { kind: 'static', value: label } },
+      schema: { type: 'string', validations: [] },
+    })
+    const harness = setup(
+      {
+        key: 'rows',
+        type: 'List',
+        props: {},
+        schema: { type: 'array' },
+        children: [pair(), field('inner', 'Licence number', 'textField')],
+      },
+      [
+        field('textField', 'Full name'),
+        field('home', 'Home phone', 'phone'),
+        field('work', 'Work phone', 'phone'),
+      ],
+    )
+    await harness.selectKey('website')
+    await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
+
+    const texts = [...screen.getByLabelText<HTMLSelectElement>('Subject').options].map((option) => [
+      option.value,
+      option.textContent,
+    ])
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        ['row:textField', 'Licence number — textField'],
+        ['form:textField', 'Full name — textField'],
+        ['form:phone', 'phone'],
+      ]),
+    )
+  })
+
   describe('the test a condition starts with', () => {
     const answers: ComponentNode[] = [
       { key: 'agree', type: 'Field', props: {}, schema: { type: 'boolean', validations: [] } },

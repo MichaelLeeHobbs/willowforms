@@ -20,6 +20,7 @@ import { RemoveButton } from './RemoveButton.js'
 export interface TreeProps {
   root: ComponentNode
   kit: Kit
+  textOf: (node: ComponentNode) => string
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (key: string) => boolean
@@ -39,6 +40,7 @@ interface Snapshot {
 export function Tree({
   root,
   kit,
+  textOf,
   selectedKey,
   onSelect,
   onRemove,
@@ -137,6 +139,15 @@ export function Tree({
 
   const treeRows = useMemo(() => flatten(root), [root])
   const defs = useMemo(() => indexKit(kit), [kit])
+
+  const describe = useCallback(
+    (node: ComponentNode): string => {
+      const type = defs.get(node.type)?.label ?? node.type
+      const text = textOf(node)
+      return text ? text + ' · ' + type : type
+    },
+    [defs, textOf],
+  )
 
   const removeTreeRow = useCallback(
     (node: ComponentNode) => {
@@ -293,6 +304,7 @@ export function Tree({
         <TreeItem
           node={root}
           depth={0}
+          describe={describe}
           selectedKey={selectedKey}
           onSelect={onSelect}
           onRemove={removeTreeRow}
@@ -311,6 +323,7 @@ export function Tree({
 interface TreeItemProps {
   node: ComponentNode
   depth: number
+  describe: (node: ComponentNode) => string
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (node: ComponentNode) => void
@@ -325,6 +338,7 @@ interface TreeItemProps {
 function TreeItem({
   node,
   depth,
+  describe,
   selectedKey,
   onSelect,
   onRemove,
@@ -336,6 +350,7 @@ function TreeItem({
   isRoot = false,
 }: TreeItemProps): ReactNode {
   const selected = node.key === selectedKey
+  const description = describe(node)
   const children = node.children ?? []
   const drop = target?.rowKey === node.key ? target.mode : undefined
 
@@ -360,7 +375,9 @@ function TreeItem({
         onKeyDown={(e) => onTreeRowKeyDown(node, e)}
       >
         <span className="fs-tree__key">{node.key}</span>
-        <span className="fs-tree__type">{node.type}</span>
+        <span className="fs-tree__type" title={description}>
+          {description}
+        </span>
         {!isRoot && (
           <RemoveButton
             className="fs-tree__remove"
@@ -382,6 +399,7 @@ function TreeItem({
               key={child.key}
               node={child}
               depth={depth + 1}
+              describe={describe}
               selectedKey={selectedKey}
               onSelect={onSelect}
               onRemove={onRemove}

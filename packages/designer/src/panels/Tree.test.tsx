@@ -312,6 +312,33 @@ describe('moving a component from the keyboard', () => {
   })
 })
 
+describe('what a row says', () => {
+  const rowText = (key: string): string | null | undefined =>
+    document.querySelector(`[data-fs-tree-row="${key}"]`)?.textContent
+
+  it('BUILD-TREE-17: shows the words on the component and what the palette calls it', () => {
+    const form = makeDocument()
+    form.root.children = [
+      { key: 'textField', type: 'Field', props: { label: { kind: 'i18n', key: 'who' } } },
+      { key: 'textField2', type: 'Field', props: {} },
+      { key: 'gone', type: 'Unknown', props: {} },
+    ]
+    form.translations = { 'en-US': { who: 'Full name' } }
+    const named: Kit = {
+      ...kit,
+      components: kit.components.map((def) =>
+        def.type === 'Field' ? { ...def, label: 'Text field' } : def,
+      ),
+    }
+    render(<Designer initialDocument={form} kit={named} rendererKit={rendererKit} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+
+    expect(rowText('textField')).toBe('textFieldFull name · Text field')
+    expect(rowText('textField2')).toBe('textField2Text field')
+    expect(rowText('gone')).toBe('goneUnknown')
+  })
+})
+
 describe('the live region', () => {
   it('is a polite status region, hidden from sight', () => {
     const { view } = setup()
@@ -775,6 +802,7 @@ describe('a keyboard move the tree refuses', () => {
       <Tree
         root={makeDocument().root}
         kit={kit}
+        textOf={() => ''}
         selectedKey={undefined}
         onSelect={() => undefined}
         onRemove={() => false}
