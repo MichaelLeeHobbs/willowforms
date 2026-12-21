@@ -200,7 +200,7 @@ dark palette and never once against the light one.
 **Status: built.** Both the designer and HTML kit use thin scrollbars with transparent tracks and
 token-controlled thumbs.
 
-Thin scrollbars on both panes, the inspector's tab panel, the canvas, and the preview data block, with a
+Thin scrollbars on the shell, both panes, the inspector's tab panel, the canvas, and the preview data block, with a
 transparent track so the thumb sits directly on the surface below it. `scrollbar-width` and
 `scrollbar-color` carry it, and the `::-webkit-scrollbar` rules say the same thing to browsers that never
 shipped those. `test/contrast.test.ts` holds the thumb at 3:1 against all three surfaces it can land on.

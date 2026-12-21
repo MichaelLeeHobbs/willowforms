@@ -109,7 +109,8 @@ export function useDrag(
       if (pointerOf(event) !== press.pointerId) return
 
       // The release went somewhere the page cannot see, such as a native context menu.
-      if (event.pointerType === 'mouse' && event.buttons === 0) {
+      const hovers = event.pointerType === 'mouse' || event.pointerType === 'pen'
+      if (hovers && (event.buttons & 1) === 0) {
         lost()
         return
       }
@@ -182,7 +183,7 @@ export function useDrag(
 
     /*
      * Without pointer capture, a release outside the window is never seen, so losing focus or
-     * visibility, or a mouse move with no button held, stands in for one.
+     * visibility, or a move with the main button up, stands in for one.
      */
     const lost = (): void => {
       if (!pending.current) return

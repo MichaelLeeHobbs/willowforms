@@ -1260,6 +1260,7 @@
  * measures it against. The -webkit- rules are for browsers without
  * `scrollbar-width`.
  */
+.fs-shell,
 .fs-panel,
 .fs-tabs__panel,
 .fs-canvas__surface,
@@ -1268,6 +1269,7 @@
   scrollbar-color: var(--fs-scrollbar-thumb) transparent;
 }
 
+.fs-shell::-webkit-scrollbar,
 .fs-panel::-webkit-scrollbar,
 .fs-tabs__panel::-webkit-scrollbar,
 .fs-canvas__surface::-webkit-scrollbar,
@@ -1276,6 +1278,7 @@
   height: 10px;
 }
 
+.fs-shell::-webkit-scrollbar-track,
 .fs-panel::-webkit-scrollbar-track,
 .fs-tabs__panel::-webkit-scrollbar-track,
 .fs-canvas__surface::-webkit-scrollbar-track,
@@ -1283,6 +1286,7 @@
   background: transparent;
 }
 
+.fs-shell::-webkit-scrollbar-thumb,
 .fs-panel::-webkit-scrollbar-thumb,
 .fs-tabs__panel::-webkit-scrollbar-thumb,
 .fs-canvas__surface::-webkit-scrollbar-thumb,

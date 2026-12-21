@@ -137,7 +137,9 @@ export function SelectionLayer({
     const top = box.top - CHROME
 
     if (top < view.top) surface.scrollTop -= view.top - top
-    else if (box.bottom > view.bottom) surface.scrollTop += box.bottom - view.bottom
+    else if (box.bottom > view.bottom) {
+      surface.scrollTop += Math.min(box.bottom - view.bottom, top - view.top)
+    }
 
     if (box.left < view.left) surface.scrollLeft -= view.left - box.left
     else if (box.right > view.right) surface.scrollLeft += box.right - view.right

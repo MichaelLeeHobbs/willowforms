@@ -109,6 +109,41 @@ test('WORK-SHELL-12: undo works inside a phone drawer, where Escape only closes 
   await expect(page.locator('.fs-selection--active')).toHaveCount(1)
 })
 
+for (const [where, width] of [
+  ['the Properties pane', 1280],
+  ['its drawer', 390],
+] as const) {
+  test(`BUILD-UNDO-03: undo still works after Delete removes the control it was pressed on in ${where}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const node = page.locator('.fs-canvas__surface [data-fs-key="email"]')
+    if (width < 960) {
+      await page.getByRole('button', { name: 'Components and structure', exact: true }).click()
+    }
+    await page.getByRole('tab', { name: 'Tree' }).click()
+    await page.locator('[data-fs-tree-row="email"]').click()
+    if (width < 960) {
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Component properties', exact: true }).click()
+    }
+    const properties = page.locator('.fs-panel--right')
+    await properties.locator('select, input[type="checkbox"]').first().focus()
+
+    await page.keyboard.press('Delete')
+    await expect(node).toHaveCount(0)
+    await expect(
+      width < 960
+        ? properties.getByRole('button', { name: 'Close Component properties' })
+        : page.locator('.fs-shell'),
+    ).toBeFocused()
+
+    await page.keyboard.press('Control+z')
+    await expect(node).toHaveCount(1)
+  })
+}
+
 test('a drawer open when the designer widens closes for good and leaves focus in the designer', async ({
   page,
 }) => {

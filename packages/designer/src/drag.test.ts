@@ -768,13 +768,15 @@ describe('two pointers at once', () => {
 
 describe('a press whose release the page never saw', () => {
   const source: DragSource = { kind: 'move', key: 'heading', label: 'heading' }
-  const mouse = (type: string, x: number, buttons: number): void => {
-    window.dispatchEvent(
-      new PointerEvent(type, { clientX: x, clientY: x, pointerType: 'mouse', buttons }),
-    )
+  const mouse = (type: string, x: number, buttons: number, pointerType = 'mouse'): void => {
+    window.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: x, pointerType, buttons }))
   }
 
-  it('starts no drag from a mouse move with no button held, and commits nothing', () => {
+  it.each([
+    ['a mouse move with no button held', 'mouse', 0],
+    ['a mouse move with only the right button held', 'mouse', 2],
+    ['a hovering pen', 'pen', 0],
+  ])('starts no drag from %s, and commits nothing', (_what, pointerType, buttons) => {
     const onCommit = vi.fn()
     const { result } = renderHook(() => useDrag(onCommit))
     act(() => {
@@ -783,7 +785,7 @@ describe('a press whose release the page never saw', () => {
 
     act(() => {
       result.current.begin(source, press(10, 10))
-      mouse('pointermove', 200, 0)
+      mouse('pointermove', 200, buttons, pointerType)
     })
     expect(result.current.state).toBeUndefined()
 
