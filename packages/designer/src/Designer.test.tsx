@@ -376,6 +376,20 @@ describe('the undo and redo shortcuts', () => {
       .map((element) => element.getAttribute('data-fs-key') ?? '')
       .filter((key) => key !== 'root')
 
+  it('BUILD-TREE-15: Delete on the root removes nothing, says nothing and keeps the selection', async () => {
+    const { user, shell, latest } = setup()
+    await user.click(screen.getByRole('tab', { name: 'Tree' }))
+    const row = shell.querySelector<HTMLElement>('[data-fs-tree-row="root"]')
+    if (!row) throw new Error('no root row')
+    await user.click(row)
+    expect(row.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(row, { key: 'Delete' })
+
+    expect(latest().root.children?.map((child) => child.key)).toEqual(['email'])
+    expect(shell.querySelector('.fs-visually-hidden[role="status"]')?.textContent).toBe('')
+    expect(row.getAttribute('aria-selected')).toBe('true')
+  })
+
   it('takes an edit back on Ctrl+Z and puts it back on Ctrl+Y', async () => {
     const harness = await withAnEdit()
     const { shell, latest } = harness

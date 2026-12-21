@@ -51,7 +51,7 @@ These are refinements within the existing product contract. The remaining releas
 - The Tree and panels provide keyboard authoring. Direct canvas keyboard selection is outside scope; palette-to-tree dragging remains an uncommitted idea.
 - Generic HTML attribute passthrough and richer expression tooling are outside scope. Ordinary properties supply accessibility intent, with complete cross-kit verification still outstanding. Hosts own sandboxing; the designer preview does not execute arbitrary source or apply host action effects.
 - Versioned WillowForms JSON is the supported import/export format. JSON Schema import and archive bundles are outside product scope; the existing schema projection remains an optional developer utility. A controlled document prop remains outside this beta: a different React key loads another form through the supported mount API. Version migrations will be needed when a second document version exists.
-- Structured references follow component key renames. Expressions and arbitrary action parameters need manual review; editing a Data key is an explicit payload mapping change and does not automatically rewrite references.
+- Structured references follow a component key rename and an answer name change. Expressions and arbitrary action parameters need manual review.
 - JSON Schema remains a lossy export, and `validateForm` is the authoritative validation engine. Conditional logic, cross-field rules, custom code, and shared data-key collisions cannot be represented completely by the export.
 - Chromium is the automated browser gate. Firefox, Safari, assistive-technology testing with real screen readers, and the full declared React/Node compatibility matrix have not been established by this local review.
 
