@@ -13,6 +13,13 @@ export const fillText = (template: string, values: Record<string, string>): stri
     Object.hasOwn(values, name) ? (values[name] ?? whole) : whole,
   )
 
+/**
+ * React leaves the text of a number input alone while its `value` is an equal number, and rewrites
+ * it when `value` is a string: `1.0`, on the way to `1.05`, would become `1`.
+ */
+export const numberInputValue = (v: JsonValue | undefined): number | string =>
+  typeof v === 'number' && Number.isFinite(v) ? v : jsonToString(v)
+
 /** ARIA exposes required state without enabling a second, browser-owned validator. */
 export const requiredProps = (required: boolean): { 'aria-required'?: true } =>
   required ? { 'aria-required': true } : {}

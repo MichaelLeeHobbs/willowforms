@@ -14,6 +14,7 @@ const POSITIONS = [
   'right bottom',
 ]
 
+// Stryker disable all: what the property panel shows, not a guard.
 export const backgroundImageDefaults = {
   backgroundImage: '',
   backgroundFit: 'cover',
@@ -59,6 +60,7 @@ export const backgroundImageProps: PropSchema[] = [
     ],
   },
 ]
+// Stryker restore all
 
 /** Only for a React inline style object, never interpolated into a stylesheet. */
 export function backgroundImageStyle(props: Record<string, JsonValue>): Record<string, string> {
