@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ComponentNode,
@@ -14,6 +14,7 @@ import type {
 import {
   dataKeyOf,
   indexKit,
+  isRecord,
   jsonToString,
   keyScopesFor,
   languagesOf,
@@ -26,9 +27,16 @@ import { GuardRow } from './GuardRow.js'
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
-import { BindingKindPicker, ComputedEditor, TranslationEditor, translationKey } from './Binding.js'
+import {
+  BindingKindPicker,
+  ComputedEditor,
+  TranslationEditor,
+  kindsFor,
+  translationKey,
+} from './Binding.js'
 import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor } from './ConditionEditor.js'
+import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, freshKey, keysInUse, textFor } from './translations.js'
 import type { DesignerApi, RenameResult } from '../store.js'
 
@@ -321,6 +329,17 @@ export function PropRow({
   // Only the author can say that the text is still what the translation should read (CONF-PROP-12).
   const [offer, setOffer] = useState({ key: '', text: '' })
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
+  const json = schema.editor === 'json'
+  const rawEditing = useContext(RawEditing)
+  // A value the author cannot type again must not be lost to Reset or a change of mode.
+  const holdsJson =
+    json ||
+    (schema.editor === 'options' &&
+      Array.isArray(raw) &&
+      raw.some((option) => isRecord(option) && heldAsJson(option['value'] ?? null)))
+  const locked =
+    !rawEditing && (value?.kind === 'computed' || (holdsJson && value?.kind === 'static'))
+  const noEditor = json && !rawEditing && !isSet
 
   const kindPicker = (
     <BindingKindPicker
@@ -331,6 +350,7 @@ export function PropRow({
         translationSeed ?? freshKey(translationKey(componentKey, schema.name), taken)
       }
       {...(seedProps(dataKeys, rowDataKeys) ?? {})}
+      disabled={locked}
       onChange={(next) => {
         if (next?.kind === 'i18n')
           setOffer({ key: next.key, text: typeof raw === 'string' ? raw : '' })
@@ -338,7 +358,9 @@ export function PropRow({
       }}
     />
   )
-  const reset = <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
+  const reset = locked ? null : (
+    <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
+  )
 
   const name = (
     <>
@@ -410,13 +432,13 @@ export function PropRow({
     )
   }
 
-  const labels =
-    (schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) ? raw : undefined
+  const labels = (schema.editor === 'options' || json) && hasLabels(raw) ? raw : undefined
+  if (noEditor && !labels && kindsFor(schema, false).length < 2) return null
   const wide = schema.editor === 'options' || schema.editor === 'image' || labels !== undefined
 
   return (
     <div className={'fs-prop-row' + (isSet ? ' is-set' : '') + (wide ? ' fs-prop-row--wide' : '')}>
-      {schema.editor === 'options' ? (
+      {schema.editor === 'options' || noEditor ? (
         <span id={id + '-caption'} className="fs-prop-row__caption">
           {name}
         </span>
@@ -492,7 +514,7 @@ export function PropRow({
             {...(node ? { node } : {})}
             onChange={set}
           />
-        ) : schema.editor === 'json' ? (
+        ) : noEditor ? null : json ? (
           <JsonEditor
             id={id}
             hintId={described}
@@ -602,30 +624,36 @@ function JsonEditor({
   onClear: () => void
 }): ReactNode {
   const stored = value === undefined ? '' : jsonText(value)
+  const readOnly = !useContext(RawEditing)
+  const noteId = id + '-read-only'
   return (
-    <DraftInput
-      id={id}
-      hintId={hintId}
-      rows={4}
-      spellCheck={false}
-      keepRefused
-      value={stored}
-      normalize={(draft) => (respelled(draft) === stored ? stored : draft.trim())}
-      onCommit={(text) => {
-        if (text === '') {
-          onClear()
+    <>
+      <DraftInput
+        id={id}
+        hintId={readOnly ? noteId + (hintId ? ' ' + hintId : '') : hintId}
+        readOnly={readOnly}
+        rows={4}
+        spellCheck={false}
+        keepRefused
+        value={stored}
+        normalize={(draft) => (respelled(draft) === stored ? stored : draft.trim())}
+        onCommit={(text) => {
+          if (text === '') {
+            onClear()
+            return { ok: true }
+          }
+          let next: JsonValue
+          try {
+            next = JSON.parse(text) as JsonValue
+          } catch {
+            return { ok: false, reason: 'Enter valid JSON.' }
+          }
+          onChange(next)
           return { ok: true }
-        }
-        let next: JsonValue
-        try {
-          next = JSON.parse(text) as JsonValue
-        } catch {
-          return { ok: false, reason: 'Enter valid JSON.' }
-        }
-        onChange(next)
-        return { ok: true }
-      }}
-    />
+        }}
+      />
+      {readOnly && <ReadOnlyNote id={noteId} what="JSON" />}
+    </>
   )
 }
 

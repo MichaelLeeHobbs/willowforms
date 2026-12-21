@@ -18,7 +18,7 @@ Items 3–6 below have since been approved and reflected in the specification: s
 
 **Decision needed:** approve a small host configuration for advanced authoring surfaces and a structured choices editor. Keep permissions enforcement with the host; this does not justify a library-level roles or policy engine. This changes UI behavior and needs an implementation design rather than a documentation-only claim.
 
-**Since decided:** option lists are edited with the structured `options` editor ([selection](spec/03-components.md#selection), [Inspector](spec/06-inspector.md)), and action parameters have structured fields with JSON under Advanced parameters ([Inspector](spec/09-actions.md#inspector)); both are built. The host switch for advanced authoring surfaces is accepted as HOST-DSGN-08 to HOST-DSGN-13, HOST-DSGN-15, HOST-DSGN-16, HOST-DSGN-18 and HOST-DSGN-19 in [the embedding requirements](srs/embedding.md) and is not built yet.
+**Since decided:** option lists are edited with the structured `options` editor ([selection](spec/03-components.md#selection), [Inspector](spec/06-inspector.md)), and action parameters have structured fields with JSON under Advanced parameters ([Inspector](spec/09-actions.md#inspector)); both are built. The host switch for advanced authoring surfaces is accepted as HOST-DSGN-08 to HOST-DSGN-13, HOST-DSGN-15, HOST-DSGN-16, HOST-DSGN-18 and HOST-DSGN-19 in [the embedding requirements](srs/embedding.md) and is built as the designer's [`rawEditing` prop](spec/12-api.md#embedding-the-designer).
 
 ## 2. Styling risks becoming a general design tool
 
@@ -26,7 +26,7 @@ Items 3–6 below have since been approved and reflected in the specification: s
 
 **Recommendation:** retain existing styling support for compatibility, make kit defaults and a small set of layout controls the ordinary path, and put raw CSS behind the same explicit advanced-authoring choice. Expand style controls only for observed form tasks. Host themes remain the primary way to supply a professional, consistent appearance; the library should not grow a general CSS editor or promise accessibility for every author-supplied style.
 
-**Since decided:** the Style tab leads with plain appearance controls and keeps raw declarations in a collapsed Advanced CSS section ([common appearance controls](spec/06-inspector.md#common-appearance-controls-and-advanced-css)); this is built. Putting raw CSS behind the host switch is HOST-DSGN-09, accepted and not built yet.
+**Since decided:** the Style tab leads with plain appearance controls and keeps raw declarations in a collapsed Advanced CSS section ([common appearance controls](spec/06-inspector.md#common-appearance-controls-and-advanced-css)); this is built. Putting raw CSS behind the host switch is HOST-DSGN-09, also built.
 
 ## 3. Interchange has speculative next steps
 

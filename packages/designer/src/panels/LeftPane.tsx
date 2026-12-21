@@ -7,6 +7,7 @@ import type { DesignerApi } from '../store.js'
 import type { AuthoringPreset } from '../presets.js'
 import { FormSettings } from './FormSettings.js'
 import { Palette } from './Palette.js'
+import { RawEditing } from './rawEditing.js'
 import { Tabs } from './Tabs.js'
 import type { TabDef } from './Tabs.js'
 import { Tree } from './Tree.js'
@@ -22,6 +23,7 @@ const TABS: TabDef<TabId>[] = [
 export interface LeftPaneProps {
   api: DesignerApi
   kit: Kit
+  rawEditing: boolean
   drag: DragController
   announce: (message: string) => void
   onAdd: (def: ComponentDef) => void
@@ -32,6 +34,7 @@ export interface LeftPaneProps {
 export function LeftPane({
   api,
   kit,
+  rawEditing,
   drag,
   announce,
   onAdd,
@@ -69,7 +72,11 @@ export function LeftPane({
           drag={drag}
         />
       )}
-      {active === 'settings' && <FormSettings api={api} kit={kit} />}
+      {active === 'settings' && (
+        <RawEditing.Provider value={rawEditing}>
+          <FormSettings api={api} kit={kit} />
+        </RawEditing.Provider>
+      )}
     </Tabs>
   )
 }
