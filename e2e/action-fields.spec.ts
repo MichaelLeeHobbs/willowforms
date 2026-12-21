@@ -199,7 +199,9 @@ test('message and focus editors retain the correct parameters when actions are r
   await panel.getByLabel('Action for onClick').selectOption('builtin:focus')
   await panel.getByRole('button', { name: 'Add', exact: true }).click()
   await panel.getByLabel('Component to focus').selectOption('age')
-  await panel.getByRole('button', { name: 'Move focus up', exact: true }).click()
+  await panel
+    .getByRole('button', { name: 'Move up Focus component on onClick', exact: true })
+    .click()
   await expect
     .poll(() => read(page))
     .toEqual([
@@ -207,7 +209,9 @@ test('message and focus editors retain the correct parameters when actions are r
       { type: 'builtin', name: 'focus', params: { nodeKey: 'age' } },
       { type: 'builtin', name: 'announce', params: { message: 'Ready to continue' } },
     ])
-  await panel.getByRole('button', { name: 'Remove announce', exact: true }).click()
+  await panel
+    .getByRole('button', { name: 'Remove Announce message on onClick', exact: true })
+    .click()
   await expect(panel.getByLabel('Message', { exact: true })).toHaveCount(0)
   await expect(panel.getByLabel('Component to focus')).toHaveValue('age')
   await expect.poll(async () => (await read(page)).length).toBe(2)
