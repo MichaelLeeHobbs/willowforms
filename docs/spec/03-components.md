@@ -32,6 +32,7 @@ interface ComponentDef {
   defaultRenderWhen?: (key: string) => PropValue // a visibility rule a new instance starts with
   dataBound?: boolean // appears in submitted data
   dataType?: FieldSchema['type']
+  multiline?: boolean | string // its answer can hold line breaks: always, or while the named property is on
   defaultProps: Record<string, JsonValue>
   initialProps?: Record<string, JsonValue>
   props: PropSchema[]
@@ -39,7 +40,7 @@ interface ComponentDef {
 }
 ```
 
-`defaultProps` supplies runtime fallbacks and seeds new controls. Optional `initialProps` overrides those values only during `instantiate`; it does not change a renderer's fallback for an omitted property in a saved node. This additive metadata field lets newly created controls adopt improved defaults while preserving old documents. Kits without it keep their existing behavior. `test/docs.test.ts` compares this block with `ComponentDef` in core.
+`defaultProps` supplies runtime fallbacks and seeds new controls. Optional `initialProps` overrides those values only during `instantiate`; it does not change a renderer's fallback for an omitted property in a saved node. This additive metadata field lets newly created controls adopt improved defaults while preserving old documents. Kits without it keep their existing behavior. A kit sets `multiline` on a component whose answer can hold line breaks, whatever it calls the type: `true` for one that always does, or the name of the boolean property that decides, as Text field does. Set field value then offers a box of several lines for it, and does so too while that property is computed, since its result is unknown. `test/docs.test.ts` compares this block with `ComponentDef` in core.
 
 ### Property count is a design decision
 

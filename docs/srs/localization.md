@@ -99,15 +99,16 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 
 ## Writing direction (DIR)
 
-| ID         | Requirement                                                                                                        | Pri | Verify | Status   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------ | --- | ------ | -------- |
-| LOC-DIR-01 | The system shall let an author set each language of a form to read left to right or right to left.                 | P1  | Test   | Accepted |
-| LOC-DIR-02 | The system shall show each translation field in the writing direction of its language.                             | P1  | Test   | Accepted |
-| LOC-DIR-03 | The system shall lay out a rendered form right to left while the language it is shown in reads right to left.      | P1  | Test   | Accepted |
-| LOC-DIR-04 | The system shall show the canvas in the writing direction of the language it is showing.                           | P1  | Test   | Accepted |
-| LOC-DIR-05 | The system shall mirror the standard kits' layout, spacing and borders in a form laid out right to left.           | P2  | Test   | Accepted |
-| LOC-DIR-06 | The system shall place text aligned to start or end at the start or end of the form's writing direction.           | P2  | Test   | Accepted |
-| LOC-DIR-07 | The system should lay out the designer's own panes and controls right to left when the host page is right to left. | P3  | Test   | Accepted |
+| ID         | Requirement                                                                                                                                      | Pri | Verify | Status   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --- | ------ | -------- |
+| LOC-DIR-01 | The system shall let an author set each language of a form to read left to right or right to left.                                               | P1  | Test   | Accepted |
+| LOC-DIR-02 | The system shall show each translation field in the writing direction of its language.                                                           | P1  | Test   | Accepted |
+| LOC-DIR-03 | The system shall lay out a rendered form right to left while the language it is shown in reads right to left.                                    | P1  | Test   | Accepted |
+| LOC-DIR-04 | The system shall show the canvas in the writing direction of the language it is showing.                                                         | P1  | Test   | Accepted |
+| LOC-DIR-05 | The system shall mirror the standard kits' layout, spacing and borders in a form laid out right to left.                                         | P2  | Test   | Accepted |
+| LOC-DIR-06 | The system shall place text aligned to start or end at the start or end of the form's writing direction.                                         | P2  | Test   | Accepted |
+| LOC-DIR-07 | The system should lay out the designer's own panes and controls right to left when the host page is right to left.                               | P3  | Test   | Accepted |
+| LOC-DIR-08 | The system shall select the next tab with the left arrow and the previous tab with the right arrow while the designer is laid out right to left. | P2  | Test   | Proposed |
 
 - LOC-DIR-01: source: docs/spec/07-bindings.md "Authoring" ("set writing direction"); README.md "What works" ("Localization"); packages/designer/src/panels/Binding.test.tsx "turns a language right to left, and the boxes follow" and "turns it back again".
 - LOC-DIR-02: source: docs/spec/07-bindings.md "Authoring" ("The field carries the language's `dir`"); packages/designer/src/panels/Binding.test.tsx "marks a right-to-left language on its input".
@@ -116,3 +117,4 @@ Translated validation messages and missing message keys belong to `VAL` (VAL-MSG
 - LOC-DIR-05: source: packages/kit-html/src/kit-html.css (start and end sides rather than left and right); packages/kit-mui/src/FormDirection.tsx (MUI's right-to-left theme direction and style plugin); e2e/writing-direction.spec.ts "mui draws a right-to-left field with its label and outline notch at the right edge", "mui opens a right-to-left select menu right to left" and "mui draws a form in its own direction inside a left-to-right Material UI host". The HTML kit's Switch and Progress: "html keeps a Switch's thumb on its track and sweeps Progress forwards".
 - LOC-DIR-06: source: packages/kit-html/src/definitions.ts (Text `align` offers Start, Center and End); docs/spec/03-components.md "Display" (`Text.align`). Tested by e2e/text-align.spec.ts.
 - LOC-DIR-07: source: packages/designer/src/designer.css (start and end sides rather than left and right). The code is the only source.
+- LOC-DIR-08: source: issue 655, found in the beta release review: LOC-DIR-07 reverses the strip, so an arrow that ignored it moved away from the tab it points at; docs/accessibility.md "Keyboard"; e2e/keyboard.spec.ts, the test named for it. Dragging and resizing by keyboard are not covered here.

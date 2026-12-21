@@ -38,6 +38,9 @@ These affect anyone who built from the repository before this release.
 - `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
 - Clicking a component in the palette adds it directly after the selected component, where it went to the end of that component's container. With a container or nothing selected it still goes to the end, but ahead of a last part that only submits the form.
 - Clicking a checkbox, switch or radio button on the editing canvas no longer ticks it.
+- The structure tree and the pickers for conditions, rules and actions show a component's label beside its key. The tree and the canvas selection frame name a component as the palette does, `Text field` where they said `TextField`, and the Data type list reads Text, Number, Yes / No, Date, List, Group and File.
+- `ComponentDef` has an optional `multiline`, for a component whose answer can hold line breaks. It is `true`, or the name of the boolean property that turns it on. Set field value offered a box of several lines only for a type named `TextArea`, so not for a Text field with Multiline on.
+- In a designer laid out right to left, the left arrow key goes to the next tab and the right arrow to the previous one.
 - A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
 - `insertNode`, `moveNode` and `duplicateNode` refuse a result nested more than 500 components deep, which `loadDocument` would refuse.
 - A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.

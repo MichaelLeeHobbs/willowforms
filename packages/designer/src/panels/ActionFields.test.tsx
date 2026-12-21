@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { FormDocument, Kit } from '@willowforms/core'
+import { prop } from '@willowforms/core'
+import type { ComponentDef, ComponentNode, FormDocument, Kit } from '@willowforms/core'
 
 import { ActionFields } from './ActionFields.js'
 
@@ -44,6 +45,114 @@ function document(): FormDocument {
     settings: {},
   }
 }
+
+const field = (key: string, label?: ComponentNode['props'][string]): ComponentNode => ({
+  key,
+  type: 'LongText',
+  props: label ? { label } : {},
+  schema: { type: 'string' },
+})
+
+function draw(
+  children: ComponentNode[],
+  params: { name: 'setValue' | 'focus'; address?: string },
+  definition: Partial<ComponentDef> = {},
+): void {
+  const base = document()
+  const { name, ...rest } = params
+  render(
+    <ActionFields
+      action={{ type: 'builtin', name, params: rest }}
+      document={{
+        ...base,
+        translations: { en: { name_label: 'Full name' } },
+        root: { ...base.root, children },
+      }}
+      kit={{
+        ...kit,
+        components: [
+          {
+            type: 'LongText',
+            label: 'Long text',
+            group: 'inputs',
+            defaultProps: {},
+            props: [],
+            events: [],
+            ...definition,
+          },
+        ],
+      }}
+      onChange={() => {}}
+    />,
+  )
+}
+
+const offered = (label: string): (string | null)[] =>
+  within(screen.getByLabelText(label))
+    .getAllByRole('option')
+    .slice(1)
+    .map((option) => option.textContent)
+
+describe('what the pickers call a field', () => {
+  it('names a target by its label, translated ones included, beside its address', () => {
+    draw([field('textField', { kind: 'i18n', key: 'name_label' }), field('textField2')], {
+      name: 'setValue',
+    })
+    expect(offered('Target field')).toEqual(['Full name — textField', 'textField2'])
+  })
+
+  it('shows only the address when two fields write it under different labels', () => {
+    draw(
+      [
+        { ...field('home', prop('Home phone')), dataKey: 'phone' },
+        { ...field('work', prop('Work phone')), dataKey: 'phone' },
+      ],
+      { name: 'setValue' },
+    )
+    expect(offered('Target field')).toEqual(['phone'])
+  })
+
+  it('names a component to focus by its text, key and kind', () => {
+    draw([field('textField', prop('Licence number')), field('textField2')], { name: 'focus' })
+    expect(offered('Component to focus')).toEqual([
+      'root · Screen',
+      'Licence number — textField · Long text',
+      'textField2 · Long text',
+    ])
+  })
+})
+
+describe('the value box for a text answer', () => {
+  it.each([
+    [true, 'TEXTAREA'],
+    [undefined, 'INPUT'],
+  ])('ACT-AUTH-07: where the kit declares multiline %s, is a %s', (multiline, tag) => {
+    draw(
+      [field('note')],
+      { name: 'setValue', address: 'note' },
+      multiline === undefined ? {} : { multiline },
+    )
+    expect(screen.getByLabelText('Value').tagName).toBe(tag)
+  })
+
+  it.each<[string, ComponentNode['props'], boolean, string]>([
+    ['on', { long: prop(true) }, false, 'TEXTAREA'],
+    ['off', { long: prop(false) }, true, 'INPUT'],
+    ['unset and on by default', {}, true, 'TEXTAREA'],
+    ['unset and off by default', {}, false, 'INPUT'],
+    ['computed', { long: { kind: 'computed', expression: 'a' } }, false, 'TEXTAREA'],
+  ])(
+    'ACT-AUTH-07: follows the switch the kit names when it is %s',
+    (_what, props, byDefault, tag) => {
+      draw(
+        [{ ...field('note'), props }],
+        { name: 'setValue', address: 'note' },
+        { multiline: 'long', defaultProps: { long: byDefault } },
+      )
+      expect(screen.getByLabelText('Value').tagName).toBe(tag)
+    },
+  )
+})
 
 describe('ActionFields error text', () => {
   it.each([

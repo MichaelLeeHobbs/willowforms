@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
-import type { ComponentDef, Kit } from '@willowforms/core'
+import type { ComponentDef, ComponentNode, Kit } from '@willowforms/core'
 
 import type { DragController } from '../drag.js'
 import type { DesignerApi } from '../store.js'
 import type { AuthoringPreset } from '../presets.js'
 import { FormSettings } from './FormSettings.js'
+import { ownText } from './names.js'
 import { Palette } from './Palette.js'
 import { Tabs } from './Tabs.js'
 import type { TabDef } from './Tabs.js'
@@ -42,6 +43,11 @@ export function LeftPane({
 
   const [query, setQuery] = useState('')
 
+  const textOf = useCallback(
+    (node: ComponentNode): string => ownText(node, api.document),
+    [api.document],
+  )
+
   // Not the region's own name: two elements with one accessible name make every query ambiguous.
   return (
     <Tabs label="Palette, structure and settings" tabs={TABS} active={active} onSelect={setActive}>
@@ -60,6 +66,7 @@ export function LeftPane({
         <Tree
           root={api.document.root}
           kit={kit}
+          textOf={textOf}
           selectedKey={api.selectedKey}
           onSelect={api.select}
           onRemove={api.removeComponent}

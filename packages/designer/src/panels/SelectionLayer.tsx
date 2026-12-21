@@ -43,7 +43,7 @@ export interface SelectionLayerProps {
    */
   selectedRow?: string
   hoverRow?: string
-  selectedType: string | undefined
+  selectedLabel: string | undefined
   hoverKey: string | undefined
   /** Omitted for the root, which cannot be duplicated, removed, or given a sibling. */
   actions?: SelectionActions
@@ -61,7 +61,7 @@ export function SelectionLayer({
   selectedKey,
   selectedRow,
   hoverRow,
-  selectedType,
+  selectedLabel,
   hoverKey,
   actions,
 }: SelectionLayerProps): ReactNode {
@@ -145,7 +145,7 @@ export function SelectionLayer({
       {selected && (
         <div className="fs-selection fs-selection--active" style={frameStyle(selected)}>
           <span className="fs-selection__label">
-            {selectedType ?? 'Component'}
+            {selectedLabel ?? 'Component'}
             {selectedHidden ? ' · Hidden in preview' : ''}
           </span>
 

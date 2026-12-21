@@ -93,7 +93,7 @@ describe('action authoring', () => {
     await user.click(screen.getByRole('button', { name: 'Add action' }))
 
     expect(latest.actions.prepare).toEqual({ name: 'prepare', body: '', params: {} })
-    expect(screen.getByText(/host must provide a sandboxed action evaluator/i)).toBeTruthy()
+    expect(screen.getByText(/must supply a sandboxed evaluator/)).toBeTruthy()
   })
 
   it('removes references when a shared code action is deleted', async () => {

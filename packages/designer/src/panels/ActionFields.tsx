@@ -19,33 +19,29 @@ import type {
 
 import type { RenameResult } from '../store.js'
 import { DraftInput } from './DraftInput.js'
+import { ownText, withText } from './names.js'
 
 interface Target {
   address: string
-  label: string
+  text: string
   node: ComponentNode
 }
 
-function targetsFor(root: ComponentNode): Target[] {
+function targetsFor(document: FormDocument): Target[] {
   const prefixes = new Map<string, string>()
-  const targets: Target[] = []
-  for (const { node, parentKey } of flatten(root)) {
+  const targets = new Map<string, Target>()
+  for (const { node, parentKey } of flatten(document.root)) {
     const prefix = parentKey ? (prefixes.get(parentKey) ?? '') : ''
     const address = prefix + dataKeyOf(node)
-    if (node.schema && !targets.some((target) => target.address === address)) {
-      const label = node.props['label']
-      targets.push({
-        address,
-        node,
-        label:
-          label?.kind === 'static' && typeof label.value === 'string' && label.value
-            ? `${label.value} — ${address}`
-            : address,
-      })
+    if (node.schema) {
+      const text = ownText(node, document)
+      const held = targets.get(address)
+      if (!held) targets.set(address, { address, node, text })
+      else if (held.text !== text) held.text = ''
     }
     prefixes.set(node.key, isRowScope(node) ? address + '[].' : prefix)
   }
-  return targets
+  return [...targets.values()]
 }
 
 export function ActionFields({
@@ -80,7 +76,7 @@ export function ActionFields({
   switch (action.name) {
     case 'setValue':
     case 'clearValue': {
-      const targets = targetsFor(document.root)
+      const targets = targetsFor(document)
       const address = typeof params['address'] === 'string' ? params['address'] : ''
       const template = address.replace(/\[\d+\]/g, '[]')
       const target = targets.find((entry) => entry.address === template)
@@ -103,7 +99,7 @@ export function ActionFields({
               {!target && address && <option value={address}>Unavailable field — {address}</option>}
               {targets.map((entry) => (
                 <option key={entry.address} value={entry.address}>
-                  {entry.label}
+                  {withText(entry.address, entry.text)}
                 </option>
               ))}
             </select>
@@ -131,8 +127,8 @@ export function ActionFields({
             ))}
           {indices.length > 0 && (
             <p className="fs-rules__note">
-              Targets a specific row, counted from 1. The host decides how to handle a row that does
-              not exist.
+              Targets a specific row, counted from 1. The website that shows the form decides how to
+              handle a row that does not exist.
             </p>
           )}
           {!targets.length && (
@@ -143,9 +139,7 @@ export function ActionFields({
               key={address}
               value={params['value'] ?? null}
               kind={
-                target.node.type === 'TextArea'
-                  ? 'multiline'
-                  : (target.node.schema?.type ?? 'string')
+                holdsLines(target.node, kit) ? 'multiline' : (target.node.schema?.type ?? 'string')
               }
               options={options}
               onChange={(value) => write({ value })}
@@ -156,6 +150,7 @@ export function ActionFields({
     }
     case 'focus': {
       const nodes = flatten(document.root).map(({ node }) => node)
+      const defs = indexKit(kit)
       const key = typeof params['nodeKey'] === 'string' ? params['nodeKey'] : ''
       return (
         <label>
@@ -167,7 +162,8 @@ export function ActionFields({
             )}
             {nodes.map((node) => (
               <option key={node.key} value={node.key}>
-                {node.key} — {indexKit(kit).get(node.type)?.label ?? node.type}
+                {withText(node.key, ownText(node, document))} ·{' '}
+                {defs.get(node.type)?.label ?? node.type}
               </option>
             ))}
           </select>
@@ -180,7 +176,7 @@ export function ActionFields({
       return (
         <>
           {text('path', 'Context path')}
-          <p className="fs-rules__note">Context names are supplied by the host application.</p>
+          <p className="fs-rules__note">Context names come from the website that shows the form.</p>
           <ValueField value={params['value'] ?? null} onChange={(value) => write({ value })} />
         </>
       )
@@ -207,6 +203,15 @@ export function ActionFields({
   }
 }
 
+function holdsLines(node: ComponentNode, kit: Kit): boolean {
+  const def = indexKit(kit).get(node.type)
+  if (typeof def?.multiline !== 'string') return def?.multiline === true
+  const held = node.props[def.multiline]
+  if (!held) return def.defaultProps[def.multiline] === true
+  // What a binding resolves to is unknown here, and one line could not hold every answer.
+  return held.kind !== 'static' || held.value === true
+}
+
 function optionsFor(node: ComponentNode, kit: Kit): PropOption[] {
   const prop = node.props['options']
   const raw = prop
@@ -220,8 +225,7 @@ function optionsFor(node: ComponentNode, kit: Kit): PropOption[] {
           isRecord(item) && typeof item['label'] === 'string' && Object.hasOwn(item, 'value'),
       )
     : []
-  if (options.length || node.type !== 'RadioGroup' || (prop && prop.kind !== 'static'))
-    return options
+  if (options.length || (prop && prop.kind !== 'static')) return options
   return optionItemsOf(node).flatMap((child) => {
     const value = child.props['value']
     const label = child.props['label']

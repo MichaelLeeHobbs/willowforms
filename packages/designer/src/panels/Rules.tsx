@@ -20,7 +20,7 @@ import {
 } from '@willowforms/core'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
-import { encodeRef } from './answers.js'
+import { encodeRef, useAnswerName } from './answers.js'
 import type { AnswerScope } from './answers.js'
 import { translationKey } from './Binding.js'
 import { PropRow, withoutOwn } from './Properties.js'
@@ -88,6 +88,16 @@ const FIELD_TYPES: FieldSchema['type'][] = [
   'object',
   'file',
 ]
+
+const FIELD_TYPE_NAMES: Record<FieldSchema['type'], string> = {
+  string: 'Text',
+  number: 'Number',
+  boolean: 'Yes / No',
+  date: 'Date',
+  array: 'List',
+  object: 'Group',
+  file: 'File',
+}
 
 const UNLISTED = '(unlisted)'
 
@@ -203,11 +213,12 @@ function refusedOptionsNote(
   const mix =
     kinds.length > 1 ? `The choices mix ${listed(kinds)}, so no data type accepts them all. ` : ''
   const who = refused.length > 1 ? 'one' : 'it'
+  const name = FIELD_TYPES.includes(type) ? FIELD_TYPE_NAMES[type] : type
   const named =
     refused.length > MAX_NAMED
       ? [...refused.slice(0, MAX_NAMED - 1), `${refused.length - MAX_NAMED + 1} more`]
       : refused
-  return `${mix}The ${type} data type refuses ${listed(named)}: anyone who picks ${who} cannot submit the form.`
+  return `${mix}The ${name} data type refuses ${listed(named)}: anyone who picks ${who} cannot submit the form.`
 }
 
 export function Rules({ api }: RulesProps): ReactNode {
@@ -283,15 +294,15 @@ export function Rules({ api }: RulesProps): ReactNode {
           )}
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
-              {type}
+              {FIELD_TYPE_NAMES[type]}
             </option>
           ))}
         </select>
         {repeats && (
           <p id={idBase + '-fs-field-type-note'} className="fs-prop-row__hint">
             This component repeats its contents once per row because it holds a list. Changing the
-            type away from <code>array</code> stops that, and any condition inside that reads
-            &ldquo;this row&rdquo; will read nothing.
+            type away from List stops that, and any condition inside that reads &ldquo;this
+            row&rdquo; will read nothing.
           </p>
         )}
         {refusedNote && (
@@ -657,13 +668,14 @@ function CompareWith({
   comparable: KeyScopes
   onChange: (rule: ValidationRule) => void
 }): ReactNode {
+  const answerName = useAnswerName()
   const scope: AnswerScope = rule.scope === 'row' ? 'row' : 'form'
   // A host's document can hold anything here, and React throws on an object it is given to draw.
   const field = typeof rule.field === 'string' ? rule.field : ''
   const listed = scope === 'row' ? (comparable.row ?? []) : comparable.form
   const option = (of: AnswerScope, key: string): ReactNode => (
     <option key={encodeRef(of, key)} value={encodeRef(of, key)}>
-      {of === 'row' ? 'This row' : 'Form'}: {key}
+      {of === 'row' ? 'This row' : 'Form'}: {answerName(of, key)}
     </option>
   )
 
