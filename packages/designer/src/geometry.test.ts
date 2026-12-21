@@ -121,8 +121,8 @@ describe('reading a click', () => {
 
   it('answers nothing for a target that is not an element at all', () => {
     for (const target of [null, document, window]) {
-      expect(keyFromEventTarget(target as EventTarget | null)).toBeUndefined()
-      expect(rowFromEventTarget(target as EventTarget | null)).toBeUndefined()
+      expect(keyFromEventTarget(target)).toBeUndefined()
+      expect(rowFromEventTarget(target)).toBeUndefined()
     }
   })
 
