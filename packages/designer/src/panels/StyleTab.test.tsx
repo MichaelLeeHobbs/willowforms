@@ -387,6 +387,20 @@ describe('a value being typed into a structured control', () => {
   })
 })
 
+it('shows a border appearance its list does not hold', async () => {
+  const harness = setup(
+    { key: 'plain', type: 'Field', props: {}, css: { any: 'border: 2px groove red' } },
+    'plain',
+  )
+  await harness.openStyle()
+
+  const appearance = screen.getByLabelText<HTMLSelectElement>('Border appearance')
+  expect(appearance.selectedOptions[0]?.textContent).toBe('Other: groove')
+  await harness.user.selectOptions(appearance, 'none')
+
+  expect(appearance.value).toBe('none')
+})
+
 describe('a style property bound to a condition inside a row', () => {
   const inRow = (): ComponentNode => ({
     key: 'addressList',
@@ -433,7 +447,7 @@ describe('a style property bound to a condition inside a row', () => {
     // the component it was authored on.
     expect(harness.latest()?.props['gap']).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'line1', scope: 'row' } },
+      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'line1', scope: 'row' } },
     })
   })
 
@@ -450,7 +464,7 @@ describe('a style property bound to a condition inside a row', () => {
 
     expect(harness.latest()?.props['gap']).toEqual({
       kind: 'condition',
-      condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'plain' } },
+      condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'plain' } },
     })
   })
 })

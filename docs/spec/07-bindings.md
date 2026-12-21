@@ -46,6 +46,8 @@ to find. Kits mark labels, placeholders, helper text, headings, body and alert t
 
 A property with only one mode shows no picker at all.
 
+A stored value whose mode the kit does not offer adds that mode to the picker, so the author sees what the document holds and can return to a value. The mode leaves the list once they do.
+
 ## Switching modes discards the value
 
 **Status: built**, and deliberate.
