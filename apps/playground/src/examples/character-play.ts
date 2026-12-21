@@ -44,7 +44,7 @@ export const playSheet = step('play', '1 · Character and combat', [
           return styled(
             node('Stack', key + 'Card', { gap: 8 }, [
               styled(
-                node('Heading', key + 'Title', { text: name, level: 'h4' }),
+                node('Heading', key + 'Title', { text: name, level: 'h3' }),
                 'font-family:Cambria,Georgia,serif;font-size:17px;font-weight:600;',
               ),
               grid(

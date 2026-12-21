@@ -50,6 +50,12 @@ export interface DesignerProps {
    * `'unsafe-inline'` drops silently. Pass the nonce the page's policy names.
    */
   nonce?: string
+  /**
+   * False turns off editing raw CSS, expressions, JSON and code action source. What a document
+   * already holds is kept. Not a security control: an imported file can still carry any of them. See
+   * [12-api.md](../../../docs/spec/12-api.md#embedding-the-designer).
+   */
+  rawEditing?: boolean
 }
 
 /**
@@ -67,6 +73,7 @@ export function Designer({
   theme: controlledTheme,
   onThemeChange,
   nonce,
+  rawEditing = true,
 }: DesignerProps): ReactNode {
   const idBase = useId()
   const api = useDesigner(initialDocument)
@@ -318,6 +325,7 @@ export function Designer({
           <LeftPane
             api={api}
             kit={kit}
+            rawEditing={rawEditing}
             drag={drag}
             announce={announce}
             onAdd={(def) => {
@@ -382,6 +390,7 @@ export function Designer({
           <Inspector
             api={api}
             kit={kit}
+            rawEditing={rawEditing}
             device={styleDevice}
             onDevice={(next) => {
               if (next !== 'any') {
@@ -410,6 +419,7 @@ export function Designer({
       <DocumentDialog
         open={jsonOpen}
         document={api.document}
+        rawEditing={rawEditing}
         onClose={() => setJsonOpen(false)}
         onReplace={api.replaceDocument}
       />
