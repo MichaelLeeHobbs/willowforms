@@ -138,6 +138,69 @@ describe('loadDocument', () => {
     },
   )
 
+  const withField = (part: Record<string, unknown>): unknown => {
+    const document = createDocument('Contact', 'contact')
+    const field = { key: 'field', type: 'TextField', props: {}, ...part }
+    return { ...document, root: { ...document.root, children: [field] } }
+  }
+  const guarded = (condition: unknown): unknown =>
+    withField({ renderWhen: { kind: 'condition', condition } })
+  const ruled = (rule: unknown): unknown =>
+    withField({ schema: { type: 'string', validations: [rule] } })
+  const clicked = (ref: unknown): unknown => withField({ events: { onClick: [ref] } })
+  const withLanguage = (bidi: unknown): unknown => ({
+    ...createDocument('Contact', 'contact'),
+    languages: [{ code: 'en', dialect: 'US', name: 'English', bidi }],
+  })
+  const operand = { kind: 'literal', value: 1 }
+
+  const codesOf = (value: unknown): string[] => {
+    const result = loadDocument(value)
+    return result.ok ? [] : result.errors.map((error) => error.code)
+  }
+
+  it.each([
+    ['a document setting', { ...createDocument('C', 'c'), settings: { theme: 'dark' } }],
+    ['a later version', { ...createDocument('C', 'c'), version: '12' }],
+    ['a binding kind', withField({ props: { label: { kind: 'template' } } })],
+    ['a condition operator', guarded({ op: 'startsWith' })],
+    ['an operand kind', guarded({ op: 'truthy', value: { kind: 'user' } })],
+    [
+      'an answer scope',
+      guarded({ op: 'truthy', value: { kind: 'ref', dataKey: 'a', scope: 'up' } }),
+    ],
+    ['a rule', ruled({ key: 'phone' })],
+    ['a rule scope', ruled({ key: 'matches', field: 'other', scope: 'up' })],
+    ['a data type', withField({ schema: { type: 'duration', validations: [] } })],
+    ['a css device', withField({ css: { watch: 'color: red' } })],
+    ['an event', withField({ events: { onSwipe: [] } })],
+    ['an action type', clicked({ name: 'go', type: 'remote' })],
+    ['a built-in action', clicked({ name: 'print', type: 'builtin' })],
+    ['a writing direction', withLanguage('auto')],
+  ])(
+    'DOC-LOAD-18: reports only unsupported for %s this version does not define',
+    (_what, value) => {
+      expect(codesOf(value)).toEqual(['unsupported'])
+    },
+  )
+
+  it.each([
+    ['settings that are not an object', { ...createDocument('C', 'c'), settings: 'dark' }],
+    ['a null version', { ...createDocument('C', 'c'), version: null }],
+    ['a version that is a number', { ...createDocument('C', 'c'), version: 2 }],
+    ['a version that is not a whole number', { ...createDocument('C', 'c'), version: '1.1' }],
+    ['a version below the first', { ...createDocument('C', 'c'), version: '0' }],
+    ['a binding kind', withField({ props: { label: { kind: 7 } } })],
+    ['a condition operator', guarded({ op: null, value: operand })],
+    ['a rule', ruled({ key: 7 })],
+    ['a rule scope', ruled({ key: 'after', field: 'other', scope: null })],
+    ['an action type', clicked({ name: 'go' })],
+    ['a writing direction', withLanguage(null)],
+    ['an empty data type', withField({ schema: { type: '', validations: [] } })],
+  ])('DOC-LOAD-18: calls %s malformed where no version could mean it', (_what, value) => {
+    expect(codesOf(value)).toEqual(['malformed'])
+  })
+
   it('refuses a document over the value limit and says why', () => {
     const input = {
       ...createDocument('Contact', 'contact'),

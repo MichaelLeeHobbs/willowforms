@@ -546,7 +546,9 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
 
   if (!visible && !revealHidden) return null
 
-  const Component = kit.renderers[node.type] ?? kit.fallback ?? MissingType
+  // Own keys only: `type` is document text, and "toString" would find `Object.prototype.toString`.
+  const known = Object.hasOwn(kit.renderers, node.type) ? kit.renderers[node.type] : undefined
+  const Component = known ?? kit.fallback ?? MissingType
 
   /* Rows are keyed by address index because submitted data has no stable row id. */
 
