@@ -22,6 +22,7 @@ import {
   fillText,
   headingLevel,
   num,
+  numberInputValue,
   requiredProps,
   str,
 } from '@willowforms/renderer'
@@ -180,9 +181,24 @@ function Heading({ props, nodeProps }: NodeRendererProps): ReactNode {
   )
 }
 
+/** The asterisk is for the eye: `requiredProps` tells assistive technology. */
+function LabelText({ text, required }: { text: string; required: boolean }): ReactNode {
+  return (
+    <>
+      {text}
+      {required && (
+        <span className="fsh-field__required" aria-hidden="true">
+          *
+        </span>
+      )}
+    </>
+  )
+}
+
 function Field({
   id,
   label,
+  required,
   helper,
   error,
   nodeProps,
@@ -192,6 +208,7 @@ function Field({
 }: {
   id: string
   label: string
+  required: boolean
   helper: string
   error: string | undefined
   nodeProps: NodeRendererProps['nodeProps']
@@ -216,7 +233,7 @@ function Field({
       }
     >
       <label className="fsh-field__label" htmlFor={id}>
-        {label}
+        <LabelText text={label} required={required} />
       </label>
       {children}
       <p
@@ -258,6 +275,7 @@ function TextFieldNode({
     <Field
       id={id}
       label={str(props['label'])}
+      required={required}
       helper={str(props['helperText'])}
       error={error}
       nodeProps={nodeProps}
@@ -294,6 +312,7 @@ function NumberFieldNode({
     <Field
       id={id}
       label={str(props['label'])}
+      required={required}
       helper={str(props['helperText'])}
       error={error}
       nodeProps={nodeProps}
@@ -304,8 +323,10 @@ function NumberFieldNode({
         id={id}
         className="fsh-input"
         type="number"
+        // The browser's default of 1 calls every decimal invalid.
+        step="any"
         disabled={bool(props['disabled'])}
-        value={jsonToString(value)}
+        value={numberInputValue(value)}
         aria-invalid={error ? true : undefined}
         {...requiredProps(required)}
         aria-describedby={id + '-message'}
@@ -344,7 +365,7 @@ function CheckboxNode({
         onChange={(e) => changed(onChange, events, e.target.checked)}
       />
       <label className="fsh-field__label" htmlFor={id}>
-        {str(props['label'])}
+        <LabelText text={str(props['label'])} required={required} />
       </label>
       <p
         id={messageId}
@@ -375,6 +396,7 @@ function SelectNode({
     <Field
       id={id}
       label={str(props['label'])}
+      required={required}
       helper={str(props['helperText'])}
       error={error}
       nodeProps={nodeProps}
@@ -561,6 +583,7 @@ function TextAreaNode({
     <Field
       id={id}
       label={str(props['label'])}
+      required={required}
       helper={str(props['helperText'])}
       error={error}
       nodeProps={nodeProps}
@@ -626,7 +649,9 @@ function SwitchNode({
           onChange={(e) => changed(onChange, events, e.target.checked)}
         />
         <span className="fsh-switch__track" aria-hidden="true" />
-        <span>{str(props['label'])}</span>
+        <span>
+          <LabelText text={str(props['label'])} required={required} />
+        </span>
       </label>
       <p
         id={messageId}
@@ -676,7 +701,9 @@ function RadioGroupNode({
       {...requiredProps(required)}
       aria-describedby={messageId}
     >
-      <legend className="fsh-field__label">{str(props['label'])}</legend>
+      <legend className="fsh-field__label">
+        <LabelText text={str(props['label'])} required={required} />
+      </legend>
       <RadioGroupContext.Provider
         value={{
           name: id,
@@ -759,6 +786,7 @@ function DatePickerNode({
     <Field
       id={id}
       label={str(props['label'])}
+      required={required}
       helper={str(props['helperText'])}
       error={error}
       nodeProps={nodeProps}
