@@ -698,6 +698,7 @@ function SwitchNode({
               '&:has(.Mui-focusVisible)': hostRings(theme)
                 ? {}
                 : { ...focusRing(theme, -2), borderRadius: 999 },
+              ...STILL_RIPPLE,
             })}
             slotProps={{
               input: {
