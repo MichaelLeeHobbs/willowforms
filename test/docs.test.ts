@@ -314,6 +314,7 @@ describe('the specification index', () => {
     ['01-document-model.md', 'PropValue', 'packages/core/src/types.ts'],
     ['07-bindings.md', 'PropValue', 'packages/core/src/types.ts'],
     ['08-validation.md', 'ValidationRule', 'packages/core/src/types.ts'],
+    ['12-api.md', 'RenameNodeResult', 'packages/core/src/tree.ts'],
     ['09-actions.md', 'ActionEvaluator', 'packages/core/src/actions.ts'],
     ['09-actions.md', 'EventName', 'packages/core/src/types.ts'],
     ['09-actions.md', 'Effect', 'packages/core/src/types.ts'],
