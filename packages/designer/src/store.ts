@@ -147,8 +147,8 @@ export interface DesignerApi {
   /** A document with the same content changes nothing, the selection included. */
   replaceDocument: (next: FormDocument) => void
   /**
-   * `run` must make its edits synchronously; a nested `batch` joins the outer one
-   * (docs/spec/12-api.md#undo).
+   * `run` must make its edits synchronously; a nested `batch` joins the outer one. See
+   * [Undo](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#undo).
    */
   batch: (run: () => void) => void
   undo: () => void

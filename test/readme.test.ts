@@ -24,7 +24,7 @@ interface Readme {
   text: string
 }
 
-const READMES: Readme[] = readdirSync(at('packages'), { withFileTypes: true })
+const PACKAGE_READMES: Readme[] = readdirSync(at('packages'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => ({ dir: entry.name, path: 'packages/' + entry.name + '/README.md' }))
   .filter((entry) => {
@@ -38,6 +38,11 @@ const READMES: Readme[] = readdirSync(at('packages'), { withFileTypes: true })
     path: entry.path,
     text: read(entry.path),
   }))
+
+const READMES: Readme[] = [
+  ...PACKAGE_READMES,
+  { name: 'root', path: 'README.md', text: read('README.md') },
+]
 
 function blocks(text: string): { lang: 'ts' | 'tsx'; code: string }[] {
   return [...text.matchAll(/^```(ts|tsx)\n([\s\S]*?)^```$/gm)].map((match) => ({
@@ -68,10 +73,10 @@ function importsIn(code: string): string[] {
   )
 }
 
-describe('every published README', () => {
-  it('was found, and there is more than one', () => {
-    expect(READMES.length).toBeGreaterThan(3)
-    expect(READMES.map((entry) => entry.name)).toContain('@willowforms/core')
+describe('every README', () => {
+  it('of a published package was found, and there is more than one', () => {
+    expect(PACKAGE_READMES.length).toBeGreaterThan(3)
+    expect(PACKAGE_READMES.map((entry) => entry.name)).toContain('@willowforms/core')
   })
 
   it.each(READMES.map((entry) => [entry.name, entry] as const))(
@@ -172,7 +177,7 @@ describe('what a kit README claims it ships', () => {
 })
 
 /** One `tsc` for all of them, because a type-aware pass is not cheap. */
-describe('the examples in every published README', () => {
+describe('the examples in every README', () => {
   const workspace = mkdtempSync(join(tmpdir(), 'willowforms-readme-'))
 
   afterAll(() => {
