@@ -33,6 +33,10 @@ export const designer = (
 
 To replace the document a designer is editing, change its React `key` so a new one mounts.
 
+## English only
+
+The designer's own interface, its labels, messages and announcements, is in English, and there is no prop to replace them. The forms it makes are not limited to English: an author can translate their labels, help text and messages.
+
 ## No component library
 
 The designer has no UI-library dependency. Its chrome is plain CSS, and it builds the palette from

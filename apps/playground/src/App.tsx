@@ -193,7 +193,9 @@ export function App(): ReactNode {
   if (!active) throw new Error('No kit registered')
 
   return (
-    <ThemeProvider theme={session.document.id === 'dnd-character-sheet' ? characterTheme : theme}>
+    <ThemeProvider
+      theme={session.document.id === 'fantasy-character-sheet' ? characterTheme : theme}
+    >
       <ThemeModeSync mode={themeMode} />
       <CssBaseline />
       <div className="pg-app" data-pg-theme={themeMode} data-pg-palette={palette}>

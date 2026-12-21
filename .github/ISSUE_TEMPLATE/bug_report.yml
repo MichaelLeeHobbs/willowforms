@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in WillowForms does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Is it a security problem?** Do not report it here. Use [private vulnerability reporting](https://github.com/MichaelLeeHobbs/willowforms/security/advisories/new) instead.
+
+        Issues are public. Remove personal data, credentials and customer content from anything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the form below in the designer
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: document
+    attributes:
+      label: Smallest form document that shows it
+      description: In the designer, open JSON, copy the document, and remove the components that do not matter.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: WillowForms version
+      description: The version of the @willowforms packages, or a commit if you build from the repository.
+      placeholder: 0.1.0-beta.0
+    validations:
+      required: true
+  - type: dropdown
+    id: kit
+    attributes:
+      label: Component kit
+      options:
+        - '@willowforms/kit-mui'
+        - '@willowforms/kit-html'
+        - A kit of my own
+        - None, this is about core or a server
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: React, Material UI, browser and Node versions
+      description: The ones that apply.
+      placeholder: React 19.2, MUI 9.0, Firefox 145
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Console errors or screenshots
