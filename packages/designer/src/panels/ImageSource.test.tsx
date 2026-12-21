@@ -132,7 +132,9 @@ describe('what is wrong with the stored address', () => {
     type(address, value + 'x')
     expect(screen.queryByRole('alert')).toBeNull()
 
-    fireEvent.keyDown(address, { key: 'Escape' })
+    const leavesTheKey = (): boolean => fireEvent.keyDown(address, { key: 'Escape' })
+    expect(leavesTheKey(), 'one Escape also closed the drawer or dialog around it').toBe(false)
     expect(error()).not.toBe('')
+    expect(leavesTheKey(), 'Escape cannot close the drawer or dialog around it').toBe(true)
   })
 })

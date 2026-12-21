@@ -26,6 +26,8 @@ type ActionEvaluator = (
 address includes a repeater coordinate such as `addresses[1].line1`, so code running for a repeated row
 does not have to infer which row raised the event.
 
+`data` holds the answers as they stand when the event is raised. For `onChange` that includes the change itself, although the host applies it to its own copy only on its next render.
+
 ## Model
 
 ```ts

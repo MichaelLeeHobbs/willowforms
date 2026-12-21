@@ -20,6 +20,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
+- `focusFirstError` in the renderer moves focus to the first question with an error after a failed check, whatever kit draws it.
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
 - Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
 - JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
@@ -49,6 +50,10 @@ These affect anyone who built from the repository before this release.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
 - `loadDocument` and code-action effects refuse a `Map`, `Date`, typed array or other object that is not a plain one, because its data would be lost as JSON.
 - `decodeAddress` and `applyChange` refuse an address that starts with a dot, such as `.email`.
+- A form rendered on a server under React 18 is styled before the page hydrates, where every rule used to be lost to escaping.
+- A container whose type the kit does not have draws the questions inside it below the missing-component notice, instead of dropping them.
+- A code action raised by a field's `onChange` gets the answers with that change in them, not the ones from before it.
+- The designer's shortcuts work when the host shows it inside its own open `<dialog>`.
 - JSON Schema export writes a question that may be left empty as `anyOf` its empty answers (`null`, blank text, an empty list or object; `null` alone for a repeater) and its typed property, with the title beside them, so a server validating against it accepts a field the respondent cleared. Such a property no longer has a top-level `type`.
 - JSON Schema export writes an `email` rule as the form's own check, a `pattern`, instead of `format: email`, and no longer writes `format: uri` for a `url` rule, which it reports as a loss instead: those formats refused addresses and URLs the form accepts.
 - JSON Schema export refuses blank text, an empty list and an object with no fields for a required question, as the form does, where `required` alone accepted any answer that was present.

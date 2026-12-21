@@ -172,6 +172,8 @@ export function useDrag(
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
+      // Or the browser also closes a dialog the host has the designer in.
+      if (moved.current) event.preventDefault()
       abandon()
     }
 
