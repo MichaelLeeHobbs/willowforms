@@ -55,10 +55,11 @@ test("a host's token overrides hold in every theme, chosen or from the system", 
     content: `
       @media (prefers-color-scheme: dark) {
         .fs-shell:not([data-fs-theme='light']) { --fs-primary: #c4b5fd }
-        .fsh-screen:not([data-fsh-theme='light']) { --fsh-accent: #c4b5fd }
+        .fsh-screen:not([data-fsh-theme='light'], [data-fsh-theme='light'] *) { --fsh-accent: #c4b5fd }
       }
       .fs-shell[data-fs-theme='dark'] { --fs-primary: #c4b5fd }
-      .fsh-screen[data-fsh-theme='dark'] { --fsh-accent: #c4b5fd }`,
+      .fsh-screen[data-fsh-theme='dark'],
+      [data-fsh-theme='dark'] .fsh-screen:not([data-fsh-theme='light']) { --fsh-accent: #c4b5fd }`,
   })
   for (const system of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: system })

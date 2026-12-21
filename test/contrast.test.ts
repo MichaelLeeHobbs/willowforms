@@ -198,25 +198,20 @@ describe.each(
   })
 })
 
+const KIT_DARK =
+  ".fsh-screen:where( [data-fsh-theme='dark'], [data-fsh-theme='dark'] :not([data-fsh-theme='light'], [data-fsh-theme='dark'] [data-fsh-theme='light'] *) )"
+const KIT_SYSTEM_DARK =
+  ".fsh-screen:where(:not([data-fsh-theme='light'], [data-fsh-theme='light'] *))"
+const KIT_PALETTES = palettes(kitCss, '.fsh-screen', KIT_DARK, KIT_SYSTEM_DARK)
+
 describe("the HTML kit's two dark blocks", () => {
   it('declare the same tokens', () => {
-    const { chosen, system } = darkBlocks(
-      kitCss,
-      ".fsh-screen:where([data-fsh-theme='dark'])",
-      ".fsh-screen:where(:not([data-fsh-theme='light']))",
-    )
+    const { chosen, system } = darkBlocks(kitCss, KIT_DARK, KIT_SYSTEM_DARK)
     expect(system, 'the two dark blocks have drifted apart').toEqual(chosen)
   })
 })
 
-describe.each(
-  palettes(
-    kitCss,
-    '.fsh-screen',
-    ".fsh-screen:where([data-fsh-theme='dark'])",
-    ".fsh-screen:where(:not([data-fsh-theme='light']))",
-  ),
-)('html kit, $name theme', ({ name, tokens }) => {
+describe.each(KIT_PALETTES)('html kit, $name theme', ({ name, tokens }) => {
   const on = measurer('HTML kit, ' + (name === 'light' ? 'light' : 'dark'), tokens)
 
   it('field text clears AA on the field background', () => {
