@@ -21,11 +21,11 @@
     "@willowforms/renderer": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "stylis": "^4.2.0"
+    "stylis": "4.2.0"
   },
   "devDependencies": {
     "@types/stylis": "^4.2.7",
     "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.3"
   }
 }

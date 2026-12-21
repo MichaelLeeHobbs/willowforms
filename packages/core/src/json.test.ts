@@ -287,7 +287,7 @@ describe('isEmpty over the rest of the shapes', () => {
     ['text that is only whitespace', ' ' + String.fromCharCode(9, 10)],
     ['an empty list', []],
   ])('reads %s as no answer', (_label, value) => {
-    expect(isEmpty(value as never)).toBe(true)
+    expect(isEmpty(value)).toBe(true)
   })
 
   it.each([
@@ -298,7 +298,7 @@ describe('isEmpty over the rest of the shapes', () => {
     ['zero', 0],
     ['false', false],
   ])('reads %s as an answer', (_label, value) => {
-    expect(isEmpty(value as never)).toBe(false)
+    expect(isEmpty(value)).toBe(false)
   })
 
   it('counts own keys only', () => {
@@ -502,15 +502,15 @@ describe('an option list that is not quite an option list', () => {
   it('still reads an own value of null as declared', () => {
     const options = [{ label: 'None', value: null }]
 
-    expect(optionEntry(options[0] as JsonValue, 0, options).value).toBe('')
+    expect(optionEntry(options[0], 0, options).value).toBe('')
   })
 
   it('does not read a value off the prototype', () => {
     const inherited = Object.create({ value: 'from the prototype' }) as Record<string, JsonValue>
     inherited['label'] = 'Mine'
 
-    expect(optionEntry(inherited as JsonValue, 3).value).toBe('3')
-    expect(optionEntry(inherited as JsonValue, 3, [inherited]).value).toBe('3')
+    expect(optionEntry(inherited, 3).value).toBe('3')
+    expect(optionEntry(inherited, 3, [inherited]).value).toBe('3')
   })
 
   it('computes the value table once for a list, not once per option', () => {
@@ -533,8 +533,8 @@ describe('an option list that is not quite an option list', () => {
     const first = ['Yes', 'No']
     const second = ['No', 'Yes']
 
-    expect(optionEntry(first[0] as JsonValue, 0, first).value).toBe('Yes')
-    expect(optionEntry(second[0] as JsonValue, 0, second).value).toBe('No')
+    expect(optionEntry(first[0], 0, first).value).toBe('Yes')
+    expect(optionEntry(second[0], 0, second).value).toBe('No')
   })
 
   it('keeps index alignment through a hole in the list', () => {
@@ -560,11 +560,6 @@ describe('an option list that is not quite an option list', () => {
       expect(withList, 'index ' + String(index)).toBe(without)
     })
 
-    expect(bare.map((o, i) => optionEntry(o as JsonValue, i, bare).value)).toEqual([
-      'Yes',
-      'No',
-      '7',
-      'true',
-    ])
+    expect(bare.map((o, i) => optionEntry(o, i, bare).value)).toEqual(['Yes', 'No', '7', 'true'])
   })
 })
