@@ -128,6 +128,9 @@ export function DraftInput({
             setDraft(e.target.value)
             setError('')
           }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') revert()
+          }}
         />
       )}
       {error && (
