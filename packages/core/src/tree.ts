@@ -66,6 +66,11 @@ export function pathTo(root: ComponentNode, key: string): string[] {
   return search(root, [], 0) ?? []
 }
 
+/** Whether a subtree placed at `depth` goes past the depth every walker stops at. */
+function passesBound(node: ComponentNode, depth: number): boolean {
+  return depth > MAX_TREE_DEPTH || childNodesOf(node).some((child) => passesBound(child, depth + 1))
+}
+
 export interface FlatNode {
   node: ComponentNode
   parentKey: string | undefined
@@ -257,10 +262,13 @@ export function writersOf(root: ComponentNode, dataKey: string): string[] {
   return keys
 }
 
-/** Returns the re-keyed copy of the subtree at `key`, inserted nowhere. */
+/**
+ * Returns the re-keyed copy of the subtree at `key`, inserted nowhere. Nothing for a subtree that
+ * goes past `MAX_TREE_DEPTH`, whose deepest keys no walker can see to keep the copy's apart from.
+ */
 export function duplicateNode(root: ComponentNode, key: string): ComponentNode | undefined {
   const source = findNode(root, key)
-  if (!source) return undefined
+  if (!source || passesBound(source, pathTo(root, key).length - 1)) return undefined
 
   const taken = new Set(collectKeys(root))
 
@@ -310,7 +318,7 @@ export function updateNode(
   let changed = false
   const children = childNodesOf(root).map((child) => {
     if (found) return child
-    if (findNode(child, key)) found = true
+    if (findNode(child, key, depth + 1)) found = true
     const next = updateNode(child, key, update, depth + 1)
     if (next !== child) changed = true
     return next
@@ -319,13 +327,18 @@ export function updateNode(
   return changed ? { ...root, children } : root
 }
 
-/** Appends when `index` is omitted. */
+/**
+ * Appends when `index` is omitted. Returns the tree unchanged if the result would nest deeper than
+ * `MAX_TREE_DEPTH`, which `validateDocument` refuses.
+ */
 export function insertNode(
   root: ComponentNode,
   parentKey: string,
   node: ComponentNode,
   index?: number,
 ): ComponentNode {
+  if (passesBound(node, pathTo(root, parentKey).length)) return root
+
   return updateNode(root, parentKey, (parent) => {
     /*
      * A leaf (no `children` array) is never given children: no renderer draws
@@ -344,8 +357,8 @@ export function insertNode(
 
 /** Removing the root is a no-op. */
 export function removeNode(root: ComponentNode, key: string, depth = 0): ComponentNode {
-  // Total and bounded, for the reason `updateNode` gives.
-  if (!root || typeof root !== 'object' || depth > MAX_TREE_DEPTH) return root
+  // Bounded one level short of `updateNode`, since what this changes is a child.
+  if (!root || typeof root !== 'object' || depth >= MAX_TREE_DEPTH) return root
   if (root.key === key) return root
   if (!Array.isArray(root.children)) return root
 
@@ -372,8 +385,8 @@ export function removeNode(root: ComponentNode, key: string, depth = 0): Compone
 }
 
 /**
- * Returns the tree unchanged if the move is illegal, such as an unknown key, the root, or a
- * node into itself.
+ * Returns the tree unchanged if the move is illegal, such as an unknown key, the root, a node into
+ * itself, or a result nested deeper than `MAX_TREE_DEPTH`.
  */
 export function moveNode(
   root: ComponentNode,
@@ -391,6 +404,8 @@ export function moveNode(
   if (!Array.isArray(parent.children)) return root
 
   if (pathTo(node, newParentKey).length > 0) return root
+  // Asked here too: `insertNode` would refuse after the node had already been removed.
+  if (passesBound(node, pathTo(root, newParentKey).length)) return root
   return insertNode(removeNode(root, key), newParentKey, node, index)
 }
 

@@ -7,7 +7,7 @@ import { languagesOf } from './language.js'
 import { validateForm } from './validation.js'
 import type { ComponentDef } from './kit.js'
 import type { ComponentNode, FormDocument } from './types.js'
-import { childNodesOf, dataKeyOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf } from './nodes.js'
 import {
   collectKeys,
   duplicateNode,
@@ -1801,6 +1801,74 @@ describe('walk', () => {
     walk(leaf('only'), (node) => seen.push(node.key))
 
     expect(seen).toEqual(['only'])
+  })
+})
+
+describe('tree edits at the depth bound', () => {
+  /** `from` is the outermost key's number, so the node keyed `n7` of `chain('n', 0, 9)` is at depth 7. */
+  const chain = (prefix: string, from: number, to: number): ComponentNode => {
+    let node = container(prefix + String(to), [])
+    for (let i = to - 1; i >= from; i -= 1) node = container(prefix + String(i), [node])
+    return node
+  }
+  const n = (depth: number): string => 'n' + String(depth)
+
+  it('inserts at the deepest level a walker reads, and refuses the one below it', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH)
+
+    const deepest = insertNode(root, n(MAX_TREE_DEPTH - 1), leaf('z'))
+    expect(findParent(deepest, 'z')?.key).toBe(n(MAX_TREE_DEPTH - 1))
+    expect(insertNode(root, n(MAX_TREE_DEPTH), leaf('z'))).toBe(root)
+  })
+
+  it('measures an inserted subtree by its deepest branch', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH - 3)
+    const branches = (deepest: number): ComponentNode =>
+      container('z', [leaf('short'), chain('b', 1, deepest)])
+
+    expect(findNode(insertNode(root, n(MAX_TREE_DEPTH - 3), branches(2)), 'b2')?.key).toBe('b2')
+    expect(insertNode(root, n(MAX_TREE_DEPTH - 3), branches(3))).toBe(root)
+  })
+
+  it('leaves alone a node too deep to look up', () => {
+    const root = chain('n', 0, MAX_TREE_DEPTH + 1)
+    expect(findNode(root, n(MAX_TREE_DEPTH + 1))).toBeUndefined()
+
+    expect(removeNode(root, n(MAX_TREE_DEPTH + 1))).toBe(root)
+    expect(updateNode(root, n(MAX_TREE_DEPTH + 1), (node) => ({ ...node, type: 'X' }))).toBe(root)
+    expect(findNode(removeNode(root, n(MAX_TREE_DEPTH)), n(MAX_TREE_DEPTH))).toBeUndefined()
+  })
+
+  it('updates the node a lookup finds when a deeper one, out of reach, holds its key', () => {
+    const buried = insertNode(chain('n', 0, 300), 'n300', leaf('spare'))
+    const root = container('top', [
+      updateNode(buried, 'spare', () => chain('m', 301, MAX_TREE_DEPTH + 1)),
+      leaf('m' + String(MAX_TREE_DEPTH)),
+    ])
+
+    const next = updateNode(root, 'm' + String(MAX_TREE_DEPTH), (node) => ({ ...node, type: 'X' }))
+
+    expect(findNode(root, 'm' + String(MAX_TREE_DEPTH))).toBe(root.children?.[1])
+    expect(next.children?.[1]?.type).toBe('X')
+  })
+
+  it('moves a subtree as deep as a document may nest, and keeps it when the move goes deeper', () => {
+    const root = container('top', [chain('n', 1, 300), chain('m', 0, 200)])
+
+    const moved = moveNode(root, 'm0', 'n299')
+    expect(pathTo(moved, 'm200')).toHaveLength(MAX_TREE_DEPTH + 1)
+    expect(validateDocument({ ...createDocument('Deep', 'deep'), root: moved })).toEqual([])
+
+    expect(moveNode(root, 'm0', 'n300')).toBe(root)
+  })
+
+  it('duplicates down to the bound and refuses a subtree that goes past it', () => {
+    const atBound = chain('n', 0, MAX_TREE_DEPTH)
+    const copy = duplicateNode(atBound, 'n1')
+    expect(copy && flatten(copy)).toHaveLength(MAX_TREE_DEPTH)
+
+    expect(duplicateNode(chain('n', 0, MAX_TREE_DEPTH + 1), 'n1')).toBeUndefined()
+    expect(duplicateNode(chain('n', 0, 20_000), 'n1')).toBeUndefined()
   })
 })
 
