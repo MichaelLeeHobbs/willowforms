@@ -978,8 +978,14 @@ describe('validateAcross, and the submit it exists to stop', () => {
     expect(backwards['nickname']).toBe('The second step says so.')
   })
 
-  it('merges nothing into an empty scope list, rather than validating everything', () => {
-    expect(validateAcross(wizard, {}, [])).toEqual({})
+  it('refuses an empty scope list, which would report an unchecked form as valid', () => {
+    const noSteps: ComponentNode = { ...wizard, children: [field('name')] }
+
+    for (const root of [wizard, noSteps]) {
+      expect(() => validateAcross(root, {}, [])).toThrow(RangeError)
+      expect(() => submittedAcross(root, answered, [])).toThrow(RangeError)
+    }
+    expect(validateAcross(noSteps, {}, [{}])).toEqual({ name: DEFAULT_MESSAGES.required })
   })
 })
 
