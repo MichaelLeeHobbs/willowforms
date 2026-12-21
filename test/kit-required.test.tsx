@@ -86,7 +86,8 @@ for (const [kit, renderer] of [
           ? query.getByRole('radiogroup', { name: 'Votre réponse' })
           : def.type === 'Select'
             ? query.getByRole('combobox', { name: 'Votre réponse' })
-            : query.getByLabelText('Votre réponse')
+            : // The label's text holds the required mark, which its accessible name does not.
+              query.getByLabelText(/^Votre réponse/)
       }
       expect(controlAt(0).getAttribute('aria-required')).toBe('true')
       expect(controlAt(0).getAttribute('aria-invalid')).toBe('true')
