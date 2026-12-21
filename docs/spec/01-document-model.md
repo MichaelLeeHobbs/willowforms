@@ -243,7 +243,8 @@ The empty case is subtler than it sounds. An empty `and` is true and an empty
 `or` is false, because that is what those operations mean over no arguments and it lets a half-built
 condition in the panel behave. But a `conditions` that is not a list is malformed, and routing it through
 an empty array would make `and` true and **show** a component whose visibility rule is broken. The same
-applies to `notIn` with a malformed option list. Both are false.
+applies to `notIn` with a malformed option list. Both are false. Two values that still match 200 levels
+down, where the evaluator stops, are unreadable as well, so `ne` and `notIn` do not call them different.
 
 `empty` and `truthy` are different questions and the vocabulary keeps them apart: `0` and `false` are
 answers, so they are not empty, and both are falsy. `isEmpty` is shared with validation, because "empty"

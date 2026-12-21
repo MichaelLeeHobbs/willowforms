@@ -4,20 +4,41 @@ import { isEmpty, readPath, valueOf } from './json.js'
 import type { RowContext } from './rows.js'
 import type { Condition, FormContext, FormData, JsonValue, Operand } from './types.js'
 
-export function same(a: JsonValue | undefined, b: JsonValue | undefined, depth = 0): boolean {
+/** False for two values that still match where the walk stops, at `MAX_CONDITION_DEPTH`. */
+export function same(a: JsonValue | undefined, b: JsonValue | undefined): boolean {
+  return compare(a, b) ?? false
+}
+
+/*
+ * Nothing when the walk stops before it can tell. It stops there for good rather than look for a
+ * difference elsewhere: a value that holds itself twice would take 2^200 steps.
+ */
+function compare(
+  a: JsonValue | undefined,
+  b: JsonValue | undefined,
+  depth = 0,
+): boolean | undefined {
   if (a === b) return true
-  if (depth > MAX_CONDITION_DEPTH) return false
   if (a === undefined || b === undefined || a === null || b === null) return false
   if (typeof a !== 'object' || typeof b !== 'object') return false
+  if (depth > MAX_CONDITION_DEPTH) return undefined
 
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
-    return a.every((item, i) => same(item, b[i], depth + 1))
+    for (const [i, item] of a.entries()) {
+      const held = compare(item, b[i], depth + 1)
+      if (held !== true) return held
+    }
+    return true
   }
 
   const keys = Object.keys(a)
   if (keys.length !== Object.keys(b).length) return false
-  return keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key], depth + 1))
+  for (const key of keys) {
+    const held = Object.hasOwn(b, key) && compare(a[key], b[key], depth + 1)
+    if (held !== true) return held
+  }
+  return true
 }
 
 /**
@@ -112,7 +133,8 @@ function evaluate(
       const left = read(condition.left)
       const right = read(condition.right)
       if (unreadable(left, right)) return undefined
-      const equal = same(left as JsonValue | undefined, right as JsonValue | undefined)
+      const equal = compare(left as JsonValue | undefined, right as JsonValue | undefined)
+      if (equal === undefined) return undefined
       return condition.op === 'eq' ? equal : !equal
     }
 
@@ -152,7 +174,11 @@ function evaluate(
       if (!Array.isArray(condition.options)) return undefined
       const value = read(condition.value)
       if (unreadable(value)) return undefined
-      const held = condition.options.some((option) => same(value as JsonValue | undefined, option))
+      const results = condition.options.map((option) =>
+        compare(value as JsonValue | undefined, option),
+      )
+      const held = results.includes(true)
+      if (!held && results.includes(undefined)) return undefined
       return condition.op === 'in' ? held : !held
     }
 
