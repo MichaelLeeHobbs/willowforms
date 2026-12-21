@@ -83,13 +83,17 @@ The tablist is the same component the inspector uses. It was extracted rather th
 tabindex, arrow keys, Home and End, and panels naming their tab is fifteen lines that are easy to get
 subtly wrong twice, and the inspector's copy had already been wrong once.
 
+### Where a palette click adds
+
+**Status: built.** Directly after the selected component, or at the end of the selected container. With nothing selected, at the end of the form. A form usually ends with its Send button, and a question belongs above it, so the end is ahead of a last part that submits the form: a component, or a container, in which something raises `submit` and nothing holds an answer. That holds while the Send button itself is selected too. A drop and Add a sibling name their own place and are not affected.
+
 ### Starting layouts
 
 Starting layouts are collapsed by default so individual components stay close at hand. The disclosure button opens them with a pointer or keyboard; searching automatically reveals matching presets.
 
 The Components tab offers three searchable presets: **Ruled section** (heading, divider, and field), **Statistics row** (three compact number fields in a responsive Grid), and **Repeatable entry** (a compact item-and-quantity Repeater). They are available when the active kit declares the ordinary component types, properties, container behavior, and data types needed by each composition. Unsupported presets are omitted.
 
-Clicking or keyboard-activating a preset inserts its entire subtree under the selected container, or the selected field's parent, and selects the new group. Insertion is one undoable action and closes a narrow-layout drawer. Each inserted node receives a fresh key; existing answer aliases also reserve names. Presets expand immediately into ordinary editable nodes that can be rearranged, removed, and exported/imported through the existing versioned JSON document. They introduce no new component types, runtime behavior, or interchange format.
+Clicking or keyboard-activating a preset inserts its entire subtree [where a palette click adds](#where-a-palette-click-adds) and selects the new group. Insertion is one undoable action and closes a narrow-layout drawer. Each inserted node receives a fresh key; existing answer aliases also reserve names. Presets expand immediately into ordinary editable nodes that can be rearranged, removed, and exported/imported through the existing versioned JSON document. They introduce no new component types, runtime behavior, or interchange format.
 
 ## The canvas and the wasted space
 
@@ -202,7 +206,10 @@ contributor following the old wording would have bound to `window` and put it ba
 ## The live region
 
 **Status: built.** A polite `role="status"` region announces what changed when focus did not move:
-canvas selections, keyboard moves, refused moves, additions and removals.
+canvas selections, keyboard moves, refused moves, additions, duplicates and removals, whichever of the
+tree, the palette and the selection toolbar made them. A Remove button goes with its component, so focus
+moves too: from a tree row to the next row, and from the selection toolbar to the shell, where the
+shortcuts still work.
 
 Tree navigation is deliberately **not** announced there. Focus lands on the row and a screen reader reads
 it on arrival; announcing as well says everything twice.

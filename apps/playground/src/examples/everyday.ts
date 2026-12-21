@@ -1,6 +1,7 @@
 import { prop } from '@willowforms/core'
 import {
   check,
+  equals,
   select,
   date,
   email,
@@ -16,6 +17,7 @@ import {
   step,
   text,
   visibleIf,
+  visibleWhen,
 } from './builders.js'
 
 export const eventRegistration = form(
@@ -249,6 +251,7 @@ export const expenseReport = form(
         notes('expenseNotes', 'Notes'),
       ],
       'Add one row per expense. Use the currency selected above for every amount.',
+      [{ key: 'required', message: 'Add at least one expense.' }],
     ),
     notes('reviewNotes', 'Anything the reviewer should know?'),
     field(
@@ -298,6 +301,10 @@ export const volunteerSignup = form(
   ],
 )
 
+const INSPECTED = ['Exterior', 'Controls', 'Connections', 'Accessories']
+const NEEDS_ATTENTION = 'Needs attention'
+const statusKey = (label: string): string => label.toLowerCase() + 'Status'
+
 export const equipmentInspection = form(
   'equipment-inspection',
   'Equipment inspection',
@@ -314,17 +321,11 @@ export const equipmentInspection = form(
       ]),
     ]),
     section('checks', 'Condition check', [
-      ...['Exterior', 'Controls', 'Connections', 'Accessories'].map((label) =>
-        select(
-          label.toLowerCase() + 'Status',
-          label,
-          ['Pass', 'Needs attention', 'Not applicable'],
-          true,
-        ),
+      ...INSPECTED.map((label) =>
+        select(statusKey(label), label, ['Pass', NEEDS_ATTENTION, 'Not applicable'], true),
       ),
-      check('hasIssues', 'There are issues to record'),
     ]),
-    visibleIf(
+    visibleWhen(
       section('issues', 'Follow-up required', [
         node('Alert', 'issueNotice', {
           severity: 'warning',
@@ -339,10 +340,10 @@ export const equipmentInspection = form(
             notes('action', 'Recommended action'),
           ],
           'Describe each issue separately so it can be followed up.',
+          [{ key: 'required', message: 'Record at least one issue.' }],
         ),
       ]),
-      'hasIssues',
-      true,
+      { op: 'or', conditions: INSPECTED.map((label) => equals(statusKey(label), NEEDS_ATTENTION)) },
     ),
     notes('inspectionNotes', 'Additional observations'),
   ],
