@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
 import { useDrag } from './drag.js'
-import type { DragSource, DropCommit, DropResolver } from './drag.js'
+import type { DragController, DragSource, DropCommit, DropResolver } from './drag.js'
 
 const press = (x: number, y: number, pointerId = 0): ReactPointerEvent =>
   ({ clientX: x, clientY: y, pointerId }) as ReactPointerEvent
@@ -764,4 +764,87 @@ describe('two pointers at once', () => {
     const source = commit.mock.calls[0]?.[0] as { def?: { type?: string } } | undefined
     expect(source?.def?.type, 'the second press retargeted the drag').toBe('Field')
   })
+})
+
+describe('a press whose release the page never saw', () => {
+  const source: DragSource = { kind: 'move', key: 'heading', label: 'heading' }
+  const mouse = (type: string, x: number, buttons: number, pointerType = 'mouse'): void => {
+    window.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: x, pointerType, buttons }))
+  }
+  const overCanvas = (onCommit: Parameters<typeof useDrag>[0]): { current: DragController } => {
+    const { result } = renderHook(() => useDrag(onCommit))
+    act(() => {
+      result.current.registerZone('canvas', () => ({ parentKey: 'root', index: 0 }))
+    })
+    return result
+  }
+
+  it.each([
+    ['a mouse move with no button held', 'mouse', 0],
+    ['a mouse move with only the right button held', 'mouse', 2],
+    ['a hovering pen', 'pen', 0],
+  ])('starts no drag from %s, and commits nothing', (_what, pointerType, buttons) => {
+    const onCommit = vi.fn()
+    const result = overCanvas(onCommit)
+
+    act(() => {
+      result.current.begin(source, press(10, 10))
+      mouse('pointermove', 200, buttons, pointerType)
+    })
+    expect(result.current.state).toBeUndefined()
+
+    act(() => {
+      mouse('pointerup', 200, 0)
+    })
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(result.current.consumeClick()).toBe(false)
+  })
+
+  it('still drags while the button is held', () => {
+    const { result } = renderHook(() => useDrag(vi.fn()))
+    act(() => {
+      result.current.begin(source, press(10, 10))
+      mouse('pointermove', 200, 1)
+    })
+    expect(result.current.state?.source).toBe(source)
+  })
+
+  it('takes a new press from the same pointer in place of the lost one', () => {
+    const onCommit = vi.fn()
+    const result = overCanvas(onCommit)
+    const next: DragSource = { kind: 'move', key: 'email', label: 'email' }
+
+    act(() => {
+      result.current.begin(source, press(10, 10))
+      result.current.begin(next, press(50, 50))
+      mouse('pointermove', 200, 1)
+      mouse('pointerup', 200, 0)
+    })
+
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(next, { parentKey: 'root', index: 0 })
+  })
+})
+
+describe('a keyboard activation after a drag that fired no click', () => {
+  const source: DragSource = { kind: 'move', key: 'heading', label: 'heading' }
+
+  for (const end of ['pointerup', 'pointercancel']) {
+    it('is not swallowed after a ' + end, () => {
+      const { result } = renderHook(() => useDrag(vi.fn()))
+      act(() => {
+        result.current.begin(source, press(10, 10))
+        pointer('pointermove', 200, 200)
+        pointer(end, 200, 200)
+      })
+
+      const button = document.body.appendChild(document.createElement('button'))
+      button.addEventListener('keydown', (event) => event.stopPropagation())
+      act(() => {
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      })
+      button.remove()
+
+      expect(result.current.consumeClick()).toBe(false)
+    })
+  }
 })

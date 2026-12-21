@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-21: Proposed WORK-SHELL-11 and WORK-SHELL-12 (issue 588), and WORK-SHELL-13 (issue 699).
 - 2026-12-21: Proposed SEC-LIM-10 (issue 575).
 - 2026-12-21: Proposed DOC-LOAD-18 (issue 674).
 - 2026-12-21: Proposed BUILD-TREE-16 (issue 610).

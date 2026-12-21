@@ -64,3 +64,32 @@ test('selection and dragging remain aligned on a paper canvas', async ({ designe
   )
   await expect(designer.page.locator('.fs-canvas__page-guide')).toHaveCount(0)
 })
+
+test('PREV-VIEW-10: a custom size says why it was refused, and Escape puts the old one back', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.getByRole('button', { name: 'Fixed size', exact: true }).click()
+  const controls = page.getByRole('group', { name: 'Fixed canvas size' })
+  await controls.getByLabel('Size', { exact: true }).selectOption('custom')
+  const width = controls.getByLabel('Width (px)')
+  const guide = page.locator('.fs-canvas__page-guide')
+
+  await width.fill('50')
+  await width.press('Enter')
+  await expect(controls.getByRole('alert')).toHaveText('Use a whole number from 100 to 10000.')
+  await expect(width).toHaveAccessibleDescription('Use a whole number from 100 to 10000.')
+  await expect(width).toHaveValue('816')
+
+  await width.fill('2000')
+  await width.press('Escape')
+  await expect(width).toHaveValue('816')
+  await width.press('Tab')
+  await expect(guide).toHaveCSS('width', '816px')
+
+  // Rounded first, so it is inside the range.
+  await width.fill('99.6')
+  await width.press('Enter')
+  await expect(width).toHaveValue('100')
+  await expect(controls.getByRole('alert')).toHaveCount(0)
+})

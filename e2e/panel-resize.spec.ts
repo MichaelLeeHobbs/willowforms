@@ -227,3 +227,45 @@ for (const stored of ['not json', '{"left":-1,"right":1e999}', '{"left":"900px",
     await expect(page.locator('aside.fs-panel--left')).toHaveCSS('width', '298px')
   })
 }
+
+test('LOC-DIR-07: in a right-to-left host each divider follows the pointer and the arrow keys', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl'
+  })
+  const left = page.locator('aside.fs-panel--left')
+  const right = page.locator('aside.fs-panel--right')
+  await expect(left).toHaveCSS('width', '288px')
+
+  // The first pane is drawn on the right, so its divider moves left to widen it.
+  await drag(page, page.getByRole('separator', { name: leftName }), -60)
+  await page.mouse.up()
+  await expect(left).toHaveCSS('width', '348px')
+  await page.getByRole('separator', { name: leftName }).press('ArrowLeft')
+  await expect(left).toHaveCSS('width', '358px')
+
+  await drag(page, page.getByRole('separator', { name: rightName }), 60)
+  await page.mouse.up()
+  await expect(right).toHaveCSS('width', '348px')
+  await page.getByRole('separator', { name: rightName }).press('ArrowRight')
+  await expect(right).toHaveCSS('width', '358px')
+})
+
+test('BUILD-UNDO-03: undo and redo work while a pane divider has focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  const undo = page.getByRole('button', { name: 'Undo', exact: true })
+  const redo = page.getByRole('button', { name: 'Redo', exact: true })
+  await page.getByRole('button', { name: 'Text field', exact: true }).click()
+  await expect(undo).toBeEnabled()
+
+  const handle = page.getByRole('separator', { name: leftName })
+  await handle.press('Control+z')
+  await expect(undo).toBeDisabled()
+  await expect(redo).toBeEnabled()
+  await handle.press('Control+y')
+  await expect(undo).toBeEnabled()
+})
