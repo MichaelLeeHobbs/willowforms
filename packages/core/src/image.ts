@@ -18,6 +18,7 @@ export function safeImageSource(value: JsonValue | undefined): string | undefine
     if (!data || data.length % 4 !== 0) return undefined
     // The declared type is only a claim, and a browser draws whatever format the bytes are. Sixteen
     // characters are the twelve bytes the longest signature needs.
+    // Stryker disable next-line MethodExpression: decoding all of it gives the same answer, slower.
     if (!SIGNATURE.test(atob(data.slice(0, 16)))) return undefined
     const size = (data.length / 4) * 3 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
     return size <= MAX_EMBEDDED_IMAGE_BYTES ? source : undefined

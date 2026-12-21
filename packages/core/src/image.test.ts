@@ -26,6 +26,12 @@ describe('image sources', () => {
     'data:image/png;base64,a===',
     'data:image/png;base64,iVBORw0KGgo=)',
     'data:text/html,data:image/png;base64,iVBORw0KGgo=',
+    // PNG bytes from here on, so what refuses each is its declared type or its length.
+    'data:image/svg+xml;base64,iVBORw0KGgo=',
+    'data:image/bmp;base64,iVBORw0KGgo=',
+    'data:text/html;base64,iVBORw0KGgo=',
+    'data:image/png;base64,iVBORw0KG',
+    'data:image/png;base64,iVBORw0KGgoAAAAAA',
   ])('refuses %s', (source) => {
     expect(safeImageSource(source)).toBeUndefined()
   })
@@ -86,6 +92,7 @@ describe('image sources', () => {
     ['an SVG', latin1('<svg xmlns="http://www.w3.org/2000/svg"/>')],
     ['a RIFF file that is not WebP, a WAV', latin1('RIFF\x24\x00\x00\x00WAVEfmt ')],
     ['a GIF of no known version', latin1('GIF88a\x01\x00')],
+    ['a PNG start whose line ending a text transfer rewrote', latin1('\x89PNG\n\x1a\n')],
     ['a PNG start one byte in', Buffer.concat([latin1('\x00'), PNG])],
     ['a GIF start one byte in', latin1('\x00GIF89a')],
     ['a JPEG start one byte in', latin1('\x00\xff\xd8\xff')],

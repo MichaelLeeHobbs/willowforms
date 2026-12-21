@@ -22,6 +22,8 @@ export default {
    * test kills survivors; mark a mutant no test can kill with
    * `// Stryker disable next-line <mutator>: <reason>`, but only where every mutant of that mutator
    * on the line is equivalent: the directive cannot pick one replacement. Otherwise leave it surviving.
+   * Code in a mutated file that guards nothing is left out with `disable all`, its reason, and
+   * `restore all`.
    */
   thresholds: { high: 90, low: 80, break: 99.06 },
   reporters: ['clear-text', 'progress', 'json', 'html'],

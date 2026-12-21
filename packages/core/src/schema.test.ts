@@ -194,7 +194,7 @@ describe('toJsonSchema', () => {
     expect(schema.properties['age']).toMatchObject({ minimum: 0, maximum: 130 })
   })
 
-  it('turns the string rules into patterns and formats', () => {
+  it('turns the string rules into patterns', () => {
     const schema = exportOf(
       documentWith([
         field('email', 'string', [{ key: 'email' }]),
@@ -1201,7 +1201,7 @@ describe('a rule or limit the schema judged more loosely than the form', () => {
     expect(exportOf(document).properties['lines']?.maxItems).toBe(3)
   })
 
-  it('DOC-SCH-04: reports a data type core does not know, under which the form refuses every answer', () => {
+  it('DOC-SCH-04: reports a data type core does not know, under which the form refuses every non-empty answer', () => {
     for (const type of ['money', undefined, 'toString']) {
       const unknown = {
         ...field('amount', 'string', [{ key: 'maxLength', value: 9 }]),
