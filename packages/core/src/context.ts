@@ -104,10 +104,12 @@ export function evaluatorKeys(root: ComponentNode): string[] {
 }
 
 /**
- * Call once per document, when it is taken into use, and accept only an empty result: every
- * path in it is a rule that
- * will quietly not apply. A path is missing when it cannot be read at all, not when it
- * holds a falsy value.
+ * Call when a document is taken into use, once per scope it is validated under, and accept only
+ * empty results: every path in one is a rule that will quietly not apply. The scopes of a form
+ * with steps are one `{ ...context, step }` for each value `contextValues(root, 'step')` lists;
+ * against the bare context `step` itself is missing. See "Server parity" in
+ * docs/spec/08-validation.md. A path is missing when it cannot be read at all, not when it holds a
+ * falsy value.
  */
 export function missingContext(root: ComponentNode, context: FormContext): string[] {
   const missing: string[] = []

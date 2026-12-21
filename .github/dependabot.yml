@@ -21,6 +21,13 @@ updates:
       - dependency-name: '@types/node'
         update-types:
           - version-update:semver-major
+      # The Material UI kit hands stylis's prefixer to Emotion, which pins its own exact stylis. Two
+      # versions together crash a right-to-left form, so this moves with @emotion/cache.
+      - dependency-name: stylis
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
 
   - package-ecosystem: github-actions
     directory: /
