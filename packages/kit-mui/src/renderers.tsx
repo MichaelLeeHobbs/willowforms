@@ -853,6 +853,19 @@ function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   )
 }
 
+// Material UI 7 never stops these, and 9 only when the host's theme asks it to. The still bar is the
+// one 9 draws.
+const STILL = '@media (prefers-reduced-motion: reduce)'
+const STILL_LINEAR = {
+  [STILL]: {
+    '& .MuiLinearProgress-bar1': { animation: 'none', left: '30%', width: '40%' },
+    '& .MuiLinearProgress-bar2': { animation: 'none', display: 'none' },
+  },
+}
+const STILL_CIRCULAR = {
+  [STILL]: { animation: 'none', '& .MuiCircularProgress-circle': { animation: 'none' } },
+}
+
 function ProgressNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const circular = props['variant'] === 'circular'
 
@@ -865,11 +878,11 @@ function ProgressNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   }
   return circular ? (
     <Box {...nodeProps}>
-      <CircularProgress {...shared} />
+      <CircularProgress {...shared} {...(determinate ? {} : { sx: STILL_CIRCULAR })} />
     </Box>
   ) : (
     <Box {...nodeProps}>
-      <LinearProgress {...shared} />
+      <LinearProgress {...shared} {...(determinate ? {} : { sx: STILL_LINEAR })} />
     </Box>
   )
 }

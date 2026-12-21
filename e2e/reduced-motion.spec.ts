@@ -24,7 +24,7 @@ const running = (page: Page, key: string): Promise<number> =>
     .locator(`[data-fs-key="${key}"]`)
     .evaluate((element) => element.getAnimations({ subtree: true }).length)
 
-for (const kit of ['html']) {
+for (const kit of ['html', 'mui']) {
   test(`A11Y-VIS-09: ${kit} stops an indeterminate Progress under reduced motion`, async ({
     page,
   }) => {

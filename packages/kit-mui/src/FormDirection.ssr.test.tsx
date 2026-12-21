@@ -1,3 +1,5 @@
+import createCache from '@emotion/cache'
+import { CacheProvider } from '@emotion/react'
 import { renderToString } from 'react-dom/server'
 import { StyledEngineProvider } from '@mui/material/styles'
 import { describe, expect, it } from 'vitest'
@@ -24,7 +26,7 @@ const arabic: FormDocument = {
   settings: {},
 }
 
-describe('a right-to-left form rendered on a server with no host cache', () => {
+describe('a right-to-left form rendered on a server', () => {
   it('ships its flipped styles with every page, not only the first', () => {
     const page = (): string =>
       renderToString(
@@ -38,6 +40,26 @@ describe('a right-to-left form rendered on a server with no host cache', () => {
 
     expect(page(), 'the first page').toContain('data-emotion="muirtl')
     expect(page(), 'the second page').toContain('data-emotion="muirtl')
+  })
+
+  it('ships them with every page when the host keeps one cache across requests', () => {
+    const host = createCache({ key: 'css' })
+    const page = (): string =>
+      renderToString(
+        <CacheProvider value={host}>
+          <FormRenderer
+            document={arabic}
+            kit={muiRendererKit}
+            data={{}}
+            onChange={() => undefined}
+          />
+        </CacheProvider>,
+      )
+    const sheets = (html: string): number => html.split('data-emotion="muirtl').length - 1
+
+    const first = sheets(page())
+    expect(first).toBeGreaterThan(0)
+    expect(sheets(page())).toBe(first)
   })
 })
 
