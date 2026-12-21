@@ -54,6 +54,7 @@ const kit: Kit = {
         { name: 'glyph', label: 'Glyph', editor: 'icon' },
         { name: 'script', label: 'Script', editor: 'code' },
         { name: 'notes', label: 'Notes', editor: 'multiline' },
+        { name: 'extra', label: 'Extra', editor: 'json' },
         { name: 'locked', label: 'Locked', editor: 'boolean', conditional: true },
         {
           name: 'weight',
@@ -541,6 +542,22 @@ describe('the multiline editor', () => {
     await harness.select()
 
     expect(screen.getByLabelText('Notes').tagName).toBe('TEXTAREA')
+  })
+})
+
+describe('the JSON editor', () => {
+  it('uses product words when the JSON is invalid, and keeps the stored value', async () => {
+    const extra: PropValue = { kind: 'static', value: { a: 1 } }
+    const harness = setup({ ...dataField(), props: { extra } })
+    await harness.select()
+
+    const box = screen.getByRole('textbox', { name: /^Extra/ })
+    await harness.user.clear(box)
+    await harness.user.type(box, '{{"a":}')
+    await harness.user.tab()
+
+    expect(screen.getByRole('alert').textContent).toBe('Enter valid JSON.')
+    expect(harness.latest()?.props['extra']).toEqual(extra)
   })
 })
 
