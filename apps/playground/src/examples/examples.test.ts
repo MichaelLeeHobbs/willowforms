@@ -130,7 +130,10 @@ describe('playground example documents', () => {
 
   it('asks an expense report for at least one expense', () => {
     const { root } = EXAMPLES.find((example) => example.id === 'expense-report')!.document
-    expect(validateForm(root, {})).toHaveProperty('expensesList', 'Add at least one expense.')
+    expect(validateForm(root, {})).toHaveProperty(
+      ['expensesList', 'message'],
+      'Add at least one expense.',
+    )
     expect(validateForm(root, { expenses: [{}] })).not.toHaveProperty('expensesList')
   })
 
@@ -146,7 +149,7 @@ describe('playground example documents', () => {
       }
       expect(validateForm(root, answers)).not.toHaveProperty('findingsList')
       expect(validateForm(root, { ...answers, [status]: 'Needs attention' })).toHaveProperty(
-        'findingsList',
+        ['findingsList', 'message'],
         'Record at least one issue.',
       )
     },
