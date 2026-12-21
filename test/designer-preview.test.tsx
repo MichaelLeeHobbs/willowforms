@@ -293,6 +293,17 @@ describe('beta authoring regressions', () => {
     },
   )
 
+  it('PREV-RUN-35: focuses the question on the step already showing, in a form with steps', () => {
+    open([page(1, [required('Name'), act('onClick', submit)]), page(2, [required('City')])])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
+
+    expect(canvas.getByLabelText<HTMLSelectElement>('Step').value).toBe('1')
+    expect(document.activeElement).toBe(canvas.getByRole('textbox', { name: 'Name' }))
+  })
+
   it('PREV-RUN-35: leaves focus on the step switcher when the error is on another step', () => {
     open([page(1, [required('Name')]), page(2, [act('onClick', submit)])])
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))

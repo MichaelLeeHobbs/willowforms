@@ -50,7 +50,6 @@ import type {
   FormContext,
   FormData,
   FormDocument,
-  FormError,
   Device,
   Effect,
   EventName,
@@ -60,8 +59,11 @@ import type {
 } from '@willowforms/core'
 
 import { sha256Hex } from './digest.js'
+import { errorAt } from './errors.js'
+import type { ShownErrors } from './errors.js'
 
 export { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './kit-props.js'
+export type { ShownErrors } from './errors.js'
 export { focusFirstError } from './focus-error.js'
 export { headingLevel } from './heading-level.js'
 export type { HeadingLevel } from './heading-level.js'
@@ -428,12 +430,6 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
   }
 }
 
-function errorAt(errors: ShownErrors, address: string): string | undefined {
-  const error: unknown = Object.hasOwn(errors, address) ? errors[address] : undefined
-  const text = isRecord(error) ? error['message'] : error
-  return typeof text === 'string' ? text : undefined
-}
-
 function Row({
   path,
   dataKey,
@@ -726,9 +722,6 @@ function navigationFor(
   )
 }
 
-/** `FormErrors`, whose entries a host may also give as plain text. */
-export type ShownErrors = Readonly<Record<string, string | Pick<FormError, 'message'>>>
-
 export interface FormRendererProps {
   document: FormDocument
   kit: RendererKit
@@ -862,9 +855,7 @@ export function FormRenderer({
       }
       // The host's own copy of a change arrives with its next render, after this has run.
       const answers =
-        event === 'onChange' && node.schema && value !== undefined
-          ? applyChange(data, address, value)
-          : data
+        event === 'onChange' && value !== undefined ? applyChange(data, address, value) : data
       const result = runActions(refs, actions, answers, invocation, {
         context,
         evaluate: evaluateAction,

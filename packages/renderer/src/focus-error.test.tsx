@@ -4,7 +4,7 @@
 
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { focusFirstError } from './index.js'
 
@@ -15,6 +15,10 @@ function focused(form: ReactNode, errors: Record<string, string>): string | unde
   expect(found).toBe(active !== document.body)
   return active?.id
 }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('focusFirstError', () => {
   it('FILL-ERR-06: goes to the first question with an error in page order, not in error order', () => {
@@ -82,6 +86,32 @@ describe('focusFirstError', () => {
     )
 
     expect(focused(form, { total: 'Too high.', name: 'Required.' })).toBe('name')
+  })
+
+  it('passes over a question whose error is empty text, which no kit draws', () => {
+    const form = ['name', 'city'].map((key) => (
+      <p key={key} data-fs-key={key}>
+        <input id={key} />
+      </p>
+    ))
+
+    expect(focused(form, { name: '', city: 'Required.' })).toBe('city')
+  })
+
+  it('stops at the first control when the window is in the background, where nothing is :focus', () => {
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+      const matching = [...(this.parentNode?.querySelectorAll(selector) ?? [])]
+      return selector !== ':focus' && matching.includes(this)
+    })
+    const visited: string[] = []
+    const form = ['name', 'city'].map((key) => (
+      <p key={key} data-fs-key={key}>
+        <input id={key} onFocus={() => visited.push(key)} />
+      </p>
+    ))
+
+    expect(focused(form, { name: 'Required.', city: 'Required.' })).toBe('name')
+    expect(visited).toEqual(['name'])
   })
 
   it('leaves focus alone when no question on the page has an error', () => {

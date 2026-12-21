@@ -1,4 +1,5 @@
-import type { ShownErrors } from './index.js'
+import { errorAt } from './errors.js'
+import type { ShownErrors } from './errors.js'
 
 const CONTROLS = 'input, select, textarea, button, a[href], [role="combobox"], [tabindex]'
 /** Where kits keep a control that takes focus from a script but never from the respondent. */
@@ -16,14 +17,16 @@ export function focusFirstError(form: ParentNode, errors: ShownErrors): boolean 
   for (const element of form.querySelectorAll('[data-fs-key]')) {
     const key = element.getAttribute('data-fs-key') ?? ''
     const row = element.getAttribute('data-fs-row')
-    if (!Object.hasOwn(errors, row ? row + '.' + key : key)) continue
+    // Kits draw no error for empty text.
+    if (!errorAt(errors, row ? row + '.' + key : key)) continue
 
     const inside = element.querySelectorAll<HTMLElement>(CONTROLS)
     for (const control of [element as HTMLElement, ...inside]) {
       if (!control.matches(CONTROLS) || control.matches(UNREACHABLE)) continue
       control.focus()
-      // A disabled or undrawn control ignores `focus`.
-      if (control.matches(':focus')) return true
+      // A disabled or undrawn control ignores `focus`. Not `:focus`, which matches nothing while the
+      // window is in the background, as it may be when a server's answer brings the errors.
+      if ((control.getRootNode() as Document | ShadowRoot).activeElement === control) return true
     }
   }
   return false

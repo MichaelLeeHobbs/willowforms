@@ -174,15 +174,28 @@ describe('what a code action reads', () => {
     renderers: { Screen: Screen_, Field: Acting, Rows },
   }
 
-  it('ACT-CODE-14: a change is already among the answers its own action is given', () => {
-    const name = { ...field('nameField', 'name'), events: { onChange: [recorded] } }
+  it.each<[string, Partial<ComponentNode>]>([
+    ['a question', { schema: { type: 'string', validations: [] } }],
+    ['a component without a schema', {}],
+  ])(
+    'ACT-CODE-14: a change to %s is among the answers its own action is given',
+    (_what, schema) => {
+      const name: ComponentNode = {
+        key: 'nameField',
+        dataKey: 'name',
+        type: 'Field',
+        props: {},
+        events: { onChange: [recorded] },
+        ...schema,
+      }
 
-    const seen = evaluated(documentOf([name]), { name: 'Ad', city: 'York' }, () =>
-      fireEvent.change(screen.getByLabelText('nameField'), { target: { value: 'Ada' } }),
-    )
+      const seen = evaluated(documentOf([name]), { name: 'Ad', city: 'York' }, () =>
+        fireEvent.change(screen.getByLabelText('nameField'), { target: { value: 'Ada' } }),
+      )
 
-    expect(seen).toEqual([{ name: 'Ada', city: 'York' }])
-  })
+      expect(seen).toEqual([{ name: 'Ada', city: 'York' }])
+    },
+  )
 
   it('ACT-CODE-14: a change in a repeated row is among them in its own row', () => {
     const list: ComponentNode = {

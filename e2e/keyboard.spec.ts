@@ -58,6 +58,8 @@ test("WORK-SHELL-14: in a host's modal, Escape clears the selection before it cl
   await expect(designer.row('heading')).toHaveAttribute('aria-selected', 'false')
   await expect(modal).toHaveJSProperty('open', true)
 
+  // A pane divider has nothing to abandon either.
+  await page.getByRole('separator').first().focus()
   await page.keyboard.press('Escape')
   await expect(modal).toHaveJSProperty('open', false)
 })

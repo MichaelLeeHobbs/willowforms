@@ -113,6 +113,8 @@ element for everything `node.css` authored, and a host serving `style-src 'self'
 of any kind: the element is in the DOM, the rules are in it, and none of them applies. Pass the same
 nonce the page's policy names.
 
+The renderer writes that element's text through `innerHTML`, because React 18 escapes a text child in server HTML. A page that enforces Trusted Types with `require-trusted-types-for 'script'` therefore needs a default policy that allows it.
+
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`
 receives the previous or next reachable context value. The renderer evaluates branches from the current
 answers and the kits display position without a potentially false total.
@@ -143,7 +145,7 @@ const [errors, setErrors] = useState<FormErrors>({})
 
 ### Moving to the first error
 
-**Status: built.** After a failed check, `focusFirstError(form, errors)` focuses the first question on the page that has an error, and the browser scrolls it into view. `form` is any element around the form, and `errors` is the object given to `FormRenderer`. It finds questions by `nodeProps`, so it works with every kit, and passes over a component with no control that can take focus. It answers `false` when it focused nothing.
+**Status: built.** After a failed check, `focusFirstError(form, errors)` focuses the first question on the page that has an error, and the browser scrolls it into view. `form` is any element around the form, and `errors` is the object given to `FormRenderer`. It finds questions by `nodeProps`, so it works with every kit, and passes over a component with no control that can take focus. A list's own error leads to the first control inside the list. It answers `false` when it focused nothing.
 
 ```tsx
 const found = validateForm(document.root, data, { context })
