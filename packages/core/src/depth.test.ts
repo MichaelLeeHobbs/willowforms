@@ -11,7 +11,8 @@ import { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
 import { createDocument } from './factory.js'
 import { repointBinding, validateDocument } from './tree.js'
 import { rowScopeProblems } from './rows.js'
-import { TOO_DEEP, submittedData, validateForm } from './validation.js'
+import { TOO_DEEP, submittedData } from './validation.js'
+import { validateForm } from '../../../test/validation-text.js'
 
 /*
  * Far past the stack, not just past the bound: a thousand-deep structure does
