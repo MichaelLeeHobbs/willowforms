@@ -49,7 +49,7 @@ import type {
   FormContext,
   FormData,
   FormDocument,
-  FormErrors,
+  FormError,
   Device,
   Effect,
   EventName,
@@ -148,7 +148,7 @@ interface RenderContext {
   revealHidden: boolean
   kit: RendererKit
   data: FormData
-  errors: FormErrors
+  errors: ShownErrors
   translations: Record<string, string>
   options: EvalOptions
   navigation: ReadonlyMap<string, NodeNavigation>
@@ -162,7 +162,7 @@ const DensityCtx = createContext<FormDensity | undefined>(undefined)
 const HiddenCtx = createContext(false)
 
 // Constants, not literals, so the memos that read them hold across renders.
-const NO_ERRORS: FormErrors = Object.freeze({})
+const NO_ERRORS: ShownErrors = Object.freeze({})
 const NO_TRANSLATIONS: Record<string, string> = Object.freeze({})
 const NO_NAVIGATION: ReadonlyMap<string, NodeNavigation> = new Map()
 const NO_DATA: FormData = Object.freeze({})
@@ -307,7 +307,7 @@ interface DrawInputs {
   renderers: RendererKit['renderers']
   fallback: NodeRenderer | undefined
   data: FormData
-  errors: FormErrors
+  errors: ShownErrors
   translations: Record<string, string>
   context: FormContext | undefined
   evaluate: Evaluator | undefined
@@ -423,8 +423,10 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
   }
 }
 
-function errorAt(errors: FormErrors, address: string): string | undefined {
-  return Object.hasOwn(errors, address) ? errors[address] : undefined
+function errorAt(errors: ShownErrors, address: string): string | undefined {
+  const error: unknown = Object.hasOwn(errors, address) ? errors[address] : undefined
+  const text = isRecord(error) ? error['message'] : error
+  return typeof text === 'string' ? text : undefined
 }
 
 function Row({
@@ -719,11 +721,15 @@ function navigationFor(
   )
 }
 
+/** `FormErrors`, whose entries a host may also give as plain text. */
+export type ShownErrors = Readonly<Record<string, string | Pick<FormError, 'message'>>>
+
 export interface FormRendererProps {
   document: FormDocument
   kit: RendererKit
   data: FormData
-  errors?: FormErrors
+  /** What `validateForm` returns, or a host's own text for an address, such as a server's reply. */
+  errors?: ShownErrors
   /** A language tag. Defaults to the document default. */
   language?: string
 

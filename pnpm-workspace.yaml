@@ -5,3 +5,11 @@ packages:
 # Three days, in minutes: a compromised release is usually caught and pulled within that window.
 # A security fix younger than this goes under `minimumReleaseAgeExclude` as `name@version`.
 minimumReleaseAge: 4320
+
+# Stryker's own ranges stop below the fixed releases. Drop each entry once a Stryker release allows
+# the fixed version.
+overrides:
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4
+  '@stryker-mutator/core>minimatch': ^11.0.8
+  # GHSA-6pq8-jhm2-2vcw, GHSA-q8mj-m7cp-5q26
+  typed-rest-client>qs: ^6.16.1
