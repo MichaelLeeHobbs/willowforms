@@ -33,6 +33,7 @@ These affect anyone who built from the repository before this release.
 - The packages moved from their working scope to `@willowforms/*`. Browser storage keys, demo environment variables and test identifiers use `willowforms`. Development drafts and preferences are not migrated.
 - The built-in `FileUpload` component was removed. Saved `FileUpload` nodes still load and show the missing-component fallback until the host registers a renderer under that type. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#pre-beta-corrections) describes the replacement.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
+- The designer no longer passes its own `color-scheme` to the form on the canvas and in Preview. Both kits set it on their Screen instead, so a date picker's icon or a select's list follows the form's theme.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
 - `loadDocument` and code-action effects refuse a `Map`, `Date`, typed array or other object that is not a plain one, because its data would be lost as JSON.

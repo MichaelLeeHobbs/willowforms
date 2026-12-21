@@ -131,7 +131,7 @@ has no layout engine, so this is the only way any of it can be tested at all.
    the right in a right-to-left container, where the bar before a child is drawn at its right edge.
 4. The dragged node and its whole subtree are excluded, so nothing can be dropped inside itself.
 
-An empty container is outlined rather than showing a bar.
+A drop bar has a round cap on each end, and a tree's drop line one at its start, so its shape and not only its colour tells it from a component's border. An empty container is outlined rather than showing a bar.
 
 ### Resolving a drop on the tree
 
