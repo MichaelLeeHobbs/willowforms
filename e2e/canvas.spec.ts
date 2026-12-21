@@ -95,6 +95,42 @@ test('the frame follows the component when the canvas scrolls', async ({ designe
   expect(Math.abs(frame.y - node.y)).toBeLessThanOrEqual(1)
 })
 
+test('selecting a component above the view brings its toolbar and name into view with it', async ({
+  designer,
+}) => {
+  await designer.page.setViewportSize({ width: 1280, height: 420 })
+  const surface = designer.page.locator('.fs-canvas__surface')
+  await designer.select('submit')
+  const view = await stableBox(surface)
+  expect((await stableBox(designer.node('email'))).y).toBeLessThan(view.y)
+
+  await designer.select('email')
+  for (const part of ['.fs-selection__toolbar', '.fs-selection__label']) {
+    expect((await stableBox(designer.page.locator(part))).y, part).toBeGreaterThanOrEqual(view.y)
+  }
+})
+
+test('selecting a component taller than the view shows its top, toolbar and name', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 1280, height: 420 })
+  await page.addStyleTag({ content: '[data-fs-key="message"] { min-height: 600px }' })
+  await designer.select('heading')
+  const view = await stableBox(page.locator('.fs-canvas__surface'))
+  const below = await stableBox(designer.node('message'))
+  expect(below.height).toBeGreaterThan(view.height)
+  expect(below.y).toBeGreaterThan(view.y)
+
+  await designer.select('message')
+  await expect.poll(async () => (await stableBox(designer.node('message'))).y).toBeLessThan(below.y)
+  for (const part of ['.fs-selection__toolbar', '.fs-selection__label']) {
+    const { y } = await stableBox(page.locator(part))
+    expect(y, part).toBeGreaterThanOrEqual(view.y)
+    expect(y, part).toBeLessThan(view.y + 36)
+  }
+})
+
 test('selecting a field does not type into it, and the keystrokes reach the shell', async ({
   designer,
 }) => {
