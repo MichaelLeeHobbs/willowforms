@@ -4,7 +4,7 @@ import type { Language, PropSchema, PropValue } from '@willowforms/core'
 
 import { unreadableTag } from '@willowforms/core'
 
-import { nameOf } from '../language.js'
+import { spokenNames } from '../language.js'
 import type { RenameResult } from '../store.js'
 import { useNewCondition } from './ConditionEditor.js'
 import { DraftInput } from './DraftInput.js'
@@ -78,7 +78,8 @@ export function BindingKindPicker({
           if (kind === current) return
 
           /*
-           * Each kind starts empty: a value from one kind means nothing in another
+           * Each kind starts empty: a value from one kind means nothing in another. Text turned
+           * into a translation is the exception, and `PropRow` carries it
            * (docs/spec/07-bindings.md).
            */
           switch (kind) {
@@ -161,6 +162,10 @@ export interface TranslationEditorProps {
   onTranslate: (language: string, key: string, text: string) => void
   /** `DesignerApi['batch']`, so a key change is one undo step. */
   batch: (run: () => void) => void
+  /** The id of a warning that the default language's text is missing. */
+  missingId?: string | undefined
+  /** Text to offer the default language while it has none. */
+  offer: string
 }
 
 function TranslationKeyField({
@@ -211,7 +216,10 @@ export function TranslationEditor({
   onChange,
   onTranslate,
   batch,
+  missingId,
+  offer,
 }: TranslationEditorProps): ReactNode {
+  const names = spokenNames(languages)
   return (
     <>
       {}
@@ -243,7 +251,7 @@ export function TranslationEditor({
             <li key={String(at) + ':' + tag}>
               <div className="fs-binding__language-head">
                 {/* The tag for a nameless language, so every control has a label (docs/accessibility.md). */}
-                <label htmlFor={fieldId}>{nameOf(language) || tag}</label>
+                <label htmlFor={fieldId}>{names[at]}</label>
                 {tag === defaultLanguage && <span className="fs-binding__default">default</span>}
               </div>
               <input
@@ -251,8 +259,23 @@ export function TranslationEditor({
                 type="text"
                 dir={language.bidi}
                 value={text}
+                {...(missingId && tag === defaultLanguage
+                  ? { 'aria-invalid': true, 'aria-describedby': missingId }
+                  : {})}
                 onChange={(e) => onTranslate(tag, value.key, e.target.value)}
               />
+              {offer !== '' && text === '' && tag === defaultLanguage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTranslate(tag, value.key, offer)
+                    // The button goes once it is used, and focus would go with it.
+                    document.getElementById(fieldId)?.focus()
+                  }}
+                >
+                  Use “{offer}”
+                </button>
+              )}
             </li>
           )
         })}

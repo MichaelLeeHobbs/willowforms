@@ -195,7 +195,8 @@ export function ActionFields({
             <ValueField
               label="Payload"
               value={params['payload'] ?? null}
-              onChange={(value) => write({ payload: value })}
+              // Core sends a stored null: a cleared payload is no payload.
+              onChange={(value) => write({ payload: value ?? undefined })}
             />
           </details>
         </>

@@ -236,6 +236,6 @@ describe('stored styling that is refused', () => {
     open('Style', { ...field(), css: { any: 'color: red }' } })
     const box = screen.getByLabelText('CSS')
     const hint = document.getElementById(box.getAttribute('aria-describedby') ?? '')
-    expect(hint?.textContent).toContain('This styling is not applied')
+    expect(hint?.textContent).toContain('None of this styling is applied because of color')
   })
 })
