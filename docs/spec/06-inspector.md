@@ -125,7 +125,7 @@ are keyed by component and property now.
 ### Modified markers
 
 A property with a value set shows a dot and, for a screen reader, the words `(modified)` inside the
-label. The dot was previously a bare `<span aria-label="Modified">`, and ARIA prohibits `aria-label` on
+label, or inside the caption that names the group where the control is one, as the options editor is. The dot was previously a bare `<span aria-label="Modified">`, and ARIA prohibits `aria-label` on
 an element with no role, so it announced nothing at all while looking handled. axe found it.
 
 An unset property displays its effective value from the component definition's `defaultProps`. It has no modified marker or Reset button because the document stores no override. The shipped kits apply these defaults when a resolved property is absent, so Reset restores the same value in the inspector and rendered form. Explicit values, including empty strings and `null`, override the default. Custom kits must keep their declared defaults and runtime behavior aligned.
@@ -283,6 +283,8 @@ of reach.
 A run breaks on a different property, a different component, a structural edit, or an undo. Deliberately
 not on a timer: coalescing by wall clock makes the behaviour depend on how fast someone types and the
 tests depend on how fast the machine runs them.
+
+A field that commits when it is left, rather than as it is typed into, writes nothing when nothing in it changed, and Escape puts the stored value back. A refused value stays in its box with the reason, except where the box returns to the stored value at once, as Key and Data key do.
 
 ### Image sources and decorative backgrounds
 

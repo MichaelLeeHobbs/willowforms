@@ -395,6 +395,19 @@ export function PropRow({
     )
   }
 
+  const name = (
+    <>
+      {schema.label}
+      {isSet && (
+        <>
+          {/* ARIA prohibits aria-label on a span with no role, so the word is hidden text. */}
+          <span className="fs-prop-row__dot" aria-hidden="true" />
+          <span className="fs-visually-hidden"> (modified)</span>
+        </>
+      )}
+    </>
+  )
+
   const raw = value?.kind === 'static' ? value.value : defaultValue
   const labels =
     (schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) ? raw : undefined
@@ -402,16 +415,13 @@ export function PropRow({
 
   return (
     <div className={'fs-prop-row' + (isSet ? ' is-set' : '') + (wide ? ' fs-prop-row--wide' : '')}>
-      <label htmlFor={id}>
-        {schema.label}
-        {isSet && (
-          <>
-            {/* ARIA prohibits aria-label on a span with no role, so the word is hidden text. */}
-            <span className="fs-prop-row__dot" aria-hidden="true" />
-            <span className="fs-visually-hidden"> (modified)</span>
-          </>
-        )}
-      </label>
+      {schema.editor === 'options' ? (
+        <span id={id + '-caption'} className="fs-prop-row__caption">
+          {name}
+        </span>
+      ) : (
+        <label htmlFor={id}>{name}</label>
+      )}
       {isSet && wide && reset}
 
       <div className="fs-prop-row__control">
@@ -466,9 +476,20 @@ export function PropRow({
         ) : schema.editor === 'image' ? (
           <ImageSource id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
         ) : schema.editor === 'options' ? (
-          <OptionsEditor id={id} value={raw} {...(node ? { node } : {})} onChange={set} />
+          <OptionsEditor
+            id={id}
+            labelledBy={id + '-caption'}
+            value={raw}
+            {...(node ? { node } : {})}
+            onChange={set}
+          />
         ) : schema.editor === 'json' ? (
-          <JsonEditor id={id} value={raw} onChange={set} onClear={() => onChange(undefined)} />
+          <JsonEditor
+            id={id}
+            value={raw}
+            onChange={set}
+            onClear={() => value !== undefined && onChange(undefined)}
+          />
         ) : schema.editor === 'color' ? (
           <ColorInput
             id={id}
@@ -530,6 +551,18 @@ function ClearButton({ label, onClear }: { label: string; onClear: () => void })
   )
 }
 
+function jsonText(value: JsonValue): string {
+  return JSON.stringify(value, null, 2)
+}
+
+function respelled(text: string): string {
+  try {
+    return jsonText(JSON.parse(text) as JsonValue)
+  } catch {
+    return text
+  }
+}
+
 function JsonEditor({
   id,
   value,
@@ -541,7 +574,7 @@ function JsonEditor({
   onChange: (value: JsonValue) => void
   onClear: () => void
 }): ReactNode {
-  const serialised = value === undefined ? '' : JSON.stringify(value, null, 2)
+  const serialised = value === undefined ? '' : jsonText(value)
   const [draft, setDraft] = useState(serialised)
   const [committed, setCommitted] = useState(serialised)
   const [error, setError] = useState('')
@@ -563,9 +596,20 @@ function JsonEditor({
 
         {...(error ? { 'aria-describedby': id + '-error' } : {})}
         onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return
+          setDraft(serialised)
+          setError('')
+        }}
         onBlur={() => {
+          if (draft === serialised || respelled(draft) === serialised) {
+            setDraft(serialised)
+            setError('')
+            return
+          }
           const text = draft.trim()
           if (!text) {
+            setDraft(serialised)
             setError('')
             onClear()
             return

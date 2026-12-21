@@ -4,12 +4,12 @@ import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { nameOf } from '../language.js'
 import { indexKit, isRecord, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
-import type { CodeAction, JsonValue, Kit, Language } from '@willowforms/core'
+import type { CodeAction, Kit, Language } from '@willowforms/core'
 
 import { useAnnouncement } from '../announce.js'
 import type { DesignerApi } from '../store.js'
+import { ParamsInput } from './ParamsInput.js'
 import { RemoveButton } from './RemoveButton.js'
-import { paramsText } from './text.js'
 
 export interface FormSettingsProps {
   api: DesignerApi
@@ -25,23 +25,7 @@ function CodeActionEditor({
   onChange: (next: CodeAction) => void
   onRemove: () => void
 }): ReactNode {
-  const errorId = useId()
-  const [params, setParams] = useState(() => paramsText(action.params))
-  const [paramsError, setParamsError] = useState('')
-
-  const commitParams = (): void => {
-    try {
-      const value: unknown = JSON.parse(params)
-      if (!isRecord(value)) {
-        setParamsError('Parameters must be a JSON object.')
-        return
-      }
-      onChange({ ...action, params: value as Record<string, JsonValue> })
-      setParamsError('')
-    } catch {
-      setParamsError('Parameters must be valid JSON.')
-    }
-  }
+  const paramsId = useId()
 
   return (
     <li className="fs-action-definition">
@@ -58,26 +42,12 @@ function CodeActionEditor({
           onChange={(event) => onChange({ ...action, body: event.target.value })}
         />
       </label>
-      <label>
-        Default parameters
-        <textarea
-          className="fs-code__area"
-          rows={4}
-          value={params}
-          aria-invalid={paramsError ? true : undefined}
-          {...(paramsError ? { 'aria-describedby': errorId } : {})}
-          onChange={(event) => {
-            setParams(event.target.value)
-            setParamsError('')
-          }}
-          onBlur={commitParams}
-        />
-      </label>
-      {paramsError && (
-        <p id={errorId} className="fs-languages__error" role="alert">
-          {paramsError}
-        </p>
-      )}
+      <label htmlFor={paramsId}>Default parameters</label>
+      <ParamsInput
+        id={paramsId}
+        params={action.params}
+        onChange={(params) => onChange({ ...action, params })}
+      />
     </li>
   )
 }
@@ -320,7 +290,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
               const action = actions[actionKey]!
               return (
                 <CodeActionEditor
-                  key={`${actionKey}:${paramsText(action.params)}`}
+                  key={actionKey}
                   action={action}
                   onChange={(next) => api.setCodeActions({ ...actions, [actionKey]: next })}
                   onRemove={() => {
