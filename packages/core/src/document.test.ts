@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { runActions } from './actions.js'
 import { loadDocument } from './document.js'
-import { createDocument } from './factory.js'
+import { createDocument, prop } from './factory.js'
+import { duplicateNode, insertNode } from './tree.js'
 
 describe('loadDocument', () => {
   it('loads a current valid document without mutating it', () => {
@@ -27,6 +29,59 @@ describe('loadDocument', () => {
     expect(result.document.settings).toEqual({})
     expect(input).not.toHaveProperty('actions')
     expect(input).not.toHaveProperty('settings')
+  })
+
+  it('gives a code action saved without parameters the empty ones it needs to run', () => {
+    const go = { name: 'go', body: 'return []' }
+    const kept = { name: 'kept', body: 'return []', params: { target: 'status' } }
+    const input = { ...createDocument('Contact', 'contact'), actions: { go, kept } }
+
+    const result = loadDocument(input)
+
+    if (!result.ok) throw new Error('loadDocument refused an action with no params')
+    expect(result.document.actions).toEqual({ go: { ...go, params: {} }, kept })
+    expect(go).not.toHaveProperty('params')
+    expect(
+      runActions(
+        [{ type: 'code', name: 'go' }],
+        result.document.actions,
+        {},
+        { event: 'onClick', nodeKey: 'button', address: 'button' },
+        { evaluate: () => [{ kind: 'halt' }] },
+      ),
+    ).toEqual({ ok: true, effects: [{ kind: 'halt' }] })
+  })
+
+  it.each([
+    ['a Map', new Map([['go', { name: 'go', body: '', params: {} }]])],
+    ['a Date', new Date(0)],
+    ['a Map as one action', { go: new Map([['name', 'go']]) }],
+    [
+      'a class instance as one action',
+      {
+        go: new (class {
+          name = 'go'
+          body = ''
+        })(),
+      },
+    ],
+  ])('refuses actions held as %s rather than loading without them', (_what, actions) => {
+    expect(loadDocument({ ...createDocument('Contact', 'contact'), actions })).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
+    })
+  })
+
+  it.each([null, 'go', []])('still rejects action params that are %j', (params) => {
+    const input = {
+      ...createDocument('Contact', 'contact'),
+      actions: { go: { name: 'go', body: 'return []', params } },
+    }
+
+    expect(loadDocument(input)).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'actions.go has params that are not an object.' }],
+    })
   })
 
   it.each([null, [], 'document'])('rejects a non-document value (%s)', (input) => {
@@ -98,12 +153,28 @@ describe('loadDocument', () => {
     ])
   })
 
+  it('DOC-LOAD-01: loads an edited document whose components share an object', () => {
+    const document = createDocument('Contact', 'contact')
+    const field = { key: 'field', type: 'TextField', props: { label: prop('Name') } }
+    const one = insertNode(document.root, document.root.key, field)
+    const copy = duplicateNode(one, 'field')
+    if (!copy) throw new Error('duplicateNode refused a node it should copy')
+    expect(copy.props['label']).toBe(field.props.label)
+    const edited = { ...document, root: insertNode(one, document.root.key, copy) }
+
+    expect(loadDocument(edited)).toEqual({ ok: true, document: edited })
+  })
+
   it('rejects values that cannot cross a JSON boundary', () => {
     const document = createDocument('Contact', 'contact')
     const cyclic: Record<string, unknown> = { ...document }
     cyclic['self'] = cyclic
 
-    expect(loadDocument(cyclic).ok).toBe(false)
+    // The message, because a missed cycle would still be refused, as too many values.
+    expect(loadDocument(cyclic)).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
+    })
     expect(
       loadDocument({
         ...document,
@@ -111,6 +182,18 @@ describe('loadDocument', () => {
       }).ok,
     ).toBe(false)
     expect(loadDocument({ ...document, settings: { score: Number.NaN } }).ok).toBe(false)
+    expect(
+      loadDocument({
+        ...document,
+        root: {
+          ...document.root,
+          props: { due: { kind: 'static', value: new Date(0) } },
+        },
+      }),
+    ).toEqual({
+      ok: false,
+      errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
+    })
     expect(
       loadDocument(
         new Proxy(
