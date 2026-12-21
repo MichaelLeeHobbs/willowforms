@@ -371,6 +371,7 @@ describe('safeStyleValue', () => {
 
   it.each([
     ['a bare url', 'url(https://evil.example/p.png)'],
+    ['a url with space before its parenthesis', 'url (https://evil.example/p.png)'],
     ['a url behind a custom property fallback', 'var(--x, url(https://evil.example/p.png))'],
     ['an image-set', 'image-set("https://evil.example/p.png" 1x)'],
     ['a prefixed image-set', '-webkit-image-set("https://evil.example/p.png" 1x)'],
