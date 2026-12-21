@@ -114,16 +114,16 @@ that only shows up in a long authoring session.
 
 ## Rules
 
-| Rule                         | In one sentence                                                                                  | Held by                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `packages-point-down`        | A package imports only what its row in Packages allows                                           | `eslint.config.js` for core, and for kits and component libraries in the designer; review for the rest |
-| `core-runs-anywhere`         | Core uses no Node built-in module and no Node-only global                                        | `eslint.config.js`                                                                                     |
-| `package-entry-only`         | One package reaches another through its entry file                                               | `exports` in each `package.json`, for published packages                                               |
-| `cycle`                      | No runtime import cycle                                                                          | `knip --cycles`                                                                                        |
-| `renderers-spread-nodeprops` | Every kit renderer spreads `nodeProps` onto its outermost DOM element                            | `test/kit-contract.test.tsx`                                                                           |
-| `core-owns-document-work`    | Loading, migration, normalization, tree operations and server-capable validation live in core    | review                                                                                                 |
-| `one-import-boundary`        | An imported document crosses one validation and normalization boundary before normal runtime use | review                                                                                                 |
-| `tree-ops-immutable`         | A tree operation shares structure, and returns the same tree when nothing changed                | `packages/core/src/tree.test.ts` for updates, removals and illegal moves; review for the rest          |
+| Rule                         | In one sentence                                                                                  | Held by                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `packages-point-down`        | A package imports only what its row in Packages allows                                           | `eslint.config.js`, and each `rootDir` for a relative path                                    |
+| `core-runs-anywhere`         | Core uses no Node built-in module and no Node-only global                                        | `eslint.config.js`                                                                            |
+| `package-entry-only`         | One package reaches another through its entry file                                               | `eslint.config.js`, and `exports` in each `package.json` for published packages               |
+| `cycle`                      | No runtime import cycle                                                                          | `knip --cycles`                                                                               |
+| `renderers-spread-nodeprops` | Every kit renderer spreads `nodeProps` onto its outermost DOM element                            | `test/kit-contract.test.tsx`                                                                  |
+| `core-owns-document-work`    | Loading, migration, normalization, tree operations and server-capable validation live in core    | review                                                                                        |
+| `one-import-boundary`        | An imported document crosses one validation and normalization boundary before normal runtime use | review                                                                                        |
+| `tree-ops-immutable`         | A tree operation shares structure, and returns the same tree when nothing changed                | `packages/core/src/tree.test.ts` for updates, removals and illegal moves; review for the rest |
 
 ## CSS isolation
 
