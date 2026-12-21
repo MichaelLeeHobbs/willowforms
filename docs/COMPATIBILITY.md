@@ -11,7 +11,7 @@ changes must be deliberate and documented rather than arriving as incidental ref
 - Current evergreen Chromium, Firefox, and Safari for runtime use. Automated browser coverage currently
   gates Chromium; the other engines are compatibility targets, not yet CI gates.
 
-CI typechecks and runs the unit and integration suites twice: on React 19 with Material UI 9, and on React 18 with Material UI 7. The browser suites run on React 19 with Material UI 9.
+CI typechecks and runs the unit and integration suites twice: on React 19 with Material UI 9, and on the oldest release of every peer range, which is React 18.0.0 with Material UI 7.0.0 and `@emotion/react` 11.5.0. The second run types React with `@types/react` 18.2.8. The browser suites run on React 19 with Material UI 9.
 
 ## Change rules
 

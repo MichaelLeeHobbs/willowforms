@@ -4,6 +4,7 @@ import { relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+/** @param {string} path */
 const slashes = (path) => path.split(sep).join('/')
 
 // Found, not listed, and exported so `check-dist.mjs` checks the same files.
@@ -15,10 +16,12 @@ export const ASSETS = readdirSync(resolve(root, 'packages'), { withFileTypes: tr
       .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
       .map((entry) => {
         const from = resolve(entry.parentPath, entry.name)
-        return [
+        /** @type {[from: string, to: string]} */
+        const asset = [
           slashes(relative(root, from)),
           'packages/' + pkg.name + '/dist/' + slashes(relative(src, from)),
         ]
+        return asset
       })
   })
 

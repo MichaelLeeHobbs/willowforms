@@ -41,15 +41,22 @@ const NODE_BUILTINS = builtinModules.filter((name) => !name.startsWith('node:'))
 const NODE_MESSAGE =
   '@willowforms/core also runs in the browser, where a Node built-in module does not exist: use a Web-standard API or take what you need as an argument.'
 
+/** @param {string[]} names */
 const packagesNamed = (names) => `^(${names.join('|')})(/|$)`
 
-/** Every @willowforms package except these. A subpath is refused too: a package is reached by its entry. */
+/**
+ * Every @willowforms package except these. A subpath is refused too: a package is reached by its entry.
+ *
+ * @param {string[]} allowed
+ */
 const otherWillowFormsPackages = (...allowed) => `^@willowforms/(?!(${allowed.join('|')})$)`
 
 /**
  * `no-restricted-imports` sees neither `import()` nor `import('x').T`, so those need a selector.
  *
  * `[/]` rather than an escaped slash: a bare `/` ends an esquery regex literal.
+ *
+ * @param {string} regex
  */
 const inlineImportOf = (regex) =>
   `:matches(ImportExpression, TSImportType)[source.value=/${regex.replaceAll('/', '[/]')}/]`
@@ -74,6 +81,10 @@ const RELATIVE_PACKAGE_PATH = {
  * What a package may not import, in every spelling. The selectors run under a second name for
  * `no-restricted-syntax`, because a shared helper's one definition has to be able to disable that
  * rule and nothing may disable this one. `test/eslint.config.test.ts` holds the "nothing".
+ *
+ * @param {{ regex: string; message: string }[]} packages
+ * @param {{ selector: string; message: string }[]} [syntax]
+ * @returns {import('eslint').Linter.RulesRecord}
  */
 const boundary = (packages, syntax = []) => {
   const refused = [...packages, RELATIVE_PACKAGE_PATH]
@@ -88,6 +99,7 @@ const boundary = (packages, syntax = []) => {
   }
 }
 
+/** @param {string[]} names */
 const declares = (names) =>
   `:matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(${names.join('|')})$/]`
 
@@ -124,6 +136,8 @@ const SHARED_HELPERS = {
  * own name is one of its child identifiers, so `:function > Identifier` also reports parameters.
  * It does not see destructured names, defaulted or rest parameters, method names or export aliases.
  * Joins lists as SHARED_HELPERS does.
+ *
+ * @param {string} pattern An esquery regex or string.
  */
 const named = (pattern) =>
   `:matches(VariableDeclarator, ClassDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)[id.name=${pattern}], :function > Identifier[name=${pattern}]`
@@ -170,8 +184,16 @@ const RETIRED_NAMES = [
  */
 const OPERANDS = ['right', 'left', 'left.right', 'left.left', 'left.left.right', 'left.left.left']
 
+/** @typedef {(path: string) => string} OperandTest A selector for the operand at that attribute path. */
+
+/**
+ * @param {'&&' | '||'} operator
+ * @param {OperandTest} typeofTest
+ * @param {OperandTest} arrayTest
+ */
 const recordChecks = (operator, typeofTest, arrayTest) => {
   const chain = `LogicalExpression[operator='${operator}']`
+  /** @type {OperandTest} */
   const through = (path) => {
     const steps = path.split('.').slice(0, -1)
     return steps
@@ -179,6 +201,7 @@ const recordChecks = (operator, typeofTest, arrayTest) => {
       .map((p) => `[${p}.type='LogicalExpression'][${p}.operator='${operator}']`)
       .join('')
   }
+  /** @type {(path: string, test: OperandTest) => string} */
   const at = (path, test) => through(path) + test(path)
   const selectors = []
   for (const a of OPERANDS) {
@@ -190,8 +213,10 @@ const recordChecks = (operator, typeofTest, arrayTest) => {
   return selectors
 }
 
+/** @type {(comparison: '===' | '!==') => OperandTest} */
 const typeofObject = (comparison) => (p) =>
   `[${p}.type='BinaryExpression'][${p}.operator='${comparison}'][${p}.left.operator='typeof'][${p}.right.value='object']`
+/** @type {OperandTest} */
 const isArrayCall = (p) =>
   `[${p}.type='CallExpression'][${p}.callee.object.name='Array'][${p}.callee.property.name='isArray']`
 
@@ -249,6 +274,9 @@ const KIT_PROP_HELPERS = {
  * The hooks and React presets ship some rules as `"warn"`; this raises every rule to error so an
  * editor agrees with CI. `--max-warnings 0` on the lint script is not redundant with
  * it: that catches warn-severity rules from any plugin. Tests hold both in place.
+ *
+ * @param {Partial<import('eslint').Linter.RulesRecord>} rules
+ * @returns {import('eslint').Linter.RulesRecord}
  */
 const erroring = (rules) =>
   Object.fromEntries(
@@ -263,6 +291,9 @@ const HOOKS_RULES = erroring(reactHooks.configs.recommended.rules)
 
 const REACT_PRESET = eslintReact.configs['recommended-type-checked']
 
+/** @type {{ 'react-x'?: object }} */
+const { 'react-x': REACT_SETTINGS } = REACT_PRESET.settings ?? {}
+
 /**
  * @eslint-react has its own versions of the hooks preset's rules under the same short
  * names, the overlap its `disable-conflict-eslint-plugin-react-hooks` config lists.
@@ -273,7 +304,7 @@ const hookNames = new Set(
 )
 const REACT_RULES = erroring(
   Object.fromEntries(
-    Object.entries(REACT_PRESET.rules).filter(
+    Object.entries(REACT_PRESET.rules ?? {}).filter(
       ([name]) => !hookNames.has(name.replace(/^@eslint-react\//, '')),
     ),
   ),
@@ -335,7 +366,7 @@ export default tseslint.config(
      * The oldest React the packages' peer range accepts, so the React 19 suggestions
      * (`use`, `<Context>` as a provider) stay quiet: React 18 has neither.
      */
-    settings: { 'react-x': { ...REACT_PRESET.settings['react-x'], version: '18.0.0' } },
+    settings: { 'react-x': { ...REACT_SETTINGS, version: '18.0.0' } },
     plugins: {
       ...REACT_PRESET.plugins,
       'react-hooks': reactHooks,
@@ -382,7 +413,13 @@ export default tseslint.config(
   {
     files: ['packages/*/src/**/*.{ts,tsx}'],
     plugins: {
-      boundary: { rules: { 'no-restricted-syntax': builtinRules.get('no-restricted-syntax') } },
+      boundary: {
+        rules: {
+          'no-restricted-syntax': /** @type {import('eslint').Rule.RuleModule} */ (
+            builtinRules.get('no-restricted-syntax')
+          ),
+        },
+      },
     },
     rules: { '@typescript-eslint/triple-slash-reference': ['error', { types: 'never' }] },
   },
@@ -538,7 +575,7 @@ export default tseslint.config(
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
   },
 
-  // Config and script files run outside the type-checked project graph.
+  // `pnpm typecheck` covers these files; only the lint rules that read types stay off for them.
   {
     files: ['*.config.js', 'scripts/**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
