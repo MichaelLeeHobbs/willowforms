@@ -25,7 +25,7 @@ export const designer = (
 )
 ```
 
-`createDocument(name, id)` makes an empty form. Pass a form you stored through `loadDocument` instead, which returns it at the current version or the reasons it was refused.
+`createDocument(name, id)` makes an empty form. For a stored form, call `loadDocument(stored)`: it returns `{ ok: true, document }` at the current version, or `{ ok: false, errors }`.
 
 `initialDocument` is **not** a controlled prop. It is read once, at mount, and every later value is ignored. [The public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#embedding-the-designer) states the contract.
 

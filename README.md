@@ -104,7 +104,7 @@ pnpm build        # tsc --build across all packages
 
 The playground's **Examples** gallery includes ten editable forms, from feedback and event registration to a detailed six-page D&D character sheet. Search or filter the gallery, open a form, and use **Preview** to try it with either kit. **Form data JSON** shows the current answers. Completion buttons simulate submission without sending data. Each example keeps its own design draft; preview answers are temporary. See the [demo guide](apps/playground/EXAMPLES.md) for the full collection and direct links.
 
-A new form starts from `createDocument`. Pass one you stored through `loadDocument` instead, which returns it at the current version or the reasons it was refused.
+A new form starts from `createDocument`. For a stored form, call `loadDocument(stored)`: it returns `{ ok: true, document }` at the current version, or `{ ok: false, errors }`.
 
 ```tsx
 import { createDocument } from '@willowforms/core'
@@ -115,12 +115,14 @@ import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 
 declare const save: (document: FormDocument) => void
 
-const document = createDocument('Untitled form', crypto.randomUUID())
+const newForm = createDocument('Untitled form', crypto.randomUUID())
 
 export const designer = (
-  <Designer initialDocument={document} kit={muiKit} rendererKit={muiRendererKit} onChange={save} />
+  <Designer initialDocument={newForm} kit={muiKit} rendererKit={muiRendererKit} onChange={save} />
 )
 ```
+
+`onChange` is called once at mount with the document you passed in, then on every change, so save only when the document differs from the one you last saved.
 
 Form renderer only, no designer:
 

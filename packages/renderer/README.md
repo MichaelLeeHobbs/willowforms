@@ -88,7 +88,7 @@ draws its components, but they cannot be selected in the designer and the docume
 
 ### The root component
 
-Declare exactly one component as the `root`, and give it the type `Screen`. `createDocument` and `emptyRoot` always make a `Screen` node, so a kit whose root has another name draws every new form through its fallback.
+Declare exactly one component as the `root`, and give it the type `Screen`. `createDocument` and `emptyRoot` always make a `Screen` node, so a kit whose root has another name draws every new form as its `fallback` or, without one, as a "No renderer" notice with none of the form's fields.
 
 [The kit contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/02-kit-contract.md#writing-your-own-kit) lists the rest of what a kit must satisfy.
 

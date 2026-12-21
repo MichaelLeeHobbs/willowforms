@@ -57,7 +57,7 @@ export interface DesignerProps {
   /**
    * False turns off editing raw CSS, expressions, JSON and code action source. What a document
    * already holds is kept. Not a security control: an imported file can still carry any of them. See
-   * [12-api.md](../../../docs/spec/12-api.md#embedding-the-designer).
+   * [the public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#embedding-the-designer).
    */
   rawEditing?: boolean
 }
