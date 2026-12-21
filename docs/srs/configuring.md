@@ -34,6 +34,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 | CONF-PROP-24 | The system shall let an author choose a comfortable or compact density for the whole form when the kit supports density.                                                                                                                            | P2  | Test       | Accepted                   |
 | CONF-PROP-25 | The system shall give each property the editor its kit declares, unless the host has turned raw editing off and the editor is JSON: single-line text, multi-line text, number, checkbox, picker, image, choice options, JSON, colour, icon or code. | P1  | Test       | Accepted                   |
 | CONF-PROP-26 | The system shall offer an expression as a property's value unless the property's kit forbids one or the host has turned raw editing off.                                                                                                            | P1  | Test       | Accepted                   |
+| CONF-PROP-27 | The system shall start the new mode of a property empty when the author switches its mode, except that text switched to a translation shall become the default language's text for that translation.                                                | P1  | Test       | Proposed                   |
 
 - CONF-PROP-01: source: docs/spec/06-inspector.md "Tabs". The tablist's keyboard behaviour belongs to `A11Y`.
 - CONF-PROP-02: source: docs/spec/06-inspector.md "Properties" ("One row per `PropSchema` ... in declaration order. Above them, the component's key").
@@ -54,6 +55,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-PROP-24: source: docs/spec/11-theming.md "Form density"; packages/designer/src/panels/FormSettings.tsx (the density control, offered only when the kit's root declares `density`). Found missing while drafting `WORK`: CAT-LAY-15 assigned this control to `CONF`. How density inherits is CAT-LAY-15 and CAT-LAY-16.
 - CONF-PROP-25: source: independent review of PR 273 on 2026-12-07. Replaces CONF-PROP-05, which offers the JSON editor even while HOST-DSGN-11 forbids it.
 - CONF-PROP-26: source: independent review of PR 273 on 2026-12-07. Replaces CONF-PROP-09, which contradicts HOST-DSGN-10.
+- CONF-PROP-27: source: issue 706, found in the beta release review, where making a form bilingual meant retyping every string. Would replace CONF-PROP-12, whose reason, that an expression seeded with a label looks authored and is broken, does not hold for a translation. docs/spec/07-bindings.md "Switching modes discards the value"; packages/designer/src/panels/Binding.test.tsx "keeps the text as the default language of a translation, in one undo step".
 
 ## Choices (OPT)
 

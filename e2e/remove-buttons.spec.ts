@@ -119,7 +119,7 @@ test('every button that removes something draws the trash icon, and × only clos
 
   await select('trigger')
   await tab('Actions')
-  await expectAll(panel, ['Remove clearValue'])
+  await expectAll(panel, ['Remove Clear field value on onClick'])
 
   await select('art')
   await tab('Properties')

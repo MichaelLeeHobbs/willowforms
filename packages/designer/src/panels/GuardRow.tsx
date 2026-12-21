@@ -55,6 +55,7 @@ export function GuardRow({
           id={id + '-mode'}
           className="fs-binding__mode"
           value={mode}
+          aria-describedby={testable === 0 ? id + '-hint' : undefined}
           onChange={(e) => {
             const chosen = e.target.value
             if (chosen === 'always') return onChange(undefined)
@@ -102,7 +103,7 @@ export function GuardRow({
       </div>
 
       {testable === 0 && (
-        <p className="fs-prop-row__hint">
+        <p id={id + '-hint'} className="fs-prop-row__hint">
           No other component holds data yet, so there is nothing to test against.
         </p>
       )}

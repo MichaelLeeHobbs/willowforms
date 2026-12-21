@@ -78,7 +78,8 @@ export function BindingKindPicker({
           if (kind === current) return
 
           /*
-           * Each kind starts empty: a value from one kind means nothing in another
+           * Each kind starts empty: a value from one kind means nothing in another. Text turned
+           * into a translation is the exception, and `PropRow` carries it
            * (docs/spec/07-bindings.md).
            */
           switch (kind) {
@@ -161,6 +162,8 @@ export interface TranslationEditorProps {
   onTranslate: (language: string, key: string, text: string) => void
   /** `DesignerApi['batch']`, so a key change is one undo step. */
   batch: (run: () => void) => void
+  /** The id of a warning that the default language's text is missing. */
+  missingId?: string | undefined
 }
 
 function TranslationKeyField({
@@ -211,6 +214,7 @@ export function TranslationEditor({
   onChange,
   onTranslate,
   batch,
+  missingId,
 }: TranslationEditorProps): ReactNode {
   return (
     <>
@@ -251,6 +255,9 @@ export function TranslationEditor({
                 type="text"
                 dir={language.bidi}
                 value={text}
+                {...(missingId && tag === defaultLanguage
+                  ? { 'aria-invalid': true, 'aria-describedby': missingId }
+                  : {})}
                 onChange={(e) => onTranslate(tag, value.key, e.target.value)}
               />
             </li>

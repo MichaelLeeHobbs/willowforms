@@ -4,13 +4,15 @@ import {
   indexKit,
   backgroundImageProps,
   keyScopesFor,
+  parseDeclarations,
   readDeclaration,
   safeDeclarations,
+  safeStyleValue,
   setDeclaration,
 } from '@willowforms/core'
 import type { Device, Kit } from '@willowforms/core'
 
-import type { DesignerApi } from '../store.js'
+import type { DesignerApi, RenameResult } from '../store.js'
 import { DraftInput } from './DraftInput.js'
 import { PropRows } from './Properties.js'
 import { FriendlyStyle } from './FriendlyStyle.js'
@@ -128,11 +130,14 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             key={node.key + ':' + device + ':' + control.name}
             control={control}
             value={readDeclaration(text, control.name)}
-            onCommit={(next) => {
+            onCommit={(draft) => {
+              const next = draft.trim()
+              if (next && !safeStyleValue(next)) return { ok: false, reason: REFUSED_VALUE }
               const written = setDeclaration(text, control.name, next)
-              if (written && !safeDeclarations(written)) return false
+              if (readDeclaration(written, control.name) !== next)
+                return { ok: false, reason: 'Close the quotes in the CSS below first.' }
               api.setNodeCss(node.key, device, written)
-              return true
+              return { ok: true }
             }}
           />
         ))}
@@ -152,6 +157,17 @@ const REFUSED_TEXT =
   'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
   'unclosed quotes, or calls to url(), image-set(), element() or cross-fade().'
 
+const REFUSED_VALUE =
+  'That value cannot be written as CSS: one value may not contain ; or !, and ' + REFUSED_TEXT
+
+/** Names the stored declarations that are refused, where the text splits into any. */
+function refusedNames(css: string): string {
+  const names = parseDeclarations(css)
+    .filter(([name, value]) => !safeDeclarations(name + ': ' + value))
+    .map(([name]) => name)
+  return names.length > 0 ? ' because of ' + [...new Set(names)].join(', ') : ''
+}
+
 const canWrite = (css: string): boolean => css.trim() === '' || safeDeclarations(css) !== undefined
 
 function DeclarationField({
@@ -162,7 +178,7 @@ function DeclarationField({
   control: { name: string; label: string; placeholder: string }
   value: string
 
-  onCommit: (next: string) => boolean
+  onCommit: (draft: string) => RenameResult
 }): ReactNode {
   const idBase = useId()
 
@@ -174,11 +190,7 @@ function DeclarationField({
         placeholder={control.placeholder}
         value={value}
         keepRefused
-        onCommit={(draft) =>
-          onCommit(draft)
-            ? { ok: true }
-            : { ok: false, reason: 'That value cannot be written as CSS: ' + REFUSED_TEXT }
-        }
+        onCommit={onCommit}
       />
     </div>
   )
@@ -223,7 +235,7 @@ function RawCss({
       >
         {canWrite(value)
           ? 'Declarations only, applied to this component. Selectors cannot reach inside it.'
-          : 'This styling is not applied: ' + REFUSED_TEXT}
+          : 'None of this styling is applied' + refusedNames(value) + ': ' + REFUSED_TEXT}
       </p>
     </div>
   )

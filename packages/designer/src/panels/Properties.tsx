@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ComponentNode,
@@ -308,10 +308,15 @@ export function PropRow({
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
-  const flagged = missing
-    ? { 'aria-invalid': true as const, 'aria-describedby': id + '-missing' }
-    : {}
+  const hintId = schema.hint === undefined ? undefined : id + '-hint'
+  const described = [missing && id + '-missing', hintId].filter(Boolean).join(' ') || undefined
+  const flagged = {
+    ...(missing ? { 'aria-invalid': true as const } : {}),
+    'aria-describedby': described,
+  }
   const isSet = value !== undefined
+  // The value an unbound row shows, and none for a binding.
+  const raw = value === undefined ? defaultValue : value.kind === 'static' ? value.value : undefined
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
 
   const kindPicker = (
@@ -323,77 +328,16 @@ export function PropRow({
         translationSeed ?? freshKey(translationKey(componentKey, schema.name), taken)
       }
       {...(seedProps(dataKeys, rowDataKeys) ?? {})}
-      onChange={onChange}
+      onChange={(next) => {
+        if (next?.kind !== 'i18n' || typeof raw !== 'string' || raw === '') return onChange(next)
+        batch(() => {
+          onChange(next)
+          onTranslate(defaultLanguage, next.key, raw)
+        })
+      }}
     />
   )
   const reset = <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
-
-  if (value?.kind === 'computed') {
-    return (
-      <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
-        <label htmlFor={id}>{schema.label}</label>
-        {reset}
-        <div className="fs-prop-row__control">
-          {kindPicker}
-          <ComputedEditor
-            id={id}
-            label={schema.label}
-            value={value}
-            withoutEvaluator="it resolves to nothing rather than throwing, so the component still renders."
-            onChange={onChange}
-          />
-        </div>
-      </div>
-    )
-  }
-
-  if (value?.kind === 'i18n') {
-    return (
-      <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
-        <label htmlFor={id}>{schema.label}</label>
-        {reset}
-        <div className="fs-prop-row__control">
-          {kindPicker}
-          <TranslationEditor
-            id={id}
-            value={value}
-            languages={languages}
-            defaultLanguage={defaultLanguage}
-            translations={translations}
-            onChange={onChange}
-            onTranslate={onTranslate}
-            batch={batch}
-          />
-        </div>
-        {missing && (
-          <p id={id + '-missing'} className="fs-prop-row__hint is-error">
-            {missing}
-          </p>
-        )}
-      </div>
-    )
-  }
-
-  if (value?.kind === 'condition') {
-    return (
-      <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
-        {/* Not a label: the condition editor's controls carry their own. */}
-        <span className="fs-prop-row__caption">{schema.label}</span>
-        {reset}
-        <div className="fs-prop-row__control">
-          {kindPicker}
-          <ConditionEditor
-            id={id}
-            subject={schema.label}
-            value={value.condition}
-            dataKeys={dataKeys}
-            rowDataKeys={rowDataKeys}
-            onChange={(condition) => onChange({ kind: 'condition', condition })}
-          />
-        </div>
-      </div>
-    )
-  }
 
   const name = (
     <>
@@ -408,7 +352,62 @@ export function PropRow({
     </>
   )
 
-  const raw = value?.kind === 'static' ? value.value : defaultValue
+  if (value?.kind === 'computed' || value?.kind === 'i18n' || value?.kind === 'condition') {
+    return (
+      <div className="fs-prop-row fs-prop-row--wide is-set is-binding">
+        {value.kind === 'condition' ? (
+          <span id={id + '-caption'} className="fs-prop-row__caption">
+            {name}
+          </span>
+        ) : (
+          <label id={id + '-caption'} htmlFor={id}>
+            {name}
+          </label>
+        )}
+        {reset}
+        {/* The editors name their own controls, so the property's name is the group's. */}
+        <div className="fs-prop-row__control" role="group" aria-labelledby={id + '-caption'}>
+          {kindPicker}
+          {value.kind === 'computed' ? (
+            <ComputedEditor
+              id={id}
+              label={schema.label}
+              value={value}
+              withoutEvaluator="it resolves to nothing rather than throwing, so the component still renders."
+              onChange={onChange}
+            />
+          ) : value.kind === 'i18n' ? (
+            <TranslationEditor
+              id={id}
+              value={value}
+              languages={languages}
+              defaultLanguage={defaultLanguage}
+              translations={translations}
+              onChange={onChange}
+              onTranslate={onTranslate}
+              batch={batch}
+              missingId={missing && id + '-missing'}
+            />
+          ) : (
+            <ConditionEditor
+              id={id}
+              subject={schema.label}
+              value={value.condition}
+              dataKeys={dataKeys}
+              rowDataKeys={rowDataKeys}
+              onChange={(condition) => onChange({ kind: 'condition', condition })}
+            />
+          )}
+        </div>
+        {missing && (
+          <p id={id + '-missing'} className="fs-prop-row__hint is-error">
+            {missing}
+          </p>
+        )}
+      </div>
+    )
+  }
+
   const labels =
     (schema.editor === 'options' || schema.editor === 'json') && hasLabels(raw) ? raw : undefined
   const wide = schema.editor === 'options' || schema.editor === 'image' || labels !== undefined
@@ -439,6 +438,7 @@ export function PropRow({
           <input
             id={id}
             type="checkbox"
+            aria-describedby={described}
             checked={raw === true}
             onChange={(e) => set(e.target.checked)}
           />
@@ -446,6 +446,7 @@ export function PropRow({
           <input
             id={id}
             type="number"
+            aria-describedby={described}
             value={typeof raw === 'number' ? raw : ''}
             onChange={(e) =>
               // `Number('1e999')` is Infinity and `Number('-')` is NaN, and neither is JSON.
@@ -457,7 +458,7 @@ export function PropRow({
         ) : schema.editor === 'select' ? (
           <select
             id={id}
-
+            aria-describedby={described}
             value={jsonToString(raw)}
             onChange={(e) =>
               e.target.value === ''
@@ -474,11 +475,17 @@ export function PropRow({
             ))}
           </select>
         ) : schema.editor === 'image' ? (
-          <ImageSource id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
+          <ImageSource
+            id={id}
+            hintId={hintId}
+            value={typeof raw === 'string' ? raw : ''}
+            onChange={set}
+          />
         ) : schema.editor === 'options' ? (
           <OptionsEditor
             id={id}
             labelledBy={id + '-caption'}
+            hintId={hintId}
             value={raw}
             {...(node ? { node } : {})}
             onChange={set}
@@ -486,6 +493,7 @@ export function PropRow({
         ) : schema.editor === 'json' ? (
           <JsonEditor
             id={id}
+            hintId={hintId}
             value={raw}
             onChange={set}
             onClear={() => value !== undefined && onChange(undefined)}
@@ -493,14 +501,25 @@ export function PropRow({
         ) : schema.editor === 'color' ? (
           <ColorInput
             id={id}
+            hintId={hintId}
             label={schema.label}
             value={typeof raw === 'string' ? raw : ''}
             onChange={set}
           />
         ) : schema.editor === 'icon' ? (
-          <IconEditor id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
+          <IconEditor
+            id={id}
+            hintId={hintId}
+            value={typeof raw === 'string' ? raw : ''}
+            onChange={set}
+          />
         ) : schema.editor === 'code' ? (
-          <CodeEditor id={id} value={typeof raw === 'string' ? raw : ''} onChange={set} />
+          <CodeEditor
+            id={id}
+            hintId={hintId}
+            value={typeof raw === 'string' ? raw : ''}
+            onChange={set}
+          />
         ) : (
           <input
             id={id}
@@ -533,7 +552,11 @@ export function PropRow({
           {missing}
         </p>
       )}
-      {schema.hint && <p className="fs-prop-row__hint">{schema.hint}</p>}
+      {schema.hint && (
+        <p id={hintId} className="fs-prop-row__hint">
+          {schema.hint}
+        </p>
+      )}
     </div>
   )
 }
@@ -559,87 +582,59 @@ function respelled(text: string): string {
   try {
     return jsonText(JSON.parse(text) as JsonValue)
   } catch {
-    return text
+    return text.trim() === '' ? '' : text
   }
 }
 
 function JsonEditor({
   id,
+  hintId,
   value,
   onChange,
   onClear,
 }: {
   id: string
+  hintId: string | undefined
   value: JsonValue | undefined
   onChange: (value: JsonValue) => void
   onClear: () => void
 }): ReactNode {
-  const serialised = value === undefined ? '' : jsonText(value)
-  const [draft, setDraft] = useState(serialised)
-  const [committed, setCommitted] = useState(serialised)
-  const [error, setError] = useState('')
-
-  if (serialised !== committed) {
-    setCommitted(serialised)
-    setDraft(serialised)
-    if (error) setError('')
-  }
-
+  const stored = value === undefined ? '' : jsonText(value)
   return (
-    <>
-      <textarea
-        id={id}
-        rows={4}
-        spellCheck={false}
-        value={draft}
-        aria-invalid={error ? true : undefined}
-
-        {...(error ? { 'aria-describedby': id + '-error' } : {})}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape') return
-          setDraft(serialised)
-          setError('')
-        }}
-        onBlur={() => {
-          if (draft === serialised || respelled(draft) === serialised) {
-            setDraft(serialised)
-            setError('')
-            return
-          }
-          const text = draft.trim()
-          if (!text) {
-            setDraft(serialised)
-            setError('')
-            onClear()
-            return
-          }
-          let parsed: JsonValue
-          try {
-            parsed = JSON.parse(text) as JsonValue
-          } catch {
-            setError('Enter valid JSON.')
-            return
-          }
-          onChange(parsed)
-          setError('')
-        }}
-      />
-      {error && (
-        <p id={id + '-error'} className="fs-prop-row__error" role="alert">
-          {error}
-        </p>
-      )}
-    </>
+    <DraftInput
+      id={id}
+      hintId={hintId}
+      rows={4}
+      spellCheck={false}
+      keepRefused
+      value={stored}
+      normalize={(draft) => (respelled(draft) === stored ? stored : draft.trim())}
+      onCommit={(text) => {
+        if (text === '') {
+          onClear()
+          return { ok: true }
+        }
+        let next: JsonValue
+        try {
+          next = JSON.parse(text) as JsonValue
+        } catch {
+          return { ok: false, reason: 'Enter valid JSON.' }
+        }
+        onChange(next)
+        return { ok: true }
+      }}
+    />
   )
 }
 
 function IconEditor({
   id,
+  hintId,
   value,
   onChange,
 }: {
   id: string
+  hintId: string | undefined
   value: string
   onChange: (next: string) => void
 }): ReactNode {
@@ -649,7 +644,12 @@ function IconEditor({
       <span className="fs-icon-picker__preview" aria-hidden="true">
         {known ? <Icon name={value as IconName} /> : null}
       </span>
-      <select id={id} value={known ? value : ''} onChange={(e) => onChange(e.target.value)}>
+      <select
+        id={id}
+        aria-describedby={hintId}
+        value={known ? value : ''}
+        onChange={(e) => onChange(e.target.value)}
+      >
         <option value="">(none)</option>
         {ICON_NAMES.map((name) => (
           <option key={name} value={name}>
@@ -663,10 +663,12 @@ function IconEditor({
 
 function CodeEditor({
   id,
+  hintId,
   value,
   onChange,
 }: {
   id: string
+  hintId: string | undefined
   value: string
   onChange: (next: string) => void
 }): ReactNode {
@@ -677,6 +679,7 @@ function CodeEditor({
         id={id}
         className="fs-code__area"
         rows={5}
+        aria-describedby={hintId}
         spellCheck={false}
         value={value}
         onChange={(e) => onChange(e.target.value)}

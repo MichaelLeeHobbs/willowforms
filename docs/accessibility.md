@@ -31,6 +31,8 @@ These fail the build, not a review.
 | Every Remove in a nested condition has its own name, so a group's differs from its children's           | `packages/designer/src/panels/Properties.test.tsx`             |
 | Two rules of one kind are numbered, so their Removes have their own names                               | `packages/designer/src/panels/Rules.test.tsx`                  |
 | Each rule is a group named for the rule, so its Message or Apply when is told apart from another rule's | `packages/designer/src/panels/Rules.test.tsx`                  |
+| Each action, code action and nested condition is a group with its own name                              | `Actions`, `FormSettings` and `Properties` tests beside them   |
+| A kit's hint, a missing-text warning and the empty Show when note describe the control they sit beside  | `packages/designer/src/panels/Properties.test.tsx`             |
 | Inspector tabs are a real tablist with roving tabindex and arrow keys                                   | `packages/designer/src/panels/Rules.test.tsx`                  |
 | axe-core over the whole designer in twelve states                                                       | `test/a11y.test.tsx`                                           |
 | Focus really lands where it should, in a real browser                                                   | `e2e/keyboard.spec.ts`                                         |

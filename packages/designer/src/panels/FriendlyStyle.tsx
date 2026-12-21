@@ -1,6 +1,11 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { parseDeclarations, printDeclarations, safeDeclarations } from '@willowforms/core'
+import {
+  parseDeclarations,
+  printDeclarations,
+  safeDeclarations,
+  safeStyleValue,
+} from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
 
@@ -42,7 +47,9 @@ export function FriendlyStyle({
         declarations.push([name, value + (css?.getPropertyPriority(name) ? ' !important' : '')])
     }
     const next = printDeclarations(declarations)
-    if (!next || safeDeclarations(next)) onChange(next)
+    const safe = Object.values(values).every((value) => !value || safeStyleValue(value))
+    // An unclosed quote in the stored text takes in whatever is written after it.
+    if (safe && parseDeclarations(next).length === declarations.length) onChange(next)
   }
   return (
     <div className="fs-style-tools">
@@ -192,9 +199,12 @@ export function FriendlyStyle({
                   [`border-${side}-width`, value],
                   [
                     `border-${side}-style`,
-                    read(`border-${side}-style`) && read(`border-${side}-style`) !== 'none'
-                      ? read(`border-${side}-style`)
-                      : 'solid',
+                    // A style without a width draws the browser's medium one.
+                    !value
+                      ? ''
+                      : read(`border-${side}-style`) && read(`border-${side}-style`) !== 'none'
+                        ? read(`border-${side}-style`)
+                        : 'solid',
                   ],
                 ]),
               ),
@@ -338,12 +348,14 @@ function Color({
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function ColorInput({
   id,
+  hintId,
   label,
   value,
   colourOnly,
   onChange,
 }: {
   id: string
+  hintId?: string | undefined
   /** Names the swatch, since the visible label belongs to the text box. */
   label: string
   value: string
@@ -389,7 +401,7 @@ export function ColorInput({
           value={draft}
           placeholder="Default"
           aria-invalid={!valid || undefined}
-          aria-describedby={!valid ? id + '-error' : undefined}
+          aria-describedby={!valid ? id + '-error' : hintId}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {

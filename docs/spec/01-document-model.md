@@ -275,7 +275,8 @@ and the reason both work with no evaluator injected: a condition is data the eng
 somebody has to sandbox.
 
 Switching a property between modes starts the new mode empty. An expression is not a label, and seeding
-one with the other produces something that looks authored and is broken.
+one with the other produces something that looks authored and is broken. Text switched to a translation is
+the exception: it becomes the default language's text.
 
 See [07-bindings.md](07-bindings.md).
 

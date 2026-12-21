@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
@@ -47,6 +47,72 @@ function document(): FormDocument {
     settings: {},
   }
 }
+
+describe('the actions of one event', () => {
+  const setValue = { type: 'builtin' as const, name: 'setValue', params: { address: '' } }
+
+  async function openActions(change: (document: FormDocument) => void): Promise<{
+    user: ReturnType<typeof userEvent.setup>
+    latest: () => FormDocument
+  }> {
+    const user = userEvent.setup()
+    let latest = document()
+    change(latest)
+    const view = render(
+      <Designer
+        initialDocument={latest}
+        kit={kit}
+        rendererKit={rendererKit}
+        onChange={(next) => {
+          latest = next
+        }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+    await user.click(view.container.querySelector<HTMLElement>('[data-fs-tree-row="submit"]')!)
+    await user.click(screen.getByRole('tab', { name: 'Actions' }))
+    return { user, latest: () => latest }
+  }
+
+  it('A11Y-SR-25: are groups named by what they do, numbered where that repeats', async () => {
+    const { user, latest } = await openActions((start) => {
+      start.root.children![0]!.events = {
+        onClick: [setValue, { type: 'builtin', name: 'halt', params: {} }, setValue],
+      }
+    })
+
+    const names = ['Set field value 1', 'Stop actions', 'Set field value 2']
+    for (const name of names) {
+      const row = within(screen.getByRole('group', { name: name + ' on onClick' }))
+      expect(row.getByLabelText('Parameters')).toBeTruthy()
+      for (const control of ['Move up ', 'Move down ', 'Remove '])
+        expect(row.getByRole('button', { name: control + name + ' on onClick' })).toBeTruthy()
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Remove Set field value 2 on onClick' }))
+    expect(latest().root.children?.[0]?.events?.onClick?.map((ref) => ref.name)).toEqual([
+      'setValue',
+      'halt',
+    ])
+    expect(screen.getByRole('group', { name: 'Set field value on onClick' })).toBeTruthy()
+  })
+
+  it('drops a picked code action that is removed before it is added', async () => {
+    const { user } = await openActions((start) => {
+      start.actions = { save: { name: 'save', body: '', params: {} } }
+    })
+    const picker = screen.getByLabelText<HTMLSelectElement>('Action for onClick')
+    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add' })
+    await user.selectOptions(picker, 'code:save')
+    expect(add.disabled).toBe(false)
+
+    await user.click(screen.getByRole('tab', { name: 'Settings' }))
+    await user.click(screen.getByRole('button', { name: 'Remove save' }))
+
+    expect(picker.value).toBe('')
+    expect(add.disabled).toBe(true)
+  })
+})
 
 describe('action authoring', () => {
   it('wires an ordered built-in action to a declared component event', async () => {

@@ -28,26 +28,28 @@ function CodeActionEditor({
   const paramsId = useId()
 
   return (
-    <li className="fs-action-definition">
-      <div className="fs-action__head">
-        <code>{action.name}</code>
-        <RemoveButton name={action.name} onClick={onRemove} />
-      </div>
-      <label>
-        Body
-        <textarea
-          className="fs-code__area"
-          rows={6}
-          value={action.body}
-          onChange={(event) => onChange({ ...action, body: event.target.value })}
+    <li>
+      <div className="fs-action-definition" role="group" aria-label={action.name}>
+        <div className="fs-action__head">
+          <code>{action.name}</code>
+          <RemoveButton name={action.name} onClick={onRemove} />
+        </div>
+        <label>
+          Body
+          <textarea
+            className="fs-code__area"
+            rows={6}
+            value={action.body}
+            onChange={(event) => onChange({ ...action, body: event.target.value })}
+          />
+        </label>
+        <label htmlFor={paramsId}>Default parameters</label>
+        <ParamsInput
+          id={paramsId}
+          params={action.params}
+          onChange={(params) => onChange({ ...action, params })}
         />
-      </label>
-      <label htmlFor={paramsId}>Default parameters</label>
-      <ParamsInput
-        id={paramsId}
-        params={action.params}
-        onChange={(params) => onChange({ ...action, params })}
-      />
+      </div>
     </li>
   )
 }
@@ -173,6 +175,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         {languages.map((language, at) => {
           const tag = languageTag(language)
           const isDefault = tag === document.defaultLanguage
+          const spoken = nameOf(language) || tag
           return (
             // Keyed by position and tag: a document can hold one tag twice, and a duplicated React
             // key can drop a row.
@@ -191,11 +194,11 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                 <label>
                   <input
                     type="radio"
-                    name="fs-default-language"
+                    name={idBase + '-fs-default-language'}
                     checked={isDefault}
                     onChange={() => api.setLanguages(languages, tag)}
                   />
-                  Default
+                  Default <span className="fs-visually-hidden">language, {spoken}</span>
                 </label>
 
                 <label>
@@ -211,12 +214,12 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                       )
                     }
                   />
-                  Right to left
+                  Right to left<span className="fs-visually-hidden">, {spoken}</span>
                 </label>
 
                 <RemoveButton
                   className="fs-rule__remove"
-                  name={nameOf(language) || tag}
+                  name={spoken}
                   // A document with no languages renders every translation as its
                   // raw key, so the last one cannot be removed.
 
