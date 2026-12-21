@@ -179,6 +179,17 @@ describe('the PORT the server is started on', () => {
       'PORT is ' + JSON.stringify(raw) + ', which is not a port number.',
     )
   })
+
+  it('is read from the environment when the server loads', async () => {
+    vi.stubEnv('PORT', 'http')
+    vi.resetModules()
+    try {
+      await expect(import('./index.js')).rejects.toThrow('PORT is "http"')
+    } finally {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    }
+  })
 })
 
 describe('a document nested as deep as core reads', () => {
@@ -830,7 +841,13 @@ describe('the origins another page may call from', () => {
     })
 
     expect(response.headers.get('access-control-allow-origin')).toBe(expected)
-    expect(response.headers.get('access-control-allow-methods')).toContain('DELETE')
+    expect(response.headers.get('access-control-allow-methods')?.split(',')).toEqual([
+      'GET',
+      'PUT',
+      'DELETE',
+      'POST',
+      'OPTIONS',
+    ])
   })
 })
 

@@ -14,8 +14,9 @@ export default {
     'apps/demo-server/src/index.ts',
     'packages/renderer/src/heading-level.ts',
   ],
-  // A module-level mutant reruns every test, which multiplies the run time.
-  ignoreStatic: true,
+  // The guard patterns are module-level constants, so their mutants are static ones. Each reruns
+  // every test, which makes them most of the run time.
+  ignoreStatic: false,
   /*
    * `break` sits just under the measured score, so one more surviving mutant fails CI. Raise it when a
    * test kills survivors; mark a mutant no test can kill with
