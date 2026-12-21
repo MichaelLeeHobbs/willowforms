@@ -12,12 +12,10 @@ import vitest from '@vitest/eslint-plugin'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 import { builtinModules } from 'node:module'
 
-/**
- * Bare names: as gitignore patterns `@mui` matches `@mui/*` and `antd` does not match
- * `antdesign-clone`, and `dynamicImportOf` turns the same list into a regex.
- */
+/** Bare names: `packagesNamed` matches `@mui/*` for `@mui`, and not `antdesign-clone` for `antd`. */
 const COMPONENT_LIBRARIES = ['@mui', '@emotion', 'antd', '@chakra-ui', '@radix-ui']
 
 const ICON_LIBRARIES = [
@@ -43,32 +41,43 @@ const NODE_BUILTINS = builtinModules.filter((name) => !name.startsWith('node:'))
 const NODE_MESSAGE =
   '@willowforms/core also runs in the browser, where a Node built-in module does not exist: use a Web-standard API or take what you need as an argument.'
 
-const noComponentLibrary = (why) => [{ group: COMPONENT_LIBRARIES, message: why }]
+const packagesNamed = (names) => `^(${names.join('|')})(/|$)`
+
+/** Every @willowforms package except these. A subpath is refused too: a package is reached by its entry. */
+const otherWillowFormsPackages = (...allowed) => `^@willowforms/(?!(${allowed.join('|')})$)`
 
 /**
- * `no-restricted-imports` does not visit `import()`, so dynamic imports need a selector.
+ * `no-restricted-imports` sees neither `import()` nor `import('x').T`, so those need a selector.
  *
  * `[/]` rather than an escaped slash: a bare `/` ends an esquery regex literal.
  */
-const dynamicImportOf = (names) => {
-  const alternatives = names.map((name) => name.replace(/\//g, '[/]')).join('|')
-  return `ImportExpression[source.value=/^(${alternatives})([/]|$)/]`
-}
-
-const dynamicImportUnder = (prefix) =>
-  `ImportExpression[source.value=/^${prefix.replace(/\//g, '[/]')}/]`
+const inlineImportOf = (regex) =>
+  `:matches(ImportExpression, TSImportType)[source.value=/${regex.replaceAll('/', '[/]')}/]`
 
 /**
- * Only a `Literal` has `source.value`, so the selectors above miss a template literal,
+ * Only a `Literal` has `source.value`, so the selector above misses a template literal,
  * a variable or a concatenation. Refusing the shape closes every such spelling at once.
  */
-const OPAQUE_DYNAMIC_IMPORT = "ImportExpression:not([source.type='Literal'])"
+const OPAQUE_IMPORT = {
+  selector: "ImportExpression:not([source.type='Literal'])",
+  message:
+    'Name the module as a plain string. What a package may import is checked by a selector that reads the specifier, so a template literal, a variable or a concatenation is unreviewable here — which is exactly the form somebody reaches for to get around the rule.',
+}
 
-const OPAQUE_MESSAGE = (invariant, who) =>
-  `Invariant ${invariant}: name the module as a plain string. ${who} is checked by a selector that reads the specifier, so a template literal, a variable or a concatenation is unreviewable here — which is exactly the form somebody reaches for to get around the rule.`
-
-const KIT_MESSAGE =
-  'Invariant 2: the designer must not depend on a specific kit. Take a Kit and a RendererKit as props instead.'
+/**
+ * What a package may not import, in every spelling. The selectors run under a second name for
+ * `no-restricted-syntax`, because a shared helper's one definition has to be able to disable that
+ * rule and nothing may disable this one.
+ */
+const boundary = (refused, syntax = []) => ({
+  'no-restricted-imports': ['error', { patterns: refused }],
+  'boundary/no-restricted-syntax': [
+    'error',
+    ...refused.map(({ regex, message }) => ({ selector: inlineImportOf(regex), message })),
+    OPAQUE_IMPORT,
+    ...syntax,
+  ],
+})
 
 const declares = (names) =>
   `:matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(${names.join('|')})$/]`
@@ -191,39 +200,30 @@ const INLINE_RECORD_CHECK = {
     'Narrow to a plain record with isRecord from @willowforms/core (core src/guards.ts) instead of writing the typeof, null and Array.isArray check by hand.',
 }
 
-/**
- * Shared by both core blocks, because the source-only block adds Node built-ins and a later
- * flat-config block replaces an earlier block's options for the same rule.
- *
- * `patterns`, not `paths`: `paths` matches exactly and misses `react-dom/client`.
- */
-const CORE_IMPORT_PATTERNS = [
+/** The first refusals of both core blocks; the source-only block adds Node built-ins. */
+const CORE_REFUSES = [
   {
-    group: REACT,
+    regex: packagesNamed(REACT),
     message:
       'Invariant 1: @willowforms/core runs in Node. Server-side validation depends on it staying React-free.',
   },
-  ...noComponentLibrary('Invariant 1: @willowforms/core imports no component library.'),
+  {
+    regex: packagesNamed(COMPONENT_LIBRARIES),
+    message: 'Invariant 1: @willowforms/core imports no component library.',
+  },
+  {
+    // Core's own name, because its tests import it that way.
+    regex: otherWillowFormsPackages('core'),
+    message: '@willowforms/core imports no other package of this repository: they all build on it.',
+  },
 ]
 
 const CORE_SYNTAX = [
   {
-    selector: dynamicImportOf(REACT),
-    message:
-      'Invariant 1: @willowforms/core runs in Node. A dynamic import of React is still an import.',
+    // The `react-jsx` transform writes the `react/jsx-runtime` import that no rule sees.
+    selector: 'JSXElement, JSXFragment',
+    message: 'Invariant 1: JSX compiles to an import of React, and @willowforms/core has none.',
   },
-  {
-    selector: dynamicImportOf(COMPONENT_LIBRARIES),
-    message:
-      'Invariant 1: @willowforms/core imports no component library, dynamically or otherwise.',
-  },
-  {
-    selector: OPAQUE_DYNAMIC_IMPORT,
-    message: OPAQUE_MESSAGE(1, '@willowforms/core'),
-  },
-  SHARED_HELPERS,
-  INLINE_RECORD_CHECK,
-  ...RETIRED_NAMES,
 ]
 
 /** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
@@ -371,12 +371,17 @@ export default tseslint.config(
   },
 
   {
-    // `.tsx` too: core has none yet, and the rule must hold when the first one arrives.
-    files: ['packages/core/src/**/*.ts', 'packages/core/src/**/*.tsx'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: CORE_IMPORT_PATTERNS }],
-      'no-restricted-syntax': ['error', ...CORE_SYNTAX],
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    plugins: {
+      boundary: { rules: { 'no-restricted-syntax': builtinRules.get('no-restricted-syntax') } },
     },
+    rules: { '@typescript-eslint/triple-slash-reference': ['error', { types: 'never' }] },
+  },
+
+  {
+    // `.tsx` too: core has none yet, and the rule must hold when the first one arrives.
+    files: ['packages/core/src/**/*.{ts,tsx}'],
+    rules: boundary(CORE_REFUSES, CORE_SYNTAX),
   },
 
   /*
@@ -385,24 +390,16 @@ export default tseslint.config(
    * Node global or built-in module in core.
    */
   {
-    files: ['packages/core/src/**/*.ts', 'packages/core/src/**/*.tsx'],
+    files: ['packages/core/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            ...CORE_IMPORT_PATTERNS,
-            { regex: `^(node:|(${NODE_BUILTINS.join('|')})(/|$))`, message: NODE_MESSAGE },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        ...CORE_SYNTAX,
-        { selector: dynamicImportOf(NODE_BUILTINS), message: NODE_MESSAGE },
-        { selector: dynamicImportUnder('node:'), message: NODE_MESSAGE },
-      ],
+      ...boundary(
+        [
+          ...CORE_REFUSES,
+          { regex: `^(node:|(${NODE_BUILTINS.join('|')})(/|$))`, message: NODE_MESSAGE },
+        ],
+        CORE_SYNTAX,
+      ),
       'no-restricted-globals': [
         'error',
         ...[
@@ -422,48 +419,52 @@ export default tseslint.config(
   },
 
   {
-    files: ['packages/designer/src/**/*.ts', 'packages/designer/src/**/*.tsx'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            ...noComponentLibrary(
-              'Invariant 2: @willowforms/designer consumes ComponentDef metadata only. Importing a component library here leaks the kit abstraction.',
-            ),
-            {
-              group: ['@willowforms/kit-*'],
-              message: KIT_MESSAGE,
-            },
-            { group: ICON_LIBRARIES, message: ICON_MESSAGE },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: dynamicImportOf(COMPONENT_LIBRARIES),
-          message:
-            'Invariant 2: @willowforms/designer consumes ComponentDef metadata only. A dynamic import of a component library leaks the kit abstraction just as a static one does.',
-        },
-        { selector: dynamicImportOf(ICON_LIBRARIES), message: ICON_MESSAGE },
-        {
-          selector: dynamicImportUnder('@willowforms/kit-'),
-          message: KIT_MESSAGE,
-        },
-        {
-          selector: OPAQUE_DYNAMIC_IMPORT,
-          message: OPAQUE_MESSAGE(2, '@willowforms/designer'),
-        },
-        SHARED_HELPERS,
-        INLINE_RECORD_CHECK,
-        ...RETIRED_NAMES,
-      ],
-    },
+    files: ['packages/designer/src/**/*.{ts,tsx}'],
+    rules: boundary([
+      {
+        regex: packagesNamed(COMPONENT_LIBRARIES),
+        message:
+          'Invariant 2: @willowforms/designer consumes ComponentDef metadata only. Importing a component library here leaks the kit abstraction.',
+      },
+      {
+        regex: otherWillowFormsPackages('core', 'renderer'),
+        message:
+          'Invariant 2: the designer imports only @willowforms/core and @willowforms/renderer, by their entry files. It must not depend on a specific kit: take a Kit and a RendererKit as props instead.',
+      },
+      { regex: packagesNamed(ICON_LIBRARIES), message: ICON_MESSAGE },
+    ]),
   },
 
   {
-    files: ['packages/renderer/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
+    files: ['packages/renderer/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: boundary([
+      {
+        regex: otherWillowFormsPackages('core'),
+        message:
+          'The renderer imports only @willowforms/core, by its entry file: a host passes it a RendererKit as a prop.',
+      },
+      {
+        regex: packagesNamed(COMPONENT_LIBRARIES),
+        message: 'The renderer imports no component library: that belongs in a kit.',
+      },
+    ]),
+  },
+
+  {
+    files: ['packages/kit-*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: boundary([
+      {
+        regex: otherWillowFormsPackages('core', 'renderer'),
+        message:
+          'A kit imports only @willowforms/core and @willowforms/renderer, by their entry files, never another kit or the designer.',
+      },
+    ]),
+  },
+
+  {
+    files: ['packages/{core,designer,renderer}/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': ['error', SHARED_HELPERS, INLINE_RECORD_CHECK, ...RETIRED_NAMES],
     },
@@ -544,6 +545,33 @@ export default tseslint.config(
       'max-depth': ['error', 4],
       '@eslint-community/eslint-comments/require-description': 'error',
       '@eslint-community/eslint-comments/no-unlimited-disable': 'error',
+    },
+  },
+
+  // A description does not excuse a package boundary: the code moves, or the boundary does.
+  {
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    rules: {
+      '@eslint-community/eslint-comments/no-restricted-disable': [
+        'error',
+        'no-restricted-imports',
+        'no-restricted-globals',
+        'boundary/*',
+        '@typescript-eslint/triple-slash-reference',
+        '@eslint-community/eslint-comments/*',
+      ],
+      // `/* eslint no-restricted-imports: off */` would switch a rule off without disabling it.
+      '@eslint-community/eslint-comments/no-use': [
+        'error',
+        {
+          allow: [
+            'eslint-disable',
+            'eslint-disable-line',
+            'eslint-disable-next-line',
+            'eslint-enable',
+          ],
+        },
+      ],
     },
   },
 )
