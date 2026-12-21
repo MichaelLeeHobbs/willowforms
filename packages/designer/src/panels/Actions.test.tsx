@@ -97,6 +97,17 @@ describe('the actions of one event', () => {
     expect(screen.getByRole('group', { name: 'Set field value on onClick' })).toBeTruthy()
   })
 
+  it('ACT-EFF-13: offers to set a website value, by its name', async () => {
+    const { user, latest } = await openActions(() => {})
+    await user.selectOptions(screen.getByLabelText('Action for onClick'), 'Set website value')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    await user.type(screen.getByLabelText('Website value name'), 'theme{Enter}')
+    expect(latest().root.children?.[0]?.events?.onClick).toEqual([
+      { type: 'builtin', name: 'setContext', params: { path: 'theme', value: null } },
+    ])
+  })
+
   it('drops a picked code action that is removed before it is added', async () => {
     const { user } = await openActions((start) => {
       start.actions = { save: { name: 'save', body: '', params: {} } }

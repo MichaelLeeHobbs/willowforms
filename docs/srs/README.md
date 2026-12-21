@@ -113,6 +113,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-21: Proposed ACT-EFF-13, to replace ACT-EFF-05, and CONF-COND-18 (issue 746).
 - 2026-12-21: Proposed BUILD-SEL-23, BUILD-TREE-17, CONF-COND-17, CONF-RULE-26 and ACT-AUTH-31 (issues 705 and 708), and LOC-DIR-08 (issue 655).
 - 2026-12-21: Proposed DOC-SCH-19.
 - 2026-12-21: Proposed BUILD-PAL-14, BUILD-PAL-15 and BUILD-PAL-16, to replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 (issue 707).

@@ -282,7 +282,7 @@ The words never become the key. A key changes only when the author edits the Key
 
 **Status: built.** Visibility is authored here. Accessibility uses the component's ordinary properties and the [kit contract](02-kit-contract.md#accessibility-from-ordinary-properties).
 
-- **`renderWhen`.** **Built.** A Show when row offering Always, Never, a condition, or an expression.
+- **`renderWhen`.** **Built.** A Show when row offering Always, Never, a condition, or an expression. A condition tests a field, a value or a website value, which is what the designer calls a value the host supplies as context.
   `renderWhen` is a `PropValue`, so a document can hold any of its kinds: a static falsy reads as
   Never, and a static truthy or a translation key renders as Always, which is what `isVisible` does with
   them. The select names such a value "Always (unrecognised rule)", apart from Always, so choosing

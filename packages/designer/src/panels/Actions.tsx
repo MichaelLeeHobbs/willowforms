@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   clearValue: 'Clear field value',
   focus: 'Focus component',
   announce: 'Announce message',
-  setContext: 'Update context',
+  setContext: 'Set website value',
   validate: 'Validate form',
   emit: 'Emit event',
   halt: 'Stop actions',
