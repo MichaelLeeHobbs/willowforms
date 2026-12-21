@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 import {
   indexKit,
@@ -152,6 +152,8 @@ const REFUSED_TEXT =
   'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
   'unclosed quotes, or calls to url(), image-set(), element() or cross-fade().'
 
+const canWrite = (css: string): boolean => css.trim() === '' || safeDeclarations(css) !== undefined
+
 function DeclarationField({
   control,
   value,
@@ -190,44 +192,38 @@ function RawCss({
   onCommit: (next: string) => void
 }): ReactNode {
   const idBase = useId()
-  const [draft, setDraft] = useState(value)
-  const [committed, setCommitted] = useState(value)
-  if (value !== committed) {
-    setCommitted(value)
-    setDraft(value)
-  }
-
-  const refused = draft.trim() !== '' && safeDeclarations(draft) === undefined
 
   return (
     <div className="fs-prop-row">
       <label htmlFor={idBase + '-fs-style-raw'}>CSS</label>
       <div className="fs-prop-row__control">
-        <textarea
+        <DraftInput
           id={idBase + '-fs-style-raw'}
           className="fs-code__area"
           rows={5}
           spellCheck={false}
           placeholder="padding: 8px;&#10;color: var(--brand);"
-          aria-invalid={refused ? true : undefined}
-          aria-describedby={idBase + '-fs-style-raw-hint'}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => {
-            if (refused) return
-            setCommitted(draft)
+          hintId={idBase + '-fs-style-raw-hint'}
+          keepRefused
+          value={value}
+          onCommit={(draft) => {
+            if (!canWrite(draft))
+              return {
+                ok: false,
+                reason: 'Declarations only, and this will not be applied: ' + REFUSED_TEXT,
+              }
             onCommit(draft)
+            return { ok: true }
           }}
         />
       </div>
       <p
         id={idBase + '-fs-style-raw-hint'}
-        className={'fs-prop-row__hint' + (refused ? ' is-error' : '')}
-        {...(refused ? { role: 'alert' as const } : {})}
+        className={'fs-prop-row__hint' + (canWrite(value) ? '' : ' is-error')}
       >
-        {refused
-          ? 'Declarations only, and this will not be applied: ' + REFUSED_TEXT
-          : 'Declarations only, applied to this component. Selectors cannot reach inside it.'}
+        {canWrite(value)
+          ? 'Declarations only, applied to this component. Selectors cannot reach inside it.'
+          : 'This styling is not applied: ' + REFUSED_TEXT}
       </p>
     </div>
   )

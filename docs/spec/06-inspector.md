@@ -125,7 +125,7 @@ are keyed by component and property now.
 ### Modified markers
 
 A property with a value set shows a dot and, for a screen reader, the words `(modified)` inside the
-label. The dot was previously a bare `<span aria-label="Modified">`, and ARIA prohibits `aria-label` on
+label, or inside the caption that names the group where the control is one, as the options editor is. The dot was previously a bare `<span aria-label="Modified">`, and ARIA prohibits `aria-label` on
 an element with no role, so it announced nothing at all while looking handled. axe found it.
 
 An unset property displays its effective value from the component definition's `defaultProps`. It has no modified marker or Reset button because the document stores no override. The shipped kits apply these defaults when a resolved property is absent, so Reset restores the same value in the inspector and rendered form. Explicit values, including empty strings and `null`, override the default. Custom kits must keep their declared defaults and runtime behavior aligned.
@@ -237,6 +237,7 @@ rather than waiting for Validate. It was written by this checkbox and read by no
 recently, which made it a setting that did nothing. Each rule gets the
 parameter its type demands, a message that falls back to the built-in default, and a remove button. A
 rule already applied drops out of the add menu, except `custom`, where more than one is meaningful.
+Rules written for another data type, such as Minimum on a text answer, sit apart at the foot of the menu under "For other data types": they stay reachable, but an author looking for a text limit meets Maximum length first. Matches field and After field leave out the field's own answer, since a comparison with itself always passes or always fails; a stored one is still shown. A data type the panel does not list is shown as "Other", so choosing any listed type is a change.
 Rules that would read alike are numbered in document order, such as Custom expression 1 and Custom expression 2, in the rule's name, its Remove and its guard's nested Removes, so no two Removes in the panel share a name. A pasted document can hold two of any kind, and they are numbered the same way. Each rule is a group named by that name, so a screen reader announces which rule its Value, Message or Apply when belongs to.
 
 Three things the panel says out loud, because each is otherwise invisible:
@@ -271,6 +272,12 @@ clears it.
   component cannot test its own field: hiding a component when its own value is empty hides the only
   control that could fill it. The field list comes from the document, so a condition cannot name a key
   that does not exist, and a hand-edited one that does is shown rather than silently reassigned.
+  A new condition starts as "is on" for a yes or no answer and "is not empty" for any other. Picking
+  another answer moves the old answer's starting test to the new answer's, and leaves any other test
+  alone. Core counts an
+  unticked box as answered, so "is not empty" would be true either way there. The `all of`, `any of` and
+  `not` groups sit apart from the tests in the list. A group a host's document holds with no conditions
+  is drawn empty, so one can be added.
   See [01-document-model.md](01-document-model.md#conditions).
 - **Accessibility properties.** Authors use Label, Help text, validation messages, image alternative text, and the relevant action or region name. Kits handle generated IDs, label associations, descriptions, and required/invalid state. Where a supported variant needs a name that visible text cannot supply, it gets a specific name property. This is not a general attribute bag, and the [remaining cross-kit acceptance checks](02-kit-contract.md#accessibility-from-ordinary-properties) must be completed before claiming full coverage.
 
@@ -283,6 +290,8 @@ of reach.
 A run breaks on a different property, a different component, a structural edit, or an undo. Deliberately
 not on a timer: coalescing by wall clock makes the behaviour depend on how fast someone types and the
 tests depend on how fast the machine runs them.
+
+A field that commits when it is left, rather than as it is typed into, writes nothing when nothing in it changed, and Escape puts the stored value back. A refused value stays in its box with the reason, except where the box returns to the stored value at once, as Key and Data key do.
 
 ### Image sources and decorative backgrounds
 

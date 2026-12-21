@@ -5,8 +5,8 @@ import type { ActionRef, EventName, FormDocument, JsonValue, Kit } from '@willow
 
 import type { DesignerApi } from '../store.js'
 import { ActionFields } from './ActionFields.js'
+import { ParamsInput } from './ParamsInput.js'
 import { RemoveButton } from './RemoveButton.js'
-import { paramsText } from './text.js'
 
 const LABELS: Record<string, string> = {
   setValue: 'Set field value',
@@ -52,33 +52,6 @@ function ActionRow({
   onRemove,
 }: ActionRowProps): ReactNode {
   const id = useId()
-  const [params, setParams] = useState(() => paramsText(action.params))
-  const [error, setError] = useState('')
-  const stored = paramsText(action.params)
-  const [seen, setSeen] = useState(stored)
-  if (seen !== stored) {
-    setSeen(stored)
-    setParams(stored)
-    setError('')
-  }
-
-  const commit = (): void => {
-    if (params === stored) {
-      setError('')
-      return
-    }
-    try {
-      const parsed: unknown = JSON.parse(params)
-      if (!isRecord(parsed)) {
-        setError('Parameters must be a JSON object.')
-        return
-      }
-      onChange({ ...action, params: parsed as Record<string, JsonValue> })
-      setError('')
-    } catch {
-      setError('Parameters must be valid JSON.')
-    }
-  }
 
   return (
     <li className="fs-action">
@@ -109,27 +82,12 @@ function ActionRow({
       <ActionFields action={action} document={document} kit={kit} onChange={onChange} />
       <details open={action.type === 'code'}>
         <summary>Advanced parameters</summary>
-        <label>
-          Parameters
-          <textarea
-            aria-label="Parameters"
-            className="fs-code__area"
-            rows={4}
-            value={params}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? id + '-error' : undefined}
-            onChange={(event) => {
-              setParams(event.target.value)
-              setError('')
-            }}
-            onBlur={commit}
-          />
-        </label>
-        {error && (
-          <p id={id + '-error'} className="fs-languages__error" role="alert">
-            {error}
-          </p>
-        )}
+        <label htmlFor={id}>Parameters</label>
+        <ParamsInput
+          id={id}
+          params={action.params}
+          onChange={(params) => onChange({ ...action, params })}
+        />
       </details>
     </li>
   )

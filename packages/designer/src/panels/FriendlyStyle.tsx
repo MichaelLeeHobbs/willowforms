@@ -2,7 +2,10 @@ import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { parseDeclarations, printDeclarations, safeDeclarations } from '@willowforms/core'
 
+import { DraftInput } from './DraftInput.js'
+
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
+const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted', 'double']
 const FONTS = [
   ['Default font', ''],
   ['System UI', 'system-ui, sans-serif'],
@@ -31,6 +34,7 @@ export function FriendlyStyle({
   const css = typeof document === 'undefined' ? undefined : document.createElement('span').style
   if (css) css.cssText = base + ';' + text
   const read = (name: string): string => css?.getPropertyValue(name) ?? ''
+  const borderStyle = read('border-top-style')
   const write = (values: Record<string, string>): void => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
@@ -200,7 +204,7 @@ export function FriendlyStyle({
         <label className="fs-style-tools__field">
           Border appearance
           <select
-            value={read('border-top-style')}
+            value={borderStyle}
             onChange={(e) =>
               write(
                 Object.fromEntries(SIDES.map((side) => [`border-${side}-style`, e.target.value])),
@@ -208,7 +212,10 @@ export function FriendlyStyle({
             }
           >
             <option value="">Default</option>
-            {['none', 'solid', 'dashed', 'dotted', 'double'].map((v) => (
+            {borderStyle && !BORDER_STYLES.includes(borderStyle) && (
+              <option value={borderStyle}>Other: {borderStyle}</option>
+            )}
+            {BORDER_STYLES.map((v) => (
               <option key={v} value={v}>
                 {v[0]!.toUpperCase() + v.slice(1)}
               </option>
@@ -259,53 +266,32 @@ function Length({
   const id = useId()
   const match = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em|%)?$/.exec(value)
   const unit = match?.[2] ?? 'px'
-  const [draft, setDraft] = useState(match?.[1] ?? '')
+  const stored = match?.[1] ?? ''
   const [seen, setSeen] = useState(value)
   const [chosenUnit, setChosenUnit] = useState(unit)
-  const [badInput, setBadInput] = useState(false)
-  const invalid =
-    badInput ||
-    (draft !== '' && (!Number.isFinite(Number(draft)) || (!negative && Number(draft) < 0)))
   if (seen !== value) {
     setSeen(value)
-    setDraft(match?.[1] ?? '')
     setChosenUnit(unit)
-    setBadInput(false)
-  }
-  const commit = (): void => {
-    if (invalid || draft === (match?.[1] ?? '')) return
-    const number = Number(draft)
-    if (draft === '') onChange('')
-    else if (Number.isFinite(number) && (negative || number >= 0)) onChange(draft + chosenUnit)
   }
   return (
     <div className="fs-style-tools__field">
       <label htmlFor={id}>{label}</label>
       <span className="fs-style-tools__length">
-        <input
+        <DraftInput
           id={id}
           type="number"
           aria-label={accessibleLabel}
           min={negative ? undefined : 0}
           step="any"
-          aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? id + '-error' : undefined}
-          value={draft}
+          value={stored}
           placeholder={value && !match ? 'Custom' : 'Default'}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            setBadInput(e.target.validity.badInput)
-          }}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              commit()
-            }
-            if (e.key === 'Escape') {
-              setDraft(match?.[1] ?? '')
-              setBadInput(false)
-            }
+          keepRefused
+          onCommit={(draft, { badInput }) => {
+            const size = Number(draft)
+            if (badInput || !Number.isFinite(size) || (!negative && size < 0))
+              return { ok: false, reason: 'Enter a valid size.' }
+            onChange(draft === '' ? '' : draft + chosenUnit)
+            return { ok: true }
           }}
         />
         <select
@@ -313,7 +299,7 @@ function Length({
           value={chosenUnit}
           onChange={(e) => {
             setChosenUnit(e.target.value)
-            if (draft !== '' && !invalid) onChange(draft + e.target.value)
+            if (stored !== '') onChange(stored + e.target.value)
           }}
         >
           <option value="px">px</option>
@@ -322,11 +308,6 @@ function Length({
           {percent && <option value="%">%</option>}
         </select>
       </span>
-      {invalid && (
-        <span id={id + '-error'} role="alert">
-          Enter a valid size.
-        </span>
-      )}
       {value && !match && (
         <span className="fs-style-tools__hint">
           Custom: {value}. Edit in Advanced CSS or enter a size.
@@ -416,6 +397,7 @@ export function ColorInput({
               e.preventDefault()
               commit()
             }
+            if (e.key === 'Escape') setDraft(value)
           }}
         />
         <input

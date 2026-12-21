@@ -6,7 +6,7 @@ import { unreadableTag } from '@willowforms/core'
 
 import { nameOf } from '../language.js'
 import type { RenameResult } from '../store.js'
-import { emptyCondition } from './ConditionEditor.js'
+import { useNewCondition } from './ConditionEditor.js'
 import { DraftInput } from './DraftInput.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { bundleFor, textFor } from './translations.js'
@@ -57,10 +57,12 @@ export function BindingKindPicker({
   firstDataKeyScope,
   onChange,
 }: BindingKindPickerProps): ReactNode {
-  const kinds = kindsFor(schema)
-  if (kinds.length < 2) return null
-
+  const newCondition = useNewCondition()
+  const offered = kindsFor(schema)
   const current: BindingKind = value?.kind ?? 'static'
+  // A stored kind the kit does not offer is still named: the select would show its first one.
+  const kinds = offered.includes(current) ? offered : [...offered, current]
+  if (kinds.length < 2) return null
 
   return (
     <div className="fs-binding__kind">
@@ -93,7 +95,7 @@ export function BindingKindPicker({
               if (firstDataKey) {
                 onChange({
                   kind: 'condition',
-                  condition: emptyCondition(firstDataKey, firstDataKeyScope),
+                  condition: newCondition(firstDataKey, firstDataKeyScope),
                 })
               }
               return
@@ -103,8 +105,12 @@ export function BindingKindPicker({
         }}
       >
         {kinds.map((kind) => (
-          <option key={kind} value={kind} disabled={kind === 'condition' && !firstDataKey}>
-            {KIND_LABELS[kind]}
+          <option
+            key={kind}
+            value={kind}
+            disabled={kind === 'condition' && kind !== current && !firstDataKey}
+          >
+            {KIND_LABELS[kind] ?? 'Other: ' + String(kind)}
           </option>
         ))}
       </select>
