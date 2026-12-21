@@ -77,7 +77,7 @@ function open(kit: Kit, rendererKit: RendererKit, setup: Setup): Form {
   )
   fireEvent.click(view.container.querySelector(`[data-fs-key="${node.key}"]`)!)
   const inspector = within(screen.getByRole('complementary', { name: 'Component properties' }))
-  const editor = within(inspector.getByRole('group', { name: 'Options' }))
+  const editor = within(inspector.getByRole('group', { name: /^Options/ }))
   const toolbar = within(view.container.querySelector<HTMLElement>('.fs-toolbar')!)
   const setValue = (at: number, type: 'string' | 'number', value: string): void => {
     const row = within(editor.getByRole('group', { name: `Option ${at}` }))

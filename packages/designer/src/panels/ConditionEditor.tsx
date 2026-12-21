@@ -198,12 +198,14 @@ function OperandField({
         </select>
       )}
       {isContext && (
-        <input
+        <DraftInput
           id={id}
-          type="text"
           placeholder="user.role"
           value={value.path}
-          onChange={(e) => onChange({ kind: 'context', path: e.target.value })}
+          onCommit={(path) => {
+            onChange({ kind: 'context', path })
+            return { ok: true }
+          }}
         />
       )}
       {!isRef && !isContext && (
