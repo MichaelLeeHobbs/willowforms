@@ -2,21 +2,13 @@
 
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
-import { STORAGE_KEY, expect, test, transitionsEnd } from './harness.js'
+import { expect, previewForm, test, transitionsEnd } from './harness.js'
 import type { Page } from '@playwright/test'
 
 async function preview(page: Page, kit: string, children: ComponentNode[]): Promise<void> {
   const document = createDocument('Fields', 'fields')
   document.root.children = children
-  await page.addInitScript(
-    ({ key, text, kitId }) => {
-      localStorage.setItem(key, text)
-      localStorage.setItem('willowforms.playground.kit', kitId)
-    },
-    { key: STORAGE_KEY, text: JSON.stringify(document), kitId: kit },
-  )
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await previewForm(page, kit, document)
 }
 
 for (const kit of ['html', 'mui']) {
