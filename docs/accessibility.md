@@ -88,17 +88,18 @@ The Tree and panels are the supported keyboard authoring interface: palette butt
 
 Drag and drop is a pointer gesture with no standard keyboard equivalent, and WAI-ARIA does not define
 one. The Alt-plus-arrow moves are the outliner convention from editors and file trees, chosen because
-people already know it. Without them, every rearrangement in this designer would need a mouse.
+people already know it, and the Tree tab names the keys above its rows. Without them, every rearrangement in this designer would need a mouse.
 
 ## Screen readers
 
 - The structure tree is a real `role="tree"` with `aria-level`, `aria-selected`, and `aria-expanded`.
+- Each palette group is a `role="group"` named by its heading.
 - The inspector is a real `role="tablist"`, with panels and tabs pointing at each other in both
   directions.
 - The JSON editor is a native `<dialog>` opened with `showModal()`, so focus trapping, Escape, the inert
   background, and the backdrop come from the browser rather than from code that has to be maintained.
-- A polite live region announces canvas selections, keyboard moves, refused moves, additions, and
-  removals. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
+- A polite live region announces canvas selections, keyboard moves, refused moves, additions,
+  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
   reader reads on arrival, and a second announcement would say everything twice.
 - Identical consecutive announcements get a zero-width space appended, because an unchanged live region
   is never read out and a second identical move would otherwise be silent. The clipboard notes in the
@@ -138,8 +139,6 @@ Verification gaps remain even with a defined keyboard authoring path.
   the stylesheets. The runtime catalogue now has a separate browser audit; the designer states still need equivalent browser coverage.
 - **No screen reader has actually been used.** Everything above is verified from the DOM and from the
   spec, which catches wiring mistakes but not awkward phrasing or a confusing reading order.
-- **The palette's groups have no role or name.** Its category headings are real headings, so heading
-  navigation reaches them, but the group of buttons under each is not a named group.
 - **Reduced motion is only partly handled.** The HTML kit's `prefers-reduced-motion` block stops the
   indeterminate Progress sweep, but the Switch's transitions still run, and the MUI kit's motion is not
   checked. The designer chrome has none, because nothing in it animates; the moment something does, that

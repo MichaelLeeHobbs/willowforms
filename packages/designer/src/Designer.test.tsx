@@ -358,6 +358,19 @@ describe('a host serving a nonce-based style policy', () => {
   })
 })
 
+describe('the Preview button', () => {
+  it('says what it will do, and reports no pressed state beside that', async () => {
+    const { user } = setup()
+    const button = screen.getByRole('button', { name: 'Preview' })
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
+
+    await user.click(button)
+
+    expect(button.textContent).toBe('Back to editing')
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
+  })
+})
+
 describe('the undo and redo shortcuts', () => {
   async function withAnEdit(): Promise<Harness> {
     const harness = setup()

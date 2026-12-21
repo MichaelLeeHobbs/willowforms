@@ -128,8 +128,15 @@ export function Palette({
         </p>
       ) : (
         filtered.map((group) => (
-          <div key={group.group} className="fs-palette__group">
-            <h3 className="fs-palette__group-title">{GROUP_LABELS[group.group] ?? group.group}</h3>
+          <div
+            key={group.group}
+            className="fs-palette__group"
+            role="group"
+            aria-labelledby={idBase + '-group-' + group.group}
+          >
+            <h3 id={idBase + '-group-' + group.group} className="fs-palette__group-title">
+              {GROUP_LABELS[group.group] ?? group.group}
+            </h3>
             <div className="fs-palette__items">
               {group.components.map((def) => (
                 <button

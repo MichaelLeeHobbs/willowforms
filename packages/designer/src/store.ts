@@ -16,6 +16,7 @@ import { buildPreset } from './presets.js'
 import type { PresetId } from './presets.js'
 import {
   same,
+  childNodesOf,
   duplicateNode,
   findNode,
   findParent,
@@ -165,6 +166,42 @@ function containerFor(root: ComponentNode, key: string | undefined): string {
     node = parent
   }
   return node.key
+}
+
+/** Where an addition that names no place goes: after a component that holds none, else last in it. */
+function placeFor(
+  root: ComponentNode,
+  key: string | undefined,
+): { parentKey: string; index: number } {
+  const node = (key === undefined ? undefined : findNode(root, key)) ?? root
+  const parent = Array.isArray(node.children) ? undefined : findParent(root, node.key)
+  if (parent) {
+    return { parentKey: parent.key, index: childNodesOf(parent).indexOf(node) + 1 }
+  }
+
+  const children = childNodesOf(node)
+  const last = children.at(-1)
+  return { parentKey: node.key, index: children.length - (last && onlySubmits(last) ? 1 : 0) }
+}
+
+/** The part that ends a form: it sends the answers and asks for none. */
+function onlySubmits(node: ComponentNode): boolean {
+  const parts = flatten(node).map((part) => part.node)
+  return (
+    parts.every((part) => !part.schema) &&
+    parts.some((part) =>
+      Object.values(isRecord(part.events) ? part.events : {})
+        .flat()
+        .some(
+          (ref: unknown) =>
+            isRecord(ref) &&
+            ref['type'] === 'builtin' &&
+            ref['name'] === 'emit' &&
+            isRecord(ref['params']) &&
+            ref['params']['event'] === 'submit',
+        ),
+    )
+  )
 }
 
 const SCALAR_TYPES: ReadonlySet<FieldSchema['type']> = new Set(['string', 'number', 'boolean'])
@@ -439,8 +476,11 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const node = instantiate(def, document.root)
       if (!node) return false
 
-      const container = containerFor(document.root, parentKey)
-      const root = insertNode(document.root, container, node, index)
+      const place =
+        index === undefined
+          ? placeFor(document.root, parentKey)
+          : { parentKey: containerFor(document.root, parentKey), index }
+      const root = insertNode(document.root, place.parentKey, node, place.index)
 
       if (root === document.root) return false
 
@@ -460,7 +500,8 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       const document = latest.current
       const node = buildPreset(id, kit, document.root)
       if (!node) return false
-      const root = insertNode(document.root, containerFor(document.root, parentKey), node)
+      const place = placeFor(document.root, parentKey)
+      const root = insertNode(document.root, place.parentKey, node, place.index)
       if (root === document.root) return false
       const next = { ...document, root }
       commitDecided(

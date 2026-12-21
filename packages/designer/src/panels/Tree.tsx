@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -48,6 +48,7 @@ export function Tree({
   drag,
 }: TreeProps): ReactNode {
   const listRef = useRef<HTMLUListElement>(null)
+  const hintId = useId()
 
   const { state: dragState, begin, registerZone, consumeClick } = drag
 
@@ -137,6 +138,20 @@ export function Tree({
   const treeRows = useMemo(() => flatten(root), [root])
   const defs = useMemo(() => indexKit(kit), [kit])
 
+  const removeTreeRow = useCallback(
+    (node: ComponentNode) => {
+      const position = treeRows.findIndex((r) => r.node.key === node.key)
+      const depth = treeRows[position]?.depth ?? 0
+      const beyond = treeRows.findIndex((r, i) => i > position && r.depth <= depth)
+      const after = (beyond === -1 ? undefined : treeRows[beyond]) ?? treeRows[position - 1]
+
+      onRemove(node.key)
+      announce(node.key + ' removed.')
+      if (after) focusTreeRowSoon(after.node.key)
+    },
+    [announce, focusTreeRowSoon, onRemove, treeRows],
+  )
+
   const onTreeRowKeyDown = useCallback(
     (node: ComponentNode, event: ReactKeyboardEvent<HTMLDivElement>) => {
       const DIRECTIONS: Record<string, Direction> = {
@@ -208,14 +223,7 @@ export function Tree({
         // The shell also handles Delete; without this one keypress removes the
         // component twice.
         event.stopPropagation()
-        const position = treeRows.findIndex((r) => r.node.key === node.key)
-        const depth = treeRows[position]?.depth ?? 0
-        const beyond = treeRows.findIndex((r, i) => i > position && r.depth <= depth)
-        const after = (beyond === -1 ? undefined : treeRows[beyond]) ?? treeRows[position - 1]
-
-        onRemove(node.key)
-        announce(node.key + ' removed.')
-        if (after) focusTreeRowSoon(after.node.key)
+        removeTreeRow(node)
       }
     },
     [
@@ -225,8 +233,8 @@ export function Tree({
       focusTreeRowSoon,
       onDuplicate,
       onMove,
-      onRemove,
       onSelect,
+      removeTreeRow,
       root,
       treeRows,
     ],
@@ -271,9 +279,13 @@ export function Tree({
 
   return (
     <section className="fs-tree">
+      <p id={hintId} className="fs-tree__hint">
+        Press Alt (Option on a Mac) and an arrow key to move the selected component.
+      </p>
       <ul
         role="tree"
         aria-label="Structure tree"
+        aria-describedby={hintId}
         className="fs-tree__list"
         ref={listRef}
         onPointerMove={() => {
@@ -287,7 +299,7 @@ export function Tree({
           depth={0}
           selectedKey={selectedKey}
           onSelect={onSelect}
-          onRemove={onRemove}
+          onRemove={removeTreeRow}
           onTreeRowPointerDown={onTreeRowPointerDown}
           onTreeRowKeyDown={onTreeRowKeyDown}
           tabStop={tabStop}
@@ -305,7 +317,7 @@ interface TreeItemProps {
   depth: number
   selectedKey: string | undefined
   onSelect: (key: string) => void
-  onRemove: (key: string) => void
+  onRemove: (node: ComponentNode) => void
   onTreeRowPointerDown: (node: ComponentNode, event: ReactPointerEvent) => void
   onTreeRowKeyDown: (node: ComponentNode, event: ReactKeyboardEvent<HTMLDivElement>) => void
   tabStop: string
@@ -361,7 +373,7 @@ function TreeItem({
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()
-              onRemove(node.key)
+              onRemove(node)
             }}
           />
         )}

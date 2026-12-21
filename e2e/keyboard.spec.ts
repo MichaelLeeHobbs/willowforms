@@ -99,6 +99,17 @@ test('Delete removes once, and one undo brings it back', async ({ designer }) =>
   await expect.poll(() => designer.rootChildren()).toContain('website')
 })
 
+test("a row's Remove button hands focus to the next row", async ({ designer }) => {
+  const before = await designer.rootChildren()
+  const next = before[before.indexOf('website') + 1]
+  if (!next) throw new Error('website is the last component')
+
+  await designer.row('website').getByRole('button', { name: 'Remove website' }).click()
+
+  await expect.poll(() => designer.rootChildren()).not.toContain('website')
+  await expect(designer.row(next)).toBeFocused()
+})
+
 test('the inspector tabs are reachable and navigable by keyboard', async ({ designer }) => {
   await designer.page.getByRole('tab', { name: 'Properties' }).focus()
 
