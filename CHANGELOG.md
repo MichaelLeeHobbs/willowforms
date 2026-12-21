@@ -23,6 +23,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
 - Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
 - JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
+- `rawEditing={false}` on `Designer` turns off editing raw CSS, expressions and JSON for hosts whose authors do not write code. What a document already holds is kept, and its expressions, JSON and code are shown read-only. It is on by default and is not a permission control: import still accepts such values.
 - Theming: light and dark designer palettes, documented tokens for the designer and the HTML kit, and type and spacing scales. Host token overrides survive a theme change.
 - Custom and community components through the kit interface. Attachments belong to such host-supplied components; the standard kits contain no file input.
 

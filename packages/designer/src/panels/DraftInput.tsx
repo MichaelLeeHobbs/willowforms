@@ -5,7 +5,15 @@ import type { RenameResult } from '../store.js'
 
 type Passed = Pick<
   InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'className' | 'placeholder' | 'min' | 'max' | 'step' | 'spellCheck' | 'aria-label'
+  | 'type'
+  | 'className'
+  | 'placeholder'
+  | 'min'
+  | 'max'
+  | 'step'
+  | 'spellCheck'
+  | 'readOnly'
+  | 'aria-label'
 >
 
 export interface DraftInputProps extends Passed {

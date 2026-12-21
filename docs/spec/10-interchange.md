@@ -43,6 +43,8 @@ Two views:
 
 Actions: Apply, Copy, Download, Import file, Revert.
 
+With the designer's `rawEditing` prop `false` the document text is read-only and the actions stay, so an author can still import a file and apply it, or export one ([12-api.md](12-api.md#embedding-the-designer)).
+
 An imported file is loaded **into the editor**, not applied. A bad file is then visible and fixable
 rather than having already replaced the form.
 

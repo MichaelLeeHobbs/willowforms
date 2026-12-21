@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import type { FormDocument } from '@willowforms/core'
+import type { RendererKit } from '@willowforms/renderer'
 
 import { Icon } from '../Icon.js'
 import { measureIn, nodeElement } from '../geometry.js'
@@ -36,6 +37,8 @@ export interface SelectionLayerProps {
   surfaceRef: RefObject<HTMLDivElement | null>
   /** Only used to re-measure after an edit changes a component's size. */
   document: FormDocument
+  /** Only used to re-measure, because another kit draws new elements for the same document. */
+  rendererKit: RendererKit
   selectedKey: string | undefined
   /**
    * Which drawn copy was pointed at: a repeater repeats keys in the DOM. Absent
@@ -61,6 +64,7 @@ interface SelectionActions {
 export function SelectionLayer({
   surfaceRef,
   document,
+  rendererKit,
   selectedKey,
   selectedRow,
   hoverRow,
@@ -101,7 +105,7 @@ export function SelectionLayer({
   useLayoutEffect(() => {
     what.current = { selectedKey, selectedRow, hoverKey, hoverRow }
     remeasure()
-  }, [remeasure, document, selectedKey, selectedRow, hoverKey, hoverRow])
+  }, [remeasure, document, rendererKit, selectedKey, selectedRow, hoverKey, hoverRow])
 
   useEffect(() => {
     const surface = surfaceRef.current
@@ -111,7 +115,7 @@ export function SelectionLayer({
     observer.observe(surface)
     // The form root, not the frames: observing our own output would loop.
     // `document` is a dependency because React replaces this element when the
-    // root's type or key changes.
+    // root's type or key changes, and `rendererKit` because another kit draws its own.
     const root = surface.querySelector('[data-fs-key]')
     if (root) observer.observe(root)
 
@@ -123,7 +127,7 @@ export function SelectionLayer({
       surface.removeEventListener('scroll', remeasure)
       window.removeEventListener('resize', remeasure)
     }
-  }, [surfaceRef, remeasure, document])
+  }, [surfaceRef, remeasure, document, rendererKit])
 
   useLayoutEffect(() => {
     const surface = surfaceRef.current

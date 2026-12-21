@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ComponentNode, JsonValue } from '@willowforms/core'
 import {
@@ -10,6 +10,7 @@ import {
 } from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
+import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
 
 export function OptionsEditor({
@@ -162,12 +163,14 @@ function OptionValue({
 }): ReactNode {
   const id = useId()
   const type = value === null ? 'null' : typeof value
+  const locked = !useContext(RawEditing) && type === 'object'
   return (
     <>
       <label>
         Value type
         <select
           value={type}
+          disabled={locked}
           onChange={(event) => {
             const next = event.target.value
             onChange(
@@ -212,6 +215,8 @@ function OptionValue({
               key={type}
               id={id}
               value={JSON.stringify(value)}
+              readOnly={locked}
+              hintId={locked ? id + '-read-only' : undefined}
               keepRefused
               onCommit={(draft) => {
                 const parsed = readJson(draft)
@@ -225,6 +230,7 @@ function OptionValue({
                 return { ok: true }
               }}
             />
+            {locked && <ReadOnlyNote id={id + '-read-only'} what="JSON" />}
           </>
         )
       )}

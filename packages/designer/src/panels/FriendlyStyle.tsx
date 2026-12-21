@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   parseDeclarations,
@@ -8,6 +8,7 @@ import {
 } from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
+import { RawEditing } from './rawEditing.js'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted', 'double']
@@ -282,6 +283,7 @@ function Length({
   const stored = match?.[1] ?? ''
   const [seen, setSeen] = useState(value)
   const [chosenUnit, setChosenUnit] = useState(unit)
+  const rawEditing = useContext(RawEditing)
   if (seen !== value) {
     setSeen(value)
     setChosenUnit(unit)
@@ -323,7 +325,8 @@ function Length({
       </span>
       {value && !match && (
         <span className="fs-style-tools__hint">
-          Custom: {value}. Edit in Advanced CSS or enter a size.
+          Custom: {value}.{' '}
+          {rawEditing ? 'Edit in Advanced CSS or enter a size.' : 'Enter a size to replace it.'}
         </span>
       )}
     </div>

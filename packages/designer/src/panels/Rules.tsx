@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
 import type {
   FieldSchema,
@@ -25,6 +25,7 @@ import type { AnswerScope } from './answers.js'
 import { translationKey } from './Binding.js'
 import { PropRow, withoutOwn } from './Properties.js'
 import { FIELD_TYPE_NAMES } from './names.js'
+import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { numbered, ordinals } from './text.js'
 import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
@@ -197,6 +198,7 @@ function refusedOptionsNote(
 
 export function Rules({ api }: RulesProps): ReactNode {
   const idBase = useId()
+  const rawEditing = useContext(RawEditing)
   const node = api.selectedNode
 
   if (!node) {
@@ -240,7 +242,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   const ordinal = ordinals(stored.map(ruleName))
   const taken = keysInUse(api.document)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
-  const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))
+  const addable = RULES.filter((r) => (r.key === 'custom' ? rawEditing : !used.has(r.key)))
   const typeListed = FIELD_TYPES.includes(schema.type)
   const suits = (r: RuleDef): boolean => !typeListed || !r.types || r.types.includes(schema.type)
   const unsuited = addable.filter((r) => !suits(r))
@@ -403,6 +405,7 @@ function UnrecognisedRow({
   onRemove: () => void
 }): ReactNode {
   const nameId = useId()
+  const rawEditing = useContext(RawEditing)
   const { known, name, shown } = unrecognisedName(rule)
   const guardClause =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
@@ -431,7 +434,7 @@ function UnrecognisedRow({
         </div>
         <p className="fs-rule__note">
           {known === undefined
-            ? `Every answer fails this rule${guardClause}, because the form cannot read it. Remove it, or correct it in Form JSON.`
+            ? `Every answer fails this rule${guardClause}, because the form cannot read it. Remove it${rawEditing ? ', or correct it in Form JSON' : ''}.`
             : `Every answer that is not empty fails this rule${guardClause}, because its value cannot be read. Remove it and add it again.`}
         </p>
       </div>
@@ -524,6 +527,7 @@ function RuleRow({
   batch,
 }: RuleRowProps): ReactNode {
   const idBase = useId()
+  const readOnly = !useContext(RawEditing)
   const def = BY_KEY.get(rule.key)
   const id = idBase + '-fs-rule-' + String(index)
   const label = numbered(ruleName(rule), ordinal)
@@ -581,7 +585,10 @@ function RuleRow({
             <label htmlFor={id + '-expression'}>Expression</label>
             <textarea
               id={id + '-expression'}
-              aria-describedby={evaluatorNoteId(id + '-expression')}
+              aria-describedby={
+                evaluatorNoteId(id + '-expression') + (readOnly ? ' ' + id + '-read-only' : '')
+              }
+              readOnly={readOnly}
               rows={2}
               placeholder={def?.hint}
               value={rule.expression}
@@ -591,6 +598,7 @@ function RuleRow({
               fieldId={id + '-expression'}
               withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
             />
+            {readOnly && <ReadOnlyNote id={id + '-read-only'} what="expressions" />}
           </div>
         )}
 

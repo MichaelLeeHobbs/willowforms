@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   optionItemsOf,
@@ -20,6 +20,7 @@ import type {
 import type { RenameResult } from '../store.js'
 import { DraftInput } from './DraftInput.js'
 import { FIELD_TYPE_NAMES, ownText, withText } from './names.js'
+import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
 
 interface Target {
   address: string
@@ -56,6 +57,13 @@ export function ActionFields({
   onChange: (next: ActionRef) => void
 }): ReactNode {
   const params = action.params ?? {}
+  const address = typeof params['address'] === 'string' ? params['address'] : ''
+  const targets = useMemo(() => targetsFor(document), [document])
+  const target = targets.find((entry) => entry.address === address.replace(/\[\d+\]/g, '[]'))
+  const options = useMemo(() => (target ? optionsFor(target.node, kit) : []), [target, kit])
+  const targetNoteId = useId()
+  // A new target starts with no value (ACT-AUTH-09), which would lose this one.
+  const targetLocked = useLocked(params['value'] ?? null, options) && action.name === 'setValue'
   const write = (values: Record<string, JsonValue | undefined>): void => {
     const next = { ...params }
     for (const [key, value] of Object.entries(values)) {
@@ -76,18 +84,15 @@ export function ActionFields({
   switch (action.name) {
     case 'setValue':
     case 'clearValue': {
-      const targets = targetsFor(document)
-      const address = typeof params['address'] === 'string' ? params['address'] : ''
-      const template = address.replace(/\[\d+\]/g, '[]')
-      const target = targets.find((entry) => entry.address === template)
       const indices = [...address.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1]))
-      const options = target ? optionsFor(target.node, kit) : []
       return (
         <>
           <label>
             Target field
             <select
               value={target?.address ?? address}
+              disabled={targetLocked}
+              aria-describedby={targetLocked ? targetNoteId : undefined}
               onChange={(e) =>
                 write({
                   address: e.target.value.replaceAll('[]', '[0]'),
@@ -104,6 +109,12 @@ export function ActionFields({
               ))}
             </select>
           </label>
+          {targetLocked && (
+            <p id={targetNoteId} className="fs-rules__note">
+              Another target would clear the value, which is JSON, and editing that is turned off
+              here.
+            </p>
+          )}
           {target &&
             indices.map((index, at) => (
               <DraftValue
@@ -249,6 +260,116 @@ function optionsFor(node: ComponentNode, kit: Kit): PropOption[] {
   })
 }
 
+const isJsonKind = (kind: string): boolean => ['object', 'array', 'file'].includes(kind)
+
+/** A value the author could not enter again, so no control may clear or replace it. */
+function useLocked(value: JsonValue, options: PropOption[]): boolean {
+  const rawEditing = useContext(RawEditing)
+  return !rawEditing && heldAsJson(value) && optionIndexOf(options, value) < 0
+}
+
+const optionIndexOf = (options: PropOption[], value: JsonValue): number =>
+  options.findIndex((option) => JSON.stringify(option.value) === JSON.stringify(value))
+
+/** The types an untyped value can take, with what each starts from. */
+const VALUE_TYPES: Record<string, { label: string; start: JsonValue }> = {
+  string: { label: FIELD_TYPE_NAMES.string, start: '' },
+  number: { label: FIELD_TYPE_NAMES.number, start: 0 },
+  boolean: { label: FIELD_TYPE_NAMES.boolean, start: false },
+  array: { label: FIELD_TYPE_NAMES.array + ' (JSON)', start: [] },
+  object: { label: FIELD_TYPE_NAMES.object + ' (JSON)', start: {} },
+}
+
+function ValueTypePicker({
+  label,
+  chosen,
+  locked,
+  onPick,
+}: {
+  label: string
+  chosen: string
+  locked: boolean
+  onPick: (type: string) => void
+}): ReactNode {
+  const rawEditing = useContext(RawEditing)
+  const offered = Object.entries(VALUE_TYPES).filter(
+    ([type]) => rawEditing || locked || !isJsonKind(type),
+  )
+  return (
+    <label>
+      {label} type
+      <select value={chosen} disabled={locked} onChange={(e) => onPick(e.target.value)}>
+        {offered.map(([type, { label: text }]) => (
+          <option key={type} value={type}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+interface ValueProps {
+  label: string
+  value: JsonValue
+  onChange: (value: JsonValue) => void
+}
+
+function OptionSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: ValueProps & { options: PropOption[] }): ReactNode {
+  const optionIndex = optionIndexOf(options, value)
+  return (
+    <label>
+      {label}
+      <select
+        aria-label={label}
+        value={value === null ? '' : optionIndex < 0 ? 'unknown' : String(optionIndex)}
+        onChange={(e) =>
+          onChange(e.target.value === '' ? null : options[Number(e.target.value)]!.value)
+        }
+      >
+        <option value="">No value</option>
+        {value !== null && optionIndex < 0 && (
+          <option value="unknown" disabled>
+            Current value: {JSON.stringify(value)}
+          </option>
+        )}
+        {options.map((option, index) => (
+          <option key={index} value={String(index)}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function BooleanValue({ label, value, onChange }: ValueProps): ReactNode {
+  return (
+    <label>
+      {label}
+      <select
+        aria-label={label}
+        value={value === null ? '' : typeof value === 'boolean' ? String(value) : 'unknown'}
+        onChange={(e) => onChange(e.target.value === '' ? null : e.target.value === 'true')}
+      >
+        <option value="">No value</option>
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+        {value !== null && typeof value !== 'boolean' && (
+          <option value="unknown" disabled>
+            Current value: {JSON.stringify(value)}
+          </option>
+        )}
+      </select>
+    </label>
+  )
+}
+
 function ValueField({
   label = 'Value',
   kind,
@@ -270,85 +391,36 @@ function ValueField({
     setChosen(inferred)
   }
   const type = kind ?? chosen
-  const optionIndex = options.findIndex(
-    (option) => JSON.stringify(option.value) === JSON.stringify(value),
-  )
+  const rawEditing = useContext(RawEditing)
+  const locked = useLocked(value, options)
   return (
     <>
       {!kind && (
-        <label>
-          {label} type
-          <select
-            value={chosen}
-            onChange={(e) => {
-              setChosen(e.target.value)
-              onChange(
-                e.target.value === 'boolean'
-                  ? false
-                  : e.target.value === 'number'
-                    ? 0
-                    : e.target.value === 'array'
-                      ? []
-                      : e.target.value === 'object'
-                        ? {}
-                        : '',
-              )
-            }}
-          >
-            {(['string', 'number', 'boolean', 'array', 'object'] as const).map((type) => (
-              <option key={type} value={type}>
-                {FIELD_TYPE_NAMES[type]}
-                {type === 'array' || type === 'object' ? ' (JSON)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ValueTypePicker
+          label={label}
+          chosen={chosen}
+          locked={locked}
+          onPick={(type) => {
+            setChosen(type)
+            onChange(VALUE_TYPES[type]!.start)
+          }}
+        />
       )}
-      {options.length > 0 ? (
-        <label>
-          {label}
-          <select
-            aria-label={label}
-            value={value === null ? '' : optionIndex < 0 ? 'unknown' : String(optionIndex)}
-            onChange={(e) =>
-              onChange(e.target.value === '' ? null : options[Number(e.target.value)]!.value)
-            }
-          >
-            <option value="">No value</option>
-            {value !== null && optionIndex < 0 && (
-              <option value="unknown" disabled>
-                Current value: {JSON.stringify(value)}
-              </option>
-            )}
-            {options.map((option, index) => (
-              <option key={index} value={String(index)}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      {locked ? (
+        <DraftValue label={label} value={value} kind="object" readOnly onChange={onChange} />
+      ) : options.length > 0 ? (
+        <OptionSelect label={label} value={value} options={options} onChange={onChange} />
       ) : type === 'boolean' ? (
-        <label>
-          {label}
-          <select
-            aria-label={label}
-            value={value === null ? '' : typeof value === 'boolean' ? String(value) : 'unknown'}
-            onChange={(e) => onChange(e.target.value === '' ? null : e.target.value === 'true')}
-          >
-            <option value="">No value</option>
-            <option value="true">Yes</option>
-            <option value="false">No</option>
-            {value !== null && typeof value !== 'boolean' && (
-              <option value="unknown" disabled>
-                Current value: {JSON.stringify(value)}
-              </option>
-            )}
-          </select>
-        </label>
+        <BooleanValue label={label} value={value} onChange={onChange} />
+      ) : isJsonKind(type) && !rawEditing ? (
+        <p className="fs-rules__note">
+          {value !== null && 'Current value: ' + JSON.stringify(value) + '. '}A list or object is
+          entered as JSON, and editing that is turned off here.
+        </p>
       ) : (
         <DraftValue label={label} value={value} kind={type} onChange={onChange} />
       )}
-      {value !== null && (
+      {value !== null && !locked && (
         <button type="button" className="fs-action__clear" onClick={() => onChange(null)}>
           Clear {label.toLowerCase()}
         </button>
@@ -365,6 +437,7 @@ function DraftValue({
   min,
   max,
   integer,
+  readOnly,
 }: {
   label: string
   value: JsonValue
@@ -373,9 +446,10 @@ function DraftValue({
   min?: number
   max?: number
   integer?: boolean
+  readOnly?: boolean
 }): ReactNode {
   const id = useId()
-  const json = ['object', 'array', 'file'].includes(kind)
+  const json = isJsonKind(kind)
   const serialized = json
     ? JSON.stringify(value, null, 2)
     : value === null
@@ -425,23 +499,28 @@ function DraftValue({
     value: serialized,
     'aria-label': label + (json ? ' (JSON)' : ''),
     keepRefused: true,
+    readOnly,
+    hintId: readOnly ? id + '-read-only' : undefined,
     onCommit: commit,
   }
   return (
-    <label>
-      {label}
-      {json ? ' (JSON)' : ''}
-      {json || kind === 'multiline' ? (
-        <DraftInput {...shared} className={json ? 'fs-code__area' : undefined} rows={4} />
-      ) : (
-        <DraftInput
-          {...shared}
-          type={kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text'}
-          min={min}
-          max={max}
-          step={integer ? 1 : 'any'}
-        />
-      )}
-    </label>
+    <>
+      <label>
+        {label}
+        {json ? ' (JSON)' : ''}
+        {json || kind === 'multiline' ? (
+          <DraftInput {...shared} className={json ? 'fs-code__area' : undefined} rows={4} />
+        ) : (
+          <DraftInput
+            {...shared}
+            type={kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text'}
+            min={min}
+            max={max}
+            step={integer ? 1 : 'any'}
+          />
+        )}
+      </label>
+      {readOnly && <ReadOnlyNote id={id + '-read-only'} what="JSON" />}
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { indexKit, isRecord } from '@willowforms/core'
 import type { ActionRef, EventName, FormDocument, JsonValue, Kit } from '@willowforms/core'
@@ -6,6 +6,7 @@ import type { ActionRef, EventName, FormDocument, JsonValue, Kit } from '@willow
 import type { DesignerApi } from '../store.js'
 import { ActionFields } from './ActionFields.js'
 import { ParamsInput } from './ParamsInput.js'
+import { RawEditing } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
 import { numbered, ordinals } from './text.js'
 
@@ -64,6 +65,7 @@ function ActionRow({
 }: ActionRowProps): ReactNode {
   const id = useId()
   const spoken = name + ' on ' + event
+  const rawEditing = useContext(RawEditing)
 
   return (
     <li>
@@ -91,15 +93,17 @@ function ActionRow({
           </span>
         </div>
         <ActionFields action={action} document={document} kit={kit} onChange={onChange} />
-        <details open={action.type === 'code'}>
-          <summary>Advanced parameters</summary>
-          <label htmlFor={id}>Parameters</label>
-          <ParamsInput
-            id={id}
-            params={action.params}
-            onChange={(params) => onChange({ ...action, params })}
-          />
-        </details>
+        {(rawEditing || Object.keys(action.params ?? {}).length > 0) && (
+          <details open={action.type === 'code'}>
+            <summary>Advanced parameters</summary>
+            <label htmlFor={id}>Parameters</label>
+            <ParamsInput
+              id={id}
+              params={action.params}
+              onChange={(params) => onChange({ ...action, params })}
+            />
+          </details>
+        )}
       </div>
     </li>
   )
@@ -128,7 +132,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
     api.setNodeEvents(node.key, { ...(node.events ?? {}), [event]: refs })
   }
 
-  // A code action can be renamed or removed on the Settings tab after it is picked here.
+  // A code action can be removed on the Settings tab after it is picked here.
   const pickFor = (event: EventName): string => {
     const pick = picks[event] ?? ''
     return pick.startsWith('code:') && !Object.hasOwn(actions, pick.slice('code:'.length))

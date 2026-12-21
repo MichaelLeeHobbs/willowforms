@@ -507,7 +507,7 @@ describe('rules editor', () => {
     expect(rulesAt(latest(), 'email')).toEqual([{ key: 'matches', field: 'password' }])
   })
 
-  it('CONF-RULE-25: names the data types in words', async () => {
+  it('CONF-RULE-26: names the data types in words', async () => {
     const { selectRow, openRules } = setup()
     await selectRow('email')
     await openRules()

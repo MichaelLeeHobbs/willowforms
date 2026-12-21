@@ -152,10 +152,34 @@ test('the schema view cannot be edited', async ({ designer }) => {
   )
 })
 
+test('the selection frame follows its component through kit switches', async ({ designer }) => {
+  await designer.select('email')
+  const frame = designer.page.locator('.fs-selection--active')
+  const offBy = async (): Promise<number> => {
+    const [a, b] = [await frame.boundingBox(), await designer.node('email').boundingBox()]
+    if (!a || !b) return Infinity
+    const edges = ['x', 'y', 'width', 'height'] as const
+    return Math.max(...edges.map((edge) => Math.abs(a[edge] - b[edge])))
+  }
+
+  const kit = designer.page.locator('#pg-kit')
+  await kit.selectOption('html')
+  await expect(designer.page.locator('.fsh-screen')).toBeVisible()
+  await expect.poll(offBy).toBeLessThanOrEqual(1)
+
+  await kit.selectOption('mui')
+  await expect(designer.page.locator('.fsh-screen')).toHaveCount(0)
+  await expect.poll(offBy).toBeLessThanOrEqual(1)
+
+  // Nothing is edited or selected here, so only the size observer can move the frame.
+  await designer.page.getByRole('button', { name: 'Mobile', exact: true }).click()
+  await expect.poll(offBy).toBeLessThanOrEqual(1)
+})
+
 test('the same document renders through either kit', async ({ designer }) => {
   await expect(designer.node('email').locator('.MuiInputBase-root')).toHaveCount(1)
 
-  // An edit first: the switch remounts the designer, and the edit must survive it.
+  // An edit first, because the switch must keep it.
   await designer.select('email')
   await designer.openTab('Properties')
   await designer.page.getByRole('textbox', { name: /^Label/ }).fill('Work email')
