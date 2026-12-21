@@ -167,7 +167,8 @@ function matchesPattern(pattern: string, value: string): boolean {
  * compile under the `u` flag.
  */
 export const EMAIL = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Without the `i` flag, because the JSON Schema export writes this source as its `pattern`. */
+export const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 
 /** What a date input writes, and what JSON Schema's `format: date` accepts (RFC 3339 full-date). */
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -413,6 +414,10 @@ export function isRequired(
   )
 }
 
+/** The whole counts a length or item bound admits: 2.5 asks for 3 at least and 2 at most. */
+export const lowestCount = (bound: number): number => Math.max(0, Math.ceil(bound))
+export const highestCount = (bound: number): number => Math.max(0, Math.floor(bound))
+
 export function itemLimits(
   node: ComponentNode,
   data?: FormData,
@@ -424,8 +429,8 @@ export function itemLimits(
     if (rule?.key !== 'minItems' && rule?.key !== 'maxItems') continue
     if (!hasUsableParameter(rule)) continue
     if (data === undefined ? rule.when : !guardPasses(rule.when, data, options)) continue
-    if (rule.key === 'minItems') min = Math.max(min, Math.ceil(rule.value))
-    else max = Math.min(max, Math.max(0, Math.floor(rule.value)))
+    if (rule.key === 'minItems') min = Math.max(min, lowestCount(rule.value))
+    else max = Math.min(max, highestCount(rule.value))
   }
   return { min, max }
 }
@@ -583,11 +588,22 @@ export function submittedData(
   return { ...kept }
 }
 
+/** No scope checks no question, so an empty list would read as a valid form. */
+function assertScopes(scopes: EvalOptions[]): void {
+  if (scopes.length === 0) {
+    throw new RangeError(
+      'No scopes to check the form under. Pass one per step, or [{ context }] for a form with no steps.',
+    )
+  }
+}
+
+/** The answers `submittedData` keeps under any of `scopes`. Throws on an empty list, as `validateAcross` does. */
 export function submittedAcross(
   root: ComponentNode,
   data: FormData,
   scopes: EvalOptions[],
 ): FormData {
+  assertScopes(scopes)
   // No prototype, for the reason `validateAcross` has none.
   const merged: FormData = Object.create(null) as FormData
 
@@ -606,13 +622,15 @@ export function submittedAcross(
  * the steps not on screen and accept the form with their required answers missing.
  *
  * The server builds one scope per step the document names, `contextValues(root, 'step')`,
- * never from the request: a client that names one step would leave the rest unchecked.
+ * never from the request: a client that names one step would leave the rest unchecked. A form
+ * with no steps still needs one scope, `[{ context }]`; an empty list throws.
  */
 export function validateAcross(
   root: ComponentNode,
   data: FormData,
   scopes: EvalOptions[],
 ): FormErrors {
+  assertScopes(scopes)
   /*
    * No prototype: `??=` reads before it writes, so on a plain object a field
    * keyed `toString` finds `Object.prototype.toString` and its message is
