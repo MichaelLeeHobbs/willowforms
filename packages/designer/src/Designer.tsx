@@ -602,8 +602,7 @@ function useKeyboardShortcuts(
 
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedKey) {
         event.preventDefault()
-        removeComponent(selectedKey)
-        announce(selectedKey + ' removed.')
+        if (removeComponent(selectedKey)) announce(selectedKey + ' removed.')
         return
       }
       if (event.key === 'Escape' && selectedKey) {

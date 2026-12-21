@@ -174,12 +174,12 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-UNDO-03, BUILD-UNDO-04: source: docs/spec/04-shell.md "Keyboard"; packages/designer/src/Designer.test.tsx "the undo and redo shortcuts".
 - BUILD-UNDO-05: source: docs/spec/12-api.md "Undo"; packages/designer/src/store.test.ts "caps the stack, dropping the oldest entries".
 - BUILD-UNDO-06, BUILD-UNDO-07, BUILD-UNDO-08: source: docs/spec/06-inspector.md "Editing granularity"; docs/spec/12-api.md "Undo"; e2e/authoring.spec.ts "typing a label is one undo step, not one per keystroke".
-- BUILD-UNDO-09: source: docs/spec/01-document-model.md "Immutability and structural sharing"; packages/designer/src/store.regressions.test.ts "refused moves", "pushes no history entry for a refused rename" and "takes no undo slot for a property set to what it already was".
+- BUILD-UNDO-09: source: docs/spec/01-document-model.md "Immutability and structural sharing"; packages/designer/src/store.regressions.test.ts "refused moves", "pushes no history entry for a refused rename", "takes no undo slot for a property set to what it already was" and "edits that change nothing".
 - BUILD-UNDO-10: source: packages/designer/src/store.test.ts "clears the redo future on a fresh edit". A test is the only source.
 - BUILD-UNDO-11: source: docs/spec/04-shell.md "Starting layouts" ("one undoable action"); e2e/keyboard.spec.ts "Delete removes once, and one undo brings it back"; e2e/authoring-presets.spec.ts "adding a preset from the phone drawer reveals the inserted layout and undoes it as a whole". Undoing an applied import is DOC-JSON-11.
 - BUILD-UNDO-12: source: docs/spec/04-shell.md "Resizable panes" and "Toolbar"; docs/spec/05-canvas.md "Fixed canvas sizes". Keeping view preferences out of the document itself is DOC-SAVE-04.
-- BUILD-UNDO-13: source: packages/designer/src/store.regressions.test.ts "two different writers in one tick". A test is the only source.
-- BUILD-UNDO-14, BUILD-UNDO-15: source: docs/spec/01-document-model.md "Immutability and structural sharing"; CLAUDE.md invariant 4; packages/designer/src/store.regressions.test.ts "undo and redo leave the arrays they read alone".
+- BUILD-UNDO-13: source: packages/designer/src/store.regressions.test.ts "two different writers in one tick" and "undo, redo and an edit in one tick". A test is the only source.
+- BUILD-UNDO-14, BUILD-UNDO-15: source: docs/spec/01-document-model.md "Immutability and structural sharing"; CLAUDE.md invariant 4; packages/designer/src/store.regressions.test.ts "undo and redo leave the arrays they read alone"; packages/core/src/tree.test.ts "keeps every component that held no such reference as the same object".
 
 ## The canvas while editing (CANV)
 

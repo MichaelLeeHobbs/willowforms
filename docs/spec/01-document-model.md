@@ -107,7 +107,7 @@ collision and says which component holds the name, rather than silently doing no
 and the renderer all address values through `dataKeyOf(node)`, which is the one helper that decides,
 so the two names cannot be used interchangeably by accident.
 
-An explicit `dataKey` keeps the submitted answer name stable when the component key changes. Without one, the answer name follows the component key, and the inspector updates supported structured references during a rename.
+An explicit `dataKey` keeps the submitted answer name stable when the component key changes. Without one, the answer name follows the component key, and the inspector updates supported structured references during a rename. It updates them when the author changes the answer name too.
 
 **Keys are unique. Data keys are not.** Two fields behind opposite `renderWhen` guards writing one answer
 is a real pattern, and forbidding it would buy nothing: the payload has one slot for that answer either
