@@ -24,18 +24,22 @@ function compare(
   if (depth > MAX_CONDITION_DEPTH) return undefined
 
   if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
-    for (const [i, item] of a.entries()) {
-      const held = compare(item, b[i], depth + 1)
-      if (held !== true) return held
-    }
-    return true
+    return Array.isArray(a) && Array.isArray(b) && compareLists(a, b, depth)
   }
 
   const keys = Object.keys(a)
   if (keys.length !== Object.keys(b).length) return false
   for (const key of keys) {
     const held = Object.hasOwn(b, key) && compare(a[key], b[key], depth + 1)
+    if (held !== true) return held
+  }
+  return true
+}
+
+function compareLists(a: JsonValue[], b: JsonValue[], depth: number): boolean | undefined {
+  if (a.length !== b.length) return false
+  for (const [i, item] of a.entries()) {
+    const held = compare(item, b[i], depth + 1)
     if (held !== true) return held
   }
   return true
