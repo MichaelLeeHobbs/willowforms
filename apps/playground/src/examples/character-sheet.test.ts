@@ -75,15 +75,18 @@ it('validates each spell only when the character uses magic', () => {
 })
 
 it('heads each section one level below the section around it', () => {
-  const headed: Record<string, unknown> = {}
+  const levels: Record<string, unknown> = {}
+  const nested: Record<string, unknown> = {}
   const walk = (node: ComponentNode, above: number): void => {
     const title = node.children?.find((child) => child.key === node.key + 'Title')
+    const level = title ? above + 1 : above
     if (title) {
-      headed[node.key] = title.props['level']
-      expect(title.props['level'], title.key).toEqual(prop('h' + String(above + 1)))
+      levels[title.key] = title.props['level']
+      nested[title.key] = prop('h' + String(level))
     }
-    for (const child of node.children ?? []) walk(child, title ? above + 1 : above)
+    for (const child of node.children ?? []) walk(child, level)
   }
   walk(characterSheet.root, 2)
-  expect(headed['slotLevel1']).toEqual(prop('h5'))
+  expect(levels).toEqual(nested)
+  expect(levels['slotLevel1Title']).toEqual(prop('h5'))
 })
