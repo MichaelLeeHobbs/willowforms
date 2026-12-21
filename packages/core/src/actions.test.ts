@@ -1,6 +1,8 @@
+import { runInNewContext } from 'node:vm'
+
 import { describe, expect, it, vi } from 'vitest'
 
-import { runActions } from './actions.js'
+import { jsonShape, runActions } from './actions.js'
 import type { ActionRef, CodeAction } from './types.js'
 
 const invocation = { event: 'onClick' as const, nodeKey: 'submit', address: 'items[2].submit' }
@@ -127,6 +129,69 @@ describe('runActions', () => {
       evaluate: () => [{ kind: 'setValue', address: 'x', value: cyclic }] as never,
     })
     expect(result.ok).toBe(false)
+  })
+
+  const returning = (value: unknown): ReturnType<typeof runActions> =>
+    runActions(
+      [{ type: 'code', name: 'go' }],
+      { go: { name: 'go', body: 'return value', params: {} } },
+      {},
+      invocation,
+      { evaluate: () => [{ kind: 'setValue', address: 'x', value }] as never },
+    )
+
+  it.each([
+    ['a Map', new Map([['k', 1]])],
+    ['a Date', new Date(0)],
+    ['a typed array', new Uint8Array(3)],
+    ['a Map inside a plain object', { held: new Map([['k', 1]]) }],
+  ])('rejects %s, whose data JSON would drop', (_name, value) => {
+    expect(returning(value)).toEqual({
+      ok: false,
+      error: 'Code action returned an invalid effect.',
+      action: 'go',
+    })
+  })
+
+  it('accepts a plain object from another realm, which is what a sandbox returns', () => {
+    const foreign: unknown = runInNewContext('({ line1: "one", tags: ["a"] })')
+    expect(Object.getPrototypeOf(foreign)).not.toBe(Object.prototype)
+
+    expect(returning(foreign)).toEqual({
+      ok: true,
+      effects: [{ kind: 'setValue', address: 'x', value: foreign }],
+    })
+  })
+
+  it('accepts a value that holds one object twice', () => {
+    const shared = { a: 1 }
+
+    expect(returning([shared, { again: shared }])).toEqual({
+      ok: true,
+      effects: [{ kind: 'setValue', address: 'x', value: [{ a: 1 }, { again: { a: 1 } }] }],
+    })
+  })
+
+  it('rejects a cycle that closes below the value and beside a shared object', () => {
+    const shared = { a: 1 }
+    const inner: Record<string, unknown> = { shared }
+    inner['list'] = [shared, { back: inner }]
+
+    expect(returning({ shared, inner }).ok).toBe(false)
+    expect(jsonShape({ shared, inner }, 10_000)).toBe('not-json')
+  })
+
+  it('bounds the work of a small value that shares itself at every level', () => {
+    let doubled: unknown = 1
+    for (let i = 0; i < 40; i += 1) doubled = [doubled, doubled]
+
+    expect(returning(doubled).ok).toBe(false)
+  })
+
+  it('accepts an object with no prototype', () => {
+    const bare = Object.assign(Object.create(null) as object, { a: 1 })
+
+    expect(returning(bare).ok).toBe(true)
   })
 
   it('rejects non-JSON parameters before calling the evaluator', () => {

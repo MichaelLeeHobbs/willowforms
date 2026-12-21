@@ -619,9 +619,7 @@ describe('what a data-bound control has to say about itself', () => {
     const each = (count: number): Record<string, number> =>
       Object.fromEntries(questions(kit).map((def) => [def.type, count]))
 
-    // MUI repeats a field's label inside the outline, where only its width counts.
-    const required = Object.entries(drawn([{ key: 'required' }])).filter(([, count]) => count === 0)
-    expect(required).toEqual([])
+    expect(drawn([{ key: 'required' }])).toEqual(each(1))
     expect(drawn([])).toEqual(each(0))
   })
 
