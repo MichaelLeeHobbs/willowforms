@@ -1,9 +1,83 @@
 // jsdom has no forced colours and no system colours to resolve.
 
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { createDocument, prop } from '../packages/core/src/index.js'
-import { STORAGE_KEY, expect, test } from './harness.js'
+import { STORAGE_KEY, dragOver, expect, test } from './harness.js'
+
+async function systemColours(
+  page: Page,
+): Promise<{ canvas: string; text: string; highlight: string }> {
+  const system = await page.evaluate(() => {
+    const probe = document.createElement('div')
+    probe.style.setProperty('forced-color-adjust', 'none')
+    document.body.append(probe)
+    const read = (name: string): string => {
+      probe.style.backgroundColor = name
+      return getComputedStyle(probe).backgroundColor
+    }
+    const colours = {
+      canvas: read('Canvas'),
+      text: read('CanvasText'),
+      highlight: read('Highlight'),
+    }
+    probe.remove()
+    return colours
+  })
+  expect(new Set(Object.values(system)).size, 'the system colours are not distinct').toBe(3)
+  return system
+}
+
+test('the designer keeps its selected, pressed, current and drop states under forced colours', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.emulateMedia({ forcedColors: 'active' })
+  const { canvas, highlight } = await systemColours(page)
+
+  await designer.select('email')
+  await expect(designer.row('email')).toHaveCSS('border-left-color', highlight)
+  await expect(designer.row('website')).toHaveCSS('border-left-color', canvas)
+  await expect(designer.row('email')).toHaveCSS('border-left-width', '4px')
+
+  await page.getByRole('button', { name: 'Tablet', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Tablet', exact: true })).toHaveCSS(
+    'background-color',
+    highlight,
+  )
+  await expect(page.getByRole('button', { name: 'Desktop', exact: true })).not.toHaveCSS(
+    'background-color',
+    highlight,
+  )
+  await page.getByRole('button', { name: 'Desktop', exact: true }).click()
+
+  await expect(page.getByRole('tab', { name: 'Tree' })).toHaveCSS('border-bottom-color', highlight)
+  await expect(page.getByRole('tab', { name: 'Components' })).toHaveCSS(
+    'border-bottom-color',
+    canvas,
+  )
+
+  const paint = (line: Locator, pseudo: string): Promise<string> =>
+    line.evaluate((element, name) => getComputedStyle(element, name).backgroundColor, pseudo)
+  await dragOver(page, designer.row('submit'), designer.row('website'), 'top')
+  const row = page.locator('.fs-tree__row.is-drop-before')
+  expect(await paint(row, '::before')).toBe(highlight)
+  expect(await paint(row, '::after')).toBe(highlight)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+
+  await dragOver(page, designer.row('submit'), designer.node('email'), 'top')
+  await expect(page.locator('.fs-drop--bar')).toHaveCSS('background-color', highlight)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+
+  await designer.select('heading')
+  await designer.openTab('Style')
+  const align = page.getByRole('button', { name: 'Center', exact: true })
+  await align.click()
+  await expect(align).toHaveAttribute('aria-pressed', 'true')
+  await expect(align).toHaveCSS('background-color', highlight)
+})
 
 test('a switch and a progress bar still show their state under forced colours', async ({
   page,
@@ -29,23 +103,7 @@ test('a switch and a progress bar still show their state under forced colours', 
   await page.goto('/')
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
 
-  const system = await page.evaluate(() => {
-    const probe = document.createElement('div')
-    probe.style.setProperty('forced-color-adjust', 'none')
-    document.body.append(probe)
-    const read = (name: string): string => {
-      probe.style.backgroundColor = name
-      return getComputedStyle(probe).backgroundColor
-    }
-    const colours = {
-      canvas: read('Canvas'),
-      text: read('CanvasText'),
-      highlight: read('Highlight'),
-    }
-    probe.remove()
-    return colours
-  })
-  expect(new Set(Object.values(system)).size, 'the system colours are not distinct').toBe(3)
+  const system = await systemColours(page)
 
   const track = page.locator('[data-fs-key="subscribe"] .fsh-switch__track')
   const thumb = (): Promise<string> =>
