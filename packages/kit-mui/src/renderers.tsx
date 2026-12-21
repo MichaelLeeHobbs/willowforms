@@ -50,6 +50,7 @@ import {
   fillText,
   headingLevel,
   num,
+  numberInputValue,
   requiredProps,
   str,
 } from '@willowforms/renderer'
@@ -58,11 +59,21 @@ import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/
 const px = (value: number): string => String(value) + 'px'
 
 const GAP = 16
+const COMPACT_GAP = 12
 
 // MUI wires `aria-describedby` only when the field has an `id` and helper text, so an empty
 // helper becomes a non-breaking space. The line also holds the space an error will take, so
 // the form does not jump when one appears.
 const message = (error: string | undefined, helper: string): string => error ?? (helper || ' ')
+
+// MUI's `required` draws the label's asterisk, and also sets the input's own `required`, which
+// would turn on the browser's validation beside the form's.
+const requiredInput = (
+  required: boolean,
+): ReturnType<typeof requiredProps> & { required: false } => ({
+  ...requiredProps(required),
+  required: false,
+})
 
 const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
   error ? { role: 'alert' } : {}
@@ -95,9 +106,10 @@ function fieldLayout(
   error: string | undefined,
   required: boolean,
   defaultWidth: number,
-): Pick<TextFieldProps, 'sx' | 'slotProps' | 'helperText'> {
+): Pick<TextFieldProps, 'sx' | 'slotProps' | 'helperText' | 'required'> {
   const inline = bool(props['inlineLabel'])
   return {
+    required,
     helperText: inline
       ? (error ?? str(props['helperText']))
       : message(error, str(props['helperText'])),
@@ -111,7 +123,7 @@ function fieldLayout(
       },
     ],
     slotProps: {
-      htmlInput: requiredProps(required),
+      htmlInput: requiredInput(required),
       formHelperText: {
         ...alertWhenError(error),
         sx: inline ? { gridColumn: '1 / -1', marginLeft: 0 } : undefined,
@@ -314,11 +326,12 @@ function TextFieldNode({
       placeholder={str(props['placeholder'])}
       sx={[READABLE_PLACEHOLDER, FIELD_RING]}
       multiline={bool(props['multiline'])}
+      required={required}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
       error={Boolean(error)}
       helperText={message(error, str(props['helperText']))}
-      slotProps={{ formHelperText: alertWhenError(error), htmlInput: requiredProps(required) }}
+      slotProps={{ formHelperText: alertWhenError(error), htmlInput: requiredInput(required) }}
       onBlur={() => events?.onBlur?.()}
       onFocus={() => events?.onFocus?.()}
       onChange={(e) => changed(onChange, events, e.target.value)}
@@ -337,6 +350,7 @@ function NumberFieldNode({
   events,
 }: NodeRendererProps): ReactNode {
   const id = useId()
+  const layout = fieldLayout(props, error, required, 80)
   return (
     <TextField
       {...nodeProps}
@@ -345,9 +359,14 @@ function NumberFieldNode({
       type="number"
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
-      value={jsonToString(value)}
+      value={numberInputValue(value)}
       error={Boolean(error)}
-      {...fieldLayout(props, error, required, 80)}
+      {...layout}
+      slotProps={{
+        ...layout.slotProps,
+        // The browser's default step of 1 calls every decimal invalid.
+        htmlInput: { ...requiredInput(required), step: 'any' },
+      }}
       onBlur={() => events?.onBlur?.()}
       onChange={(e) =>
         changed(onChange, events, e.target.value === '' ? null : Number(e.target.value))
@@ -371,6 +390,7 @@ function CheckboxNode({
     <FormControl {...nodeProps} error={Boolean(error)} disabled={bool(props['disabled'])}>
       <FormControlLabel
         label={str(props['label'])}
+        required={required}
         control={
           <Checkbox
             checked={bool(value)}
@@ -379,7 +399,7 @@ function CheckboxNode({
               input: {
                 'aria-describedby': messageId,
                 ...(error ? { 'aria-invalid': true } : {}),
-                ...requiredProps(required),
+                ...requiredInput(required),
               },
             }}
             onChange={(e) => changed(onChange, events, e.target.checked)}
@@ -508,7 +528,7 @@ function BoxNode({ props, nodeProps, children }: NodeRendererProps): ReactNode {
   )
 }
 
-function CardNode({ props, nodeProps, children }: NodeRendererProps): ReactNode {
+function CardNode({ props, nodeProps, density, children }: NodeRendererProps): ReactNode {
   const title = str(props['title'])
   const subtitle = str(props['subtitle'])
   const elevated = props['variant'] === 'elevated'
@@ -527,7 +547,9 @@ function CardNode({ props, nodeProps, children }: NodeRendererProps): ReactNode 
           slotProps={{ title: { variant: 'h6', component: 'h3' } }}
         />
       )}
-      <CardContent>{children}</CardContent>
+      <CardContent>
+        <Stack sx={{ gap: px(density === 'compact' ? COMPACT_GAP : GAP) }}>{children}</Stack>
+      </CardContent>
     </Card>
   )
 }
@@ -599,11 +621,12 @@ function TextAreaNode({
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
       sx={[READABLE_PLACEHOLDER, FIELD_RING]}
+      required={required}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
       error={Boolean(error)}
       helperText={message(error, str(props['helperText']))}
-      slotProps={{ formHelperText: alertWhenError(error), htmlInput: requiredProps(required) }}
+      slotProps={{ formHelperText: alertWhenError(error), htmlInput: requiredInput(required) }}
       onBlur={() => events?.onBlur?.()}
       onFocus={() => events?.onFocus?.()}
       onChange={(e) => changed(onChange, events, e.target.value)}
@@ -640,6 +663,7 @@ function SwitchNode({
     <FormControl {...nodeProps} error={Boolean(error)} disabled={bool(props['disabled'])}>
       <FormControlLabel
         label={str(props['label'])}
+        required={required}
         control={
           <Switch
             checked={bool(value)}
@@ -654,7 +678,7 @@ function SwitchNode({
               input: {
                 'aria-describedby': messageId,
                 ...(error ? { 'aria-invalid': true } : {}),
-                ...requiredProps(required),
+                ...requiredInput(required),
               },
             }}
             onChange={(e) => changed(onChange, events, e.target.checked)}
@@ -683,6 +707,7 @@ function RadioGroupNode({
   const raw = props['options']
   const options = Array.isArray(raw) ? raw : []
   const listed = optionsWithItems(node, options)
+  const selected = selectedOption(listed, value)
   const row = props['direction'] === 'row'
 
   return (
@@ -692,13 +717,13 @@ function RadioGroupNode({
       error={Boolean(error)}
       disabled={bool(props['disabled'])}
     >
-      <FormLabel component="legend" id={messageId + '-label'}>
+      <FormLabel component="legend" id={messageId + '-label'} required={required}>
         {str(props['label'])}
       </FormLabel>
       <RadioGroup
         aria-labelledby={messageId + '-label'}
         row={row}
-        value={selectedOption(listed, value)}
+        value={selected}
         aria-describedby={messageId}
         {...(error ? { 'aria-invalid': true } : {})}
         {...requiredProps(required)}
@@ -711,6 +736,8 @@ function RadioGroupNode({
               // Index in the key: two options may declare the same value.
               key={String(i) + ':' + v}
               value={v}
+              // Never checked for `''`: an unanswered group's value is `''` too.
+              checked={v !== '' && selected === v}
               control={<Radio sx={RING_INSIDE} />}
               label={label}
             />
@@ -734,13 +761,8 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
       <FormControlLabel
         value={value}
         checked={group ? value !== '' && group.value === value : false}
-        // Inside a group, set only when the document sets it: an explicit `disabled={false}`
-        // overrides the disabled state MUI inherits from the group.
-        {...(!group
-          ? { disabled: true }
-          : props['disabled'] === undefined
-            ? {}
-            : { disabled: bool(props['disabled']) })}
+        // Never `false`, which would override the disabled state MUI inherits from the group.
+        {...(!group || bool(props['disabled']) ? { disabled: true } : {})}
         control={<Radio sx={RING_INSIDE} />}
         label={str(props['label'])}
       />
@@ -767,6 +789,7 @@ function DatePickerNode({
       fullWidth
       sx={FIELD_RING}
       type="date"
+      required={required}
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
       value={jsonToString(value)}
@@ -777,7 +800,7 @@ function DatePickerNode({
         // Without this the label sits on top of the browser's date placeholder.
         inputLabel: { shrink: true },
         htmlInput: {
-          ...requiredProps(required),
+          ...requiredInput(required),
           ...(str(props['min']) ? { min: str(props['min']) } : {}),
           ...(str(props['max']) ? { max: str(props['max']) } : {}),
         },
@@ -939,7 +962,7 @@ export const muiRendererKit: RendererKit = {
             input.props['gap'] === undefined &&
             defaultProps['gap'] !== undefined
           )
-            props['gap'] = 12
+            props['gap'] = COMPACT_GAP
           const rendered = <Renderer {...input} props={props} />
           const density = input.props['density']
           const sized =

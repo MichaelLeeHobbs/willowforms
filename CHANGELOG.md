@@ -40,6 +40,8 @@ These affect anyone who built from the repository before this release.
 - JSON Schema export writes the patterns it generates (blank text, a required text question, an `email` rule, and the tokens it rewrites in an author's pattern) with the characters themselves instead of `\u` escapes, so RE2-based validators such as Go's `regexp` compile them, and writes a class holding `\S` over ASCII characters alone, so ECMA-262 reads it as the same characters with or without the `u` flag.
 - Validation accepts a `date` answer only as a calendar date written `YYYY-MM-DD`, what a date input writes; other text fails with `INVALID_TYPE`.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
+- Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before.
+- The Material UI kit separates the children of a Card by 16px, or 12px when compact. They had no space between them. A Button placed directly in a Card is now as wide as the Card, as it is in a Stack.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - The packages require Node 24 or later.
 - `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.

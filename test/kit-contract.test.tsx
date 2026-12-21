@@ -5,6 +5,7 @@
 /** The kit contract. A new kit is added to KITS below and nothing else. */
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactElement } from 'react'
 import { useState } from 'react'
 import { applyChange, prop } from '@willowforms/core'
@@ -593,6 +594,48 @@ describe('what a data-bound control has to say about itself', () => {
 
     expect(wrong).toEqual([])
   })
+
+  /** Marks a sighted respondent sees and a screen reader does not repeat after `aria-required`. */
+  function markers(element: HTMLElement): Element[] {
+    return [...element.querySelectorAll('[aria-hidden="true"]')].filter(
+      (each) => each.textContent?.trim() === '*',
+    )
+  }
+
+  // RadioGroup too: a container, but a question of its own.
+  const questions = (kit: Kit): ComponentDef[] =>
+    kit.components.filter((def) => def.dataBound && def.type !== 'Repeater')
+
+  it.each(KITS)('$name draws a required mark on a required question only', ({ kit, renderers }) => {
+    const drawn = (validations: { key: 'required' }[]): Record<string, number> =>
+      Object.fromEntries(
+        questions(kit).map((def) => [
+          def.type,
+          markers(
+            drawField(renderers, def, { schema: { type: def.dataType ?? 'string', validations } }),
+          ).length,
+        ]),
+      )
+    const each = (count: number): Record<string, number> =>
+      Object.fromEntries(questions(kit).map((def) => [def.type, count]))
+
+    // MUI repeats a field's label inside the outline, where only its width counts.
+    const required = Object.entries(drawn([{ key: 'required' }])).filter(([, count]) => count === 0)
+    expect(required).toEqual([])
+    expect(drawn([])).toEqual(each(0))
+  })
+
+  it.each(KITS)('$name leaves validation to the form, not the browser', ({ kit, renderers }) => {
+    const native = questions(kit)
+      .filter((def) =>
+        drawField(renderers, def, {
+          schema: { type: def.dataType ?? 'string', validations: [{ key: 'required' }] },
+        }).querySelector('[required]'),
+      )
+      .map((def) => def.type)
+
+    expect(native).toEqual([])
+  })
 })
 
 /**
@@ -748,6 +791,43 @@ describe('a data-bound control hands back what the person entered', () => {
 
     expect(reported(deaf, def, entry)).toEqual([])
     expect(reported(htmlRendererKit, def, entry)).toEqual([entry.is])
+  })
+})
+
+describe('a number typed one key at a time', () => {
+  function Amount({ renderers }: { renderers: RendererKit }): ReactElement {
+    const [data, setData] = useState<FormData>({})
+    return (
+      <>
+        <FormUnderTest
+          document={documentOf({
+            key: 'amountField',
+            dataKey: 'amount',
+            type: 'NumberField',
+            props: { label: prop('Amount') },
+            schema: { type: 'number', validations: [] },
+          })}
+          kit={renderers}
+          data={data}
+          onChange={(address, value) => setData((current) => applyChange(current, address, value))}
+        />
+        <output>{JSON.stringify(data)}</output>
+      </>
+    )
+  }
+
+  it.each(KITS)('$name keeps every digit of a decimal', async ({ kit, renderers }) => {
+    if (!requires(kit, 'NumberField')) return
+    render(<Amount renderers={renderers} />)
+    const input = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Amount' })
+
+    await userEvent.type(input, '2.50')
+    expect(input.value).toBe('2.50')
+    await userEvent.clear(input)
+    await userEvent.type(input, '1.05')
+
+    expect(input.value).toBe('1.05')
+    expect(screen.getByRole('status').textContent).toBe('{"amount":1.05}')
   })
 })
 
@@ -2321,5 +2401,47 @@ describe('a Radio item', () => {
     if (!requires(kit, 'RadioGroup')) return
     // `:disabled`, not `.disabled`: a disabled `<fieldset>` disables what it holds.
     expect(radioIn(renderers, group(true)).matches(':disabled')).toBe(true)
+  })
+
+  // What the designer writes once an author ticks Disabled and unticks it again.
+  it.each(KITS)(
+    '$name disables one inside a disabled group whatever its own unticked switch says',
+    ({ kit, renderers }) => {
+      if (!requires(kit, 'RadioGroup')) return
+      const root = group(true)
+      root.children![0]!.props['disabled'] = prop(false)
+      expect(radioIn(renderers, root).matches(':disabled')).toBe(true)
+    },
+  )
+})
+
+describe('a radio group with an option valued empty text', () => {
+  it.each(KITS)('$name leaves it unchosen and choosable before an answer', ({ kit, renderers }) => {
+    if (!requires(kit, 'RadioGroup')) return
+    const onChange = vi.fn()
+    render(
+      <FormUnderTest
+        document={documentOf({
+          key: 'pick',
+          type: 'RadioGroup',
+          props: {
+            label: prop('Pick'),
+            options: prop([
+              { label: 'None', value: '' },
+              { label: 'A', value: 'a' },
+            ]),
+          },
+          schema: { type: 'string', validations: [] },
+        })}
+        kit={renderers}
+        data={{}}
+        onChange={onChange}
+      />,
+    )
+    const none = screen.getByRole<HTMLInputElement>('radio', { name: 'None' })
+
+    expect(none.checked).toBe(false)
+    fireEvent.click(none)
+    expect(onChange).toHaveBeenCalledWith('pick', '')
   })
 })

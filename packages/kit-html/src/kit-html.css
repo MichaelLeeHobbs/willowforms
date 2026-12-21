@@ -166,6 +166,10 @@
   font-weight: 600;
 }
 
+.fsh-field__required {
+  margin-inline-start: 2px;
+}
+
 /* They paint their own surface, so a Box's muted colour stops at them. */
 .fsh-input,
 .fsh-card {
