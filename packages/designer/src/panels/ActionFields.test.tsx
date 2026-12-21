@@ -63,6 +63,26 @@ describe('ActionFields error text', () => {
     expect(screen.getByRole('alert').textContent).toContain('at most 999999999999999')
   })
 
+  it.each([
+    ['a fraction', '1.5'],
+    ['nothing', '{Backspace}'],
+  ])('asks for a whole number when a row number is %s', async (_label, typed) => {
+    const user = userEvent.setup()
+    render(
+      <ActionFields
+        action={{ type: 'builtin', name: 'clearValue', params: { address: 'addresses[0].line1' } }}
+        document={document()}
+        kit={kit}
+        onChange={() => {}}
+      />,
+    )
+    const box = screen.getByLabelText('Row number')
+    await user.clear(box)
+    await user.type(box, typed)
+    await user.tab()
+    expect(screen.getByRole('alert').textContent).toBe('Enter a whole number.')
+  })
+
   it('uses product words for an invalid JSON object box', async () => {
     const user = userEvent.setup()
     render(
@@ -77,8 +97,6 @@ describe('ActionFields error text', () => {
     await user.clear(box)
     await user.type(box, '{{"a":}}')
     await user.tab()
-    const alert = screen.getByRole('alert').textContent ?? ''
-    expect(alert).toBe('Enter a valid JSON object.')
-    expect(alert).not.toMatch(/Unexpected token|position/i)
+    expect(screen.getByRole('alert').textContent).toBe('Enter a valid JSON object.')
   })
 })

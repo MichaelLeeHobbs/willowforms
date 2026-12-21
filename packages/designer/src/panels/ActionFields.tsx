@@ -404,7 +404,7 @@ function DraftValue({
           (next !== null && (typeof next !== 'number' || !Number.isFinite(next))) ||
           (integer && (typeof next !== 'number' || !Number.isInteger(next)))
         )
-          throw new Error('Enter a valid number.')
+          throw new Error(integer ? 'Enter a whole number.' : 'Enter a valid number.')
       }
       if (json && next !== null && (kind === 'array' ? !Array.isArray(next) : !isRecord(next)))
         throw new Error(kind === 'array' ? 'Enter a JSON list.' : 'Enter a JSON object.')
