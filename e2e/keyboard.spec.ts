@@ -61,6 +61,19 @@ test('Alt with the arrows reorders a component', async ({ designer }) => {
     .toBe(before.indexOf('submit') - 1)
 })
 
+test('a row clicked in the tree moves with Alt and an arrow, as the hint above it says', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+  await designer.row('submit').click()
+
+  await designer.page.keyboard.press('Alt+ArrowUp')
+
+  await expect
+    .poll(async () => (await designer.rootChildren()).indexOf('submit'))
+    .toBe(before.indexOf('submit') - 1)
+})
+
 test('Alt with the arrows moves a component in and out of a container', async ({ designer }) => {
   await designer.row('email').focus()
   // `name` sits directly above `email` and takes children.
@@ -97,6 +110,17 @@ test('Delete removes once, and one undo brings it back', async ({ designer }) =>
   await designer.undo()
 
   await expect.poll(() => designer.rootChildren()).toContain('website')
+})
+
+test("a row's Remove button hands focus to the next row", async ({ designer }) => {
+  const before = await designer.rootChildren()
+  const next = before[before.indexOf('website') + 1]
+  if (!next) throw new Error('website is the last component')
+
+  await designer.row('website').getByRole('button', { name: 'Remove website' }).click()
+
+  await expect.poll(() => designer.rootChildren()).not.toContain('website')
+  await expect(designer.row(next)).toBeFocused()
 })
 
 test('the inspector tabs are reachable and navigable by keyboard', async ({ designer }) => {

@@ -1,5 +1,22 @@
 import { expect, test } from '@playwright/test'
 
+test('turning Preview on keeps focus on its button, on a form with steps', async ({ page }) => {
+  await page.goto('/?example=dnd-character-sheet')
+  const step = page.getByRole('combobox', { name: 'Step', exact: true })
+  await expect(step).toBeVisible()
+
+  await page.getByRole('button', { name: 'Preview', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Back to editing' })).toBeFocused()
+
+  // A step picked while editing is not a step change once Preview opens.
+  await page.keyboard.press('Enter')
+  await step.selectOption({ index: 1 })
+  await page.getByRole('button', { name: 'Preview', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Back to editing' })).toBeFocused()
+})
+
 for (const kit of ['mui', 'html']) {
   test(`${kit} starts each preview page at the top and restores keyboard navigation`, async ({
     page,
