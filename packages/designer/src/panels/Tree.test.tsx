@@ -775,7 +775,7 @@ describe('a keyboard move the tree refuses', () => {
         kit={kit}
         selectedKey={undefined}
         onSelect={() => undefined}
-        onRemove={() => undefined}
+        onRemove={() => false}
         onMove={onMove}
         onDuplicate={() => undefined}
         announce={(message) => said.push(message)}

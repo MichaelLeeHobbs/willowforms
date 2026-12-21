@@ -10,10 +10,12 @@ import type {
   Kit,
   Language,
   PropValue,
+  RenameNodeResult,
 } from '@willowforms/core'
 
 import { buildPreset } from './presets.js'
 import type { PresetId } from './presets.js'
+import { bundleFor } from './panels/translations.js'
 import {
   same,
   childNodesOf,
@@ -23,19 +25,14 @@ import {
   insertNode,
   instantiate,
   isRecord,
-  keyProblem,
   languageTag,
   moveNode,
+  pruneActionRefs,
   removeNode,
-  repointBinding,
+  renameNode,
+  setNodeDataKey,
   updateNode,
   validateDocument,
-  dataKeyOf,
-  writersOf,
-  repointDataKey,
-  flatten,
-  walk,
-  isRowScope,
   isEmpty,
   jsonToString,
   optionEntry,
@@ -130,7 +127,8 @@ export interface DesignerApi {
    *
    * An empty string, or one matching the component's own key, removes the override
    * rather than storing a redundant copy of the key. Data keys are allowed to collide;
-   * one that breaks the key grammar is refused.
+   * one that breaks the key grammar is refused. Conditions, rule guards and field
+   * comparisons that read the old name follow, as in `renameKey`.
    */
   setDataKey: (key: string, dataKey: string) => RenameResult
   /**
@@ -143,7 +141,9 @@ export interface DesignerApi {
   setNodeCss: (key: string, device: Device, text: string) => void
   moveComponent: (key: string, parentKey: string, index?: number) => boolean
   duplicateComponent: (key: string) => string | undefined
-  removeComponent: (key: string) => void
+  /** False for a key the form does not hold, and for the root, which cannot be removed. */
+  removeComponent: (key: string) => boolean
+  /** A document with the same content changes nothing, the selection included. */
   replaceDocument: (next: FormDocument) => void
   /**
    * `run` must make its edits synchronously; a nested `batch` joins the outer one
@@ -316,75 +316,8 @@ function writeNode(
   )
 }
 
-function retainActionRefs(node: ComponentNode, actions: Record<string, CodeAction>): ComponentNode {
-  const children = node.children?.map((child) => retainActionRefs(child, actions))
-  const entries = Object.entries(node.events ?? {}).flatMap(([event, refs]) => {
-    const kept =
-      refs?.filter((ref) => ref.type === 'builtin' || Object.hasOwn(actions, ref.name)) ?? []
-    return kept.length > 0 ? [[event, kept] as const] : []
-  })
-  const events = Object.fromEntries(entries) as NonNullable<ComponentNode['events']>
-  const { children: _children, events: _events, ...base } = node
-  return {
-    ...base,
-    ...(children ? { children } : {}),
-    ...(entries.length > 0 ? { events } : {}),
-  }
-}
-
 function withRoot(document: FormDocument, root: ComponentNode): FormDocument {
   return root === document.root ? document : { ...document, root }
-}
-
-function rowOwners(root: ComponentNode): Map<string, string | undefined> {
-  const owners = new Map<string, string | undefined>()
-  walk(root, (node, parent) => {
-    owners.set(node.key, parent && (isRowScope(parent) ? parent.key : owners.get(parent.key)))
-  })
-  return owners
-}
-
-function repointNodeData(
-  node: ComponentNode,
-  from: string,
-  to: string,
-  scope: 'form' | 'row',
-): ComponentNode {
-  const binding = (value: PropValue): PropValue => repointDataKey(value, from, to, scope)
-  const next = {
-    ...node,
-    props: Object.fromEntries(
-      Object.entries(node.props).map(([name, value]) => [name, binding(value)]),
-    ),
-    ...(node.renderWhen ? { renderWhen: binding(node.renderWhen) } : {}),
-    ...(Array.isArray(node.schema?.validations)
-      ? {
-          schema: {
-            ...node.schema,
-            // A host's document is ungated. An entry that is not a rule object is kept: core
-            // fails every answer under it, so dropping it would loosen the form.
-            validations: node.schema.validations.map((rule) =>
-              isRecord(rule)
-                ? {
-                    ...rule,
-                    ...((rule.key === 'matches' || rule.key === 'after') &&
-                    rule.field === from &&
-                    (rule.scope ?? 'form') === scope
-                      ? { field: to }
-                      : {}),
-                    ...(rule.when ? { when: binding(rule.when) } : {}),
-                  }
-                : rule,
-            ),
-          },
-        }
-      : {}),
-  }
-  return (['props', 'renderWhen', 'schema'] as const).every((key) =>
-    same(node[key] as JsonValue | undefined, next[key] as JsonValue | undefined),
-  )
-    ? node
-    : next
 }
 
 const bindingKind = (value: PropValue | undefined): string => {
@@ -420,12 +353,13 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     )
   }, [])
 
-  // A ref, so a writer can decide against the current document before it commits: the
+  // A ref, so a writer can decide against the current history before React commits it: the
   // render closure is a render behind when two edits land in one tick.
-  const latest = useRef(history.present)
-  useEffect(() => {
-    latest.current = history.present
-  }, [history.present])
+  const live = useRef(history)
+  const write = useCallback((next: History) => {
+    live.current = next
+    setHistory(next)
+  }, [])
 
   // A label no edit outside the batch carries, so `commit` folds the batch's edits into
   // one entry and the edit after it starts a new one.
@@ -434,15 +368,12 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const commitDecided = useCallback(
     (document: FormDocument, next: FormDocument, label?: string) => {
-      if (document !== latest.current) {
+      if (document !== live.current.present) {
         throw new Error('a document was decided against a stale read of the store')
       }
-
-      latest.current = next
-      const as = batchLabel.current ?? label
-      setHistory((h) => commit(h, next, as))
+      write(commit(live.current, next, batchLabel.current ?? label))
     },
-    [],
+    [write],
   )
 
   const batch = useCallback((run: () => void) => {
@@ -456,13 +387,10 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     }
   }, [])
 
-  /**
-   * Runs `mutate` outside the state updater so `latest` advances before the
-   * next write in the same tick. `mutate` must be pure.
-   */
+  /** `mutate` must be pure. */
   const apply = useCallback(
     (mutate: (document: FormDocument) => FormDocument, label?: string) => {
-      const document = latest.current
+      const document = live.current.present
       const next = mutate(document)
       if (next === document) return
       commitDecided(document, next, label)
@@ -472,7 +400,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const addComponent = useCallback(
     (def: ComponentDef, parentKey?: string, index?: number) => {
-      const document = latest.current
+      const document = live.current.present
       const node = instantiate(def, document.root)
       if (!node) return false
 
@@ -497,7 +425,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const addPreset = useCallback(
     (id: PresetId, kit: Kit, parentKey?: string) => {
-      const document = latest.current
+      const document = live.current.present
       const node = buildPreset(id, kit, document.root)
       if (!node) return false
       const place = placeFor(document.root, parentKey)
@@ -606,9 +534,9 @@ export function useDesigner(initial: FormDocument): DesignerApi {
             document.translations && typeof document.translations === 'object'
               ? document.translations
               : {}
-          const held = bundles[language]
-          const bundle = { ...(held && typeof held === 'object' ? held : {}) }
+          const bundle = { ...bundleFor(bundles, language) }
 
+          if (text ? bundle[key] === text : !Object.hasOwn(bundle, key)) return document
           if (text) bundle[key] = text
           else delete bundle[key]
           return { ...document, translations: { ...bundles, [language]: bundle } }
@@ -629,84 +557,40 @@ export function useDesigner(initial: FormDocument): DesignerApi {
         // Compared as BCP 47 tags: a default such as `en-US` never equals a bare code.
         const tags = languages.map(languageTag)
         const preferred = defaultLanguage ?? document.defaultLanguage
+        const chosen = tags.includes(preferred) ? preferred : languageTag(first)
 
-        return {
-          ...document,
-          languages,
-          defaultLanguage: tags.includes(preferred) ? preferred : languageTag(first),
-        }
+        return chosen === document.defaultLanguage &&
+          same(languages as unknown as JsonValue, document.languages as unknown as JsonValue)
+          ? document
+          : { ...document, languages, defaultLanguage: chosen }
       })
     },
     [apply],
+  )
+
+  const commitRename = useCallback(
+    (document: FormDocument, renamed: RenameNodeResult, label?: string): RenameResult => {
+      if (!renamed.ok) return renamed
+      commitDecided(document, withRoot(document, renamed.root), label)
+      return { ok: true }
+    },
+    [commitDecided],
   )
 
   const renameKey = useCallback(
     (key: string, nextKey: string): RenameResult => {
-      const document = latest.current
+      const document = live.current.present
       const trimmed = nextKey.trim()
-      if (trimmed === key) return { ok: true }
-
-      const problem = keyProblem(trimmed)
-      if (problem) return { ok: false, reason: problem }
-
-      // Decided here, not in a state updater: an updater runs later, so its
-      // decision could not be returned to the caller.
-      if (findNode(document.root, trimmed)) {
-        return { ok: false, reason: trimmed + ' is already used by another component.' }
-      }
-
-      const before = findNode(document.root, key)
-      if (!before) {
-        return { ok: false, reason: 'There is no component keyed ' + key + ' any more.' }
-      }
-
-      const movedName = dataKeyOf(before)
-      const owners = rowOwners(document.root)
-      const owner = owners.get(key)
-      owners.set(trimmed, owner)
-      const alsoWrites = writersOf(document.root, movedName).filter(
-        (each) => each !== key && owners.get(each) === owner,
-      )
-
-      const followsTheRename =
-        alsoWrites.length === 0 && before.schema !== undefined && before.dataKey === undefined
-
-      apply((document) => {
-        const renamed = updateNode(document.root, key, (node) => ({
-          ...node,
-          key: trimmed,
-          ...(node.renderWhen ? { renderWhen: repointBinding(node.renderWhen, key, trimmed) } : {}),
-        }))
-
-        if (!followsTheRename) return withRoot(document, renamed)
-
-        // Form references can occur in any row; row references belong to one repeater.
-        const repointed = new Map<string, ComponentNode>()
-        for (const { node } of flatten(renamed).reverse()) {
-          const next =
-            owner === undefined || owners.get(node.key) === owner
-              ? repointNodeData(node, movedName, trimmed, owner === undefined ? 'form' : 'row')
-              : node
-          const children = node.children?.map((child) => repointed.get(child.key) ?? child)
-          repointed.set(
-            node.key,
-            children?.some((child, index) => child !== node.children?.[index])
-              ? { ...next, children }
-              : next,
-          )
-        }
-
-        return withRoot(document, repointed.get(renamed.key) ?? renamed)
-      })
-      setSelectedKey((current) => (current === key ? trimmed : current))
-      return { ok: true }
+      const result = commitRename(document, renameNode(document.root, key, trimmed))
+      if (result.ok) setSelectedKey((selected) => (selected === key ? trimmed : selected))
+      return result
     },
-    [apply],
+    [commitRename],
   )
 
   const moveComponent = useCallback(
     (key: string, parentKey: string, index?: number) => {
-      const document = latest.current
+      const document = live.current.present
       const root = moveNode(document.root, key, parentKey, index)
 
       if (root === document.root) return false
@@ -728,22 +612,26 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const removeComponent = useCallback(
     (key: string) => {
-      apply((document) => {
-        const root = removeNode(document.root, key)
-        if (root === document.root) return document
-        const next = { ...document, root }
-        return carriesOption(findNode(document.root, key))
+      const document = live.current.present
+      const root = removeNode(document.root, key)
+      if (root === document.root) return false
+
+      const next = { ...document, root }
+      commitDecided(
+        document,
+        carriesOption(findNode(document.root, key))
           ? withOptionType(next, groupAbove(document.root, key))
-          : next
-      })
-      setSelectedKey((current) => (current === key ? undefined : current))
+          : next,
+      )
+      setSelectedKey((selected) => (selected === key ? undefined : selected))
+      return true
     },
-    [apply],
+    [commitDecided],
   )
 
   const duplicateComponent = useCallback(
     (key: string): string | undefined => {
-      const document = latest.current
+      const document = live.current.present
 
       const parent = findParent(document.root, key)
       if (!parent) return undefined
@@ -813,13 +701,15 @@ export function useDesigner(initial: FormDocument): DesignerApi {
     (actions: Record<string, CodeAction>) => {
       apply(
         (document) => {
-          const removed = Object.keys(document.actions).some(
+          const held: unknown = document.actions
+          if (same(held as JsonValue | undefined, actions as unknown as JsonValue)) return document
+          const removed = Object.keys(isRecord(held) ? held : {}).some(
             (name) => !Object.hasOwn(actions, name),
           )
           return {
             ...document,
             actions,
-            root: removed ? retainActionRefs(document.root, actions) : document.root,
+            root: removed ? pruneActionRefs(document.root, actions) : document.root,
           }
         },
         'document-actions:' + Object.keys(actions).sort().join(','),
@@ -851,61 +741,33 @@ export function useDesigner(initial: FormDocument): DesignerApi {
 
   const setDataKey = useCallback(
     (key: string, dataKey: string): RenameResult => {
-      const trimmed = dataKey.trim()
-      /*
-       * A data key names the answer in the payload, JSON Schema and refs, so `validateDocument`
-       * judges it by the key grammar.
-       */
-      if (trimmed && trimmed !== key) {
-        const problem = keyProblem(trimmed)
-        if (problem) return { ok: false, reason: problem }
-      }
-      apply(
-        (document) =>
-          writeNode(document, key, (node) => {
-            if (!trimmed || trimmed === key) {
-              const { dataKey: _dropped, ...rest } = node
-              return rest
-            }
-            return { ...node, dataKey: trimmed }
-          }),
+      const document = live.current.present
+      return commitRename(
+        document,
+        setNodeDataKey(document.root, key, dataKey.trim() || key),
         'dataKey:' + key,
       )
-      return { ok: true }
     },
-    [apply],
+    [commitRename],
   )
 
-  const replaceDocument = useCallback((next: FormDocument) => {
-    latest.current = next
-    const as = batchLabel.current
-    setHistory((h) => commit(h, next, as))
-    setSelectedKey(undefined)
-  }, [])
+  const replaceDocument = useCallback(
+    (next: FormDocument) => {
+      const document = live.current.present
+      if (same(next as unknown as JsonValue, document as unknown as JsonValue)) return
+      commitDecided(document, next)
+      setSelectedKey(undefined)
+    },
+    [commitDecided],
+  )
 
   const selectedNode = useMemo(
     () => (selectedKey ? findNode(document.root, selectedKey) : undefined),
     [document, selectedKey],
   )
 
-  const undoNow = useCallback(
-    () =>
-      setHistory((h) => {
-        const next = undo(h)
-        latest.current = next.present
-        return next
-      }),
-    [],
-  )
-  const redoNow = useCallback(
-    () =>
-      setHistory((h) => {
-        const next = redo(h)
-        latest.current = next.present
-        return next
-      }),
-    [],
-  )
+  const undoNow = useCallback(() => write(undo(live.current)), [write])
+  const redoNow = useCallback(() => write(redo(live.current)), [write])
 
   return useMemo(
     () => ({

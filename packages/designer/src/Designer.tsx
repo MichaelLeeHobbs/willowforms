@@ -8,6 +8,7 @@ import { useAnnouncement } from './announce.js'
 import { dragLabel, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
+import { describeDuplicate } from './keyboard.js'
 import { nameOf } from './language.js'
 import {
   DEFAULT_FIXED_SIZE,
@@ -147,10 +148,27 @@ export function Designer({
     () => ({
       ...api,
       select: selectFromCanvas,
-      addComponent: (def: ComponentDef, parentKey?: string, index?: number) =>
-        added(def.label, () => api.addComponent(def, parentKey, index)),
+      addComponent: (def: ComponentDef, parentKey?: string, index?: number) => {
+        const done = added(def.label, () => api.addComponent(def, parentKey, index))
+        if (done) announce(def.label + ' added.')
+        return done
+      },
+      duplicateComponent: (key: string) => {
+        const copy = api.duplicateComponent(key)
+        announce(describeDuplicate(key, copy))
+        return copy
+      },
+      removeComponent: (key: string) => {
+        const removed = api.removeComponent(key)
+        if (removed) {
+          announce(key + ' removed.')
+          // The button that did it goes with the component, and focus with the button.
+          shellRef.current?.focus({ preventScroll: true })
+        }
+        return removed
+      },
     }),
-    [added, api, selectFromCanvas],
+    [added, announce, api, selectFromCanvas],
   )
 
   const drag = useDrag(commitDrop)
@@ -603,8 +621,7 @@ function useKeyboardShortcuts(
 
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedKey) {
         event.preventDefault()
-        removeComponent(selectedKey)
-        announce(selectedKey + ' removed.')
+        if (removeComponent(selectedKey)) announce(selectedKey + ' removed.')
         return
       }
       if (event.key === 'Escape' && selectedKey) {

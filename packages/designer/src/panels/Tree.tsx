@@ -12,7 +12,7 @@ import type { TreeDropTarget, TreeRow } from '../dnd.js'
 import type { DragController } from '../drag.js'
 import { originOf } from '../geometry.js'
 import type { Origin } from '../geometry.js'
-import { describeMove, focusTarget, moveTarget } from '../keyboard.js'
+import { describeDuplicate, describeMove, focusTarget, moveTarget } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
 import { useDragSnapshot } from '../snapshot.js'
 import { RemoveButton } from './RemoveButton.js'
@@ -22,7 +22,7 @@ export interface TreeProps {
   kit: Kit
   selectedKey: string | undefined
   onSelect: (key: string) => void
-  onRemove: (key: string) => void
+  onRemove: (key: string) => boolean
 
   onMove: (key: string, parentKey: string, index: number) => boolean
   onDuplicate: (key: string) => string | undefined
@@ -145,7 +145,7 @@ export function Tree({
       const beyond = treeRows.findIndex((r, i) => i > position && r.depth <= depth)
       const after = (beyond === -1 ? undefined : treeRows[beyond]) ?? treeRows[position - 1]
 
-      onRemove(node.key)
+      if (!onRemove(node.key)) return
       announce(node.key + ' removed.')
       if (after) focusTreeRowSoon(after.node.key)
     },
@@ -209,12 +209,8 @@ export function Tree({
           return
         }
         const copy = onDuplicate(node.key)
-        if (!copy) {
-          announce(node.key + ' cannot be duplicated.')
-          return
-        }
-        announce(node.key + ' duplicated as ' + copy + '.')
-        focusTreeRowSoon(copy)
+        announce(describeDuplicate(node.key, copy))
+        if (copy) focusTreeRowSoon(copy)
         return
       }
 

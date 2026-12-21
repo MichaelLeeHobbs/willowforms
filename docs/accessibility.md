@@ -139,9 +139,7 @@ Verification gaps remain even with a defined keyboard authoring path.
   the stylesheets. The runtime catalogue now has a separate browser audit; the designer states still need equivalent browser coverage.
 - **No screen reader has actually been used.** Everything above is verified from the DOM and from the
   spec, which catches wiring mistakes but not awkward phrasing or a confusing reading order.
-- **Reduced motion is only partly handled.** The HTML kit's `prefers-reduced-motion` block stops the
-  indeterminate Progress sweep, but the Switch's transitions still run, and the MUI kit's motion is not
-  checked. The designer chrome has none, because nothing in it animates; the moment something does, that
+- **Reduced motion is only partly handled.** The HTML kit's `prefers-reduced-motion` block stops the indeterminate Progress sweep and the Switch's transitions (`e2e/reduced-motion.spec.ts`), but the MUI kit's motion is not checked. The designer chrome has none, because nothing in it animates; the moment something does, that
   is the first thing to write.
 - **No skip link** past the palette to the canvas.
 - **Forced colours are checked by emulation only.** `e2e/forced-colors.spec.ts` runs Chromium's emulated
