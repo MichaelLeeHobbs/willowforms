@@ -15,6 +15,7 @@ import { RemoveButton } from './RemoveButton.js'
 export function OptionsEditor({
   id,
   labelledBy,
+  hintId,
   value,
   node,
   onChange,
@@ -22,6 +23,7 @@ export function OptionsEditor({
   id: string
   /** The element naming the group. A row label cannot: the group holds many controls. */
   labelledBy: string
+  hintId?: string | undefined
   value: JsonValue | undefined
   node?: ComponentNode
   onChange: (value: JsonValue) => void
@@ -50,7 +52,12 @@ export function OptionsEditor({
     onChange(next)
   }
   return (
-    <div className="fs-options-editor" role="group" aria-labelledby={labelledBy}>
+    <div
+      className="fs-options-editor"
+      role="group"
+      aria-labelledby={labelledBy}
+      aria-describedby={hintId}
+    >
       <label htmlFor={id + '-order'}>Order</label>
       <select
         id={id + '-order'}

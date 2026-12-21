@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { isRecord, languageTag } from '@willowforms/core'
 import type { JsonValue, Language } from '@willowforms/core'
 
-import { nameOf } from '../language.js'
+import { spokenNames } from '../language.js'
 import { bundleFor, textFor } from './translations.js'
 
 function keyOf(entry: JsonValue | undefined): string | undefined {
@@ -84,6 +84,7 @@ export function ListLabelTranslations({
   const on = keys.some((key) => key !== undefined)
   // The default language reads `label` itself: a second field for it would be a second source.
   const others = languages.filter((language) => languageTag(language) !== defaultLanguage)
+  const names = spokenNames(others)
   const hintId = id + '-hint'
 
   const keyed = (): JsonValue[] => {
@@ -131,7 +132,7 @@ export function ListLabelTranslations({
                   const fieldId = id + '-' + String(at) + '-' + String(index) + '-' + tag
                   return (
                     <li key={String(index) + ':' + tag}>
-                      <label htmlFor={fieldId}>{nameOf(language) || tag}</label>
+                      <label htmlFor={fieldId}>{names[index]}</label>
                       <input
                         id={fieldId}
                         type="text"
