@@ -56,7 +56,7 @@ Turning a static label into an expression does not seed the expression with the 
 is not a label; `Email address` as JavaScript is a syntax error that looks authored. The same applies in
 reverse. Undo covers a mistake, and a visibly empty editor is better than a plausibly broken one.
 
-One switch keeps something. Text the property shows, whether the author's or the kit's default, becomes the default language's text when the property turns into a translation, because that is what the text already is. It goes under the key the switch starts, in the same undo step, and every other language starts empty. Turning a translation back into a value still starts empty.
+A translation starts empty too, but text is what a translation holds, so retyping it would be wasted work. While the default language has no text, a button under its box offers the text the property showed before the switch, whether the author's or the kit's default, and one click uses it. The offer lasts while the property stays open in the panel and keeps the key the switch started.
 
 ## Computed
 
@@ -93,7 +93,7 @@ language is not copied.
 A seed counts on, `email_label_2` and so on, past every key the form binds anywhere else and every key
 any language holds text for, so a new binding never shows or rewrites text another component still uses
 or a removed one left behind. Switching a property back to a translation therefore starts a fresh key,
-which holds only the text the property showed. Sharing a string on purpose is still done by typing its key.
+as every mode switch starts empty. Sharing a string on purpose is still done by typing its key.
 
 Translation keys are stable text identities. Renaming a component does not rewrite them or their bundles:
 the seeded `componentKey_propName` form is a convention for new bindings, not ownership. This preserves

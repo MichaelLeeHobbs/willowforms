@@ -237,7 +237,7 @@ describe('binding editors', () => {
     expect(propOf(latest(), 'label')).toEqual({ kind: 'computed', expression: '' })
   })
 
-  it('keeps the text as the default language of a translation, in one undo step', async () => {
+  it('CONF-PROP-27: offers a new translation the text the property showed', async () => {
     const { user, select, latest } = setup([
       { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
       { code: 'fr', name: 'French', bidi: 'ltr' },
@@ -248,13 +248,15 @@ describe('binding editors', () => {
 
     await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
 
+    // CONF-PROP-12: the switch itself carries nothing.
     expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label' })
-    expect(latest().translations).toEqual({ 'en-US': { email_label: 'Email' } })
-    expect(screen.getByLabelText('English')).toHaveProperty('value', 'Email')
+    expect(latest().translations).toEqual({})
 
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(propOf(latest(), 'label')).toEqual({ kind: 'static', value: 'Email' })
-    expect(latest().translations['en-US']?.['email_label']).toBeUndefined()
+    await user.click(screen.getByRole('button', { name: 'Use “Email”' }))
+
+    expect(latest().translations).toEqual({ 'en-US': { email_label: 'Email' } })
+    expect(document.activeElement).toBe(screen.getByLabelText('English'))
+    expect(screen.queryByRole('button', { name: /^Use “/ })).toBeNull()
   })
 
   it('does not carry an expression into a translation', async () => {
@@ -267,6 +269,7 @@ describe('binding editors', () => {
 
     expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label' })
     expect(latest().translations).toEqual({})
+    expect(screen.queryByRole('button', { name: /^Use “/ })).toBeNull()
   })
 
   it.each(['computed', 'i18n'])('CONF-PROP-14: marks a %s property as modified', async (kind) => {

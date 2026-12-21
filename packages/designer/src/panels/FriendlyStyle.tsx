@@ -36,8 +36,13 @@ export function FriendlyStyle({
 }): ReactNode {
   // Let the browser expand shorthands and resolve declaration order. Never serialize
   // its normalized copy: unsupported declarations in the original must survive.
-  const css = typeof document === 'undefined' ? undefined : document.createElement('span').style
-  if (css) css.cssText = base + ';' + text
+  const resolve = (layer: string): CSSStyleDeclaration | undefined => {
+    if (typeof document === 'undefined') return undefined
+    const style = document.createElement('span').style
+    style.cssText = base + ';' + layer
+    return style
+  }
+  const css = resolve(text)
   const read = (name: string): string => css?.getPropertyValue(name) ?? ''
   const borderStyle = read('border-top-style')
   const write = (values: Record<string, string>): void => {
@@ -192,24 +197,22 @@ export function FriendlyStyle({
         <Length
           label="Border thickness"
           value={read('border-top-width')}
-          onChange={(value) =>
-            write(
-              Object.fromEntries(
-                SIDES.flatMap((side) => [
-                  [`border-${side}-width`, value],
-                  [
-                    `border-${side}-style`,
-                    // A style without a width draws the browser's medium one.
-                    !value
-                      ? ''
-                      : read(`border-${side}-style`) && read(`border-${side}-style`) !== 'none'
-                        ? read(`border-${side}-style`)
-                        : 'solid',
-                  ],
-                ]),
-              ),
+          onChange={(value) => {
+            const widths = SIDES.map((side) => `border-${side}-width`)
+            const left = resolve(
+              printDeclarations(parseDeclarations(text).filter(([name]) => !widths.includes(name))),
             )
-          }
+            const values: Record<string, string> = {}
+            for (const side of SIDES) {
+              const width = `border-${side}-width`
+              const style = `border-${side}-style`
+              values[width] = value
+              if (value) values[style] = ['', 'none'].includes(read(style)) ? 'solid' : read(style)
+              // A style with no width under it draws the browser's medium one.
+              else if (!left?.getPropertyValue(width)) values[style] = ''
+            }
+            write(values)
+          }}
         />
         <label className="fs-style-tools__field">
           Border appearance

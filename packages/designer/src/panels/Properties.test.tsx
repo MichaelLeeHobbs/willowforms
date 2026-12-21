@@ -2174,6 +2174,13 @@ const describedBy = (control: HTMLElement): string =>
     .join(' ')
     .trim()
 
+it('draws a property a host document holds as null', async () => {
+  const { select } = setup({ ...dataField(), props: { label: null as unknown as PropValue } })
+  await select()
+
+  expect(screen.getByRole('textbox', { name: /^Label/ })).toHaveProperty('value', '')
+})
+
 describe('a hint beside a control', () => {
   it.each([
     'string',
@@ -2187,10 +2194,11 @@ describe('a hint beside a control', () => {
     'color',
     'icon',
     'code',
-  ] as const)('from the kit describes the %s editor', (editor) => {
+  ] as const)('from the kit describes the %s editor, after a missing-text warning', (editor) => {
     render(
       <PropRow
         schema={{ name: 'x', label: 'Thing', editor, hint: 'Kept short.', computable: false }}
+        missing="Thing is empty."
         value={undefined}
         defaultValue={undefined}
         componentKey="art"
@@ -2209,7 +2217,28 @@ describe('a hint beside a control', () => {
       editor === 'options'
         ? screen.getByRole('group', { name: 'Thing' })
         : screen.getByLabelText('Thing')
-    expect(describedBy(control)).toContain('Kept short.')
+    expect(describedBy(control)).toContain('Thing is empty. Kept short.')
+  })
+
+  it('names nothing when the kit leaves it empty', () => {
+    render(
+      <PropRow
+        schema={{ name: 'x', label: 'Thing', editor: 'string', hint: '', computable: false }}
+        value={undefined}
+        defaultValue={undefined}
+        componentKey="art"
+        taken={new Set()}
+        dataKeys={[]}
+        languages={[]}
+        defaultLanguage="en-US"
+        translations={{}}
+        onChange={() => {}}
+        onTranslate={() => {}}
+        batch={(run) => run()}
+      />,
+    )
+
+    expect(screen.getByLabelText('Thing').hasAttribute('aria-describedby')).toBe(false)
   })
 
   it('says beside Show when that nothing holds data, while nothing does', async () => {

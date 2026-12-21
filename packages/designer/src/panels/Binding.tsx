@@ -4,7 +4,7 @@ import type { Language, PropSchema, PropValue } from '@willowforms/core'
 
 import { unreadableTag } from '@willowforms/core'
 
-import { nameOf } from '../language.js'
+import { spokenNames } from '../language.js'
 import type { RenameResult } from '../store.js'
 import { useNewCondition } from './ConditionEditor.js'
 import { DraftInput } from './DraftInput.js'
@@ -164,6 +164,8 @@ export interface TranslationEditorProps {
   batch: (run: () => void) => void
   /** The id of a warning that the default language's text is missing. */
   missingId?: string | undefined
+  /** Text to offer the default language while it has none. */
+  offer: string
 }
 
 function TranslationKeyField({
@@ -215,7 +217,9 @@ export function TranslationEditor({
   onTranslate,
   batch,
   missingId,
+  offer,
 }: TranslationEditorProps): ReactNode {
+  const names = spokenNames(languages)
   return (
     <>
       {}
@@ -247,7 +251,7 @@ export function TranslationEditor({
             <li key={String(at) + ':' + tag}>
               <div className="fs-binding__language-head">
                 {/* The tag for a nameless language, so every control has a label (docs/accessibility.md). */}
-                <label htmlFor={fieldId}>{nameOf(language) || tag}</label>
+                <label htmlFor={fieldId}>{names[at]}</label>
                 {tag === defaultLanguage && <span className="fs-binding__default">default</span>}
               </div>
               <input
@@ -260,6 +264,18 @@ export function TranslationEditor({
                   : {})}
                 onChange={(e) => onTranslate(tag, value.key, e.target.value)}
               />
+              {offer !== '' && text === '' && tag === defaultLanguage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTranslate(tag, value.key, offer)
+                    // The button goes once it is used, and focus would go with it.
+                    document.getElementById(fieldId)?.focus()
+                  }}
+                >
+                  Use “{offer}”
+                </button>
+              )}
             </li>
           )
         })}

@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { nameOf } from '../language.js'
+import { nameOf, spokenNames } from '../language.js'
 import { indexKit, isRecord, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
 import type { CodeAction, Kit, Language } from '@willowforms/core'
 
@@ -70,6 +70,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
       : 'inherit'
 
   const languages = languagesOf(document)
+  const names = spokenNames(languages)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useAnnouncement()
@@ -175,7 +176,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         {languages.map((language, at) => {
           const tag = languageTag(language)
           const isDefault = tag === document.defaultLanguage
-          const spoken = nameOf(language) || tag
+          const spoken = names[at]!
           return (
             // Keyed by position and tag: a document can hold one tag twice, and a duplicated React
             // key can drop a row.

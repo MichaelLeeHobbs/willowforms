@@ -133,9 +133,15 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             onCommit={(draft) => {
               const next = draft.trim()
               if (next && !safeStyleValue(next)) return { ok: false, reason: REFUSED_VALUE }
+              if (next && parseDeclarations('a: ' + next + '; b: 0').length !== 2)
+                return { ok: false, reason: 'Close the brackets in that value.' }
               const written = setDeclaration(text, control.name, next)
-              if (readDeclaration(written, control.name) !== next)
-                return { ok: false, reason: 'Close the quotes in the CSS below first.' }
+              // Clearing can uncover an earlier fallback, which is what it is for.
+              if (next && readDeclaration(written, control.name) !== next)
+                return {
+                  ok: false,
+                  reason: 'Close the quotes and brackets in the CSS below first.',
+                }
               api.setNodeCss(node.key, device, written)
               return { ok: true }
             }}

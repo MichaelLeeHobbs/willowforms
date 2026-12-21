@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ComponentNode,
@@ -308,7 +308,7 @@ export function PropRow({
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
-  const hintId = schema.hint === undefined ? undefined : id + '-hint'
+  const hintId = schema.hint ? id + '-hint' : undefined
   const described = [missing && id + '-missing', hintId].filter(Boolean).join(' ') || undefined
   const flagged = {
     ...(missing ? { 'aria-invalid': true as const } : {}),
@@ -316,7 +316,10 @@ export function PropRow({
   }
   const isSet = value !== undefined
   // The value an unbound row shows, and none for a binding.
-  const raw = value === undefined ? defaultValue : value.kind === 'static' ? value.value : undefined
+  const raw =
+    value?.kind === 'static' ? value.value : value?.kind === undefined ? defaultValue : undefined
+  // Only the author can say that the text is still what the translation should read (CONF-PROP-12).
+  const [offer, setOffer] = useState({ key: '', text: '' })
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
 
   const kindPicker = (
@@ -329,11 +332,9 @@ export function PropRow({
       }
       {...(seedProps(dataKeys, rowDataKeys) ?? {})}
       onChange={(next) => {
-        if (next?.kind !== 'i18n' || typeof raw !== 'string' || raw === '') return onChange(next)
-        batch(() => {
-          onChange(next)
-          onTranslate(defaultLanguage, next.key, raw)
-        })
+        if (next?.kind === 'i18n')
+          setOffer({ key: next.key, text: typeof raw === 'string' ? raw : '' })
+        onChange(next)
       }}
     />
   )
@@ -387,6 +388,7 @@ export function PropRow({
               onTranslate={onTranslate}
               batch={batch}
               missingId={missing && id + '-missing'}
+              offer={offer.key === value.key ? offer.text : ''}
             />
           ) : (
             <ConditionEditor
@@ -477,7 +479,7 @@ export function PropRow({
         ) : schema.editor === 'image' ? (
           <ImageSource
             id={id}
-            hintId={hintId}
+            hintId={described}
             value={typeof raw === 'string' ? raw : ''}
             onChange={set}
           />
@@ -485,7 +487,7 @@ export function PropRow({
           <OptionsEditor
             id={id}
             labelledBy={id + '-caption'}
-            hintId={hintId}
+            hintId={described}
             value={raw}
             {...(node ? { node } : {})}
             onChange={set}
@@ -493,7 +495,7 @@ export function PropRow({
         ) : schema.editor === 'json' ? (
           <JsonEditor
             id={id}
-            hintId={hintId}
+            hintId={described}
             value={raw}
             onChange={set}
             onClear={() => value !== undefined && onChange(undefined)}
@@ -501,7 +503,7 @@ export function PropRow({
         ) : schema.editor === 'color' ? (
           <ColorInput
             id={id}
-            hintId={hintId}
+            hintId={described}
             label={schema.label}
             value={typeof raw === 'string' ? raw : ''}
             onChange={set}
@@ -509,14 +511,14 @@ export function PropRow({
         ) : schema.editor === 'icon' ? (
           <IconEditor
             id={id}
-            hintId={hintId}
+            hintId={described}
             value={typeof raw === 'string' ? raw : ''}
             onChange={set}
           />
         ) : schema.editor === 'code' ? (
           <CodeEditor
             id={id}
-            hintId={hintId}
+            hintId={described}
             value={typeof raw === 'string' ? raw : ''}
             onChange={set}
           />
