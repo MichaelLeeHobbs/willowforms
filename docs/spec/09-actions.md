@@ -121,6 +121,8 @@ source requires a host-injected sandbox; saving a source string does not make it
 A code-action name follows the same rules as a component key ([12-api.md](12-api.md#keys)) and is
 unique within the document; the editor refuses any other name and says why.
 
+A host can turn off the JSON and source editors described here with the designer's `rawEditing` prop ([12-api.md](12-api.md#embedding-the-designer)).
+
 ## Host responsibilities
 
 - Isolate code-action evaluation and enforce time and resource limits.

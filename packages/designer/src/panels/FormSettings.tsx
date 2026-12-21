@@ -1,6 +1,6 @@
 /** Removing a language deliberately leaves its translation bundle in the document (LOC-LANG-14). */
 
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { nameOf, spokenNames } from '../language.js'
 import { indexKit, isRecord, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
@@ -9,6 +9,7 @@ import type { CodeAction, Kit, Language } from '@willowforms/core'
 import { useAnnouncement } from '../announce.js'
 import type { DesignerApi } from '../store.js'
 import { ParamsInput } from './ParamsInput.js'
+import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
 
 export interface FormSettingsProps {
@@ -26,6 +27,7 @@ function CodeActionEditor({
   onRemove: () => void
 }): ReactNode {
   const paramsId = useId()
+  const readOnly = !useContext(RawEditing)
 
   return (
     <li>
@@ -39,10 +41,13 @@ function CodeActionEditor({
           <textarea
             className="fs-code__area"
             rows={6}
+            readOnly={readOnly}
+            aria-describedby={readOnly ? paramsId + '-body-note' : undefined}
             value={action.body}
             onChange={(event) => onChange({ ...action, body: event.target.value })}
           />
         </label>
+        {readOnly && <ReadOnlyNote id={paramsId + '-body-note'} what="code" />}
         <label htmlFor={paramsId}>Default parameters</label>
         <ParamsInput
           id={paramsId}

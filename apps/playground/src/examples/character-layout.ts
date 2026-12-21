@@ -28,7 +28,18 @@ export function grid(
   return node('Grid', key, { columns, minColumnWidth: minimum, gap: 12, fillWidth: true }, children)
 }
 
+// So a section's place in the outline follows its nesting: each `section` demotes what it encloses.
+function demoteHeadings(components: ComponentNode[]): void {
+  for (const component of components) {
+    const level = component.props['level']
+    if (level?.kind === 'static' && typeof level.value === 'string' && component.type === 'Heading')
+      component.props['level'] = prop('h' + String(Number(level.value.slice(1)) + 1))
+    demoteHeadings(component.children ?? [])
+  }
+}
+
 export function section(key: string, title: string, children: ComponentNode[]): ComponentNode {
+  demoteHeadings(children)
   return styled(
     node('Stack', key, { gap: 12 }, [
       styled(

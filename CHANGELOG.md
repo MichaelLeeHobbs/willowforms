@@ -24,6 +24,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
 - Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
 - JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
+- `rawEditing={false}` on `Designer` turns off editing raw CSS, expressions and JSON for hosts whose authors do not write code. What a document already holds is kept, and its expressions, JSON and code are shown read-only. It is on by default and is not a permission control: import still accepts such values.
 - Theming: light and dark designer palettes, documented tokens for the designer and the HTML kit, and type and spacing scales. Host token overrides survive a theme change.
 - Custom and community components through the kit interface. Attachments belong to such host-supplied components; the standard kits contain no file input.
 
@@ -37,6 +38,8 @@ These affect anyone who built from the repository before this release.
 - The designer no longer passes its own `color-scheme` to the form on the canvas and in Preview. Both kits set it on their Screen instead, so a date picker's icon or a select's list follows the form's theme.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
 - `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
+- Clicking a component in the palette adds it directly after the selected component, where it went to the end of that component's container. With a container or nothing selected it still goes to the end, but ahead of a last part that only submits the form.
+- Clicking a checkbox, switch or radio button on the editing canvas no longer ticks it.
 - A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
 - `insertNode`, `moveNode` and `duplicateNode` refuse a result nested more than 500 components deep, which `loadDocument` would refuse.
 - A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.

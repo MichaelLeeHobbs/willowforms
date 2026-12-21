@@ -112,14 +112,22 @@
 }
 
 .pg-save-error {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   padding: 10px 16px;
   border-block-end: 1px solid currentColor;
   font-size: 13px;
 }
 
+.pg-save-error p {
+  margin: 0;
+}
+
 .pg-examples-button,
 .pg-reset-button,
+.pg-save-error button,
 .pg-reset button,
 .pg-gallery button {
   border: 1px solid var(--pg-border);
@@ -149,6 +157,7 @@
 
 .pg-examples-button:hover,
 .pg-reset-button:hover,
+.pg-save-error button:hover,
 .pg-reset button:hover,
 .pg-gallery button:hover {
   background: var(--pg-soft);
@@ -157,6 +166,7 @@
 
 .pg-examples-button:focus-visible,
 .pg-reset-button:focus-visible,
+.pg-save-error button:focus-visible,
 .pg-reset button:focus-visible,
 .pg-gallery :is(button, input, select):focus-visible {
   outline: 3px solid var(--pg-accent);
