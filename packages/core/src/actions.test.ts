@@ -23,6 +23,13 @@ describe('runActions', () => {
     })
   })
 
+  it('ACT-EFF-13: asks the host to set the context value at a path', () => {
+    const params = { path: 'theme', value: 'dark' }
+    expect(
+      runActions([{ type: 'builtin', name: 'setContext', params }], {}, {}, invocation),
+    ).toEqual({ ok: true, effects: [{ kind: 'setContext', path: 'theme', value: 'dark' }] })
+  })
+
   it('runs code only through the injected action evaluator', () => {
     const actions: Record<string, CodeAction> = {
       prepare: { name: 'prepare', body: 'return effects', params: { target: 'status' } },

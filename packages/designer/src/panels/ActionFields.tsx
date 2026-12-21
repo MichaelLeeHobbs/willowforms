@@ -185,7 +185,9 @@ export function ActionFields({
       return (
         <>
           {text('path', 'Website value name')}
-          <p className="fs-rules__note">The website that shows the form decides these names.</p>
+          <p className="fs-rules__note">
+            The website that shows the form decides which names exist.
+          </p>
           <ValueField value={params['value'] ?? null} onChange={(value) => write({ value })} />
         </>
       )

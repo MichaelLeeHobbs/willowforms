@@ -103,8 +103,9 @@ describe('the actions of one event', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await user.type(screen.getByLabelText('Website value name'), 'theme{Enter}')
+    await user.type(screen.getByLabelText('Value'), 'dark{Enter}')
     expect(latest().root.children?.[0]?.events?.onClick).toEqual([
-      { type: 'builtin', name: 'setContext', params: { path: 'theme', value: null } },
+      { type: 'builtin', name: 'setContext', params: { path: 'theme', value: 'dark' } },
     ])
   })
 

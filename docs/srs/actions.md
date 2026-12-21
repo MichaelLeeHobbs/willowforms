@@ -67,7 +67,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-EFF-10: source: docs/spec/09-actions.md "Security boundary" ("Built-in actions need no evaluator"); docs/spec/06-inspector.md "Actions" ("Built-ins remain available without one").
 - ACT-EFF-11: source: docs/spec/09-actions.md "Effects" ("The host receives the checked batch once and decides how to apply it") and "Submission and Preview" ("it does not submit an HTML form, validate automatically, or make a network request"). That an action gets no capability beyond returning effects is SEC-CODE-05.
 - ACT-EFF-12: source: docs/spec/09-actions.md "Model" ("`validateDocument` rejects unknown ... built-in names"); packages/core/src/tree.test.ts "rejects an unknown builtin reference".
-- ACT-EFF-13: source: issue 746. It would replace ACT-EFF-05, which calls the action Update context, a word a form author has no way to know; what the action does is unchanged. docs/spec/09-actions.md "Inspector"; packages/designer/src/panels/Actions.test.tsx, the test named for it.
+- ACT-EFF-13: source: issue 746. It would replace ACT-EFF-05, which calls the action Update context, a word a form author has no way to know; what the action does is unchanged. docs/spec/09-actions.md "Inspector"; packages/designer/src/panels/Actions.test.tsx and packages/core/src/actions.test.ts, the tests named for it.
 
 ## Code actions (CODE)
 
