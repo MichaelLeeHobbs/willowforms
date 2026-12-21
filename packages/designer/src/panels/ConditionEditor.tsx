@@ -1,7 +1,10 @@
+import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { jsonToString } from '@willowforms/core'
 import type { Condition, JsonValue, Operand, PropValue } from '@willowforms/core'
 
+import { YesNoAnswers, encodeRef } from './answers.js'
+import type { AnswerScope } from './answers.js'
 import { DraftInput } from './DraftInput.js'
 import { RemoveButton } from './RemoveButton.js'
 
@@ -28,9 +31,16 @@ const OP_LABELS: Record<Condition['op'], string> = {
   not: 'not',
 }
 
+type Ref = Extract<Operand, { kind: 'ref' }>
+
 const literal = (value: JsonValue): Operand => ({ kind: 'literal', value })
 
-const ORDER: Condition['op'][] = [...COMPARISONS, ...UNARY, ...MEMBERSHIP, ...GROUPS, 'not']
+const refTo = (dataKey: string, scope: AnswerScope | undefined): Ref =>
+  scope === 'row' ? { kind: 'ref', dataKey, scope } : { kind: 'ref', dataKey }
+
+const TESTS: Condition['op'][] = [...COMPARISONS, ...UNARY, ...MEMBERSHIP]
+const COMBINATIONS: Condition['op'][] = [...GROUPS, 'not']
+const ORDER: Condition['op'][] = [...TESTS, ...COMBINATIONS]
 
 function asList<T>(value: T[] | undefined): T[] {
   return Array.isArray(value) ? value : []
@@ -44,36 +54,32 @@ function asOperand(value: Operand | undefined): Operand {
   return literal('')
 }
 
-function morph(current: Condition, op: Condition['op']): Condition {
-  const carried =
-    'conditions' in current
-      ? asList(current.conditions)[0]
-      : 'condition' in current
-        ? current.condition
-        : undefined
+/** The first test a group holds, however deep, or the condition itself when it is a test. */
+function firstTest(condition: Condition): Condition | undefined {
+  if (!('conditions' in condition) && !('condition' in condition)) return condition
+  const held = 'conditions' in condition ? asList(condition.conditions) : [condition.condition]
+  for (const inner of held) {
+    const test = firstTest(asCondition(inner))
+    if (test) return test
+  }
+  return undefined
+}
 
-  const inner = carried ? asCondition(carried) : undefined
+function morph(current: Condition, op: Condition['op']): Condition {
+  const test = firstTest(current) ?? current
 
   const firstOperand: Operand =
-    'left' in current
-      ? asOperand(current.left)
-      : 'value' in current
-        ? asOperand(current.value)
-        : inner && 'left' in inner
-          ? asOperand(inner.left)
-          : inner && 'value' in inner
-            ? asOperand(inner.value)
-            : literal('')
+    'left' in test ? asOperand(test.left) : 'value' in test ? asOperand(test.value) : literal('')
 
   if ((COMPARISONS as readonly string[]).includes(op)) {
-    const right: Operand = 'right' in current ? asOperand(current.right) : literal('')
+    const right: Operand = 'right' in test ? asOperand(test.right) : literal('')
     return { op: op as (typeof COMPARISONS)[number], left: firstOperand, right }
   }
   if ((UNARY as readonly string[]).includes(op)) {
     return { op: op as (typeof UNARY)[number], value: firstOperand }
   }
   if ((MEMBERSHIP as readonly string[]).includes(op)) {
-    const options = 'options' in current ? asList(current.options) : []
+    const options = 'options' in test ? asList(test.options) : []
     return { op: op as (typeof MEMBERSHIP)[number], value: firstOperand, options }
   }
   if ((GROUPS as readonly string[]).includes(op)) {
@@ -92,17 +98,43 @@ function asCondition(value: Condition | undefined): Condition {
   // For an op with no option, the select would show its first one, and no operand would
   // be drawn.
   if (!(ORDER as string[]).includes(value.op)) return { op: 'truthy', value: literal('') }
+  // A host's document can leave out a part. It is drawn empty, so that the author can fill it in.
+  if (value.op === 'and' || value.op === 'or')
+    return { ...value, conditions: asList(value.conditions) }
+  if (value.op === 'not') return { ...value, condition: value.condition ?? asCondition(undefined) }
   return value
+}
+
+/** Core reads an unticked box's `false` as answered, so "is not empty" cannot test one. */
+function startingTest(ref: Ref, yesNo: ReadonlySet<string>): 'truthy' | 'notEmpty' {
+  return yesNo.has(encodeRef(ref.scope ?? 'form', ref.dataKey)) ? 'truthy' : 'notEmpty'
 }
 
 /**
  * Pass `row` scope inside a repeater: seeded at form scope there, the condition
  * is false from the start and everything under it stops being validated.
  */
-export function emptyCondition(dataKey: string, scope?: 'form' | 'row'): Condition {
-  const ref: Operand =
-    scope === 'row' ? { kind: 'ref', dataKey, scope: 'row' } : { kind: 'ref', dataKey }
-  return { op: 'truthy', value: ref }
+export function useNewCondition(): (dataKey: string, scope?: AnswerScope) => Condition {
+  const yesNo = useContext(YesNoAnswers)
+  return (dataKey, scope) => {
+    const value = refTo(dataKey, scope)
+    return { op: startingTest(value, yesNo), value }
+  }
+}
+
+/** Moves the old answer's starting test to the new answer's, and leaves any other test alone. */
+function retarget(
+  current: Extract<Condition, { value: Operand }>,
+  value: Operand,
+  yesNo: ReadonlySet<string>,
+): Condition {
+  if (value.kind !== 'ref') return { ...current, value }
+  const from = asOperand(current.value)
+  const starting =
+    from.kind === 'ref'
+      ? current.op === startingTest(from, yesNo)
+      : current.op === 'truthy' || current.op === 'notEmpty'
+  return starting ? { op: startingTest(value, yesNo), value } : { ...current, value }
 }
 
 export type GuardMode = 'always' | 'never' | 'condition' | 'computed' | 'other'
@@ -125,17 +157,9 @@ interface OperandFieldProps {
   onChange: (next: Operand) => void
 }
 
-/** The option value carries the scope, since inside a row one name can mean two answers. */
-function encodeRef(scope: 'form' | 'row', dataKey: string): string {
-  return scope + ':' + dataKey
-}
-
-function decodeRef(encoded: string): Operand {
+function decodeRef(encoded: string): Ref {
   const at = encoded.indexOf(':')
-  const dataKey = encoded.slice(at + 1)
-  return encoded.slice(0, at) === 'row'
-    ? { kind: 'ref', dataKey, scope: 'row' }
-    : { kind: 'ref', dataKey }
+  return refTo(encoded.slice(at + 1), encoded.slice(0, at) === 'row' ? 'row' : 'form')
 }
 
 function OperandField({
@@ -149,12 +173,12 @@ function OperandField({
   const value = asOperand(raw)
   const isRef = value.kind === 'ref'
   const isContext = value.kind === 'context'
-  const scope: 'form' | 'row' = isRef && value.scope === 'row' ? 'row' : 'form'
+  const scope: AnswerScope = isRef && value.scope === 'row' ? 'row' : 'form'
   // Checked against the claimed scope only: a name in both scopes is two answers.
   const known = isRef && (scope === 'row' ? (rowDataKeys ?? []) : dataKeys).includes(value.dataKey)
 
-  const option = (key: string, of: 'form' | 'row'): ReactNode => (
-    <option key={of + ':' + key} value={encodeRef(of, key)}>
+  const option = (key: string, of: AnswerScope): ReactNode => (
+    <option key={encodeRef(of, key)} value={encodeRef(of, key)}>
       {key}
     </option>
   )
@@ -229,11 +253,11 @@ function switchKind(
   // component and skips its validation.
   if (kind === 'ref') {
     const inRow = rowDataKeys?.[0]
-    if (inRow !== undefined) return { kind: 'ref', dataKey: inRow, scope: 'row' }
+    if (inRow !== undefined) return refTo(inRow, 'row')
     const first = dataKeys[0]
     // No key to offer: a ref with an empty dataKey fails `validateDocument`.
     if (first === undefined) return literal('')
-    return { kind: 'ref', dataKey: first }
+    return refTo(first, 'form')
   }
   if (kind === 'context') return { kind: 'context', path: '' }
   return literal(current.kind === 'literal' ? current.value : '')
@@ -283,7 +307,8 @@ function coerce(text: string): JsonValue {
   if (text === 'false') return false
 
   const asNumber = Number(text)
-  if (!Number.isNaN(asNumber) && String(asNumber) === text) return asNumber
+  // JSON has no Infinity: a document holding one is saved with `null` in its place.
+  if (Number.isFinite(asNumber) && String(asNumber) === text) return asNumber
   return text
 }
 
@@ -296,6 +321,11 @@ function OptionsField({
   options: JsonValue[]
   onCommit: (next: JsonValue[]) => void
 }): ReactNode {
+  // A typed null is text everywhere else; here it can be the stored option on that line.
+  const holdsNull = options.includes(null)
+  const spellLines = (values: JsonValue[]): string =>
+    values.map((value) => spellLine(value, holdsNull)).join('\n')
+
   return (
     <>
       <label className="fs-visually-hidden" htmlFor={id}>
@@ -305,10 +335,10 @@ function OptionsField({
         id={id}
         rows={3}
         placeholder="One value per line"
-        value={options.map(spell).join('\n')}
-        normalize={(draft) => parseLines(draft).map(spell).join('\n')}
+        value={spellLines(options)}
+        normalize={(draft) => spellLines(parseLines(draft, holdsNull))}
         onCommit={(draft) => {
-          onCommit(parseLines(draft))
+          onCommit(parseLines(draft, holdsNull))
           return { ok: true }
         }}
       />
@@ -316,12 +346,19 @@ function OptionsField({
   )
 }
 
-function parseLines(text: string): JsonValue[] {
+/** Quoted where its own line would not read back as it: empty text, a line break, outer spaces. */
+function spellLine(value: JsonValue, holdsNull: boolean): string {
+  const plain = spell(value)
+  const [read, ...rest] = parseLines(plain, holdsNull)
+  return read === value && rest.length === 0 ? plain : JSON.stringify(value)
+}
+
+function parseLines(text: string, holdsNull: boolean): JsonValue[] {
   return text
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
-    .map(coerce)
+    .map((line) => (holdsNull && line === 'null' ? null : coerce(line)))
 }
 
 export interface ConditionEditorProps {
@@ -350,6 +387,8 @@ export function ConditionEditor({
   subject,
   position,
 }: ConditionEditorProps): ReactNode {
+  const yesNo = useContext(YesNoAnswers)
+  const newCondition = useNewCondition()
   const value = asCondition(raw)
   const hasLeft = 'left' in value
   const hasValue = 'value' in value
@@ -374,7 +413,7 @@ export function ConditionEditor({
             value={value.value}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
-            onChange={(next) => onChange({ ...value, value: next })}
+            onChange={(next) => onChange(retarget(value, next, yesNo))}
           />
         )}
 
@@ -387,11 +426,18 @@ export function ConditionEditor({
           value={value.op}
           onChange={(e) => onChange(morph(value, e.target.value as Condition['op']))}
         >
-          {ORDER.map((op) => (
+          {TESTS.map((op) => (
             <option key={op} value={op}>
               {OP_LABELS[op]}
             </option>
           ))}
+          <optgroup label="Combine conditions">
+            {COMBINATIONS.map((op) => (
+              <option key={op} value={op}>
+                {OP_LABELS[op]}
+              </option>
+            ))}
+          </optgroup>
         </select>
 
         {'right' in value && (
@@ -462,9 +508,9 @@ export function ConditionEditor({
             onClick={() => {
               const seed =
                 rowDataKeys?.[0] !== undefined
-                  ? emptyCondition(rowDataKeys[0], 'row')
+                  ? newCondition(rowDataKeys[0], 'row')
                   : dataKeys[0] !== undefined
-                    ? emptyCondition(dataKeys[0])
+                    ? newCondition(dataKeys[0])
                     : undefined
               if (!seed) return
 

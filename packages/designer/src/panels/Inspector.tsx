@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Device, Kit } from '@willowforms/core'
 
 import type { DesignerApi } from '../store.js'
+import { YesNoAnswers, yesNoAnswers } from './answers.js'
 import { Properties } from './Properties.js'
 import { Rules } from './Rules.js'
 import { Actions } from './Actions.js'
@@ -28,14 +29,21 @@ export interface InspectorProps {
 
 export function Inspector({ api, kit, device, onDevice }: InspectorProps): ReactNode {
   const [active, setActive] = useState<TabId>('properties')
+  const { root } = api.document
+  const selected = api.selectedNode?.key
+  const yesNo = useMemo(() => yesNoAnswers(root, selected), [root, selected])
 
   return (
     <section className="fs-inspector">
       <Tabs label="Component inspector" tabs={TABS} active={active} onSelect={setActive}>
-        {active === 'properties' && <Properties api={api} kit={kit} />}
-        {active === 'style' && <StyleTab api={api} kit={kit} device={device} onDevice={onDevice} />}
-        {active === 'actions' && <Actions api={api} kit={kit} />}
-        {active === 'rules' && <Rules api={api} />}
+        <YesNoAnswers.Provider value={yesNo}>
+          {active === 'properties' && <Properties api={api} kit={kit} />}
+          {active === 'style' && (
+            <StyleTab api={api} kit={kit} device={device} onDevice={onDevice} />
+          )}
+          {active === 'actions' && <Actions api={api} kit={kit} />}
+          {active === 'rules' && <Rules api={api} />}
+        </YesNoAnswers.Provider>
       </Tabs>
     </section>
   )

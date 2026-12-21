@@ -5,6 +5,7 @@ import { parseDeclarations, printDeclarations, safeDeclarations } from '@willowf
 import { DraftInput } from './DraftInput.js'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
+const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted', 'double']
 const FONTS = [
   ['Default font', ''],
   ['System UI', 'system-ui, sans-serif'],
@@ -33,6 +34,7 @@ export function FriendlyStyle({
   const css = typeof document === 'undefined' ? undefined : document.createElement('span').style
   if (css) css.cssText = base + ';' + text
   const read = (name: string): string => css?.getPropertyValue(name) ?? ''
+  const borderStyle = read('border-top-style')
   const write = (values: Record<string, string>): void => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
@@ -202,7 +204,7 @@ export function FriendlyStyle({
         <label className="fs-style-tools__field">
           Border appearance
           <select
-            value={read('border-top-style')}
+            value={borderStyle}
             onChange={(e) =>
               write(
                 Object.fromEntries(SIDES.map((side) => [`border-${side}-style`, e.target.value])),
@@ -210,7 +212,10 @@ export function FriendlyStyle({
             }
           >
             <option value="">Default</option>
-            {['none', 'solid', 'dashed', 'dotted', 'double'].map((v) => (
+            {borderStyle && !BORDER_STYLES.includes(borderStyle) && (
+              <option value={borderStyle}>Other: {borderStyle}</option>
+            )}
+            {BORDER_STYLES.map((v) => (
               <option key={v} value={v}>
                 {v[0]!.toUpperCase() + v.slice(1)}
               </option>
