@@ -60,7 +60,7 @@ import type {
 
 import { sha256Hex } from './digest.js'
 
-export { bool, changed, fillText, num, requiredProps, str } from './kit-props.js'
+export { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './kit-props.js'
 export { headingLevel } from './heading-level.js'
 export type { HeadingLevel } from './heading-level.js'
 
