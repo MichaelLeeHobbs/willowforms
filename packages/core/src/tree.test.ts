@@ -1087,7 +1087,7 @@ describe('validateDocument and unrecognised tags', () => {
   it('rejects a renderWhen whose kind is not one of them', () => {
     expect(
       codes({ renderWhen: { kind: 'conditon' } } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('rejects a rule guard whose kind is not one of them', () => {
@@ -1098,7 +1098,7 @@ describe('validateDocument and unrecognised tags', () => {
           validations: [{ key: 'required', when: { kind: 'conditon' } }],
         },
       } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('rejects a validation whose key is not a rule', () => {
@@ -1106,7 +1106,7 @@ describe('validateDocument and unrecognised tags', () => {
       codes({
         schema: { type: 'string', validations: [{ key: 'requird' }] },
       } as unknown as Partial<ComponentNode>),
-    ).toContain('malformed')
+    ).toContain('unsupported')
   })
 
   it('accepts the rules that do exist', () => {
@@ -1143,7 +1143,7 @@ describe('validateDocument over the whole document', () => {
 
   describe('the document envelope', () => {
     it('rejects a version this library did not write', () => {
-      expect(codes(docWith({ version: '2' }))).toContain('malformed')
+      expect(codes(docWith({ version: '2' }))).toContain('unsupported')
       expect(codes(docWith({ version: undefined }))).toContain('malformed')
     })
 
@@ -1158,7 +1158,7 @@ describe('validateDocument over the whole document', () => {
 
     it('rejects settings that are not an object or are not defined by version 1', () => {
       expect(codes(docWith({ settings: 'nope' }))).toContain('malformed')
-      expect(codes(docWith({ settings: { errorType: 'Alert' } }))).toContain('malformed')
+      expect(codes(docWith({ settings: { errorType: 'Alert' } }))).toContain('unsupported')
     })
 
     it('accepts the reserved empty settings object', () => {
@@ -1167,7 +1167,7 @@ describe('validateDocument over the whole document', () => {
 
     it('rejects a language entry missing the parts the renderer reads', () => {
       const languages = [{ code: 'en', name: 'English', bidi: 'sideways' }]
-      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('malformed')
+      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('unsupported')
       expect(
         codes(docWith({ languages: [{ code: 'en', bidi: 'ltr' }], defaultLanguage: 'en' })),
       ).toContain('malformed')
@@ -1254,12 +1254,12 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects an operator it does not have', () => {
-      expect(codes(renderWhen({ op: 'equals', left: {}, right: {} }))).toContain('malformed')
+      expect(codes(renderWhen({ op: 'equals', left: {}, right: {} }))).toContain('unsupported')
     })
 
     it('rejects an operand that is not one', () => {
       expect(codes(renderWhen({ op: 'truthy', value: { kind: 'field', dataKey: 'a' } }))).toContain(
-        'malformed',
+        'unsupported',
       )
       expect(codes(renderWhen({ op: 'truthy', value: { kind: 'ref' } }))).toContain('malformed')
       expect(codes(renderWhen({ op: 'truthy', value: 'a' }))).toContain('malformed')
@@ -1270,7 +1270,7 @@ describe('validateDocument over the whole document', () => {
         codes(
           renderWhen({ op: 'truthy', value: { kind: 'ref', dataKey: 'a', scope: 'sideways' } }),
         ),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
 
     it('rejects a membership test whose options are not a list', () => {
@@ -1287,14 +1287,14 @@ describe('validateDocument over the whole document', () => {
             conditions: [{ op: 'not', condition: { op: 'equals', left: {}, right: {} } }],
           }),
         ),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
   })
 
   describe('a field schema', () => {
     it('rejects a data type this library does not have', () => {
       expect(codes(nodeWith({ schema: { type: 'integer', validations: [] } }))).toContain(
-        'malformed',
+        'unsupported',
       )
     })
 
@@ -1348,7 +1348,7 @@ describe('validateDocument over the whole document', () => {
     })
 
     it('rejects a device this library does not have', () => {
-      expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('malformed')
+      expect(codes(nodeWith({ css: { widescreen: 'color: red' } }))).toContain('unsupported')
     })
 
     it('accepts the devices it does have', () => {
@@ -1365,14 +1365,14 @@ describe('validateDocument over the whole document', () => {
   describe('events', () => {
     it('rejects an action reference whose type is neither kind', () => {
       expect(codes(nodeWith({ events: { onChange: [{ name: 'go', type: 'magic' }] } }))).toContain(
-        'malformed',
+        'unsupported',
       )
     })
 
     it('rejects an event this library does not raise', () => {
       expect(
         codes(nodeWith({ events: { onTelepathy: [{ name: 'go', type: 'builtin' }] } })),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
 
     it('accepts a known builtin reference', () => {
@@ -1384,7 +1384,7 @@ describe('validateDocument over the whole document', () => {
     it('rejects an unknown builtin reference', () => {
       expect(
         codes(nodeWith({ events: { onChange: [{ name: 'submit', type: 'builtin' }] } })),
-      ).toContain('malformed')
+      ).toContain('unsupported')
     })
   })
 })
@@ -1741,7 +1741,7 @@ describe('validateDocument and a node with no usable key', () => {
     const codes = validateDocument(broken(key)).map((problem) => problem.code)
 
     expect(codes.length).toBeGreaterThan(1)
-    expect(codes.some((code) => code === 'malformed')).toBe(true)
+    expect(codes).toContain('unsupported')
   })
 
   it('still reports nothing for a node that is fine', () => {

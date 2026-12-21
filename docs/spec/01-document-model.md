@@ -64,6 +64,15 @@ gets, with a message that names the limit; a default text field is about 19 valu
 if it is a plain one, so a `Map` or a `Date` is refused. An object held in two places is not a cycle and
 loads: tree edits share structure, so a document the designer edited in memory usually holds one.
 
+**A name this version does not define is `unsupported`, not `malformed`.** The closed lists of a version
+`'1'` document (rules, condition operators, binding and operand kinds, scopes, data types, devices, events,
+actions, writing directions and settings) grow without a new `version`. A document using a member this
+library does not know was most likely written by a newer one, and so was one whose `version` is a later
+whole number. Either is refused under `unsupported`, so a host can say "upgrade" instead of "broken". A
+misspelled name gets the same code, since nothing tells the two apart. A value that is not text where a
+name belongs is `malformed`. A host that finds one `unsupported` error treats the document that way,
+whatever else is listed: the other errors may only follow from the part it could not read.
+
 **Core owns migrations.** `loadDocument(unknown)` takes arbitrary JSON and returns either a document at
 the current version or the list of reasons it cannot be one. Every host would otherwise reimplement the
 same upgrade logic, badly and differently, and a form definition outlives the code that wrote it.
