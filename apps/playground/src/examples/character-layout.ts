@@ -58,10 +58,12 @@ export function repeat(
   children: ComponentNode[],
   help: string,
 ): ComponentNode {
-  const result = baseRepeat(key, label, children, help)
+  const result = baseRepeat(key, RECORD_TITLES[key] ?? label, children, help)
   result.props['gap'] = prop(12)
+  result.props['addText'] = prop('Add ' + label)
+  result.props['removeName'] = prop('Remove ' + label + ' item {number}')
   result.children = [node('Stack', key + 'Row', { gap: 12 }, children)]
-  return section(key + 'Section', RECORD_TITLES[key] ?? label, [result])
+  return node('Stack', key + 'Section', {}, [result])
 }
 
 export const notes = (key: string, label: string, help = ''): ComponentNode => {

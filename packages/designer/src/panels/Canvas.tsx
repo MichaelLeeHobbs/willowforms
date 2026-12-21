@@ -448,7 +448,12 @@ export function Canvas({
           ? {
               navigation: {
                 path: 'step',
-                onNavigate: setStep,
+                // Before the step changes: the renderer focuses the step it opens, and can
+                // scroll the host page to it, only while nothing else has focus.
+                onNavigate: (value: JsonValue) => {
+                  stepSelectRef.current?.focus({ preventScroll: true })
+                  setStep(value)
+                },
               },
             }
           : {})}

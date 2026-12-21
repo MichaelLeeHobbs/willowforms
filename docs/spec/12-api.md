@@ -121,7 +121,7 @@ The renderer writes that element's text through `innerHTML`, because React 18 es
 
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`
 receives the previous or next reachable context value. The renderer evaluates branches from the current
-answers and the kits display position without a potentially false total.
+answers and the kits display position without a potentially false total. After Back or Next it also moves focus to the step the host opens ([03-components.md](03-components.md#controlled-navigation)).
 
 The host may hold the current step in local state or its existing router. WillowForms provides neither routing nor a branching workflow engine. The built-in display remains position-only; a host may show a known total for a fixed linear form.
 

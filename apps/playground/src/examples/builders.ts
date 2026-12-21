@@ -97,7 +97,7 @@ export function repeat(
     gap: 20,
   })
   result.dataKey = key
-  result.children = [section(key + 'Row', label + ' details', children)]
+  result.children = [node('Stack', key + 'Row', { gap: 20 }, children)]
   return result
 }
 
