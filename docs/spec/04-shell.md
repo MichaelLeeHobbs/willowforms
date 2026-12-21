@@ -187,6 +187,7 @@ rules are:
 - **Shortcuts do not fire while typing.** A handler that undid the document because someone typed `z`
   in a label would be worse than no shortcut. A checkbox, a radio button, a select and a slider hold no text, so shortcuts fire from them.
 - **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer only closes it.
+- **Shortcuts work when the host shows the designer in its own dialog.** The browser also uses Escape to close that dialog, so the designer takes the key only while it has a drag to abandon or a selection to clear; the next Escape closes the dialog.
 
 ### Known conflict
 

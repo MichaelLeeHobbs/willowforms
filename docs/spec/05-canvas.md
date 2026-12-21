@@ -229,6 +229,8 @@ unchanged. One step is a form, not a wizard: a switcher with a single entry is f
 
 In Preview, changing pages through Next, Back, Validate, an action, or the step switcher scrolls the canvas to the top and focuses the step switcher. The selected page is announced by its native select, and keyboard users can continue into the new page's controls. Editing answers preserves the current scroll position and field focus.
 
+A button whose action checks the answers and finds errors on the page already showing focuses the first question with one, through the renderer's [`focusFirstError`](12-api.md#moving-to-the-first-error). Validate leaves focus on its own button, and a check raised by a change leaves the author in the field.
+
 Only `step`. The rest of a host's context is not knowable here, and inventing values would be worse than
 showing none, so a condition reading `user.role` on the canvas still reads as missing. Editing draws the
 component regardless, which is what keeps that from being a hole.

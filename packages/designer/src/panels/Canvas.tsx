@@ -30,8 +30,8 @@ import {
   same,
   validateForm,
 } from '@willowforms/core'
-import { FormRenderer } from '@willowforms/renderer'
-import type { RendererKit } from '@willowforms/renderer'
+import { FormRenderer, focusFirstError } from '@willowforms/renderer'
+import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 
 import { useAnnouncement } from '../announce.js'
 import { resolveDrop } from '../dnd.js'
@@ -188,6 +188,7 @@ export function Canvas({
     if (surfaceRef.current) surfaceRef.current.scrollTop = 0
     stepSelectRef.current?.focus({ preventScroll: true })
   }, [current, preview])
+  const showFirstError = useRef(false)
 
   const errors = useMemo(() => {
     if (!preview) return NO_ERRORS
@@ -213,6 +214,13 @@ export function Canvas({
     }
     return shown ?? NO_ERRORS
   }, [preview, validated, api.document.root, data, touched, context, messages])
+
+  // No dependency list: a check that finds what the last one found leaves `errors` as it was.
+  useEffect(() => {
+    if (!showFirstError.current) return
+    showFirstError.current = false
+    if (surfaceRef.current) focusFirstError(surfaceRef.current, errors)
+  })
 
   const onChange = useCallback(
     (address: string, value: JsonValue) => {
@@ -253,7 +261,7 @@ export function Canvas({
   }, [steps, context, api.document.root, messages])
 
   const onEffects = useCallback(
-    (effects: Effect[]) => {
+    (effects: Effect[], { event }: ActionDispatch) => {
       if (!preview) return
       const notes: string[] = []
       const submitting = effects.some(
@@ -262,6 +270,10 @@ export function Canvas({
       if (submitting || effects.some((effect) => effect.kind === 'validate')) {
         const { valid, invalidSteps, note } = checkAnswers()
         if (invalidSteps.length > 0) setStep(invalidSteps[0])
+        // A change checks on every keystroke, and must not move the author out of the field. A new
+        // step sends focus to the step switcher instead.
+        showFirstError.current =
+          event === 'onClick' && (invalidSteps.length === 0 || same(invalidSteps[0], current))
         notes.push(
           valid && submitting ? 'Form is valid. Submission simulated; no data was sent.' : note,
         )
@@ -275,7 +287,7 @@ export function Canvas({
       }
       setActionNote(notes.join(' '))
     },
-    [preview, checkAnswers, setActionNote],
+    [preview, checkAnswers, current, setActionNote],
   )
 
   // Unlike an action, stays on a step that has an error: docs/spec/05-canvas.md, "Preview".

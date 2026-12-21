@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -10,6 +10,8 @@ import { expectCaughtError } from '../../../test/caught-error.js'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
+  ActionEvaluator,
+  ActionRef,
   ComponentNode,
   FormContext,
   FormData,
@@ -120,6 +122,93 @@ describe('action lifecycle events', () => {
         { nodeKey: 'root', event: 'onUnmount', address: 'root' },
       ],
     ])
+  })
+})
+
+describe('what a code action reads', () => {
+  const recorded: ActionRef = { type: 'code', name: 'record' }
+  const evaluated = (
+    document: FormDocument,
+    data: FormData,
+    act: () => void,
+  ): Parameters<ActionEvaluator>[1][] => {
+    const seen: FormData[] = []
+    document.actions = { record: { name: 'record', body: 'record', params: {} } }
+    render(
+      <FormRenderer
+        document={document}
+        kit={actionKit}
+        data={data}
+        onChange={() => undefined}
+        evaluateAction={(_body, answers) => {
+          seen.push(answers)
+          return []
+        }}
+      />,
+    )
+    act()
+    return seen
+  }
+
+  function Acting(rendered: NodeRendererProps): ReactNode {
+    const { nodeProps, events, onChange } = rendered
+    return (
+      <div {...nodeProps}>
+        <input
+          aria-label={nodeProps['data-fs-key']}
+          value=""
+          onChange={(e) => {
+            onChange(e.target.value)
+            events?.onChange?.(e.target.value)
+          }}
+          onBlur={() => events?.onBlur?.('left')}
+        />
+      </div>
+    )
+  }
+  const Rows = ({ nodeProps, children }: NodeRendererProps): ReactNode => (
+    <div {...nodeProps}>{children}</div>
+  )
+  const actionKit: RendererKit = {
+    id: 'acting',
+    renderers: { Screen: Screen_, Field: Acting, Rows },
+  }
+
+  it('ACT-CODE-14: a change is already among the answers its own action is given', () => {
+    const name = { ...field('nameField', 'name'), events: { onChange: [recorded] } }
+
+    const seen = evaluated(documentOf([name]), { name: 'Ad', city: 'York' }, () =>
+      fireEvent.change(screen.getByLabelText('nameField'), { target: { value: 'Ada' } }),
+    )
+
+    expect(seen).toEqual([{ name: 'Ada', city: 'York' }])
+  })
+
+  it('ACT-CODE-14: a change in a repeated row is among them in its own row', () => {
+    const list: ComponentNode = {
+      key: 'peopleList',
+      dataKey: 'people',
+      type: 'Rows',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [{ ...field('nameField', 'name'), events: { onChange: [recorded] } }],
+    }
+
+    const seen = evaluated(documentOf([list]), { people: [{ name: 'Bo' }, { name: 'Ad' }] }, () =>
+      fireEvent.change(screen.getAllByLabelText('nameField')[1]!, { target: { value: 'Ada' } }),
+    )
+
+    expect(seen).toEqual([{ people: [{ name: 'Bo' }, { name: 'Ada' }] }])
+  })
+
+  it('leaves the answers alone for a value that is not a change', () => {
+    const name = { ...field('nameField', 'name'), events: { onBlur: [recorded] } }
+
+    const seen = evaluated(documentOf([name]), { name: 'Ada' }, () =>
+      fireEvent.blur(screen.getByLabelText('nameField')),
+    )
+
+    expect(seen).toEqual([{ name: 'Ada' }])
   })
 })
 
@@ -914,8 +1003,10 @@ describe('the language a form is shown in', () => {
       />,
     )
 
-    expect(root(container)?.getAttribute('lang')).toBe('en')
-    expect(root(container)?.getAttribute('dir')).toBe('ltr')
+    const notice = within(container).getByRole('alert')
+    expect(notice.getAttribute('lang')).toBe('en')
+    expect(notice.getAttribute('dir')).toBe('ltr')
+    expect(root(container)?.getAttribute('lang'), 'its children are not English').toBe('ar-EG')
   })
 
   it('declares the language the host asked for by its tag, with its direction', () => {
@@ -1501,6 +1592,46 @@ describe('the renderer over an untrusted document', () => {
     expect(container.querySelector('[data-fs-key="mystery"]')?.textContent).toContain(
       'This field is required.',
     )
+  })
+})
+
+describe('a container whose type the kit does not have', () => {
+  const card: ComponentNode = {
+    key: 'card',
+    type: 'NotInThisKit',
+    props: {},
+    children: [
+      { ...field('name'), schema: { type: 'string', validations: [{ key: 'required' }] } },
+    ],
+  }
+
+  it('FILL-RES-09: draws the questions inside it, each with its error, so the form can be sent', () => {
+    const document = documentOf([card])
+    const onChange = vi.fn()
+    render(
+      <FormRenderer
+        document={document}
+        kit={kit}
+        data={{}}
+        errors={validateForm(document.root, {})}
+        onChange={onChange}
+      />,
+    )
+
+    expect(screen.getByTestId('name-error').textContent).toBe('This field is required.')
+    fireEvent.change(screen.getByLabelText('name'), { target: { value: 'Ada' } })
+    expect(onChange.mock.calls).toEqual([['name', 'Ada']])
+  })
+
+  it('keeps those questions out of the alert, which reads out every change inside it', () => {
+    const { container } = render(
+      <FormRenderer document={documentOf([card])} kit={kit} data={{}} onChange={() => undefined} />,
+    )
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'No renderer for component type NotInThisKit (key card).',
+    )
+    expect(container.querySelector('[data-fs-key="card"] [data-fs-key="name"]')).not.toBeNull()
   })
 })
 
@@ -2597,6 +2728,30 @@ describe("a kit's own fallback renderer", () => {
     expect(container.querySelector('[data-fs-key="root"]')?.textContent).not.toContain(
       'does not draw',
     )
+  })
+})
+
+describe('the stylesheet in server HTML', () => {
+  const PADDED = { any: 'padding: 4px' }
+  const serverSheet = (document: FormDocument): string => {
+    document.root.css = PADDED
+    const html = renderToString(
+      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+    )
+    return html.slice(html.indexOf('<style>') + '<style>'.length, html.indexOf('</style>'))
+  }
+
+  // Red only on React 18, which CI runs in its oldest-peers job.
+  it('HOST-REND-09: is the text the browser draws with, quotes and all', () => {
+    expect(serverSheet(documentOf([]))).toContain('[data-fs-key="root"]')
+  })
+
+  it('is not ended early by a key that holds markup', () => {
+    const key = 'a</style><i>'
+    const sheet = serverSheet(documentOf([{ ...field(key), css: PADDED }]))
+
+    expect(sheet).not.toContain('<')
+    expect(sheet.match(/padding: 4px/g)).toHaveLength(2)
   })
 })
 

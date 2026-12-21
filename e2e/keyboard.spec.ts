@@ -30,6 +30,38 @@ test('arrows walk the tree and step into containers', async ({ designer }) => {
   await expect(designer.row('firstName')).toBeFocused()
 })
 
+test("WORK-SHELL-14: in a host's modal, Escape clears the selection before it closes the modal", async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.evaluate(() => {
+    const shell = document.querySelector('.fs-shell')
+    const modal = document.createElement('dialog')
+    modal.id = 'host-modal'
+    let app = shell
+    while (app?.parentElement && app.parentElement !== document.body) app = app.parentElement
+    document.body.append(modal)
+    if (app) modal.append(app)
+    modal.showModal()
+  })
+  const modal = page.locator('#host-modal')
+
+  await designer.row('heading').click()
+  await page.keyboard.press('Delete')
+  await expect(designer.row('heading')).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(designer.row('heading')).toHaveCount(1)
+
+  await designer.row('heading').click()
+  await expect(designer.row('heading')).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Escape')
+  await expect(designer.row('heading')).toHaveAttribute('aria-selected', 'false')
+  await expect(modal).toHaveJSProperty('open', true)
+
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveJSProperty('open', false)
+})
+
 test('Home and End reach the ends', async ({ designer }) => {
   await designer.row('name').focus()
 

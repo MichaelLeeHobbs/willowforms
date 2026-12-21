@@ -136,6 +136,18 @@ const [errors, setErrors] = useState<FormErrors>({})
 />
 ```
 
+### Moving to the first error
+
+**Status: built.** After a failed check, `focusFirstError(form, errors)` focuses the first question on the page that has an error, and the browser scrolls it into view. `form` is any element around the form, and `errors` is the object given to `FormRenderer`. It finds questions by `nodeProps`, so it works with every kit, and passes over a component with no control that can take focus. It answers `false` when it focused nothing.
+
+```tsx
+const found = validateForm(document.root, data, { context })
+flushSync(() => setErrors(found)) // from react-dom: draws the errors before the next line
+if (form.current) focusFirstError(form.current, found)
+```
+
+Call it once the errors are drawn, as here or in an effect, and only for something the respondent did to check the form. A check that runs on every change must not call it, or typing would lose its place. In a form with steps, move to the step with the error first: a question on another step is not on the page.
+
 ### What `onChange` reports is an address, not a key
 
 Outside a repeater a change address is the bare data key. Inside one it carries the row
@@ -342,6 +354,8 @@ explicitly optional. See [02-kit-contract.md](02-kit-contract.md#writing-your-ow
 `role="alert"` naming the missing type and the node's key. It spreads `nodeProps` like any other
 renderer, so an unrenderable node can still be selected and deleted in the designer instead of becoming a
 node nobody can reach.
+
+Its children are drawn below the box, outside the alert. `validateForm` still checks them, so a required question left out would block the submit with nothing on the page to answer. A kit's own `fallback` receives `children` like any other renderer and has to draw them for the same reason.
 
 ## Keys
 
