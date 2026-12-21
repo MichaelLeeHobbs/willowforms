@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { JsonValue } from '@willowforms/core'
 // Through the public entry: these are exported for third-party kits.
-import { bool, changed, fillText, num, requiredProps, str } from './index.js'
+import { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './index.js'
 import type { NodeEventHandlers } from './index.js'
 
 describe('fillText', () => {
@@ -87,6 +87,18 @@ describe('bool', () => {
     expect(bool(1)).toBe(false)
     expect(bool({})).toBe(false)
     expect(bool(undefined)).toBe(false)
+  })
+})
+
+describe('numberInputValue', () => {
+  it('hands a finite number over as a number and anything else as text', () => {
+    expect(numberInputValue(1.5)).toBe(1.5)
+    expect(numberInputValue(0)).toBe(0)
+    expect(numberInputValue('12')).toBe('12')
+    expect(numberInputValue(undefined)).toBe('')
+    expect(numberInputValue(null)).toBe('')
+    expect(numberInputValue({ a: 1 })).toBe('')
+    expect(numberInputValue(Number.NaN)).toBe('NaN')
   })
 })
 

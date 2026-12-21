@@ -60,6 +60,9 @@ const rtlHost = hostKind === 'rtl'
 const container = window.document.getElementById('host')
 if (!container) throw new Error('Missing #host')
 
+// Material UI 7.0 and 7.1 do not know the option, and this page is typechecked against them too.
+const LAYERED_THEME = { modularCssLayers: hostKind === 'layered-modular' } as object
+
 let page: ReactNode
 if (hostKind === 'layered' || hostKind === 'layered-modular') {
   const hostStyles = window.document.createElement('style')
@@ -69,7 +72,7 @@ if (hostKind === 'layered' || hostKind === 'layered-modular') {
   window.document.head.prepend(hostStyles)
   page = (
     <StyledEngineProvider enableCssLayer>
-      <ThemeProvider theme={createTheme({ modularCssLayers: hostKind === 'layered-modular' })}>
+      <ThemeProvider theme={createTheme(LAYERED_THEME)}>
         <Form document={formIn(ENGLISH)} />
         <Form document={formIn(ARABIC)} />
       </ThemeProvider>

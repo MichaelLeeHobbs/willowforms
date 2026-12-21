@@ -115,6 +115,38 @@ test('a long Properties panel keeps its hidden labels inside it, so scrolling it
   expect(await toolbarTop()).toBe(top)
 })
 
+test('HOST-THM-07: the designer’s dark theme does not reach the form’s native controls', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const scheme = (target: Locator): Promise<string> =>
+    target.evaluate((element) => getComputedStyle(element).colorScheme)
+
+  for (const theme of ['light', 'dark']) {
+    await page.getByLabel('Designer theme').selectOption(theme)
+    expect(await scheme(page.locator('.fs-shell'))).toBe(theme)
+    expect(await scheme(page.locator('.fs-canvas__frame'))).toBe('normal')
+  }
+})
+
+for (const kit of ['mui', 'html']) {
+  test(`the ${kit} kit draws its native controls in the theme the form shows`, async ({
+    designer,
+  }) => {
+    const { page } = designer
+    await page.getByLabel('Kit', { exact: true }).selectOption(kit)
+
+    for (const theme of ['dark', 'light']) {
+      await page.getByLabel('Designer theme').selectOption(theme)
+      await expect(designer.node('email').locator('input')).toHaveCSS('color-scheme', theme)
+    }
+
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByLabel('Designer theme').selectOption('system')
+    await expect(designer.node('email').locator('input')).toHaveCSS('color-scheme', 'dark')
+  })
+}
+
 test('light mode applies to the MUI form while editing and previewing', async ({ designer }) => {
   await designer.page.getByLabel('Designer theme').selectOption('light')
 

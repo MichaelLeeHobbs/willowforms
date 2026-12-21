@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url'
 /**
  * `beta` for `0.1.0-beta.0`, `next` for `0.1.0-0`, `latest` for `1.0.0`. npm refuses a dist-tag
  * that is also a semver range, such as `x` or `v1`, so such a label falls back to `next`.
+ *
+ * @param {string} version
  */
 export function distTagOf(version) {
   const prerelease = /^\d+\.\d+\.\d+-([0-9A-Za-z.-]+)$/.exec(version)?.[1]
@@ -21,14 +23,22 @@ export function distTagOf(version) {
     : 'next'
 }
 
-/** npm exchanges a GitHub OIDC token for publish rights from 11.5.1. */
+/**
+ * npm exchanges a GitHub OIDC token for publish rights from 11.5.1.
+ *
+ * @param {string} version
+ */
 export function npmCanUseOidc(version) {
   const [major = 0, minor = 0, patch = 0] = version.split('.').map((part) => parseInt(part, 10))
   if (major !== 11) return major > 11
   return minor > 5 || (minor === 5 && patch >= 1)
 }
 
-/** @param {{ name: string; version: string }[]} packages */
+/**
+ * @param {string} tag
+ * @param {{ name: string; version: string }[]} packages
+ * @param {string} changelog
+ */
 export function releaseProblems(tag, packages, changelog) {
   const problems = []
   if (packages.length === 0) return ['no packages found under packages/']
@@ -68,11 +78,14 @@ function main() {
 
   const packages = readdirSync(new URL('packages/', root), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) =>
-      JSON.parse(readFileSync(new URL(`packages/${entry.name}/package.json`, root), 'utf8')),
-    )
+    .map((entry) => {
+      /** @type {{ name: string; version: string; private?: boolean }} */
+      const manifest = JSON.parse(
+        readFileSync(new URL(`packages/${entry.name}/package.json`, root), 'utf8'),
+      )
+      return manifest
+    })
     .filter((manifest) => manifest.private !== true)
-    .map((manifest) => ({ name: String(manifest.name), version: String(manifest.version) }))
 
   const problems = releaseProblems(
     tag,

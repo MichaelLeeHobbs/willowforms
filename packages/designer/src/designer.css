@@ -119,6 +119,8 @@
 .fs-toolbar :focus-visible,
 .fs-panel :focus-visible,
 .fs-canvas__bar :focus-visible,
+.fs-canvas__data :focus-visible,
+.fs-mobile-panels :focus-visible,
 .fs-pane-handle:focus-visible,
 .fs-panel-resize:focus-visible,
 .fs-selection__toolbar button:focus-visible,
@@ -243,6 +245,7 @@
 }
 
 .fs-drawer {
+  box-sizing: border-box;
   position: fixed;
   inset: 0 auto 0 0;
   margin: 0;
@@ -734,7 +737,9 @@
   margin: 0;
 }
 
-.fs-dialog :focus-visible {
+/* The file input is visually hidden, which clips a ring drawn on it. */
+.fs-dialog :focus-visible,
+.fs-dialog__file:has(:focus-visible) {
   outline: 2px solid var(--fs-primary);
   outline-offset: 2px;
 }
@@ -803,7 +808,7 @@
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--fs-accent);
+  color: var(--fs-text-muted);
 }
 
 .fs-languages {
@@ -989,6 +994,28 @@
   box-shadow: var(--fs-drop-ring);
 }
 
+/* A cap on each end, so the bar is told from a component's border by shape and not only by colour. */
+.fs-drop--bar::before,
+.fs-drop--bar::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fs-accent);
+  box-shadow: var(--fs-drop-ring);
+}
+
+.fs-drop--bar::before {
+  top: -3px;
+  left: -3px;
+}
+
+.fs-drop--bar::after {
+  right: -3px;
+  bottom: -3px;
+}
+
 .fs-drop--empty {
   border: 2px dashed var(--fs-accent);
   border-radius: var(--fs-radius);
@@ -1026,6 +1053,31 @@
   inset-block-end: 0;
 }
 
+/* The line's cap hangs over the next row, which would otherwise be painted on top of it. */
+.fs-tree__row.is-drop-before,
+.fs-tree__row.is-drop-after {
+  z-index: 1;
+}
+
+.fs-tree__row.is-drop-before::after,
+.fs-tree__row.is-drop-after::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fs-accent);
+}
+
+.fs-tree__row.is-drop-before::after {
+  inset-block-start: -3px;
+}
+
+.fs-tree__row.is-drop-after::after {
+  inset-block-end: -3px;
+}
+
 .fs-tree__row.is-drop-inside {
   outline: 2px dashed var(--fs-accent);
   outline-offset: -2px;
@@ -1038,6 +1090,7 @@
   font-family: initial;
   font-size: initial;
   color: initial;
+  color-scheme: normal;
 }
 
 .fs-canvas__page-guide {
@@ -1726,4 +1779,54 @@
   margin: 8px 0 12px;
   color: var(--fs-text-muted);
   line-height: 1.5;
+}
+
+/*
+ * Forced colours replace every background and drop every shadow, so a state drawn with only those
+ * is drawn again here in system colours, which are kept.
+ */
+@media (forced-colors: active) {
+  .fs-tree__row {
+    border-inline-start: 4px solid Canvas;
+  }
+
+  .fs-tree__row.is-selected {
+    border-inline-start-color: Highlight;
+  }
+
+  .fs-tabs__tab {
+    border-block-end-color: Canvas;
+  }
+
+  .fs-tabs__tab.is-active {
+    border-block-end-color: Highlight;
+  }
+
+  /* Through the group, to outrank the hover background on the button under the pointer. */
+  .fs-toolbar__group .fs-toolbar__toggle.is-active,
+  .fs-style-tools__buttons button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+    outline-color: Highlight;
+  }
+
+  .fs-drop--bar,
+  .fs-drop--bar::before,
+  .fs-drop--bar::after,
+  .fs-tree__row.is-drop-before::before,
+  .fs-tree__row.is-drop-before::after,
+  .fs-tree__row.is-drop-after::before,
+  .fs-tree__row.is-drop-after::after {
+    background: Highlight;
+  }
+
+  .fs-drop--empty {
+    border-color: Highlight;
+  }
+
+  .fs-tree__row.is-drop-inside {
+    outline-color: Highlight;
+  }
 }

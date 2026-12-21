@@ -31,6 +31,7 @@ if (port === undefined || outDir === undefined) {
   )
 }
 
+/** @param {string} path */
 const at = (path) => fileURLToPath(new URL('../' + path, import.meta.url))
 const config = {
   root: at('apps/playground'),
@@ -43,11 +44,14 @@ const server = await preview({ ...config, preview: { host: '127.0.0.1', port, st
 // This mode resolves the packages through their exports, so they have to be built.
 if (values.mode === 'dist') {
   // `tsc` prints its errors on stdout, and Playwright shows only stderr.
-  const stdio = ['inherit', process.stderr, 'inherit']
-  execFileSync(process.execPath, ['--run', 'build'], { cwd: at(''), stdio })
+  execFileSync(process.execPath, ['--run', 'build'], {
+    cwd: at(''),
+    stdio: ['inherit', process.stderr, 'inherit'],
+  })
 }
 await build(config)
 
 // Both Playwright configs wait for this line.
 const bound = server.httpServer.address()
+if (bound === null || typeof bound === 'string') throw new Error('the server has no port')
 console.log(`Bundle ready on http://${bound.address}:${bound.port}`)
