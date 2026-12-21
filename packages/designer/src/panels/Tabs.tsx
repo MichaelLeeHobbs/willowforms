@@ -42,12 +42,16 @@ export function Tabs<Id extends string>({
       event.preventDefault()
 
       const last = tabs.length - 1
+      const back =
+        strip.current && getComputedStyle(strip.current).direction === 'rtl'
+          ? 'ArrowRight'
+          : 'ArrowLeft'
       const next =
         event.key === 'Home'
           ? 0
           : event.key === 'End'
             ? last
-            : event.key === 'ArrowLeft'
+            : event.key === back
               ? (index + last) % tabs.length
               : (index + 1) % tabs.length
 

@@ -10,6 +10,7 @@ import {
   dateBoundsOf,
   EMAIL,
   MAX_ROWS,
+  PATTERN_INPUT_LIMIT,
   UUID,
   hasUsableParameter,
   highestCount,
@@ -424,9 +425,9 @@ function withRule(property: JsonSchemaProperty, rule: ValidationRule): JsonSchem
       return { ...property, maximum: atMost(property.maximum, rule.value) }
     case 'pattern': {
       const pattern = schemaPattern(rule.value)
-      return property.type === 'string' && pattern !== undefined
-        ? withPattern(property, pattern)
-        : property
+      if (property.type !== 'string' || pattern === undefined) return property
+      const maxLength = atMost(property.maxLength, PATTERN_INPUT_LIMIT)
+      return withPattern({ ...property, maxLength }, pattern)
     }
     case 'email':
       return property.type === 'string' ? withPattern(property, EMAIL_TEXT) : property
@@ -500,6 +501,13 @@ function titleOf(node: ComponentNode): string | undefined {
   return undefined
 }
 
+/**
+ * The JSON Schema of a form's submitted data. `unexportableRules` names what it cannot carry.
+ *
+ * Run its patterns with a linear-time engine such as RE2, which Ajv takes as `code.regExp`. An
+ * author's pattern needs time proportional to the answer in the form's own matcher, and can need
+ * exponential time in JavaScript's `RegExp`, which a JSON Schema validator uses by default.
+ */
 export function toJsonSchema(document: FormDocument): JsonSchema {
   if (!document.root || typeof document.root !== 'object') {
     return { $schema: DRAFT, type: 'object', properties: {} }

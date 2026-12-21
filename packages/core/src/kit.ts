@@ -88,6 +88,11 @@ export interface ComponentDef {
   root?: boolean
   dataBound?: boolean
   dataType?: FieldSchema['type']
+  /**
+   * Its answer can hold line breaks: always, or while the boolean property named here is on. An
+   * editor for that answer then needs several lines.
+   */
+  multiline?: boolean | string
   defaultProps: Record<string, JsonValue>
   /** Creation-only values; omitted properties in saved nodes still use defaultProps. */
   initialProps?: Record<string, JsonValue>

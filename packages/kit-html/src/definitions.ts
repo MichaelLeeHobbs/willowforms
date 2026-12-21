@@ -172,6 +172,7 @@ export const htmlKit: Kit = {
       dataBound: true,
       dataType: 'string',
       defaultProps: { label: 'Label', placeholder: '', helperText: '', multiline: false },
+      multiline: 'multiline',
       props: [
         label,
         { name: 'placeholder', label: 'Placeholder', editor: 'string', localizable: true },
@@ -515,6 +516,7 @@ export const htmlKit: Kit = {
       group: 'inputs',
       dataBound: true,
       dataType: 'string',
+      multiline: true,
       defaultProps: { label: 'Label', placeholder: '', helperText: '', rows: 4 },
       props: [
         label,

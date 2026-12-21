@@ -488,6 +488,10 @@
 }
 
 .fs-tree__type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-font-size-sm);
   opacity: 0.75;
 }
