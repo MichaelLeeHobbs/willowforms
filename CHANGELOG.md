@@ -35,6 +35,9 @@ These affect anyone who built from the repository before this release.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
 - The designer no longer passes its own `color-scheme` to the form on the canvas and in Preview. Both kits set it on their Screen instead, so a date picker's icon or a select's list follows the form's theme.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
+- `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
+- `loadDocument` and code-action effects refuse a `Map`, `Date`, typed array or other object that is not a plain one, because its data would be lost as JSON.
+- `decodeAddress` and `applyChange` refuse an address that starts with a dot, such as `.email`.
 - JSON Schema export writes a question that may be left empty as `anyOf` its empty answers (`null`, blank text, an empty list or object; `null` alone for a repeater) and its typed property, with the title beside them, so a server validating against it accepts a field the respondent cleared. Such a property no longer has a top-level `type`.
 - JSON Schema export writes an `email` rule as the form's own check, a `pattern`, instead of `format: email`, and no longer writes `format: uri` for a `url` rule, which it reports as a loss instead: those formats refused addresses and URLs the form accepts.
 - JSON Schema export refuses blank text, an empty list and an object with no fields for a required question, as the form does, where `required` alone accepted any answer that was present.

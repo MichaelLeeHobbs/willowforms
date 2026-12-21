@@ -66,6 +66,172 @@ interface Reported {
 
 const CASES: Case[] = [
   {
+    // No import to see: the `react-jsx` transform writes one.
+    what: 'core holding JSX',
+    path: fixture('core', 'core_bare_jsx', 'tsx'),
+    code: 'export const X = (): unknown => <div />\n',
+    rule: 'boundary/no-restricted-syntax',
+    says: 'JSX compiles to an import of React',
+  },
+  {
+    what: 'core holding a JSX fragment',
+    path: fixture('core', 'core_bare_fragment', 'tsx'),
+    code: 'export const X = (): unknown => <></>\n',
+    rule: 'boundary/no-restricted-syntax',
+  },
+  {
+    what: 'core naming a React type through import()',
+    path: fixture('core', 'core_type_import_react', 'ts'),
+    code: "export type N = import('react').ReactNode\n",
+    rule: 'boundary/no-restricted-syntax',
+    says: 'Invariant 1',
+  },
+  {
+    what: 'core loading React types through a triple-slash reference',
+    path: fixture('core', 'core_reference_react', 'ts'),
+    code: '/// <reference types="react" />\nexport const n = 1\n',
+    rule: '@typescript-eslint/triple-slash-reference',
+  },
+  {
+    what: 'core importing the renderer',
+    path: fixture('core', 'core_renderer', 'ts'),
+    code: "import { str } from '@willowforms/renderer'\nexport const s = str\n",
+    rule: 'no-restricted-imports',
+    says: 'they all build on it',
+  },
+  {
+    what: 'the designer naming a component library type through import()',
+    path: fixture('designer', 'designer_typeof_import_mui', 'ts'),
+    code: "export type M = typeof import('@mui/material')\n",
+    rule: 'boundary/no-restricted-syntax',
+    says: 'Invariant 2',
+  },
+  {
+    what: 'the designer reaching past the entry file of core',
+    path: fixture('designer', 'designer_core_subpath', 'ts'),
+    code: "import { isRecord } from '@willowforms/core/dist/guards.js'\nexport const r = isRecord\n",
+    rule: 'no-restricted-imports',
+    says: 'entry files',
+  },
+  {
+    what: 'the designer importing core and the renderer (control)',
+    path: fixture('designer', 'designer_allowed', 'ts'),
+    code: "import { flatten } from '@willowforms/core'\nimport { str } from '@willowforms/renderer'\nexport const both = [flatten, str]\n",
+    rule: null,
+  },
+  {
+    what: 'the renderer importing a kit',
+    path: fixture('renderer', 'renderer_kit', 'ts'),
+    code: "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
+    rule: 'no-restricted-imports',
+    says: 'The renderer imports only @willowforms/core',
+  },
+  {
+    what: 'the renderer reaching a kit through a dynamic import',
+    path: fixture('renderer', 'renderer_dynamic_kit', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('@willowforms/kit-html')\n",
+    rule: 'boundary/no-restricted-syntax',
+  },
+  {
+    what: 'the renderer importing a component library',
+    path: fixture('renderer', 'renderer_mui', 'ts'),
+    code: "import Box from '@mui/material/Box'\nexport const B = Box\n",
+    rule: 'no-restricted-imports',
+    says: 'belongs in a kit',
+  },
+  {
+    what: 'the renderer importing core (control)',
+    path: fixture('renderer', 'renderer_allowed', 'ts'),
+    code: "import { flatten } from '@willowforms/core'\nexport const f = flatten\n",
+    rule: null,
+  },
+  {
+    what: 'a kit importing another kit',
+    path: fixture('kit-html', 'kit_other_kit', 'ts'),
+    code: "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
+    rule: 'no-restricted-imports',
+    says: 'never another kit',
+  },
+  {
+    what: 'a kit importing the designer',
+    path: fixture('kit-mui', 'kit_designer', 'ts'),
+    code: "import { Designer } from '@willowforms/designer'\nexport const D = Designer\n",
+    rule: 'no-restricted-imports',
+  },
+  {
+    what: 'a kit reaching the designer through a dynamic import',
+    path: fixture('kit-mui', 'kit_dynamic_designer', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('@willowforms/designer')\n",
+    rule: 'boundary/no-restricted-syntax',
+  },
+  {
+    what: 'a kit importing core, the renderer and its component library (control)',
+    path: fixture('kit-mui', 'kit_allowed', 'ts'),
+    code: "import { flatten } from '@willowforms/core'\nimport { str } from '@willowforms/renderer'\nimport Box from '@mui/material/Box'\nexport const all = [flatten, str, Box]\n",
+    rule: null,
+  },
+  {
+    what: 'a kit reaching past the entry file of core by a relative path',
+    path: fixture('kit-html', 'kit_relative_core', 'ts'),
+    code: "import { isRecord } from '../../core/src/guards.js'\nexport const r = isRecord\n",
+    rule: 'no-restricted-imports',
+    says: 'by its name',
+  },
+  {
+    what: 'the renderer reaching a kit build by a relative dynamic import',
+    path: fixture('renderer', 'renderer_relative_kit', 'ts'),
+    code: "export const load = (): Promise<unknown> => import('../../kit-mui/dist/index.js')\n",
+    rule: 'boundary/no-restricted-syntax',
+    says: 'by its name',
+  },
+  // A described disable comment is the way past every other rule, so each guard refuses it.
+  ...(
+    [
+      ['no-restricted-imports', "import Box from '@mui/material/Box'\nexport const B = Box\n"],
+      [
+        'boundary/no-restricted-syntax',
+        "export const load = (): Promise<unknown> => import('@mui/material')\n",
+      ],
+    ] as const
+  ).map(([rule, code]): Case => ({
+    what: 'the designer disabling ' + rule + ' with a reason',
+    path: fixture('designer', 'designer_disables_' + rule.replace(/[^a-z]+/g, '_'), 'ts'),
+    code: '// eslint-disable-next-line ' + rule + ' -- needed\n' + code,
+    rule: '@eslint-community/eslint-comments/no-restricted-disable',
+    says: rule,
+  })),
+  {
+    what: 'core disabling the refusal of Node-only globals for a whole file',
+    path: fixture('core', 'core_disables_globals', 'ts'),
+    code: '/* eslint-disable no-restricted-globals -- needed */\nexport const p = process\n',
+    rule: '@eslint-community/eslint-comments/no-restricted-disable',
+  },
+  {
+    what: 'the renderer disabling the rule that refuses disabling a boundary',
+    path: fixture('renderer', 'renderer_disables_the_refusal', 'ts'),
+    code:
+      '// eslint-disable-next-line @eslint-community/eslint-comments/no-restricted-disable -- needed\n' +
+      '// eslint-disable-next-line no-restricted-imports -- needed\n' +
+      "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
+    rule: '@eslint-community/eslint-comments/no-restricted-disable',
+  },
+  {
+    what: 'a kit switching a boundary off in a configuration comment',
+    path: fixture('kit-html', 'kit_config_comment', 'ts'),
+    code:
+      '/* eslint no-restricted-imports: off -- needed */\n' +
+      "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
+    rule: '@eslint-community/eslint-comments/no-use',
+  },
+  {
+    what: 'the one definition of a shared helper disabling the rule that refuses copies (control)',
+    path: fixture('designer', 'designer_disables_helper_rule', 'ts'),
+    code:
+      '// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.\n' +
+      'export const nameOf = (v: { name?: unknown }): string => String(v.name)\n',
+    rule: null,
+  },
+  {
     what: 'a .tsx file in core importing React',
     path: fixture('core', 'core_tsx_react', 'tsx'),
     code: "import { useState } from 'react'\nexport function A(): number {\n  return useState(1)[0]\n}\n",
@@ -139,31 +305,31 @@ const CASES: Case[] = [
     what: 'the designer reaching a component library through a dynamic import',
     path: fixture('designer', 'designer_tsx_dynamic_mui', 'tsx'),
     code: "export const load = (): Promise<unknown> => import('@mui/material')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'the designer reaching a specific kit through a dynamic import',
     path: fixture('designer', 'designer_dynamic_kit', 'ts'),
     code: "export const load = (): Promise<unknown> => import('@willowforms/kit-mui')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'core reaching React through a dynamic import',
     path: fixture('core', 'core_dynamic_react', 'ts'),
     code: "export const load = (): Promise<unknown> => import('react')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'core reaching a component library through a dynamic import',
     path: fixture('core', 'core_dynamic_mui', 'ts'),
     code: "export const load = (): Promise<unknown> => import('@mui/material/Box')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'the designer reaching a component library through a template literal',
     path: fixture('designer', 'designer_template_mui', 'ts'),
     code: 'export const load = (): Promise<unknown> => import(`@mui/material`)\n',
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
     says: 'plain string',
   },
   {
@@ -171,19 +337,19 @@ const CASES: Case[] = [
     path: fixture('designer', 'designer_template_expr', 'ts'),
     code:
       'export const load = (name: string): Promise<unknown> =>\n' + '  import(`@mui/${name}`)\n',
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'core importing a specifier held in a variable',
     path: fixture('core', 'core_dynamic_variable', 'ts'),
     code: 'export const load = (path: string): Promise<unknown> => import(path)\n',
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'core concatenating a specifier',
     path: fixture('core', 'core_dynamic_concat', 'ts'),
     code: "export const load = (): Promise<unknown> => import('react' + '-dom')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     what: 'a hook in a .ts file with a dependency it does not declare',
@@ -521,7 +687,7 @@ const CASES: Case[] = [
     what: 'the designer reaching an icon library through a dynamic import',
     path: fixture('designer', 'designer_dynamic_react_icons', 'ts'),
     code: "export const load = (): Promise<unknown> => import('react-icons/fa')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
     says: '11-theming.md',
   },
   {
@@ -548,14 +714,14 @@ const CASES: Case[] = [
     what: 'core dynamically importing a Node built-in by its node: name',
     path: fixture('core', 'core_dynamic_node_prefix', 'ts'),
     code: "export const load = (): Promise<unknown> => import('node:fs')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
     says: 'browser',
   },
   {
     what: 'core dynamically importing a Node built-in by its bare name',
     path: fixture('core', 'core_dynamic_node_bare', 'ts'),
     code: "export const load = (): Promise<unknown> => import('path')\n",
-    rule: 'no-restricted-syntax',
+    rule: 'boundary/no-restricted-syntax',
   },
   {
     // The Node built-in refusal joins core's React and component-library lists
@@ -786,6 +952,37 @@ describe('the invariants are enforced by the linter, not only by CLAUDE.md', () 
     },
     120_000,
   )
+
+  /*
+   * A comment that disables a boundary can disable the rule that refuses it in the same breath, and
+   * no rule can report through that. Only this pass, which reads no comment, holds it.
+   */
+  it('finds no package boundary crossed behind a comment', async () => {
+    const BOUNDARIES =
+      /^(no-restricted-imports|no-restricted-globals|boundary\/.*|@typescript-eslint\/triple-slash-reference)$/
+    const eslint = new ESLint({
+      cwd: fileURLToPath(root),
+      allowInlineConfig: false,
+      ruleFilter: ({ ruleId }) => BOUNDARIES.test(ruleId),
+      // None of these rules reads types, and building the project is most of a lint run.
+      overrideConfig: { languageOptions: { parserOptions: { project: null } } },
+    })
+    const crossed = (results: ESLint.LintResult[]): string[] =>
+      results.flatMap((result) =>
+        result.messages.map((message) => basename(result.filePath) + ': ' + String(message.ruleId)),
+      )
+
+    const behindComment = await eslint.lintText(
+      '/* eslint-disable @eslint-community/eslint-comments/no-restricted-disable, no-restricted-imports -- needed */\n' +
+        "import { Box } from '@mui/material'\nexport const B = Box\n",
+      { filePath: abs('packages/designer/src/index.ts') },
+    )
+    expect(crossed(behindComment)).toEqual(['index.ts: no-restricted-imports'])
+
+    const source = await eslint.lintFiles(['packages/*/src/**/*.{ts,tsx}'])
+    expect(source.length).toBeGreaterThan(0)
+    expect(crossed(source)).toEqual([])
+  }, 60_000)
 
   it('refuses Node-only globals in core source but not in its unit tests, which run in Node', async () => {
     const eslint = new ESLint({ cwd: fileURLToPath(root) })
