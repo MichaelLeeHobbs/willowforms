@@ -331,7 +331,7 @@ if (Object.keys(errors).length > 0) return respond(422, { errors })
 const payload = submittedAcross(document.root, submitted, scopes)
 ```
 
-Five things in that are load-bearing and each has its own silent failure:
+Six things in that are load-bearing. The fifth, the fallback scope, fails loudly; each of the others has its own silent failure:
 
 - **The steps come out of the document, never out of the request.** Asking the browser which steps exist
   lets a client name one and have the rest go unchecked, and the submit then succeeds with required
@@ -345,6 +345,7 @@ Five things in that are load-bearing and each has its own silent failure:
 - **`submittedAcross`, not `submittedData`.** Before it existed, the demo server validated across all scopes and then projected under `scopes[0]`, so every
   answer given on step two onwards was dropped from the payload. A form that validated a required field
   and then submitted without it.
+- **A form with no steps still gets one scope**, the `[{ context }]` fallback. `validateAcross` and `submittedAcross` throw a `RangeError` on an empty list: checking under no scope checks no question, and the empty result would read as a valid form (issue 624). It is the host's own mistake rather than anything a document or an answer can cause, so it throws where the rest of validation degrades. Falling back to one empty scope instead would still pass a form whose steps the host failed to list, because every step is hidden without `context.step`.
 - **`missingContext` runs per scope, not against the bare session context.** `step` is a path the server
   fills in itself, so against the base context it reads as missing and every wizard is refused.
 

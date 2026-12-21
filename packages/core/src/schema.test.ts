@@ -9,7 +9,7 @@ import { schemaPattern, toJsonSchema, unexportableRules } from './schema.js'
 import type { JsonSchemaProperty } from './schema.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
 import type { ComponentNode, FormDocument, JsonValue, ValidationRule } from './types.js'
-import { UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
+import { MAX_ROWS, UNREADABLE_RULE, patternProblem, validateForm } from './validation.js'
 
 function field(
   key: string,
@@ -50,6 +50,10 @@ const BLANK = EMPTY_ANSWERS.find((branch) => branch.type === 'string')?.pattern 
 /** The form's email check, written out by hand with the blank text's class for `\s`. */
 const SPACE = BLANK.slice(2, -3)
 const EMAIL_PATTERN = `^[^${SPACE}@]+@[^${SPACE}@][^${SPACE}@.]*\\.[^${SPACE}@]+$`
+
+/** The form's UUID check, written out by hand. */
+const HEX = '[0-9a-fA-F]'
+const UUID_PATTERN = `^${HEX}{8}-${HEX}{4}-${HEX}{4}-${HEX}{4}-${HEX}{12}$`
 
 /** The text a required text question must hold: a character the blank text's class does not (DOC-SCH-17). */
 const NOT_BLANK = `^[${SPACE}]*[^${SPACE}][\\s\\S]*$`
@@ -202,7 +206,7 @@ describe('toJsonSchema', () => {
     expect(schema.properties['email']?.pattern).toBe(EMAIL_PATTERN)
     expect(schema.properties['email']).not.toHaveProperty('format')
     expect(schema.properties['site']).toEqual({ type: 'string' })
-    expect(schema.properties['id']?.format).toBe('uuid')
+    expect(schema.properties['id']).toEqual({ type: 'string', pattern: UUID_PATTERN })
     expect(schema.properties['code']?.pattern).toBe('^[A-Z]{3}$')
   })
 
@@ -402,14 +406,14 @@ describe('unexportableRules', () => {
     )
   })
 
-  it('exports an email rule beside a uuid rule, since one is a pattern and the other a format', () => {
+  it('exports an email rule beside a uuid rule, each as a pattern', () => {
     const document = documentWith([field('id', 'string', [{ key: 'email' }, { key: 'uuid' }])])
 
     expect(unexportableRules(document)).toEqual([])
     expect(exportOf(document).properties['id']).toEqual({
       type: 'string',
       pattern: EMAIL_PATTERN,
-      format: 'uuid',
+      allOf: [{ pattern: UUID_PATTERN }],
     })
   })
 
@@ -1135,6 +1139,108 @@ describe('DOC-SCH-15: an empty answer of any type to a question that may be left
   })
 })
 
+describe('a rule or limit the schema judged more loosely than the form', () => {
+  const uuid = '123e4567-e89b-12d3-a456-426614174000'
+
+  it('judges each answer under a uuid rule as the form does', () => {
+    const document = documentWith([field('a', 'string', [{ key: 'uuid' }])])
+
+    expectJudgedAsForm(document, [
+      uuid,
+      uuid.toUpperCase(),
+      'urn:uuid:' + uuid,
+      '{' + uuid + '}',
+      uuid + '\n',
+      uuid.replace('e', 'g'),
+      uuid.replaceAll('-', ''),
+      '',
+    ])
+    expect(schemaAccepts(document, { a: uuid })).toBe(true)
+  })
+
+  const lines = (rules: ValidationRule[] = []): ComponentNode => ({
+    key: 'lineList',
+    dataKey: 'lines',
+    type: 'Repeater',
+    props: {},
+    schema: { type: 'array', validations: rules },
+    children: [{ ...field('qty', 'number'), dataKey: 'count' }],
+  })
+  const rows = (length: number): JsonValue => Array.from({ length }, () => ({}))
+
+  it.each<[string, FormDocument, (list: JsonValue) => Record<string, JsonValue>]>([
+    ['in the form', documentWith([lines()]), (list) => ({ lines: list })],
+    [
+      'whose own limit is higher',
+      documentWith([lines([{ key: 'maxItems', value: MAX_ROWS + 10 }])]),
+      (list) => ({ lines: list }),
+    ],
+    [
+      'inside a row',
+      documentWith([{ ...lines(), key: 'outer', dataKey: 'orders', children: [lines()] }]),
+      (list) => ({ orders: [{ lines: list }] }),
+    ],
+    ['at the root', { ...documentWith([]), root: lines() }, (list) => ({ lines: list })],
+  ])(
+    'refuses in the schema more rows than the form checks, for a repeater %s',
+    (_, document, dataOf) => {
+      for (const [length, accepted] of [
+        [MAX_ROWS, true],
+        [MAX_ROWS + 1, false],
+      ] as const) {
+        const data = dataOf(rows(length))
+        expect(formAccepts(document, data), `form: ${String(length)}`).toBe(accepted)
+        expect(schemaAccepts(document, data), `schema: ${String(length)}`).toBe(accepted)
+      }
+    },
+  )
+
+  it('keeps a lower row limit the author set', () => {
+    const document = documentWith([lines([{ key: 'maxItems', value: 3 }])])
+
+    expect(exportOf(document).properties['lines']?.maxItems).toBe(3)
+  })
+
+  it('DOC-SCH-04: reports a data type core does not know, under which the form refuses every answer', () => {
+    for (const type of ['money', undefined, 'toString']) {
+      const unknown = {
+        ...field('amount', 'string', [{ key: 'maxLength', value: 9 }]),
+        schema: { type, validations: [{ key: 'maxLength', value: 9 }] },
+      } as unknown as ComponentNode
+      const document = documentWith([unknown, field('name', 'string')])
+
+      expect(formAccepts(document, { amount: 'x' }), String(type)).toBe(false)
+      expect(unexportableRules(document), String(type)).toEqual([
+        { key: 'amount', rule: 'an unreadable data type' },
+      ])
+    }
+  })
+})
+
+describe('a length or item bound that is negative or not whole', () => {
+  const texts: JsonValue[] = ['', 'a', 'ab', 'abc', 'abcd']
+  const lists: JsonValue[] = [[], ['a'], ['a', 'b'], ['a', 'b', 'c'], ['a', 'b', 'c', 'd']]
+
+  it.each([
+    ['minLength', 'string', texts],
+    ['maxLength', 'string', texts],
+    ['minLength', 'array', lists],
+    ['maxLength', 'array', lists],
+    ['minItems', 'array', lists],
+    ['maxItems', 'array', lists],
+  ] as const)(
+    'exports %s on a %s as the whole count the form enforces, in a schema a strict validator compiles',
+    (key, type, answers) => {
+      for (const value of [2.5, 0.5, -1, -0.5, 1e21]) {
+        const document = documentWith([field('a', type, [{ key, value }])])
+
+        expect(() => validator.compile(toJsonSchema(document)), String(value)).not.toThrow()
+        expectJudgedAsForm(document, [...answers])
+      }
+    },
+  )
+})
+
 describe('DOC-SCH-16: an answer the form accepts under email or url, or for a date', () => {
   const nbsp = String.fromCharCode(0xa0)
   const bom = String.fromCharCode(0xfeff)
@@ -1366,7 +1472,10 @@ describe('unexportableRules and a shared data key', () => {
     const b = { ...field('workEmail', 'string', [{ key: 'uuid' }]), dataKey: 'email' }
     const document = documentWith([a, b])
 
-    expect(exportOf(document).properties['email']).toEqual({ type: 'string', format: 'uuid' })
+    expect(exportOf(document).properties['email']).toEqual({
+      type: 'string',
+      pattern: UUID_PATTERN,
+    })
     expect(unexportableRules(document)).toEqual([
       { key: 'personalEmail', rule: 'a schema for email' },
     ])
@@ -1548,6 +1657,7 @@ describe('a repeater in the exported schema', () => {
     expect(schema.properties['lines']).toEqual({
       type: 'array',
       minItems: 1,
+      maxItems: MAX_ROWS,
       items: {
         type: 'object',
         properties: { sku: { type: 'string', pattern: NOT_BLANK }, qty: { type: 'number' } },
