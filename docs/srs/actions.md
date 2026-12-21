@@ -86,10 +86,11 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-CODE-11 | The system shall pass the host's expression evaluator the expression, the current answers and the host context.                                                                        | P1  | Test   | Accepted |
 | ACT-CODE-12 | The system shall draw a component whose computed property has no evaluator, with that property empty.                                                                                  | P1  | Test   | Accepted |
 | ACT-CODE-13 | The system shall keep drawing a component when the evaluator fails on one of its computed properties.                                                                                  | P2  | Test   | Accepted |
+| ACT-CODE-14 | The system shall include the new value of the answer among the answers it passes to a code action raised by a change.                                                                  | P1  | Test   | Proposed |
 
 - ACT-CODE-01: source: docs/spec/09-actions.md "Model" ("Code actions live in `FormDocument.actions` so they can be shared"). Including them in an exported file is DOC-JSON-02.
 - ACT-CODE-02: source: docs/spec/09-actions.md "Security boundary" (`ActionEvaluator`, "`invocation` identifies the event, node, current value when there is one, and the field address"); packages/core/src/actions.test.ts "runs code only through the injected action evaluator"; test/kit-contract.test.tsx "runs code actions only through the supplied action evaluator".
-- ACT-CODE-03: source: docs/spec/09-actions.md "Security boundary" ("current value when there is one"); packages/renderer/src/index.tsx (the change handler passes the new value with the event). The answers passed alongside are the host's answers before it applies the change, so the new value reaches the action only this way.
+- ACT-CODE-03: source: docs/spec/09-actions.md "Security boundary" ("current value when there is one"); packages/renderer/src/index.tsx (the change handler passes the new value with the event). ACT-CODE-14 would put it among the answers too.
 - ACT-CODE-04: source: docs/spec/09-actions.md "Model" ("Reference parameters override the action's default parameters for that invocation"); packages/core/src/actions.test.ts "runs code only through the injected action evaluator".
 - ACT-CODE-05: source: docs/spec/09-actions.md "Renderer API" ("invalid evaluator output"); packages/core/src/actions.ts (`Code action did not return an effect list`). An unknown or malformed effect inside a list is SEC-CODE-04.
 - ACT-CODE-06: source: docs/spec/09-actions.md "Security boundary" ("Code actions are skipped when no evaluator is supplied, without throwing or preventing the rest of the form from rendering"); packages/core/src/actions.test.ts "skips code actions when no evaluator is supplied". Not running the code is SEC-CODE-02; this row is that the other actions still run.
@@ -100,6 +101,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-CODE-11: source: docs/spec/12-api.md "Context" ("The evaluator gets it too, as a third argument: `(expression, data, context)`"); docs/spec/07-bindings.md "Computed". What a row adds to the answers is FLOW-REP-29.
 - ACT-CODE-12: source: docs/spec/07-bindings.md "Computed" ("With none injected the property resolves to `null` and the component still renders"); e2e/authoring.spec.ts "a computed property renders nothing rather than throwing". Telling the author so is CONF-PROP-13.
 - ACT-CODE-13: source: packages/renderer/src/renderer.test.tsx "an evaluator that throws while resolving a prop". A test is the only source.
+- ACT-CODE-14: source: issue #663, 2026-12-21, where a field's own action read the answers from before its change. It says what ACT-CODE-02's "current answers" are during a change; docs/spec/09-actions.md "Security boundary".
 
 ## Authoring them (AUTH)
 

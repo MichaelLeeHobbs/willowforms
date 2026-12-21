@@ -30,19 +30,21 @@ Repeated rows and step navigation belong to `FLOW`. How labels, errors and focus
 
 ## Errors shown (ERR)
 
-| ID          | Requirement                                                                                     | Pri | Verify | Status   |
-| ----------- | ----------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| FILL-ERR-01 | The system shall display each error the host supplies on the component it is addressed to.      | P1  | Test   | Accepted |
-| FILL-ERR-02 | The system shall keep separate errors for questions that share an answer name.                  | P1  | Test   | Accepted |
-| FILL-ERR-03 | The system shall display an error addressed to a component that no kit can draw.                | P2  | Test   | Accepted |
-| FILL-ERR-04 | The system shall mark a question as required while a required rule applies to it.               | P1  | Test   | Accepted |
-| FILL-ERR-05 | The system shall name to the host the questions whose author asked for validation while typing. | P2  | Test   | Accepted |
+| ID          | Requirement                                                                                          | Pri | Verify | Status   |
+| ----------- | ---------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
+| FILL-ERR-01 | The system shall display each error the host supplies on the component it is addressed to.           | P1  | Test   | Accepted |
+| FILL-ERR-02 | The system shall keep separate errors for questions that share an answer name.                       | P1  | Test   | Accepted |
+| FILL-ERR-03 | The system shall display an error addressed to a component that no kit can draw.                     | P2  | Test   | Accepted |
+| FILL-ERR-04 | The system shall mark a question as required while a required rule applies to it.                    | P1  | Test   | Accepted |
+| FILL-ERR-05 | The system shall name to the host the questions whose author asked for validation while typing.      | P2  | Test   | Accepted |
+| FILL-ERR-06 | The system shall let a host move keyboard focus to the first question on the page that has an error. | P2  | Test   | Proposed |
 
 - FILL-ERR-01: source: docs/spec/08-validation.md "The API".
 - FILL-ERR-02: source: docs/spec/01-document-model.md "dataKey".
 - FILL-ERR-03: source: packages/renderer/src/renderer.test.tsx "shows the error on a component whose type no kit has". A test is the only source.
 - FILL-ERR-04: source: docs/spec/02-kit-contract.md "Accessibility from ordinary properties" (conditional required state); test/kit-required.test.tsx.
 - FILL-ERR-05: source: docs/spec/12-api.md "What a form actually submits" (`autoValidate`); docs/spec/06-inspector.md "Rules".
+- FILL-ERR-06: source: issue #731, 2026-12-21; docs/spec/12-api.md "Moving to the first error"; packages/renderer/src/focus-error.test.tsx. When the host does so is its own choice.
 
 ## What is submitted (SUB)
 
@@ -78,6 +80,7 @@ Repeated rows and step navigation belong to `FLOW`. How labels, errors and focus
 | FILL-RES-06 | The system shall show a notice naming the component type and key where no kit can draw a component.                                                             | P1  | Test   | Accepted |
 | FILL-RES-07 | The system should let a kit replace that notice with its own.                                                                                                   | P3  | Test   | Accepted |
 | FILL-RES-08 | The system shall draw the readable parts of a document that reached it without being loaded.                                                                    | P2  | Test   | Accepted |
+| FILL-RES-09 | The system shall draw the questions inside a container that no kit can draw, each with its own error.                                                           | P1  | Test   | Proposed |
 
 - FILL-RES-01: source: docs/spec/12-api.md "Rendering a form" (`onError`).
 - FILL-RES-02: source: packages/renderer/src/renderer.test.tsx "says so where the component would have been". A test is the only source.
@@ -87,3 +90,4 @@ Repeated rows and step navigation belong to `FLOW`. How labels, errors and focus
 - FILL-RES-06: source: docs/spec/12-api.md "A type the kit does not have".
 - FILL-RES-07: source: docs/spec/12-api.md "A type the kit does not have".
 - FILL-RES-08: source: packages/renderer/src/renderer.test.tsx "a document shaped in ways the type forbids" and "the renderer over an untrusted document". Tests are the only source.
+- FILL-RES-09: source: issue #613, 2026-12-21, where a required question inside such a container was not drawn and still blocked the submission; docs/spec/12-api.md "A type the kit does not have". A notice a kit supplies (FILL-RES-07) is responsible for this itself.

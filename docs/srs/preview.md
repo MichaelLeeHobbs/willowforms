@@ -42,6 +42,7 @@ The control that opens Preview, and the panes Preview hides and restores, belong
 | PREV-RUN-32 | The system shall offer in Preview a control that removes every answer given.                                                                                      | P2  | Test   | Accepted |
 | PREV-RUN-33 | The system shall hide revealed errors and the last result when the author removes the answers in Preview.                                                         | P2  | Test   | Accepted |
 | PREV-RUN-34 | The system shall tell the author, rather than report the form valid, when a check in Preview meets a form that names more steps than Preview checks.              | P2  | Test   | Accepted |
+| PREV-RUN-35 | The system shall focus the first question with an error when a click in Preview checks the answers and the step stays the same.                                   | P2  | Test   | Proposed |
 
 - PREV-RUN-01: source: docs/spec/05-canvas.md "Preview" ("the kit's components receive their own events") and "A click is a selection gesture, not an interaction" ("Preview mode hands the form back its own events untouched"); packages/designer/src/panels/Canvas.test.tsx "hands events back to the form in preview mode" and "hands typing back in preview mode". docs/accessibility.md "Keyboard" says the same for keyboard operation; how that is checked belongs to `A11Y`.
 - PREV-RUN-02: source: packages/designer/src/panels/Canvas.test.tsx "hands events back to the form in preview mode" (no selection frame after a click). docs/spec/05-canvas.md "A click is a selection gesture, not an interaction" limits the selection gesture to editing. BUILD-SEL-01 covers selection while editing.
@@ -74,6 +75,7 @@ The control that opens Preview, and the panes Preview hides and restores, belong
 - PREV-RUN-32: source: e2e/preview-actions.spec.ts "example buttons validate answers and simulate submission without a request" and e2e/preview-data.spec.ts "Preview exposes answer JSON with data keys, types, rows, and clipboard fallback" (Clear data leaves `{}`). Tests are the only source; no document names Clear data.
 - PREV-RUN-33: source: e2e/preview-actions.spec.ts "example buttons validate answers and simulate submission without a request" (the result is empty after Clear data); packages/designer/src/panels/Canvas.tsx (Clear data resets the check). The test and the code are the only source.
 - PREV-RUN-34: source: docs/spec/05-canvas.md "Preview" (a form whose step list reaches `MAX_CONTEXT_VALUES`); packages/designer/src/panels/Canvas.test.tsx "PREV-RUN-34: will not call a form valid when it names more steps than Preview checks, with a question required on $requiredOn"; test/designer-preview.test.tsx "PREV-RUN-34: simulates no submission of a form naming more steps than Preview checks". VAL-SRV-05 requires the shortfall to be detectable, and the server recipe in docs/spec/08-validation.md refuses such a form.
+- PREV-RUN-35: source: issue #731, 2026-12-21; docs/spec/05-canvas.md "The step switcher". When the check moves Preview to another step, PREV-RUN-14 decides, and focus goes to the step switcher.
 
 ## Simulated sizes (VIEW)
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 
 import type { RenameResult } from '../store.js'
 
@@ -92,7 +92,9 @@ export function DraftInput({
     }
   }
 
-  const revert = (): void => {
+  const revert = (event: KeyboardEvent): void => {
+    // With nothing to restore, Escape is the browser's, to close a drawer or the host's dialog.
+    if (draft !== value || badInput) event.preventDefault()
     setDraft(value)
     setError('')
     setBadInput(false)
@@ -124,7 +126,7 @@ export function DraftInput({
               e.preventDefault()
               commit()
             }
-            if (e.key === 'Escape') revert()
+            if (e.key === 'Escape') revert(e)
           }}
         />
       ) : (
@@ -137,7 +139,7 @@ export function DraftInput({
             setError('')
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') revert()
+            if (e.key === 'Escape') revert(e)
           }}
         />
       )}

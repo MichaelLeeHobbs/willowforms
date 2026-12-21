@@ -639,7 +639,8 @@ function useKeyboardShortcuts(
       const target = event.target instanceof Element ? event.target : null
       if (!target || editsText(target)) return
 
-      if (target.closest('dialog[open]:not(.fs-drawer)')) return
+      // Only the shell's own: a dialog around it is the host's, open for the designer itself.
+      if (target.closest('.fs-shell dialog[open]:not(.fs-drawer)')) return
       if (target.closest('.fs-shell[data-fs-preview="true"]')) return
 
       const mod = event.ctrlKey || event.metaKey
