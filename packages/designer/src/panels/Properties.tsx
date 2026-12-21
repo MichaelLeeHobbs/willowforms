@@ -246,7 +246,7 @@ function missingText(
  * the control that fills it. Only filtered when the node has a field, because
  * `dataKeyOf` falls back to the node key, which a container may share.
  */
-function withoutOwn(keys: string[], node: ComponentNode): string[] {
+export function withoutOwn(keys: string[], node: ComponentNode): string[] {
   return node.schema ? keys.filter((key) => key !== dataKeyOf(node)) : keys
 }
 

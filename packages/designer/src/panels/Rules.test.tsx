@@ -396,7 +396,7 @@ describe('rules editor', () => {
         key: 'required',
         when: {
           kind: 'condition',
-          condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'email' } },
+          condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'email' } },
         },
       },
     ])
@@ -505,6 +505,139 @@ describe('rules editor', () => {
     await user.selectOptions(screen.getByLabelText('Compare with'), 'form:password')
 
     expect(rulesAt(latest(), 'email')).toEqual([{ key: 'matches', field: 'password' }])
+  })
+
+  describe('the field a comparison names', () => {
+    const date = (key: string): ComponentNode => ({
+      key,
+      type: 'Field',
+      props: {},
+      schema: { type: 'date' },
+    })
+    const offered = (): string[] =>
+      within(screen.getByLabelText('Compare with'))
+        .getAllByRole<HTMLOptionElement>('option')
+        .map((option) => option.value)
+
+    it.each(['matches', 'after'])('is never offered as itself for %s', async (key) => {
+      const document = makeDocument()
+      document.root.children?.push(date('end'))
+      const { user, selectRow, openRules, latest } = setup([], document)
+
+      await selectRow('email')
+      await openRules()
+      await user.selectOptions(screen.getByLabelText('Add a rule'), key)
+
+      expect(rulesAt(latest(), 'email')).toEqual([{ key, field: 'end' }])
+      expect(offered()).toEqual(['form:', 'form:end'])
+    })
+
+    it('is shown when a stored rule names the field itself', async () => {
+      const { selectRow, openRules } = setup([{ key: 'after', field: 'email' }])
+
+      await selectRow('email')
+      await openRules()
+
+      expect(screen.getByLabelText('Compare with')).toHaveProperty('value', 'form:email')
+    })
+
+    it('starts at another field of the row, and offers the form its own name', async () => {
+      const document = makeDocument()
+      document.root.children?.push({
+        key: 'trips',
+        type: 'Box',
+        props: {},
+        schema: { type: 'array' },
+        children: [date('start'), date('finish')],
+      })
+      const { user, selectRow, openRules, latest } = setup([], document)
+
+      await selectRow('start')
+      await openRules()
+      await user.selectOptions(screen.getByLabelText('Add a rule'), 'after')
+
+      const start = latest().root.children?.at(-1)?.children?.[0]
+      expect(start?.schema?.validations).toEqual([{ key: 'after', field: 'finish', scope: 'row' }])
+      expect(offered()).toEqual(['form:', 'form:email', 'form:trips', 'row:finish'])
+    })
+
+    it.each([
+      ['a field that is an object', { field: { key: 'email' } }],
+      ['a scope that names an object method', { field: 'end', scope: 'toString' }],
+    ])('is drawn, and can be corrected, over %s', async (_what, stored) => {
+      const document = makeDocument([{ key: 'after', ...stored } as unknown as ValidationRule])
+      document.root.children?.push(date('end'), date('later'))
+      const { user, selectRow, openRules, latest } = setup([], document)
+
+      await selectRow('email')
+      await openRules()
+      await user.selectOptions(screen.getByLabelText('Compare with'), 'form:later')
+
+      expect(rulesAt(latest(), 'email')).toEqual([{ key: 'after', field: 'later' }])
+    })
+  })
+
+  it('shows a data type it does not list, and lets the author choose the first one it does', async () => {
+    const document = makeDocument()
+    const email = document.root.children?.find((c) => c.key === 'email')
+    email!.schema = { type: 'colour' } as unknown as ComponentNode['schema'] & object
+    const { user, selectRow, openRules, latest } = setup(undefined, document)
+
+    await selectRow('email')
+    await openRules()
+    const type = screen.getByLabelText<HTMLSelectElement>('Data type')
+    expect(type.selectedOptions[0]?.textContent).toBe('Other: colour')
+    await user.selectOptions(type, 'string')
+
+    expect(schemaOf(latest(), 'email')?.type).toBe('string')
+  })
+
+  it('CONF-RULE-04: offers all fourteen rules, those for other data types apart', async () => {
+    const { user, selectRow, openRules } = setup()
+    await selectRow('email')
+    await openRules()
+    const names = (type: string): string[] => {
+      const menu = screen.getByLabelText('Add a rule')
+      const apart = within(within(menu).getByRole('group', { name: 'For other data types' }))
+      const others = apart.getAllByRole('option').map((option) => option.textContent ?? '')
+      const all = within(menu).getAllByRole('option').slice(1)
+      expect(all, type).toHaveLength(14)
+      return all.map((option) => option.textContent ?? '').filter((name) => !others.includes(name))
+    }
+
+    expect(names('string')).toEqual([
+      'Required',
+      'Minimum length',
+      'Maximum length',
+      'Matches field',
+      'After field',
+      'Pattern',
+      'Email',
+      'URL',
+      'UUID',
+      'Custom expression',
+    ])
+    await user.selectOptions(screen.getByLabelText('Data type'), 'array')
+    expect(names('array')).toEqual([
+      'Required',
+      'Minimum length',
+      'Maximum length',
+      'Minimum items',
+      'Maximum items',
+      'Matches field',
+      'Custom expression',
+    ])
+    await user.selectOptions(screen.getByLabelText('Data type'), 'number')
+    expect(names('number')).toEqual([
+      'Required',
+      'Minimum',
+      'Maximum',
+      'Matches field',
+      'After field',
+      'Custom expression',
+    ])
+    await user.selectOptions(screen.getByLabelText('Data type'), 'boolean')
+    expect(names('boolean')).toEqual(['Required', 'Matches field', 'Custom expression'])
   })
 
   it('CONF-RULE-07: offers the default message until the author writes their own, and Reset returns to it', async () => {

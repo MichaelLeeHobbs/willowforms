@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { PropValue } from '@willowforms/core'
 
 import { ComputedEditor } from './Binding.js'
-import { ConditionEditor, emptyCondition, guardMode } from './ConditionEditor.js'
+import { ConditionEditor, guardMode, useNewCondition } from './ConditionEditor.js'
 
 export interface GuardRowProps {
   /** The row's label, such as Show when or Apply when. */
@@ -36,6 +36,7 @@ export function GuardRow({
   onChange,
 }: GuardRowProps): ReactNode {
   const id = useId() + '-fs-guard'
+  const newCondition = useNewCondition()
   const inRow = rowDataKeys?.[0]
   const testable = (rowDataKeys?.length ?? 0) + dataKeys.length
   const mode = guardMode(value)
@@ -62,10 +63,10 @@ export function GuardRow({
             if (chosen !== 'condition') return
 
             if (inRow !== undefined) {
-              return onChange({ kind: 'condition', condition: emptyCondition(inRow, 'row') })
+              return onChange({ kind: 'condition', condition: newCondition(inRow, 'row') })
             }
             const first = dataKeys[0]
-            if (first) onChange({ kind: 'condition', condition: emptyCondition(first) })
+            if (first) onChange({ kind: 'condition', condition: newCondition(first) })
           }}
         >
           <option value="always">Always</option>
