@@ -12,7 +12,7 @@
 
 - Core does not provide an `eval`-based evaluator. Hosts that enable expressions must isolate execution,
   enforce time and memory limits, and use equivalent policy on client and server.
-- Document CSS is limited to declarations that cannot escape the component rule or initiate fetching.
+- Document CSS is limited to declarations that cannot escape the component rule or initiate fetching: each block closes every string and bracket it opens, and a component's key is escaped in its selector.
 - Document URLs are restricted to schemes appropriate for navigation and media use. Image and decorative background properties permit http/https, relative paths, and base64 PNG/JPEG/WebP/GIF up to 2 MiB per image, recognised by the data's first bytes as well as its declared type. Embedded SVG and non-image data URLs are refused; linked SVGs use image contexts. Hosts control asset access and image CSP. Background URLs are escaped into React inline styles and never interpolated into stylesheet text.
 - Validation and submission traverse bounded tree depth and bounded repeater rows.
 - Server code validates the document, validates submitted value types and rules, checks required context,
@@ -21,6 +21,7 @@
   are not a security boundary. Core bounds pattern source length, compiled program size, and input
   length, so validation work is linear in submitted text with a capped constant. Hosts must still cap
   request body size.
+- A host that validates submissions against an exported JSON Schema must run its patterns with a linear-time engine such as RE2, for example through Ajv's `code.regExp` option. The export carries the author's patterns, and most JSON Schema validators run them with the language's own backtracking engine. Beside each it writes the form's 4096-character limit as `maxLength`, which bounds the answer and not the engine's work.
 
 ## Out of scope
 

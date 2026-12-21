@@ -2,7 +2,10 @@
 
 import type { Page } from '@playwright/test'
 
-import { expect, test } from './harness.js'
+import { createDocument, prop, styleSheetFor } from '../packages/core/src/index.js'
+import type { ComponentNode } from '../packages/core/src/index.js'
+
+import { expect, previewForm, test } from './harness.js'
 
 const styleOf = async (designer: { page: Page }, key: string, property: string): Promise<string> =>
   designer.page.evaluate(
@@ -102,4 +105,67 @@ test('the canvas does not draw the form in the designer own typeface', async ({ 
 
   expect(seen.frame.font).not.toBe(seen.shell.font)
   expect(seen.frame.size).not.toBe(seen.shell.size)
+})
+
+// Only a browser's parser says where a string or a block ends.
+const REFUSED = {
+  'a line break inside quotes': 'content: "\n"',
+  'an unclosed parenthesis': 'width: calc(1px',
+  'an unclosed square bracket': 'grid-template-columns: [start',
+}
+
+const box = (key: string, css: ComponentNode['css']): ComponentNode => ({
+  key,
+  type: 'Box',
+  props: { padding: prop(4) },
+  children: [],
+  ...(css ? { css } : {}),
+})
+
+for (const [what, css] of Object.entries(REFUSED)) {
+  test(`styling with ${what} leaves the components after it styled`, async ({ page }) => {
+    const document = createDocument('Styles', 'styles')
+    document.root.children = [
+      box('refused', { any: 'color: rgb(1, 2, 3); ' + css, desktop: css }),
+      box('plain', { any: 'color: rgb(4, 5, 6)', desktop: 'background-color: rgb(7, 8, 9)' }),
+      box('last', { desktop: 'color: rgb(10, 11, 12)' }),
+    ]
+    await previewForm(page, 'html', document)
+
+    await expect(page.locator('[data-fs-key="plain"]')).toHaveCSS('color', 'rgb(4, 5, 6)')
+    await expect(page.locator('[data-fs-key="plain"]')).toHaveCSS(
+      'background-color',
+      'rgb(7, 8, 9)',
+    )
+    await expect(page.locator('[data-fs-key="last"]')).toHaveCSS('color', 'rgb(10, 11, 12)')
+    await expect(page.locator('[data-fs-key="refused"]')).not.toHaveCSS('color', 'rgb(1, 2, 3)')
+  })
+}
+
+test('a key made of CSS punctuation selects its own component and nothing else', async ({
+  page,
+}) => {
+  const key = `a"'{}()[]@;/\\<\n b`
+  const css = styleSheetFor(
+    { key: 'root', type: 'Screen', props: {}, children: [box(key, { any: 'color: red' })] },
+    { scope: key },
+  )
+  await page.setContent('<style></style><p>Other</p><div>Component</div>')
+
+  const seen = await page.evaluate(
+    ([text, name]) => {
+      const style = document.querySelector('style') as HTMLStyleElement
+      const component = document.querySelector('div') as HTMLElement
+      component.dataset['fsKey'] = name
+      component.dataset['fsScope'] = name
+      style.textContent = text as string
+      return {
+        rules: style.sheet?.cssRules.length,
+        component: getComputedStyle(component).color,
+        other: getComputedStyle(document.querySelector('p') as HTMLElement).color,
+      }
+    },
+    [css, key],
+  )
+  expect(seen).toEqual({ rules: 1, component: 'rgb(255, 0, 0)', other: 'rgb(0, 0, 0)' })
 })
