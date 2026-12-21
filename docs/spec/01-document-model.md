@@ -53,14 +53,16 @@ look fixed. One helper decides now, and nothing compares these strings by hand.
 **Status: built.**
 
 `loadDocument(unknown)` is the boundary for stored and imported values. It applies ordered migrations,
-fills version-compatible defaults without mutating its input, validates the complete resulting structure,
+fills version-compatible defaults (`actions`, `settings`, and a code action's `params`) without mutating its input, validates the complete resulting structure,
 and returns a discriminated success or error result. Version `'1'` is currently the only published shape,
 so the migration registry is empty until version `'2'` is introduced.
 
 The loader accepts JSON values only and bounds its traversal, so functions, cyclic graphs, non-finite
 numbers, and documents beyond the traversal budget are rejected before normalization is trusted. The
 budget is 1,000,000 JSON values. Exceeding it is a `malformed` error, the code a value that is not JSON
-gets, with a message that names the limit; a default text field is about 19 values.
+gets, with a message that names the limit; a default text field is about 19 values. An object is JSON only
+if it is a plain one, so a `Map` or a `Date` is refused. An object held in two places is not a cycle and
+loads: tree edits share structure, so a document the designer edited in memory usually holds one.
 
 **Core owns migrations.** `loadDocument(unknown)` takes arbitrary JSON and returns either a document at
 the current version or the list of reasons it cannot be one. Every host would otherwise reimplement the

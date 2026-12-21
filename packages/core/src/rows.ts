@@ -360,6 +360,8 @@ export interface ParsedAddress {
 /** Never on the evaluation path, for the reason `decodeRow` gives. */
 export function decodeAddress(address: string): ParsedAddress | undefined {
   const at = address.lastIndexOf('.')
+  // `decodeRow('')` is the form's own scope, which the encoder writes with no dot.
+  if (at === 0) return undefined
   if (at === -1) return keyProblem(address) ? undefined : { path: NO_ROWS, key: address }
 
   const key = address.slice(at + 1)
