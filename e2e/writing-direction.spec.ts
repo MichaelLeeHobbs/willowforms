@@ -305,3 +305,58 @@ for (const host of ['layered', 'layered-modular']) {
     expect(await paddingTop('rtl')).toBe('3px')
   })
 }
+
+for (const dir of ['rtl', 'ltr'] as const) {
+  test(`LOC-DIR-05: html keeps a Switch's thumb on its track and sweeps Progress forwards, ${dir}`, async ({
+    page,
+  }) => {
+    const document = createDocument('Direction', 'direction')
+    document.languages = [
+      dir === 'rtl'
+        ? { code: 'ar', dialect: 'EG', name: 'العربية', bidi: 'rtl' }
+        : { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+    ]
+    document.defaultLanguage = dir === 'rtl' ? 'ar-EG' : 'en-US'
+    document.root.children = [
+      {
+        key: 'news',
+        type: 'Switch',
+        props: { label: prop('news') },
+        schema: { type: 'boolean', validations: [] },
+      },
+      { key: 'busy', type: 'Progress', props: { label: prop('busy') } },
+    ]
+    await page.addInitScript((text) => {
+      localStorage.setItem('willowforms.playground.document', text)
+      localStorage.setItem('willowforms.playground.kit', 'html')
+    }, JSON.stringify(document))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    await expect(page.locator('[data-fs-key="root"]')).toHaveAttribute('dir', dir)
+
+    // From the track's left edge. `translate` counts too, since it moves what `left` does not report.
+    const thumb = (): Promise<number> =>
+      page.locator('[data-fs-key="news"] .fsh-switch__track').evaluate((track) => {
+        const style = getComputedStyle(track, '::after')
+        return parseFloat(style.left) + (parseFloat(style.translate) || 0)
+      })
+    const [start, end] = dir === 'rtl' ? [18, 2] : [2, 18]
+    await expect.poll(thumb).toBe(start)
+    await page.getByRole('switch', { name: 'news' }).check({ force: true })
+    await expect.poll(thumb).toBe(end)
+
+    const [first, last] = await page.locator('[data-fs-key="busy"]').evaluate((bar) => {
+      const [sweep] = bar.getAnimations({ subtree: true })
+      if (!sweep) throw new Error('The bar does not sweep.')
+      sweep.pause()
+      const edges = bar.getBoundingClientRect()
+      const fill = bar.querySelector('.fsh-progress__fill')!
+      return [0, 1399.9].map((time) => {
+        sweep.currentTime = time
+        const { left, right } = fill.getBoundingClientRect()
+        return (left + right) / 2 < (edges.left + edges.right) / 2 ? 'left' : 'right'
+      })
+    })
+    expect([first, last]).toEqual(dir === 'rtl' ? ['right', 'left'] : ['left', 'right'])
+  })
+}

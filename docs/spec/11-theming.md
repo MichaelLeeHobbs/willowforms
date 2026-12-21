@@ -154,17 +154,7 @@ Spacing steps: `2px`, `4px`, `6px`, `8px`, `10px`, `12px`, `16px`, `20px`, `24px
 
 ## Light and dark
 
-**Status: built.** Light is the base. Dark is a token swap under both `prefers-color-scheme` and an
-explicit attribute, so a host managing its own theme can force either:
-
-```css
-.fs-shell:where([data-fs-theme='dark']) {
-  /* ... */
-}
-.fsh-screen:where([data-fsh-theme='dark']) {
-  /* ... */
-}
-```
+**Status: built.** Light is the base. Dark is a token swap under both `prefers-color-scheme` and an explicit attribute, `light` or `dark`, so a host managing its own theme can force either. The designer's attribute goes on `.fs-shell`, which its toolbar sets. A host sets the HTML kit's `data-fsh-theme` on any element around the form, such as `<html>` or a wrapper, or on `.fsh-screen` itself through a `Screen` renderer of its own. When two elements carry it, the nearer one decides.
 
 In each stylesheet the system's dark block and the chosen one have the specificity of one class, so a host rule on `.fs-shell` or `.fsh-screen` that loads after the stylesheet applies in every mode, whether dark was chosen or came from the system. A host whose value does not suit the dark palette sets another one for it, in both places dark can come from. The designer and the kit have different attributes:
 
@@ -185,7 +175,9 @@ In each stylesheet the system's dark block and the chosen one have the specifici
 }
 ```
 
-`e2e/html-theme.spec.ts` holds both for the designer and the HTML kit.
+A host that forces the palette from an element around the form needs one rule for its dark value, `[data-fsh-theme='dark'] .fsh-screen`.
+
+`e2e/html-theme.spec.ts` holds both for the designer and the HTML kit, and `e2e/html-host.spec.ts` the element around the form.
 
 The toolbar sets that designer attribute and reports the same choice to the host. **System is the absence
 of it**, not a third palette: the stylesheet already answers `prefers-color-scheme`, so writing an

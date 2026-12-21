@@ -4,16 +4,53 @@ A dependency-free HTML kit for [WillowForms](https://github.com/MichaelLeeHobbs/
 elements and a stylesheet, no component library.
 
 ```bash
-npm install @willowforms/kit-html@beta
+npm install @willowforms/kit-html@beta @willowforms/renderer@beta @willowforms/core@beta
+```
+
+Fill in a form:
+
+```tsx
+import { useState } from 'react'
+import { applyChange } from '@willowforms/core'
+import type { FormData, FormDocument } from '@willowforms/core'
+import { htmlRendererKit } from '@willowforms/kit-html'
+import { FormRenderer } from '@willowforms/renderer'
+import '@willowforms/kit-html/styles.css'
+
+export function Form({ document }: { document: FormDocument }) {
+  const [data, setData] = useState<FormData>({})
+  return (
+    <FormRenderer
+      document={document}
+      kit={htmlRendererKit}
+      data={data}
+      onChange={(address, value) => setData((current) => applyChange(current, address, value))}
+    />
+  )
+}
+```
+
+Design one, which needs the designer too:
+
+```bash
+npm install @willowforms/designer@beta
 ```
 
 ```tsx
+import { createDocument } from '@willowforms/core'
+import { Designer } from '@willowforms/designer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
+import '@willowforms/designer/styles.css'
 import '@willowforms/kit-html/styles.css'
 
-export const kit = htmlKit
-export const renderers = htmlRendererKit
+const contact = createDocument('Contact us', 'contact')
+
+export function Editor() {
+  return <Designer initialDocument={contact} kit={htmlKit} rendererKit={htmlRendererKit} />
+}
 ```
+
+A kit has two halves. `htmlRendererKit` draws the components, and is what `FormRenderer` takes as `kit`. `htmlKit` is the metadata the designer builds its palette and properties panel from; the designer takes both.
 
 ## Why this exists
 
@@ -48,8 +85,13 @@ Every token is a custom property on `.fsh-screen`:
 }
 ```
 
-Light is the base. Dark is a token swap under both `prefers-color-scheme` and an explicit
-`[data-fsh-theme="dark"]`. A `.fsh-screen` override that loads after the stylesheet applies in both; [the theming spec](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/11-theming.md#light-and-dark) shows how to set a value for dark only.
+Light is the base. A form follows the device's light or dark preference. To choose for it, set `data-fsh-theme` to `light` or `dark` on an element around the form, such as `<html>` or a wrapper:
+
+```html
+<div data-fsh-theme="light"><!-- the form --></div>
+```
+
+A `.fsh-screen` override that loads after the stylesheet applies in both; [the theming spec](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/11-theming.md#light-and-dark) shows how to set a value for dark only.
 
 ## Writing your own kit
 
