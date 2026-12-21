@@ -26,8 +26,7 @@ export function walk(
   const visit = (n: ComponentNode, parent: ComponentNode | undefined, depth: number): void => {
     if (!n || typeof n !== 'object' || depth > MAX_TREE_DEPTH) return
     fn(n, parent)
-    if (!Array.isArray(n.children)) return
-    for (const child of n.children) visit(child, n, depth + 1)
+    for (const child of childNodesOf(n)) visit(child, n, depth + 1)
   }
   visit(node, undefined, 0)
 }

@@ -1759,6 +1759,18 @@ describe('walk', () => {
     expect(seen).toEqual(['root<-', 'stack<root', 'a<stack', 'b<stack', 'c<root'])
   })
 
+  it('passes over an array where a component belongs, and what it holds', () => {
+    const root = {
+      ...container('root', []),
+      children: [[leaf('nested')], leaf('a')],
+    } as unknown as ComponentNode
+    const seen: unknown[] = []
+    walk(root, (node) => seen.push(node))
+
+    expect(seen).toEqual([root, leaf('a')])
+    expect(collectKeys(root)).toEqual(['root', 'a'])
+  })
+
   it('visits a leaf it is handed directly', () => {
     const seen: string[] = []
     walk(leaf('only'), (node) => seen.push(node.key))
