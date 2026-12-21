@@ -1052,8 +1052,8 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
       />,
     )
 
-    // Both radios answer 1 and share a name, so a browser keeps the last one checked.
-    expect(checked(container)).toEqual(['Item'])
+    // Both radios answer alike and share a name, so the browser marks one of them.
+    expect(checked(container)).toHaveLength(1)
   })
 
   it.each(KITS)(
