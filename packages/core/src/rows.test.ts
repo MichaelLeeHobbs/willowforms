@@ -89,7 +89,7 @@ describe('the row coordinate', () => {
 
   it('treats a value that is not a list as no rows', () => {
     for (const value of [undefined, null, 'text', 7, {}]) {
-      expect(rowsOf(value as never), JSON.stringify(value)).toEqual([])
+      expect(rowsOf(value), JSON.stringify(value)).toEqual([])
     }
     expect(rowsOf([{ a: 1 }])).toHaveLength(1)
   })
