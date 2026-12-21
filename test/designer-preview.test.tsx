@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { MAX_CONTEXT_VALUES, createDocument, prop } from '@willowforms/core'
 import type { ActionRef, ComponentNode } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { Designer } from '../packages/designer/src/Designer.js'
+import { stubClipboardWrites } from './clipboard.js'
 
 function open(children: ComponentNode[]): ReturnType<typeof render> {
   const document = createDocument('Beta review', 'beta')
@@ -290,5 +291,463 @@ describe('beta authoring regressions', () => {
     expect(canvas.getByText('Start building your form')).toBeTruthy()
     fireEvent.click(canvas.getByRole('button', { name: 'Preview' }))
     expect(canvas.queryByText('Start building your form')).toBeNull()
+  })
+})
+
+const button = (text: string, ...actions: ActionRef[]): ComponentNode => ({
+  key: text.toLowerCase().replace(' ', '') + 'Button',
+  type: 'Button',
+  props: { text: prop(text) },
+  events: { onClick: actions },
+})
+
+const builtin = (name: string, params: ActionRef['params'] = {}): ActionRef => ({
+  type: 'builtin',
+  name,
+  params,
+})
+
+const canvas = (): ReturnType<typeof within> => within(screen.getByRole('main'))
+const press = (name: string): void => {
+  fireEvent.click(canvas().getByRole('button', { name }))
+}
+const answer = (label: string, value: string): void => {
+  fireEvent.change(canvas().getByRole('textbox', { name: label }), { target: { value } })
+}
+const invalid = (label: string): boolean =>
+  canvas().getByRole('textbox', { name: label }).getAttribute('aria-invalid') === 'true'
+/** The first is Preview's own; a kit may draw others inside the form. */
+const note = (): string | null => canvas().getAllByRole('status')[0]!.textContent
+
+describe('what Preview shows and keeps', () => {
+  it('PREV-DATA-09: viewing and copying the answers checks, submits and changes nothing', async () => {
+    const written = stubClipboardWrites()
+    const onChange = vi.fn()
+    const document = createDocument('Answers', 'answers')
+    document.root.children = [required('Name'), required('City')]
+    render(
+      <Designer
+        initialDocument={document}
+        kit={htmlKit}
+        rendererKit={htmlRendererKit}
+        onChange={onChange}
+      />,
+    )
+    press('Preview')
+    answer('Name', 'Mira')
+    onChange.mockClear()
+
+    press('Form data JSON')
+    const dialog = within(screen.getByRole('dialog', { name: 'Form data' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Copy JSON' }))
+    await waitFor(() =>
+      expect(dialog.getByRole('status').textContent).toBe('Form data copied to the clipboard.'),
+    )
+    fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+
+    expect(written).toEqual([JSON.stringify({ name: 'Mira' }, null, 2)])
+    expect(note(), 'a check or a submission says what it found').toBe('')
+    expect(invalid('City'), 'a check would reveal the missing answer').toBe(false)
+    expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Mira')
+    expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'City' }).value).toBe('')
+    expect(onChange, 'the form document').not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('PREV-DATA-11: hides diagnostics on every entry, even when they were left open', () => {
+    open([email])
+    const data = (): HTMLElement | null => canvas().queryByRole('group', { name: 'Data' })
+
+    press('Preview')
+    expect(data()).toBeNull()
+    press('Diagnostics')
+    expect(data()).not.toBeNull()
+
+    press('Back to editing')
+    press('Preview')
+    expect(data()).toBeNull()
+    expect(
+      canvas().getByRole('button', { name: 'Diagnostics' }).getAttribute('aria-expanded'),
+    ).toBe('false')
+  })
+
+  it('PREV-RUN-03: pressing and moving over the form starts a drag only while editing', () => {
+    const view = open([email])
+    const drag = (): boolean => {
+      const node = view.container.querySelector('[data-fs-key="emailField"]')!
+      fireEvent.pointerDown(node, { button: 0, clientX: 10, clientY: 10, pointerId: 1 })
+      fireEvent.pointerMove(window, { clientX: 14, clientY: 60, pointerId: 1 })
+      const started = view.container.querySelector('.fs-drag-label') !== null
+      fireEvent.pointerUp(window, { clientX: 14, clientY: 60, pointerId: 1 })
+      return started
+    }
+
+    expect(drag(), 'the same gesture while editing').toBe(true)
+    press('Preview')
+    expect(drag()).toBe(false)
+  })
+
+  it('PREV-RUN-04: hides a component whose condition does not hold, with everything inside it', () => {
+    const view = open([
+      {
+        key: 'outer',
+        type: 'Stack',
+        props: {},
+        renderWhen: { kind: 'static', value: false },
+        children: [{ key: 'inner', type: 'Stack', props: {}, children: [required('Name')] }],
+      },
+      email,
+    ])
+    const drawn = (): string[] =>
+      ['outer', 'inner', 'nameField', 'emailField'].filter(
+        (key) => view.container.querySelector(`[data-fs-key="${key}"]`) !== null,
+      )
+
+    expect(drawn(), 'while editing').toEqual(['outer', 'inner', 'nameField', 'emailField'])
+    press('Preview')
+    expect(drawn()).toEqual(['emailField'])
+    expect(canvas().queryByRole('textbox', { name: 'Name' })).toBeNull()
+  })
+
+  it.each([
+    ['Ctrl+Z', { key: 'z', ctrlKey: true }, ['email', 'name']],
+    ['Cmd+Z', { key: 'z', metaKey: true }, ['email', 'name']],
+    ['Ctrl+Y', { key: 'y', ctrlKey: true }, ['email']],
+    ['Ctrl+Shift+Z', { key: 'z', ctrlKey: true, shiftKey: true }, ['email']],
+    ['Delete', { key: 'Delete' }, ['email']],
+    ['Backspace', { key: 'Backspace' }, ['email']],
+  ])(
+    'PREV-RUN-07: %s edits the form from the keyboard while editing, never in Preview',
+    (_name, shortcut, edited) => {
+      const view = open([email, required('Name'), required('City')])
+      const shell = view.container.querySelector<HTMLElement>('.fs-shell')!
+      const fields = (): string[] =>
+        ['email', 'name', 'city'].filter(
+          (name) => view.container.querySelector(`[data-fs-key="${name}Field"]`) !== null,
+        )
+      const select = (key: string): void => {
+        fireEvent.click(view.container.querySelector(`[data-fs-key="${key}"]`)!)
+      }
+      // Two removals and one undo leave a change to undo, one to redo, and a component to remove.
+      for (const key of ['cityField', 'nameField']) {
+        select(key)
+        fireEvent.keyDown(shell, { key: 'Delete' })
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(fields()).toEqual(['email', 'name'])
+      select('nameField')
+
+      press('Preview')
+      for (const target of [
+        shell,
+        canvas().getByRole('button', { name: 'Back to editing' }),
+        view.container.querySelector('[data-fs-key="emailField"]')!,
+      ])
+        fireEvent.keyDown(target, shortcut)
+      expect(fields()).toEqual(['email', 'name'])
+      expect(screen.getByRole('button', { name: 'Redo' }).hasAttribute('disabled')).toBe(false)
+
+      press('Back to editing')
+      fireEvent.keyDown(shell, shortcut)
+      expect(fields(), 'the shortcut works again once editing').toEqual(
+        edited.length === 2 ? ['email', 'name', 'city'] : edited,
+      )
+    },
+  )
+
+  it('PREV-RUN-16: before Validate, shows an error only where the author asked for one and the answer changed', () => {
+    const eager = (label: string): ComponentNode => ({
+      ...required(label),
+      schema: {
+        type: 'string',
+        autoValidate: true,
+        validations: [{ key: 'required' }, { key: 'email' }],
+      },
+    })
+    const patient = (label: string): ComponentNode => ({
+      ...required(label),
+      schema: { type: 'string', validations: [{ key: 'email' }] },
+    })
+    open([eager('Changed'), eager('Untouched'), patient('Quiet'), required('Name')])
+    press('Preview')
+
+    // Shares a wrong answer with "Changed", which its author did not ask to be checked while typing.
+    answer('Quiet', 'wrong')
+    expect(invalid('Quiet')).toBe(false)
+    answer('Changed', 'wrong')
+
+    const shown = ['Changed', 'Untouched', 'Quiet', 'Name'].filter(invalid)
+    expect(shown).toEqual(['Changed'])
+
+    press('Validate')
+    expect(invalid('Quiet'), 'the answer was wrong all along').toBe(true)
+  })
+
+  it('PREV-RUN-31: a new entry shows neither the errors nor the result of an earlier check', () => {
+    open([required('Name')])
+    press('Preview')
+    press('Validate')
+    expect(invalid('Name')).toBe(true)
+    expect(note()).toBe('Check 1 field before submitting.')
+
+    press('Back to editing')
+    press('Preview')
+    expect(invalid('Name')).toBe(false)
+    expect(note()).toBe('')
+  })
+
+  it('PREV-RUN-33: Clear data hides revealed errors and the last result', () => {
+    open([required('Name'), required('City')])
+    press('Preview')
+    answer('Name', 'Mira')
+    press('Validate')
+    expect(invalid('City')).toBe(true)
+    expect(note()).toBe('Check 1 field before submitting.')
+
+    press('Clear data')
+    expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('')
+    expect(invalid('City')).toBe(false)
+    expect(invalid('Name'), 'its answer is missing now').toBe(false)
+    expect(note()).toBe('')
+  })
+})
+
+describe('steps and actions in Preview', () => {
+  const step = (): string => canvas().getByLabelText<HTMLSelectElement>('Step').value
+
+  it.each<[string, () => void]>([
+    ['Next', () => press('Next')],
+    [
+      'the step switcher',
+      () => fireEvent.change(canvas().getByLabelText('Step'), { target: { value: '3' } }),
+    ],
+    ['Validate', () => press('Validate')],
+  ])(
+    'PREV-RUN-08: opens on the first step in form order, also after %s left Preview on another',
+    (_name, move) => {
+      // Numbered out of order, so the lowest number and the first page differ.
+      open([page(2, []), page(1, []), page(3, [required('Name')])])
+      press('Preview')
+      expect(step()).toBe('2')
+
+      move()
+      expect(step()).not.toBe('2')
+
+      press('Back to editing')
+      press('Preview')
+      expect(step()).toBe('2')
+    },
+  )
+
+  it('PREV-RUN-09: opens on the step the author picked in the switcher while editing', () => {
+    open([page(1, []), page(2, [])])
+    fireEvent.change(canvas().getByLabelText('Step'), { target: { value: '2' } })
+
+    press('Preview')
+    expect(step()).toBe('2')
+    const drawn = screen.getByRole('main')
+    expect(drawn.querySelector('[data-fs-key="step2"]')).not.toBeNull()
+    expect(drawn.querySelector('[data-fs-key="step1"]')).toBeNull()
+  })
+
+  it('PREV-RUN-11: the switcher names the step each control moved Preview to', () => {
+    open([page(1, [button('Act', builtin('validate'))]), page(2, []), page(3, [required('Name')])])
+    press('Preview')
+    expect(step()).toBe('1')
+
+    press('Next')
+    expect(step(), 'Next').toBe('2')
+    press('Back')
+    expect(step(), 'Back').toBe('1')
+    press('Validate')
+    expect(step(), 'Validate').toBe('3')
+
+    press('Back')
+    press('Back')
+    expect(step()).toBe('1')
+    press('Act')
+    expect(step(), 'an action').toBe('3')
+  })
+
+  it.each(['step3', '3', 'nameField', 'no such scope'])(
+    'PREV-RUN-23: a validate action naming the scope %j still checks every step',
+    (scope) => {
+      open([
+        page(1, []),
+        page(2, [required('Name')]),
+        page(3, [required('City'), button('Act', builtin('validate', { scope }))]),
+        page(4, [required('Country')]),
+      ])
+      press('Preview')
+      fireEvent.change(canvas().getByLabelText('Step'), { target: { value: '3' } })
+
+      press('Act')
+      expect(note()).toBe('Check 3 fields before submitting.')
+      expect(step(), 'the first step with an error').toBe('2')
+    },
+  )
+
+  it('PREV-RUN-27: shows an announced message and the name of every event but submit', () => {
+    open([
+      button(
+        'Act',
+        builtin('announce', { message: 'Draft kept.' }),
+        builtin('emit', { event: 'saveDraft' }),
+        builtin('emit', { event: 'openHelp', payload: { topic: 'dates' } }),
+      ),
+      button('Send', builtin('emit', { event: 'submit' })),
+    ])
+    press('Preview')
+
+    press('Act')
+    expect(note()).toContain('Draft kept.')
+    expect(note()).toContain('“saveDraft”')
+    expect(note()).toContain('“openHelp”')
+
+    press('Send')
+    expect(note()).toBe('Form is valid. Submission simulated; no data was sent.')
+  })
+
+  it.each([
+    ['setValue', { address: 'name', value: 'Changed' }],
+    ['clearValue', { address: 'name' }],
+    ['focus', { nodeKey: 'nameField' }],
+    ['setContext', { path: 'step', value: 2 }],
+  ])('PREV-RUN-28: says a %s action needs a host, and does not apply it', (name, params) => {
+    open([page(1, [required('Name'), button('Act', builtin(name, params))]), page(2, [])])
+    press('Preview')
+    answer('Name', 'Mira')
+    const act = canvas().getByRole('button', { name: 'Act' })
+    act.focus()
+
+    fireEvent.click(act)
+
+    expect(note()).toBe(`Action “${name}” requires a host handler; Preview did not apply it.`)
+    expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Mira')
+    expect(document.activeElement).toBe(act)
+    expect(step()).toBe('1')
+  })
+
+  it.each([
+    ['a built-in action missing its parameters', builtin('setValue'), 'Invalid built-in action.'],
+    [
+      'a code action the form does not define',
+      { type: 'code', name: 'missing' } as const,
+      'Unknown code action.',
+    ],
+  ])('PREV-RUN-29: reports %s, with the reason', (_name, action, reason) => {
+    open([button('Act', action)])
+    press('Preview')
+
+    press('Act')
+    expect(note()).toBe('Action could not run: ' + reason)
+  })
+})
+
+describe('the simulated size', () => {
+  const frame = (view: ReturnType<typeof render>): HTMLElement =>
+    view.container.querySelector<HTMLElement>('.fs-canvas__frame')!
+  const size = (name: string): void => {
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Viewport' })).getByRole('button', { name }),
+    )
+  }
+  const custom = (axis: 'Width (px)' | 'Height (px)', value: number): void => {
+    const box = screen.getByLabelText(axis)
+    fireEvent.change(box, { target: { value: String(value) } })
+    fireEvent.blur(box)
+  }
+
+  it('PREV-VIEW-07: changes neither the document, the answers nor the undo history', () => {
+    const onChange = vi.fn()
+    const document = createDocument('Sizes', 'sizes')
+    document.root.children = [email, required('Name'), required('City')]
+    const view = render(
+      <Designer
+        initialDocument={document}
+        kit={htmlKit}
+        rendererKit={htmlRendererKit}
+        onChange={onChange}
+      />,
+    )
+    // Two removals and one undo, so both directions of the history have something to lose.
+    for (const key of ['cityField', 'nameField']) {
+      fireEvent.click(view.container.querySelector(`[data-fs-key="${key}"]`)!)
+      fireEvent.keyDown(view.container.querySelector('.fs-shell')!, { key: 'Delete' })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    press('Preview')
+    answer('Name', 'Mira')
+    press('Diagnostics')
+    const data = (): string | null => canvas().getByRole('group', { name: 'Data' }).textContent
+    const before = data()
+    expect(before).toContain('Mira')
+    onChange.mockClear()
+
+    for (const name of ['Tablet', 'Mobile', 'Fixed size', 'Desktop', 'Fixed size']) size(name)
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'a4' } })
+    fireEvent.change(screen.getByLabelText('Orientation'), { target: { value: 'landscape' } })
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'custom' } })
+    custom('Width (px)', 700)
+    expect(frame(view).style.width, 'the sizes above took effect').toBe('700px')
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(data()).toBe(before)
+    expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Mira')
+
+    const has = (key: string): boolean =>
+      view.container.querySelector(`[data-fs-key="${key}"]`) !== null
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }))
+    expect([has('nameField'), has('cityField')], 'one redo').toEqual([false, false])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect([has('nameField'), has('cityField')], 'two undos').toEqual([true, true])
+    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('PREV-VIEW-09: takes a custom size from 100 to 10,000 pixels in each direction', () => {
+    const view = open([email])
+    size('Fixed size')
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'custom' } })
+
+    for (const [axis, property] of [
+      ['Width (px)', 'width'],
+      ['Height (px)', 'minHeight'],
+    ] as const) {
+      for (const [entered, kept] of [
+        [100, 100],
+        [99, 100],
+        [10000, 10000],
+        [10001, 10000],
+      ] as const) {
+        custom(axis, entered)
+        expect(frame(view).style[property], `${axis} ${String(entered)}`).toBe(`${String(kept)}px`)
+      }
+    }
+  })
+
+  it.each([
+    [767, 'rgb(1, 0, 0)'],
+    [768, 'rgb(0, 2, 0)'],
+    [1023, 'rgb(0, 2, 0)'],
+    [1024, 'rgb(0, 0, 3)'],
+  ])('PREV-VIEW-13: a fixed width of %i pixels takes that width’s styling', (width, colour) => {
+    const view = open([
+      {
+        ...email,
+        css: {
+          mobile: 'color: rgb(1, 0, 0)',
+          tablet: 'color: rgb(0, 2, 0)',
+          desktop: 'color: rgb(0, 0, 3)',
+        },
+      },
+    ])
+    size('Fixed size')
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'custom' } })
+    custom('Width (px)', width)
+
+    const node = view.container.querySelector('[data-fs-key="emailField"]')!
+    expect(frame(view).style.width).toBe(`${String(width)}px`)
+    expect(getComputedStyle(node).color).toBe(colour)
   })
 })

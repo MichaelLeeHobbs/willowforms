@@ -93,3 +93,30 @@ test('PREV-VIEW-10: a custom size says why it was refused, and Escape puts the o
   await expect(width).toHaveValue('100')
   await expect(controls.getByRole('alert')).toHaveCount(0)
 })
+
+test('PREV-VIEW-12: content past the page outline can be seen, selected and edited', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.getByRole('button', { name: 'Fixed size', exact: true }).click()
+  const controls = page.getByRole('group', { name: 'Fixed canvas size' })
+  await controls.getByLabel('Size', { exact: true }).selectOption('custom')
+  await controls.getByLabel('Height (px)').fill('100')
+  await controls.getByLabel('Height (px)').press('Enter')
+
+  const guide = page.locator('.fs-canvas__page-guide')
+  await expect(guide).toHaveCSS('height', '100px')
+  const submit = designer.node('submit')
+  const outline = (await guide.boundingBox())!
+  expect((await submit.boundingBox())!.y, 'wholly below the outline').toBeGreaterThan(
+    outline.y + outline.height,
+  )
+
+  // The click scrolls to it and fails if anything clips or covers it.
+  await submit.click()
+  await expect(page.locator('.fs-selection--active')).toBeVisible()
+  await designer.openTab('Properties')
+  await page.getByRole('textbox', { name: /^Text/ }).fill('Send it')
+  await page.getByRole('textbox', { name: /^Text/ }).press('Enter')
+  await expect(submit).toHaveText('Send it')
+})

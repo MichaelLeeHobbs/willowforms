@@ -145,3 +145,59 @@ test('a move at mobile width lands at the pointer rather than at the end', async
   moved.splice(moved.indexOf('email'), 0, 'submit')
   await expect.poll(() => designer.rootChildren()).toEqual(moved)
 })
+
+test('PREV-VIEW-04: a canvas narrower than the simulated width scrolls, and the form keeps its width', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const box = page.locator(frame)
+  const surface = page.locator('.fs-canvas__surface')
+  // A phone window, where the panels are drawers and the canvas is as wide as the window.
+  await page.setViewportSize({ width: 360, height: 800 })
+
+  for (const [name, width] of [
+    ['Tablet', 768],
+    ['Mobile', 390],
+    ['Fixed size', 816],
+  ] as const) {
+    await page.getByRole('button', { name, exact: true }).click()
+    const room = await surface.evaluate((element) => element.clientWidth)
+    expect(room, 'the canvas is narrower').toBeLessThan(width)
+    // A transform would show in the first and not in the second.
+    expect(Math.round((await box.boundingBox())!.width), name).toBe(width)
+    expect(await box.evaluate((element) => (element as HTMLElement).offsetWidth), name).toBe(width)
+
+    await surface.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    const right = await box.evaluate((element) => element.getBoundingClientRect().right)
+    const edge = await surface.evaluate((element) => {
+      const own = element.getBoundingClientRect()
+      return own.left + element.clientLeft + element.clientWidth
+    })
+    expect(right, `${name}: its far edge can be scrolled into view`).toBeLessThanOrEqual(edge + 1)
+    expect(await surface.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
+    await surface.evaluate((element) => {
+      element.scrollLeft = 0
+    })
+  }
+})
+
+test('PREV-VIEW-06: Preview opens at the simulated size chosen while editing', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const preview = page.getByRole('button', { name: 'Preview', exact: true })
+
+  for (const [name, width] of [
+    ['Mobile', 390],
+    ['Tablet', 768],
+    ['Fixed size', 816],
+  ] as const) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await preview.click()
+    await expect(page.locator('.fs-canvas__surface')).toHaveClass(/is-preview/)
+    expect(Math.round((await page.locator(frame).boundingBox())!.width), name).toBe(width)
+    await page.getByRole('button', { name: 'Back to editing' }).click()
+  }
+})

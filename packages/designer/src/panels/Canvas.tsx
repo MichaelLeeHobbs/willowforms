@@ -462,6 +462,7 @@ export function Canvas({
           type="button"
           onClick={() => {
             onPreview(!preview)
+            if (preview) setStep(undefined)
             setDiagnostics(false)
             setValidated(false)
             setActionNote('')
