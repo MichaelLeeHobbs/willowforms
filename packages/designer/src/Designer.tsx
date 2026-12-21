@@ -8,7 +8,7 @@ import { useAnnouncement } from './announce.js'
 import { dragLabel, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
-import { nameOf } from './language.js'
+import { spokenNames } from './language.js'
 import {
   DEFAULT_FIXED_SIZE,
   FixedCanvasControls,
@@ -473,6 +473,8 @@ function Toolbar({
 }): ReactNode {
   const idBase = useId()
   const languages = languagesOf(api.document)
+  const names = spokenNames(languages)
+
   return (
     <header className="fs-toolbar">
       <h1 className="fs-toolbar__title">{api.document.name}</h1>
@@ -507,7 +509,7 @@ function Toolbar({
               {/* Keyed by position too: nothing dedupes `languages` by tag. */}
               {languages.map((entry, at) => (
                 <option key={String(at) + ':' + languageTag(entry)} value={languageTag(entry)}>
-                  {nameOf(entry) || languageTag(entry)}
+                  {names[at]}
                 </option>
               ))}
             </select>

@@ -375,6 +375,8 @@ export interface ConditionEditorProps {
    */
   subject: string
   position?: string | undefined
+  /** Names a nested condition's controls as a group. The outermost one's row names it. */
+  group?: string
 }
 
 export function ConditionEditor({
@@ -386,6 +388,7 @@ export function ConditionEditor({
   remove,
   subject,
   position,
+  group,
 }: ConditionEditorProps): ReactNode {
   const yesNo = useContext(YesNoAnswers)
   const newCondition = useNewCondition()
@@ -394,7 +397,7 @@ export function ConditionEditor({
   const hasValue = 'value' in value
 
   return (
-    <div className="fs-condition">
+    <div className="fs-condition" {...(group ? { role: 'group', 'aria-label': group } : {})}>
       <div className="fs-condition__head">
         {hasLeft && (
           <OperandField
@@ -478,6 +481,7 @@ export function ConditionEditor({
                 id={id + '-' + String(index)}
                 subject={subject}
                 position={at}
+                group={subject + ' condition ' + at}
                 value={inner}
                 dataKeys={dataKeys}
                 rowDataKeys={rowDataKeys}
@@ -528,6 +532,7 @@ export function ConditionEditor({
             id={id + '-inner'}
             subject={subject}
             position={position}
+            group={(group ?? subject + ' condition') + ', negated'}
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}

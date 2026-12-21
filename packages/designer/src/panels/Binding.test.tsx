@@ -165,7 +165,7 @@ describe('binding editors', () => {
     await select()
 
     await user.selectOptions(screen.getByLabelText('Label binding'), 'computed')
-    await user.type(screen.getByLabelText('Label'), 'data.name')
+    await user.type(screen.getByLabelText('Label expression'), 'data.name')
 
     expect(propOf(latest(), 'label')).toEqual({ kind: 'computed', expression: 'data.name' })
   })
@@ -237,6 +237,53 @@ describe('binding editors', () => {
     expect(propOf(latest(), 'label')).toEqual({ kind: 'computed', expression: '' })
   })
 
+  it('CONF-PROP-27: offers a new translation the text the property showed', async () => {
+    const { user, select, latest } = setup([
+      { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
+      { code: 'fr', name: 'French', bidi: 'ltr' },
+    ])
+    await select()
+    await user.type(screen.getByLabelText('Label'), 'Email')
+    await user.tab()
+
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+
+    // CONF-PROP-12: the switch itself carries nothing.
+    expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label' })
+    expect(latest().translations).toEqual({})
+
+    await user.click(screen.getByRole('button', { name: 'Use “Email”' }))
+
+    expect(latest().translations).toEqual({ 'en-US': { email_label: 'Email' } })
+    expect(document.activeElement).toBe(screen.getByLabelText('English'))
+    expect(screen.queryByRole('button', { name: /^Use “/ })).toBeNull()
+  })
+
+  it('does not carry an expression into a translation', async () => {
+    const { user, select, latest } = setup()
+    await select()
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'computed')
+    await user.type(screen.getByLabelText('Label expression'), 'data.name')
+
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+
+    expect(propOf(latest(), 'label')).toEqual({ kind: 'i18n', key: 'email_label' })
+    expect(latest().translations).toEqual({})
+    expect(screen.queryByRole('button', { name: /^Use “/ })).toBeNull()
+  })
+
+  it.each(['computed', 'i18n'])('CONF-PROP-14: marks a %s property as modified', async (kind) => {
+    const { user, select } = setup()
+    await select()
+    expect(screen.queryByRole('group', { name: /^Label ?\(modified\)$/ })).toBeNull()
+
+    await user.selectOptions(screen.getByLabelText('Label binding'), kind)
+
+    const group = screen.getByRole('group', { name: /^Label ?\(modified\)$/ })
+    expect(within(group).getByLabelText('Label binding')).toHaveProperty('value', kind)
+    expect(group.closest('.fs-prop-row')?.querySelector('.fs-prop-row__dot')).toBeTruthy()
+  })
+
   it('returns to a fixed value and clears the binding', async () => {
     const { user, select, latest } = setup()
     await select()
@@ -303,7 +350,7 @@ describe('binding editors', () => {
     if (!pane) throw new Error('no left pane')
     const arabic = within(pane).getByText('Arabic').closest('li')
     if (!arabic) throw new Error('no row for Arabic')
-    await user.click(within(arabic).getByLabelText('Right to left'))
+    await user.click(within(arabic).getByLabelText('Right to left, Arabic'))
 
     expect(latest().languages).toEqual([
       { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
@@ -327,7 +374,7 @@ describe('binding editors', () => {
     if (!pane) throw new Error('no left pane')
     const arabic = within(pane).getByText('Arabic').closest('li')
     if (!arabic) throw new Error('no row for Arabic')
-    await user.click(within(arabic).getByLabelText('Right to left'))
+    await user.click(within(arabic).getByLabelText('Right to left, Arabic'))
 
     expect(latest().languages[0]).toEqual({ code: 'ar', name: 'Arabic', bidi: 'ltr' })
   })
@@ -684,7 +731,7 @@ describe('two languages sharing a tag', () => {
     ])
     await openTab('Settings')
 
-    const boxes = screen.getAllByRole('checkbox', { name: 'Right to left' })
+    const boxes = screen.getAllByRole('checkbox', { name: /^Right to left/ })
     expect(boxes).toHaveLength(2)
     await user.click(boxes[1] as HTMLElement)
 
@@ -701,7 +748,7 @@ describe('two languages sharing a tag', () => {
     ])
     await openTab('Settings')
 
-    await user.click(screen.getAllByRole('checkbox', { name: 'Right to left' })[1] as HTMLElement)
+    await user.click(screen.getAllByRole('checkbox', { name: /^Right to left/ })[1] as HTMLElement)
 
     expect(latest().languages[1]?.bidi).toBe('rtl')
     expect(latest().languages[0]?.bidi).toBe('ltr')
@@ -722,7 +769,7 @@ describe('a document whose languages are not languages', () => {
     const view = junk([...languages, { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }])
     await view.openTab('Settings')
 
-    expect(screen.getAllByRole('checkbox', { name: 'Right to left' })).toHaveLength(1)
+    expect(screen.getAllByRole('checkbox', { name: /^Right to left/ })).toHaveLength(1)
   })
 
   it.each([
@@ -784,7 +831,7 @@ describe('a document whose languages are not languages', () => {
     const view = junk(languages)
     await view.openTab('Settings')
 
-    expect(screen.queryAllByRole('checkbox', { name: 'Right to left' })).toHaveLength(0)
+    expect(screen.queryAllByRole('checkbox', { name: /^Right to left/ })).toHaveLength(0)
     // And the tab really is open, rather than the assertion above holding
     // because nothing rendered.
     expect(screen.getByText('Languages')).toBeTruthy()
@@ -801,7 +848,7 @@ describe('a document whose languages are not languages', () => {
     const view = junk([entry, { code: 'fr', name: 'French', bidi: 'ltr' }])
     await view.openTab('Settings')
 
-    expect(screen.getAllByRole('checkbox', { name: 'Right to left' })).toHaveLength(1)
+    expect(screen.getAllByRole('checkbox', { name: /^Right to left/ })).toHaveLength(1)
   })
 
   it('refuses to remove the last language it can draw', async () => {

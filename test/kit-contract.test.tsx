@@ -841,16 +841,18 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
     renderers,
     type,
     seen,
+    options = OPTIONS,
   }: {
     renderers: RendererKit
     type: 'Select' | 'RadioGroup'
     seen: JsonValue[]
+    options?: JsonValue
   }): ReactElement {
     const [data, setData] = useState<FormData>({})
     const node: ComponentNode = {
       key: 'target',
       type,
-      props: { label: prop('Pick'), options: prop(OPTIONS) },
+      props: { label: prop('Pick'), options: prop(options) },
       schema: { type: 'object', validations: [] },
     }
     return (
@@ -922,6 +924,54 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
     },
   )
 
+  it.each(CHOICE_CASES)(
+    'CAT-CHO-06: $name $type shows an option holding null or blank text only once it is chosen',
+    ({ type, renderers }) => {
+      const options = [
+        { label: 'None', value: null },
+        { label: 'Blank', value: '' },
+        { label: 'Yes', value: 'y' },
+      ]
+      const seen: JsonValue[] = []
+      const { container } = render(
+        <Answering renderers={renderers} type={type} seen={seen} options={options} />,
+      )
+      const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+      if (!element) throw new Error(type + ' did not render')
+
+      expect(['None', 'Blank', 'Yes']).not.toContain(shown(element))
+      for (const { label } of options) {
+        choose(element, label)
+        expect(shown(element)).toBe(label)
+      }
+      expect(seen).toEqual([null, '', 'y'])
+    },
+  )
+
+  it.each(CHOICE_CASES)(
+    'CAT-CHO-06: $name $type keeps options of different types apart when they are spelled alike',
+    ({ type, renderers }) => {
+      const options = [
+        { label: 'Text', value: '1' },
+        { label: 'Number', value: 1 },
+        { label: 'Bool', value: true },
+        { label: 'Word', value: 'true' },
+      ]
+      const seen: JsonValue[] = []
+      const { container } = render(
+        <Answering renderers={renderers} type={type} seen={seen} options={options} />,
+      )
+      const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+      if (!element) throw new Error(type + ' did not render')
+
+      for (const { label } of options) {
+        choose(element, label)
+        expect(shown(element)).toBe(label)
+      }
+      expect(seen).toEqual(['1', 1, true, 'true'])
+    },
+  )
+
   it.each(KITS)('$name Select submits nothing for its placeholder', ({ renderers }) => {
     const seen: JsonValue[] = []
     const { container } = render(<Answering renderers={renderers} type="Select" seen={seen} />)
@@ -939,12 +989,14 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
     renderers,
     options,
     seen,
+    saved = {},
   }: {
     renderers: RendererKit
     options: JsonValue
     seen: JsonValue[]
+    saved?: FormData
   }): ReactElement {
-    const [data, setData] = useState<FormData>({})
+    const [data, setData] = useState<FormData>(saved)
     const node: ComponentNode = {
       key: 'target',
       type: 'RadioGroup',
@@ -989,6 +1041,20 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
     if (!element) throw new Error('RadioGroup did not render')
     return element
   }
+
+  it.each(KITS)('$name shows a text answer saved beside the number 1', ({ renderers }) => {
+    const { container } = render(
+      <Answering
+        renderers={renderers}
+        options={[{ label: 'Number', value: 1 }]}
+        seen={[]}
+        saved={{ target: '1' }}
+      />,
+    )
+
+    // Both radios answer alike and share a name, so the browser marks one of them.
+    expect(checked(container)).toHaveLength(1)
+  })
 
   it.each(KITS)(
     '$name checks only the item, and the option at that position answers differently',
