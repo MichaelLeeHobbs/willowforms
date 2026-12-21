@@ -22,6 +22,7 @@ import {
   duplicateNode,
   findNode,
   findParent,
+  flatten,
   insertNode,
   instantiate,
   isRecord,
