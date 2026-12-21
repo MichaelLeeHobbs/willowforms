@@ -10,6 +10,7 @@ import type { ComponentNode, FormDocument, Kit, PropValue } from '@willowforms/c
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { Designer } from '../Designer.js'
+import { PropRow } from './Properties.js'
 
 function Screen_({ nodeProps, children }: NodeRendererProps): ReactNode {
   return <div {...nodeProps}>{children}</div>
@@ -831,6 +832,26 @@ describe('the visibility row', () => {
     })
   })
 
+  it('A11Y-SR-25: groups each nested condition under its position', async () => {
+    const test = { op: 'truthy', value: { kind: 'ref', dataKey: 'firstName' } }
+    const harness = setup(
+      {
+        ...pair(),
+        renderWhen: {
+          kind: 'condition',
+          condition: { op: 'and', conditions: [test, { op: 'not', condition: test }] },
+        } as PropValue,
+      },
+      [{ key: 'firstName', type: 'Field', props: {}, schema: { type: 'string', validations: [] } }],
+    )
+    await harness.select()
+
+    for (const name of ['1', '2', '2, negated']) {
+      const group = screen.getByRole('group', { name: 'Show when condition ' + name })
+      expect(within(group).getByLabelText('Subject')).toBeTruthy()
+    }
+  })
+
   it('keeps all of, any of and not apart from the tests', async () => {
     const harness = await withSibling()
     await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
@@ -1059,6 +1080,15 @@ describe('the condition binding mode', () => {
       kind: 'condition',
       condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'website' } },
     })
+  })
+
+  it('CONF-PROP-14: marks a property bound to a condition as modified', async () => {
+    const condition = { op: 'truthy', value: { kind: 'ref', dataKey: 'website' } } as const
+    const harness = setup({ ...field(), props: { locked: { kind: 'condition', condition } } })
+    await harness.select()
+
+    const group = screen.getByRole('group', { name: /^Locked ?\(modified\)$/ })
+    expect(within(group).getByLabelText('Comparison')).toBeTruthy()
   })
 
   it('names a stored kind the kit does not offer, and lets the author return to a value', async () => {
@@ -2174,6 +2204,89 @@ describe('the number editor, which the fixture kit declares and nothing drove', 
   })
 })
 
+/** The text a screen reader reads after the control's name. */
+const describedBy = (control: HTMLElement): string =>
+  (control.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .join(' ')
+    .trim()
+
+it('draws a property a host document holds as null', async () => {
+  const { select } = setup({ ...dataField(), props: { label: null as unknown as PropValue } })
+  await select()
+
+  expect(screen.getByRole('textbox', { name: /^Label/ })).toHaveProperty('value', '')
+})
+
+describe('a hint beside a control', () => {
+  it.each([
+    'string',
+    'multiline',
+    'number',
+    'boolean',
+    'select',
+    'image',
+    'options',
+    'json',
+    'color',
+    'icon',
+    'code',
+  ] as const)('from the kit describes the %s editor, after a missing-text warning', (editor) => {
+    render(
+      <PropRow
+        schema={{ name: 'x', label: 'Thing', editor, hint: 'Kept short.', computable: false }}
+        missing="Thing is empty."
+        value={undefined}
+        defaultValue={undefined}
+        componentKey="art"
+        taken={new Set()}
+        dataKeys={[]}
+        languages={[]}
+        defaultLanguage="en-US"
+        translations={{}}
+        onChange={() => {}}
+        onTranslate={() => {}}
+        batch={(run) => run()}
+      />,
+    )
+
+    const control =
+      editor === 'options'
+        ? screen.getByRole('group', { name: 'Thing' })
+        : screen.getByLabelText('Thing')
+    expect(describedBy(control)).toContain('Thing is empty. Kept short.')
+  })
+
+  it('names nothing when the kit leaves it empty', () => {
+    render(
+      <PropRow
+        schema={{ name: 'x', label: 'Thing', editor: 'string', hint: '', computable: false }}
+        value={undefined}
+        defaultValue={undefined}
+        componentKey="art"
+        taken={new Set()}
+        dataKeys={[]}
+        languages={[]}
+        defaultLanguage="en-US"
+        translations={{}}
+        onChange={() => {}}
+        onTranslate={() => {}}
+        batch={(run) => run()}
+      />,
+    )
+
+    expect(screen.getByLabelText('Thing').hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('says beside Show when that nothing holds data, while nothing does', async () => {
+    const alone = setup({ key: 'website', type: 'Field', props: {} })
+    await alone.select()
+
+    expect(describedBy(screen.getByLabelText('Show when'))).toMatch(/nothing to test against/)
+  })
+})
+
 describe('A11Y-FORM-27: a property the kit requires unless a switch waives it', () => {
   const picture = (props: Record<string, PropValue> = {}): ComponentNode => ({
     key: 'art',
@@ -2234,6 +2347,10 @@ describe('A11Y-FORM-27: a property the kit requires unless a switch waives it', 
     await select()
 
     expect(flagText()).toBe('Alt text is empty. Fill it in, or turn on Decorative.')
+    const box = screen.getByLabelText('English')
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(describedBy(box)).toBe(flagText())
+    expect(describedBy(screen.getByLabelText('Translation key'))).toBe('')
   })
 
   it('does not flag a translated value with text in the default language', async () => {

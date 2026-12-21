@@ -387,6 +387,126 @@ describe('a value being typed into a structured control', () => {
   })
 })
 
+it('takes the border away with its thickness, rather than leaving the browser to size one', async () => {
+  const harness = setup({
+    key: 'plain',
+    type: 'Field',
+    props: {},
+    css: { any: 'color: red; border-top-width: 2px; border-top-style: dashed' },
+  })
+  await harness.openStyle()
+
+  await harness.user.clear(screen.getByLabelText('Border thickness'))
+  await harness.user.tab()
+
+  expect(harness.latest()?.css?.any).toBe('color: red')
+})
+
+it.each([
+  ['a shorthand', { any: 'border: 2px solid red' }],
+  ['the base layer', { any: 'border: 2px solid red', tablet: 'color: red' }],
+])('keeps the appearance when %s still gives a thickness', async (_where, css) => {
+  const own = ['top', 'right', 'bottom', 'left'].map((side) => 'border-' + side + '-style: dashed')
+  const device = 'tablet' in css ? 'tablet' : 'any'
+  const layer = [css[device as 'any'], ...own].join('; ')
+  const harness = setup({
+    key: 'plain',
+    type: 'Field',
+    props: {},
+    css: { ...css, [device]: layer + '; border-top-width: 5px' },
+  })
+  await harness.openStyle()
+  await harness.user.selectOptions(screen.getByLabelText('Applies to'), device)
+  expect(screen.getByLabelText('Border thickness')).toHaveProperty('value', '5')
+
+  await harness.user.clear(screen.getByLabelText('Border thickness'))
+  await harness.user.tab()
+
+  expect(harness.latest()?.css?.[device]?.split(/;\s*/)).toEqual(layer.split('; '))
+  expect(screen.getByLabelText('Border thickness')).toHaveProperty('value', '2')
+})
+
+it('clears one of two declarations of a property, uncovering the other', async () => {
+  const harness = setup({
+    key: 'plain',
+    type: 'Field',
+    props: {},
+    css: { any: 'width: 100%; width: fit-content' },
+  })
+  await harness.openStyle()
+
+  await harness.user.clear(screen.getByLabelText('Width'))
+  await harness.user.tab()
+
+  expect(harness.latest()?.css?.any).toBe('width: fit-content')
+})
+
+describe('a layer that already holds a declaration the sanitizer refuses', () => {
+  const refused = 'background: url(https://example.com/a.png)'
+  const open = async (css: string): Promise<Harness> => {
+    const harness = setup({ key: 'plain', type: 'Field', props: {}, css: { any: css } })
+    await harness.openStyle()
+    return harness
+  }
+  const describedBy = (control: HTMLElement): string =>
+    document.getElementById(control.getAttribute('aria-describedby') ?? '')?.textContent ?? ''
+
+  it('still takes a safe value, from a structured control and a friendly one', async () => {
+    const harness = await open(refused)
+
+    await harness.user.type(screen.getByLabelText('Padding'), '4px')
+    await harness.user.tab()
+    expect(harness.latest()?.css?.any).toBe(refused + ';\npadding: 4px')
+
+    await harness.user.click(screen.getByRole('button', { name: 'Center' }))
+    expect(harness.latest()?.css?.any).toBe(refused + ';\npadding: 4px;\ntext-align: center')
+  })
+
+  it('lets the refused declaration be corrected in its own control', async () => {
+    const harness = await open(refused)
+
+    await harness.user.clear(screen.getByLabelText('Background'))
+    await harness.user.type(screen.getByLabelText('Background'), '#eee')
+    await harness.user.tab()
+
+    expect(harness.latest()?.css?.any).toBe('background: #eee')
+  })
+
+  it('is told which declaration is refused', async () => {
+    await open('padding: 4px; ' + refused)
+
+    expect(describedBy(screen.getByLabelText('CSS'))).toMatch(/because of background:/)
+  })
+
+  it.each([
+    ['a stored quote', 'font-family: "Arial', '4px', /in the CSS below/],
+    ['a stored bracket', 'width: calc(100% - 10px', '4px', /in the CSS below/],
+    ['a bracket in the value typed', 'color: red', 'calc(100% - 4px', /in that value/],
+  ])('is told to close %s that would take in the next one', async (_what, css, typed, where) => {
+    const harness = await open(css)
+
+    await harness.user.type(screen.getByLabelText('Padding'), typed)
+    await harness.user.tab()
+
+    expect(describedBy(screen.getByLabelText('Padding'))).toMatch(where)
+    expect(harness.latest()?.css?.any).toBe(css)
+  })
+})
+
+it.each(['4px; color: red', '4px !important'])(
+  'refuses %s in a control that holds one value',
+  async (typed) => {
+    const harness = setup({ key: 'plain', type: 'Field', props: {} })
+    await harness.openStyle()
+
+    await harness.user.type(screen.getByLabelText('Padding'), typed)
+    await harness.user.tab()
+
+    expect(screen.getByRole('alert').textContent).toContain('one value may not contain ; or !')
+    expect(harness.latest()?.css).toBeUndefined()
+  },
+)
+
 it('shows a border appearance its list does not hold', async () => {
   const harness = setup(
     { key: 'plain', type: 'Field', props: {}, css: { any: 'border: 2px groove red' } },

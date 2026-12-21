@@ -112,6 +112,12 @@ JSON numbers; booleans are booleans; arrays are arrays; and objects are non-null
 Empty values remain valid unless a `required` rule rejects them, preserving the rule that optional
 fields may be blank. Type validation runs before authored rules and uses `INVALID_TYPE` when it fails.
 
+### A date field is held to its own earliest and latest dates
+
+**Status: built.**
+
+A Date picker's `min` and `max` properties limit the browser's calendar, and nothing stops a respondent typing past them or a client skipping the browser. So validation refuses a non-empty answer earlier than `min` or later than `max` (VAL-RULE-19), after the field's authored rules, with the code `minDate` or `maxDate`; the bounds themselves are accepted. It applies to any component whose schema type is `date`, so a custom kit's date field that names its bounds `min` and `max` gets it too. A computed bound is read through the host's evaluator, as the kit reads it, with the enclosing row's answers over the form's; with no evaluator there is no bound. A translated bound is the active language's text, or the key itself where there is none, again as the kit reads it. A bound that is not a calendar date written `YYYY-MM-DD`, such as the empty text the kits default it to, is no bound, because the date input ignores it too. Core reads the document and not the kit, so a bound a kit supplies only through `defaultProps` is not enforced. The author cannot reword these two messages; a host can, by their code.
+
 ### Every failure degrades rather than throws
 
 **Status: built.**
@@ -131,8 +137,7 @@ fields may be blank. Type validation runs before authored rules and uses `INVALI
 
 Three of these degrade towards failing rather than passing, and they are the ones an author will meet:
 
-- A **value longer than 4096 UTF-16 code units never matches a `pattern`**, and a pattern longer than 1024
-  code units is refused. These bound the matcher's work, so they count code units, not the code points a length rule counts.
+- A **value longer than 4096 characters never matches a `pattern`**, and a pattern longer than 1024 characters is refused. Both count Unicode code points, as a length rule does, so one text has one length everywhere (issue 575). They bound the matcher's work, which goes one code point at a time.
 - **Patterns use the RE2 language and a linear-time engine.** Nested repetition and overlapping
   alternatives are safe to evaluate. Backreferences, lookarounds, and unsupported or malformed syntax
   are refused and shown by `patternProblem` in the Rules tab.
@@ -153,11 +158,35 @@ Three of these degrade towards failing rather than passing, and they are the one
 
 ## Messages
 
-**Status: built.** Each rule has a default in `DEFAULT_MESSAGES`. An override may be a legacy plain
+**Status: built.** Each rule has a default in `DEFAULT_MESSAGES`. The default for a length, item or number rule names its limit, such as "Enter 40 or less.", so nobody has to guess how long is long enough. An override may be a legacy plain
 string or a `PropValue`. The Rules tab authors custom static text or a translation key and edits every
 language beside the rule. Validation receives the active language bundle through `EvalOptions.messages`;
 a missing translation shows its key, while an empty or unreadable custom message falls back to the rule
 default. Computed messages run only through the host evaluator and otherwise use the default.
+
+`{limit}` in the message of a `minLength`, `maxLength`, `minItems`, `maxItems`, `min` or `max` rule is replaced by the rule's bound, whether the message is the default, plain text, a translation or computed, so "At most {limit} hours" keeps step when the limit changes. The Rules tab shows the default, braces included, as the message's placeholder. A length or item bound is named as the whole count the form enforces, so `minLength: 2.5` reads 3. Any other placeholder, and `{limit}` under a rule with no limit, stays as written. A bound that is not a number refuses every answer and has no limit to name, so its default is `UNREADABLE_RULE`, and its error carries the rule's code with no `limit`.
+
+The defaults are English. A host that shows a form in another language, or wants its own wording, reads each error's `code` and `limit` instead of its `message`:
+
+```ts
+interface FormError {
+  code: FormErrorCode // the rule's key, or one of the codes below
+  message: string // ready to show, with the limit written in
+  limit?: number | string // the bound a length, item, number or date check compared with
+}
+```
+
+| Code                  | Reported when                                                            |
+| --------------------- | ------------------------------------------------------------------------ |
+| a rule's `key`        | the answer failed that rule                                              |
+| `minDate` / `maxDate` | a date is outside the field's own bounds; `limit` is the bound, as text  |
+| `invalidType`         | the answer is not of the field's data type (`INVALID_TYPE`)              |
+| `unreadableRule`      | the field carries a rule core cannot read (`UNREADABLE_RULE`)            |
+| `notAList`            | a repeater's answer is not a list (`NOT_A_LIST`)                         |
+| `tooManyRows`         | a repeater has more than `MAX_ROWS` rows (`TOO_MANY_ROWS`)               |
+| `tooDeep`             | part of the document is nested deeper than `MAX_TREE_DEPTH` (`TOO_DEEP`) |
+
+An error whose rule carries an author's message has the same `code` as one without, so a host that rewrites by code replaces the author's words too unless it checks the rule first.
 
 ## Guards
 
@@ -192,9 +221,9 @@ export because their relationship cannot be represented by a property-local keyw
 ## The API
 
 ```ts
-validateField(node, data, options?): string | undefined
-validateForm(root, data, options?): FormErrors          // key -> message
-applyRule(rule, value, data, options?): string | undefined
+validateField(node, data, options?): FormError | undefined
+validateForm(root, data, options?): FormErrors          // key -> { code, message, limit? }
+applyRule(rule, value, data, options?): FormError | undefined
 matchesFieldType(type, value): boolean                  // the type check, which passes an empty value
 
 // What a form actually submits: the answers to questions it is still asking.
@@ -220,7 +249,7 @@ worth saying twice: passing a function positionally is a type error in TypeScrip
 silently drops every `custom` rule and every computed guard -- which is a required answer quietly
 becoming optional, on the server.
 
-`validateForm` returns the first failing message per component, not every failure. Showing one problem at
+`validateForm` returns the first failure per component, not every failure. Showing one problem at
 a time per field is what a form does; the full list is available by calling `applyRule` directly, except
 that `applyRule` refuses `false` under `required` on a field that offers choices, where `validateField`
 accepts it as No.
@@ -229,7 +258,7 @@ accepts it as No.
 submitted body rather than from the client -- asking the browser how many rows there are would let a
 client submit one and have the rest go unchecked -- so the body decides how much work happens, and rows
 nest multiplicatively. Over the limit, `validateForm` records `TOO_MANY_ROWS` against the repeater and
-validates none of its rows, so the response carries one generic message where a server operator might
+validates none of its rows, so the response carries one generic error where a server operator might
 expect per-field ones. Both constants are exported, so a body-size limit can be sized against the same
 number the engine uses.
 

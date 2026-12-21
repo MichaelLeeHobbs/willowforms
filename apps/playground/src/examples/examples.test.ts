@@ -64,7 +64,7 @@ describe('playground example documents', () => {
         (example) => example.id === id,
       )!.document
       const messages = translations[defaultLanguage] ?? {}
-      return validateForm(root, {}, { context: { step: 'About you' }, messages })[key]
+      return validateForm(root, {}, { context: { step: 'About you' }, messages })[key]?.message
     }
     expect(errors('job-application', 'fullName')).toBe(DEFAULT_MESSAGES.required)
     expect(errors('workshop-enrollment', 'participant')).toBe('Please complete this field.')

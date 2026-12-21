@@ -24,6 +24,7 @@ import { encodeRef, useAnswerName } from './answers.js'
 import type { AnswerScope } from './answers.js'
 import { translationKey } from './Binding.js'
 import { PropRow, withoutOwn } from './Properties.js'
+import { numbered, ordinals } from './text.js'
 import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
 import { GuardRow } from './GuardRow.js'
@@ -164,24 +165,6 @@ function ruleName(rule: unknown): string {
   return shown === undefined ? name : name + ' ' + shown
 }
 
-/** So no two Remove buttons read alike. A pasted key can already read like a number, as `x 1`. */
-function ordinals(rules: unknown[]): (number | undefined)[] {
-  const names = rules.map(ruleName)
-  const taken = new Set(names)
-  const last = new Map<string, number>()
-  return names.map((name) => {
-    if (names.indexOf(name) === names.lastIndexOf(name)) return undefined
-    let ordinal = (last.get(name) ?? 0) + 1
-    while (taken.has(numbered(name, ordinal))) ordinal++
-    last.set(name, ordinal)
-    return ordinal
-  })
-}
-
-function numbered(name: string, ordinal: number | undefined): string {
-  return ordinal === undefined ? name : name + ' ' + String(ordinal)
-}
-
 // The options editor's Value type choices, lower-cased and in its order.
 const KINDS = ['text', 'number', 'yes / no', 'JSON']
 const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes / no' }
@@ -263,7 +246,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
   const failsEmpty = stored.some((rule) => !isReadableRule(rule))
-  const ordinal = ordinals(stored)
+  const ordinal = ordinals(stored.map(ruleName))
   const taken = keysInUse(api.document)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => r.key === 'custom' || !used.has(r.key))

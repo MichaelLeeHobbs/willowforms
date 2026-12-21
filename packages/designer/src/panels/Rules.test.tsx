@@ -1473,4 +1473,15 @@ describe('a rule as a group', () => {
     const second = screen.getByRole('group', { name: 'Custom expression 2' })
     expect(within(second).getByLabelText<HTMLTextAreaElement>('Expression').value).toBe('b')
   })
+
+  it('draws a rule whose message a host document holds as null', async () => {
+    const { selectRow, openRules } = setup([
+      { key: 'required', message: null },
+    ] as unknown as ValidationRule[])
+    await selectRow('email')
+    await openRules()
+
+    const rule = screen.getByRole('group', { name: 'Required' })
+    expect(within(rule).getByRole('textbox', { name: /^Message/ })).toHaveProperty('value', '')
+  })
 })

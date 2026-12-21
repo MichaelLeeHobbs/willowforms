@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { prop } from '@willowforms/core'
-import type { ComponentDef, ComponentNode, FormDocument, Kit } from '@willowforms/core'
+import type { ActionRef, ComponentDef, ComponentNode, FormDocument, Kit } from '@willowforms/core'
 
 import { ActionFields } from './ActionFields.js'
 
@@ -152,6 +152,27 @@ describe('the value box for a text answer', () => {
       expect(screen.getByLabelText('Value').tagName).toBe(tag)
     },
   )
+})
+
+describe('an Emit payload', () => {
+  it('is left out of the action once cleared, rather than sent as null', async () => {
+    const user = userEvent.setup()
+    let latest: ActionRef | undefined
+    render(
+      <ActionFields
+        action={{ type: 'builtin', name: 'emit', params: { event: 'ready', payload: 'go' } }}
+        document={document()}
+        kit={kit}
+        onChange={(next) => {
+          latest = next
+        }}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Clear payload' }))
+
+    expect(latest?.params).toStrictEqual({ event: 'ready' })
+  })
 })
 
 describe('ActionFields error text', () => {

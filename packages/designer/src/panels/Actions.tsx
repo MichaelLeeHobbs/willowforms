@@ -7,6 +7,7 @@ import type { DesignerApi } from '../store.js'
 import { ActionFields } from './ActionFields.js'
 import { ParamsInput } from './ParamsInput.js'
 import { RemoveButton } from './RemoveButton.js'
+import { numbered, ordinals } from './text.js'
 
 const LABELS: Record<string, string> = {
   setValue: 'Set field value',
@@ -30,8 +31,16 @@ const BUILTINS: ReadonlyArray<{ name: string; params: Record<string, JsonValue> 
   { name: 'halt', params: {} },
 ]
 
+const labelOf = (action: ActionRef): string =>
+  action.type === 'builtin' && Object.hasOwn(LABELS, action.name)
+    ? LABELS[action.name]!
+    : action.name
+
 interface ActionRowProps {
   action: ActionRef
+  /** Its label, numbered when the event holds another of the same one. */
+  name: string
+  event: EventName
   document: FormDocument
   kit: Kit
   index: number
@@ -43,6 +52,8 @@ interface ActionRowProps {
 
 function ActionRow({
   action,
+  name,
+  event,
   document,
   kit,
   index,
@@ -52,43 +63,44 @@ function ActionRow({
   onRemove,
 }: ActionRowProps): ReactNode {
   const id = useId()
+  const spoken = name + ' on ' + event
 
   return (
-    <li className="fs-action">
-      <div className="fs-action__head">
-        <strong>
-          {action.type === 'builtin' ? (LABELS[action.name] ?? action.name) : action.name}
-        </strong>
-        <span>
-          <button
-            type="button"
-            aria-label={`Move ${action.name} up`}
-            disabled={index === 0}
-            onClick={() => onMove(-1)}
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            aria-label={`Move ${action.name} down`}
-            disabled={index === count - 1}
-            onClick={() => onMove(1)}
-          >
-            ↓
-          </button>
-          <RemoveButton name={action.name} onClick={onRemove} />
-        </span>
+    <li>
+      <div className="fs-action" role="group" aria-label={spoken}>
+        <div className="fs-action__head">
+          <strong>{name}</strong>
+          <span>
+            <button
+              type="button"
+              aria-label={'Move up ' + spoken}
+              disabled={index === 0}
+              onClick={() => onMove(-1)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              aria-label={'Move down ' + spoken}
+              disabled={index === count - 1}
+              onClick={() => onMove(1)}
+            >
+              ↓
+            </button>
+            <RemoveButton name={spoken} onClick={onRemove} />
+          </span>
+        </div>
+        <ActionFields action={action} document={document} kit={kit} onChange={onChange} />
+        <details open={action.type === 'code'}>
+          <summary>Advanced parameters</summary>
+          <label htmlFor={id}>Parameters</label>
+          <ParamsInput
+            id={id}
+            params={action.params}
+            onChange={(params) => onChange({ ...action, params })}
+          />
+        </details>
       </div>
-      <ActionFields action={action} document={document} kit={kit} onChange={onChange} />
-      <details open={action.type === 'code'}>
-        <summary>Advanced parameters</summary>
-        <label htmlFor={id}>Parameters</label>
-        <ParamsInput
-          id={id}
-          params={action.params}
-          onChange={(params) => onChange({ ...action, params })}
-        />
-      </details>
     </li>
   )
 }
@@ -116,8 +128,16 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
     api.setNodeEvents(node.key, { ...(node.events ?? {}), [event]: refs })
   }
 
-  const add = (event: EventName): void => {
+  // A code action can be renamed or removed on the Settings tab after it is picked here.
+  const pickFor = (event: EventName): string => {
     const pick = picks[event] ?? ''
+    return pick.startsWith('code:') && !Object.hasOwn(actions, pick.slice('code:'.length))
+      ? ''
+      : pick
+  }
+
+  const add = (event: EventName): void => {
+    const pick = pickFor(event)
     if (!pick) return
     const [type, ...nameParts] = pick.split(':')
     const name = nameParts.join(':')
@@ -138,6 +158,9 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
       </p>
       {supported.map((event) => {
         const refs = node.events?.[event] ?? []
+        const labels = refs.map(labelOf)
+        const places = ordinals(labels)
+        const pick = pickFor(event)
         return (
           <section key={event} className="fs-actions__event">
             <h3 className="fs-rules__heading">
@@ -149,6 +172,8 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
                   <ActionRow
                     key={`${node.key}:${event}:${ref.type}:${ref.name}:${index}`}
                     action={ref}
+                    name={numbered(labels[index] ?? ref.name, places[index])}
+                    event={event}
                     document={api.document}
                     kit={kit}
                     index={index}
@@ -178,7 +203,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
             <div className="fs-rules__add">
               <select
                 aria-label={`Action for ${event}`}
-                value={picks[event] ?? ''}
+                value={pick}
                 onChange={(change) =>
                   setPicks((current) => ({ ...current, [event]: change.target.value }))
                 }
@@ -203,7 +228,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
                   </optgroup>
                 )}
               </select>
-              <button type="button" disabled={!picks[event]} onClick={() => add(event)}>
+              <button type="button" disabled={!pick} onClick={() => add(event)}>
                 Add
               </button>
             </div>
