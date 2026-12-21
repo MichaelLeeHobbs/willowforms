@@ -2,7 +2,8 @@ import type * as Re2js from 're2js'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ComponentNode, FormData } from './types.js'
-import { DEFAULT_MESSAGES, MAX_ROWS, validateForm } from './validation.js'
+import { DEFAULT_MESSAGES, MAX_ROWS } from './validation.js'
+import { validateForm } from '../../../test/validation-text.js'
 
 const compiled = vi.hoisted(() => [] as string[])
 

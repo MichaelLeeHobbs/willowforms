@@ -1,6 +1,11 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { parseDeclarations, printDeclarations, safeDeclarations } from '@willowforms/core'
+import {
+  parseDeclarations,
+  printDeclarations,
+  safeDeclarations,
+  safeStyleValue,
+} from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
 
@@ -31,8 +36,13 @@ export function FriendlyStyle({
 }): ReactNode {
   // Let the browser expand shorthands and resolve declaration order. Never serialize
   // its normalized copy: unsupported declarations in the original must survive.
-  const css = typeof document === 'undefined' ? undefined : document.createElement('span').style
-  if (css) css.cssText = base + ';' + text
+  const resolve = (layer: string): CSSStyleDeclaration | undefined => {
+    if (typeof document === 'undefined') return undefined
+    const style = document.createElement('span').style
+    style.cssText = base + ';' + layer
+    return style
+  }
+  const css = resolve(text)
   const read = (name: string): string => css?.getPropertyValue(name) ?? ''
   const borderStyle = read('border-top-style')
   const write = (values: Record<string, string>): void => {
@@ -42,7 +52,9 @@ export function FriendlyStyle({
         declarations.push([name, value + (css?.getPropertyPriority(name) ? ' !important' : '')])
     }
     const next = printDeclarations(declarations)
-    if (!next || safeDeclarations(next)) onChange(next)
+    const safe = Object.values(values).every((value) => !value || safeStyleValue(value))
+    // An unclosed quote in the stored text takes in whatever is written after it.
+    if (safe && parseDeclarations(next).length === declarations.length) onChange(next)
   }
   return (
     <div className="fs-style-tools">
@@ -185,21 +197,22 @@ export function FriendlyStyle({
         <Length
           label="Border thickness"
           value={read('border-top-width')}
-          onChange={(value) =>
-            write(
-              Object.fromEntries(
-                SIDES.flatMap((side) => [
-                  [`border-${side}-width`, value],
-                  [
-                    `border-${side}-style`,
-                    read(`border-${side}-style`) && read(`border-${side}-style`) !== 'none'
-                      ? read(`border-${side}-style`)
-                      : 'solid',
-                  ],
-                ]),
-              ),
+          onChange={(value) => {
+            const widths = SIDES.map((side) => `border-${side}-width`)
+            const left = resolve(
+              printDeclarations(parseDeclarations(text).filter(([name]) => !widths.includes(name))),
             )
-          }
+            const values: Record<string, string> = {}
+            for (const side of SIDES) {
+              const width = `border-${side}-width`
+              const style = `border-${side}-style`
+              values[width] = value
+              if (value) values[style] = ['', 'none'].includes(read(style)) ? 'solid' : read(style)
+              // A style with no width under it draws the browser's medium one.
+              else if (!left?.getPropertyValue(width)) values[style] = ''
+            }
+            write(values)
+          }}
         />
         <label className="fs-style-tools__field">
           Border appearance
@@ -338,12 +351,14 @@ function Color({
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function ColorInput({
   id,
+  hintId,
   label,
   value,
   colourOnly,
   onChange,
 }: {
   id: string
+  hintId?: string | undefined
   /** Names the swatch, since the visible label belongs to the text box. */
   label: string
   value: string
@@ -389,7 +404,7 @@ export function ColorInput({
           value={draft}
           placeholder="Default"
           aria-invalid={!valid || undefined}
-          aria-describedby={!valid ? id + '-error' : undefined}
+          aria-describedby={!valid ? id + '-error' : hintId}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {

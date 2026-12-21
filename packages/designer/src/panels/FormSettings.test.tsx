@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import { createDocument } from '@willowforms/core'
@@ -22,7 +22,7 @@ function open(): void {
   const document = createDocument('Settings', 'settings')
   document.actions = { prepare: { name: 'prepare', body: '', params: {} } }
   render(<Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />)
-  fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
+  fireEvent.click(screen.getAllByRole('tab', { name: 'Settings' }).at(-1)!)
 }
 
 const refuseAction = (): void => {
@@ -38,6 +38,43 @@ const refuseParams = (): void => {
 const refuseLanguage = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Add language' }))
 }
+
+it('A11Y-SR-25: names each language in its controls, and each code action as a group', () => {
+  open()
+  fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'fr' } })
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'French' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add language' }))
+
+  for (const language of ['English', 'French']) {
+    expect(screen.getByRole('radio', { name: 'Default language, ' + language })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Right to left, ' + language })).toBeTruthy()
+  }
+  const action = within(screen.getByRole('group', { name: 'prepare' }))
+  expect(action.getByLabelText('Default parameters')).toBeTruthy()
+})
+
+it('A11Y-SR-25: tells two languages of one name apart in every control', () => {
+  open()
+  fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'en-GB' } })
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'English' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add language' }))
+
+  for (const tag of ['en-US', 'en-GB']) {
+    expect(screen.getByRole('radio', { name: 'Default language, English ' + tag })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Right to left, English ' + tag })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove English ' + tag })).toBeTruthy()
+  }
+})
+
+it('keeps each designer on a page to its own default language', () => {
+  open()
+  open()
+
+  const [first, second] = screen.getAllByRole<HTMLInputElement>('radio')
+  expect(first!.name).not.toBe(second!.name)
+  expect(first!.checked).toBe(true)
+  expect(second!.checked).toBe(true)
+})
 
 describe('an error in Settings', () => {
   it.each([

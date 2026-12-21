@@ -88,7 +88,7 @@ import { FormRenderer } from '@willowforms/renderer'
 | `kit`            | `RendererKit`                                 | yes      | Renderers                                                       |
 | `data`           | `FormData`                                    | yes      | Current values, keyed by data key; rows nest under the repeater |
 | `onChange`       | `(address: string, value: JsonValue) => void` | yes      | One field changed, at an address                                |
-| `errors`         | `FormErrors`                                  | no       | Messages to display, keyed by address                           |
+| `errors`         | `ShownErrors`                                 | no       | What `validateForm` returned, or text, keyed by address         |
 | `language`       | `string`                                      | no       | BCP 47 tag; defaults to the document                            |
 | `evaluate`       | `Evaluator`                                   | no       | Sandbox for computed props                                      |
 | `device`         | `Device`                                      | no       | Render `css` for one device, not by media query                 |
@@ -115,6 +115,8 @@ answers and the kits display position without a potentially false total.
 The host may hold the current step in local state or its existing router. WillowForms provides neither routing nor a branching workflow engine. The built-in display remains position-only; a host may show a known total for a fixed linear form.
 
 A component that threw is drawn again only once something it draws from changes: the document, the answers, `errors`, the language, `context`, its navigation step, the density it inherits, or `revealHidden`. These are compared by content, so a host may write them inline and set its own state in `onError`. Callbacks the renderer calls only on an event are not compared. What runs while drawing counts by identity: the kit's `renderers` object and its `fallback`, and `evaluate` for a component with a computed binding. Keep each of those the same across renders. If one is rebuilt every render and `onError` sets state, a component that always throws is retried without end.
+
+`errors` takes what `validateForm` returns as it is. An entry may also be plain text, or any object with a `message`, so a host can show a server's own reply or its translation of an error's `code` ([08-validation.md](08-validation.md#messages)) without rebuilding the rest. A kit's renderer receives the text alone, as `error`.
 
 ### The host owns the data
 

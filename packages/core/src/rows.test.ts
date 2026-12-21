@@ -20,8 +20,8 @@ import {
   isRequired,
   isRowScope,
   submittedData,
-  validateForm,
 } from './validation.js'
+import { validateForm } from '../../../test/validation-text.js'
 import { createDocument } from './factory.js'
 import { MAX_TREE_DEPTH } from './nodes.js'
 import { findNode, findParent, moveNode, validateDocument } from './tree.js'

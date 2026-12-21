@@ -7,6 +7,7 @@ import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
 import { FIELD_TYPES, flatten, walk } from './tree.js'
 import { isRecord } from './guards.js'
 import {
+  dateBoundsOf,
   EMAIL,
   MAX_ROWS,
   UUID,
@@ -73,6 +74,8 @@ function readableRulesOf(node: ComponentNode): ValidationRule[] {
 
 const UNREADABLE = 'an unreadable rule'
 const UNREADABLE_TYPE = 'an unreadable data type'
+/** JSON Schema's `minimum` and `maximum` apply only to numbers, and it has none for a date. */
+const DATE_BOUND_LOSSES = { min: 'an earliest date', max: 'a latest date' } as const
 
 /**
  * Asks the running engine, as ajv's default `u` flag does, so it is only as strict as that engine.
@@ -203,7 +206,8 @@ function conditionalKeys(root: ComponentNode): Set<string> {
  * so callers that need to know their export is lossy can ask. `rule` is the rule's
  * key, except for a component whose schema a later one sharing its data key replaces,
  * which is reported as `a schema for <dataKey>`, an unreadable entry, reported as
- * `an unreadable rule`, and a data type core does not know, `an unreadable data type`.
+ * `an unreadable rule`, a data type core does not know, `an unreadable data type`,
+ * and a date field's own bounds, `an earliest date` and `a latest date`.
  */
 export function unexportableRules(document: FormDocument): { key: string; rule: string }[] {
   const lossy: { key: string; rule: string }[] = []
@@ -219,6 +223,9 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
     // The form refuses every answer but an empty one, and the export writes `string`.
     if (node.schema && !FIELD_TYPES.has(node.schema.type)) {
       lossy.push({ key: node.key, rule: UNREADABLE_TYPE })
+    }
+    for (const bound of dateBoundsOf(node)) {
+      lossy.push({ key: node.key, rule: DATE_BOUND_LOSSES[bound] })
     }
 
     for (const rule of rulesOf(node)) {
