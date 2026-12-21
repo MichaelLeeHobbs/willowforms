@@ -24,17 +24,20 @@ export const declaredOf = (option: unknown): { declared: JsonValue } | undefined
 }
 
 /**
- * An object or array has no spelling a control can carry, so it renders by position like an
- * undeclared value, and `optionValue` still returns it.
+ * Each option's spelling as a control's value. An option renders by position, and `optionValue`
+ * still returns its value, when it declares none or has no spelling of its own: an object or
+ * array, `null` or blank text, whose `''` is an unanswered control's value, or a value spelled
+ * like an earlier option's of another type, as `'1'` is after `1`.
  */
 export function optionValues(options: readonly unknown[]): string[] {
+  const first = new Map<string, JsonValue>()
   const declared = Array.from(options, (option) => {
     const entry = declaredOf(option)
-    return entry && isScalar(entry.declared) ? entry : undefined
+    const spelled = jsonToString(entry?.declared)
+    if (!entry || spelled === '') return undefined
+    if (!first.has(spelled)) first.set(spelled, entry.declared)
+    return first.get(spelled) === entry.declared ? entry : undefined
   })
-
-  const spoken = new Set<string>()
-  for (const entry of declared) if (entry) spoken.add(jsonToString(entry.declared))
 
   const out: string[] = []
 
@@ -47,14 +50,12 @@ export function optionValues(options: readonly unknown[]): string[] {
     }
 
     let candidate = String(index)
-    while (spoken.has(candidate)) candidate += '.'
+    while (first.has(candidate)) candidate += '.'
     out[index] = candidate
   }
 
   return out
 }
-
-export const isScalar = (value: JsonValue): boolean => value === null || typeof value !== 'object'
 
 /**
  * `submitted` is a value `optionEntry` rendered from the same list. One that matches
@@ -89,21 +90,13 @@ export function optionEntry(
   /** Without it, an option with no declared value can render the same value as another. */
   all?: readonly unknown[],
 ): { value: string; label: string } {
-  const record = isRecord(option) ? option : undefined
+  const written = isRecord(option) ? option['label'] : undefined
+  const spelled = jsonToString(declaredOf(option)?.declared)
 
-  const value = all
-    ? (valuesFor(all)[index] ?? String(index))
-    : (() => {
-        // `declaredOf`, not `record['value']`, which reads through the prototype.
-        const found = record ? declaredOf(record) : undefined
-        const declared = record ? found?.declared : option
-        return declared === undefined || typeof declared === 'object'
-          ? String(index)
-          : jsonToString(declared)
-      })()
+  const value = (all && valuesFor(all)[index]) ?? (spelled || String(index))
 
-  const written = record?.['label']
-  const label = written === undefined || typeof written === 'object' ? value : jsonToString(written)
+  const label =
+    written !== undefined && typeof written !== 'object' ? jsonToString(written) : spelled || value
 
   return { value, label }
 }

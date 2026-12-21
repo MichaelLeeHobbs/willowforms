@@ -1,25 +1,26 @@
 import { same } from './condition.js'
-import { declaredOf, isScalar, jsonToString, valuesFor } from './json.js'
+import { declaredOf, jsonToString, valuesFor } from './json.js'
 import { isRecord } from './guards.js'
 import { childNodesOf } from './nodes.js'
 import type { ComponentNode, JsonValue } from './types.js'
 
 /**
- * The value a kit renders for the option an answer came from, so the control shows it.
- * A scalar answer is its own spelling, which is how `optionValue` matched it, unless that
- * spelling is an object option's position: the answer did not come from that option.
+ * The value a kit renders for the option an answer came from, so the control shows it: the
+ * option holding that value, or for a scalar answer none holds, one spelled like it, as the
+ * number 1 is an option of `'1'`. An answer spelled like the position of an option that declares
+ * another value did not come from that option. `''` when nothing is chosen.
  */
 export function selectedOption(options: readonly unknown[], answer: JsonValue | undefined): string {
+  if (answer === undefined) return ''
   const values = valuesFor(options)
-  if (answer === undefined || isScalar(answer)) {
-    const spelled = jsonToString(answer)
-    const entry = declaredOf(options[values.indexOf(spelled)])
-    return entry && !isScalar(entry.declared) ? '' : spelled
-  }
   const at = Array.from(options, declaredOf).findIndex(
-    (entry) => entry !== undefined && !isScalar(entry.declared) && same(entry.declared, answer),
+    (entry) => entry !== undefined && same(entry.declared, answer),
   )
-  return at === -1 ? '' : (values[at] ?? '')
+  if (at !== -1) return values[at] ?? ''
+
+  const spelled = jsonToString(answer)
+  const entry = declaredOf(options[values.indexOf(spelled)])
+  return entry && jsonToString(entry.declared) !== spelled ? '' : spelled
 }
 
 /**

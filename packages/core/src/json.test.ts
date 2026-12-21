@@ -109,6 +109,51 @@ describe('optionValue, where a declared value and a position collide', () => {
     expect(optionValue(options, 'x')).toBe('x')
   })
 
+  it('gives an option holding null or blank text a value no unanswered control has, with or without the list', () => {
+    const options = [{ label: 'None', value: null }, { label: 'Blank', value: '' }, '', 'yes']
+    const rendered = options.map((option, index) => optionEntry(option, index, options).value)
+
+    expect(rendered).toEqual(['0', '1', '2', 'yes'])
+    expect(options.map((option, index) => optionEntry(option, index).value)).toEqual(rendered)
+    expect(rendered.map((value) => optionValue(options, value))).toEqual([null, '', '', 'yes'])
+    expect(optionValue(options, '')).toBe('')
+  })
+
+  it('reads a value host code left undefined as none declared', () => {
+    const unset = { label: 'Unset', value: undefined } as unknown as JsonValue
+    const options = [unset]
+
+    expect(optionEntry(unset, 0, options)).toEqual({ value: '0', label: 'Unset' })
+    expect(optionValue(options, '0')).toBe('0')
+  })
+
+  it('labels an option with no label by its position when its value has no spelling', () => {
+    expect(optionEntry({ value: null }, 2)).toEqual({ value: '2', label: '2' })
+    expect(optionEntry({ value: { a: 1 } }, 2)).toEqual({ value: '2', label: '2' })
+  })
+
+  it('labels an option with no label by its value, even where it renders by position', () => {
+    const options = [1, '1']
+
+    expect(optionEntry('1', 1, options)).toEqual({ value: '1.', label: '1' })
+  })
+
+  it('tells apart two options of different types spelled alike', () => {
+    const options = [
+      { label: 'One', value: 1 },
+      { label: 'One as text', value: '1' },
+      { label: 'Yes', value: true },
+      'true',
+      { label: 'One again', value: 1 },
+    ]
+    const entries = options.map((option, index) => optionEntry(option, index, options))
+    const values = entries.map((entry) => entry.value)
+
+    expect(values).toEqual(['1', '1.', 'true', '3', '1'])
+    expect(values.map((value) => optionValue(options, value))).toEqual([1, '1', true, 'true', 1])
+    expect(entries[3]?.label).toBe('true')
+  })
+
   it('gives back the declared type, not the submitted string', () => {
     expect(optionValue([{ label: 'Two', value: 2 }], '2')).toBe(2)
     expect(optionValue([{ label: 'Yes', value: true }], 'true')).toBe(true)
@@ -502,7 +547,7 @@ describe('an option list that is not quite an option list', () => {
   it('still reads an own value of null as declared', () => {
     const options = [{ label: 'None', value: null }]
 
-    expect(optionEntry(options[0], 0, options).value).toBe('')
+    expect(optionValue(options, optionEntry(options[0], 0, options).value)).toBeNull()
   })
 
   it('does not read a value off the prototype', () => {

@@ -287,6 +287,7 @@ describe('the specification index', () => {
     ['02-kit-contract.md', 'NodeRendererProps', 'packages/renderer/src/index.tsx'],
     ['03-components.md', 'ComponentDef', 'packages/core/src/kit.ts'],
     ['08-validation.md', 'EvalOptions', 'packages/core/src/validation.ts'],
+    ['08-validation.md', 'FormError', 'packages/core/src/types.ts'],
     ['09-actions.md', 'ActionRef', 'packages/core/src/types.ts'],
     ['09-actions.md', 'CodeAction', 'packages/core/src/types.ts'],
   ]
@@ -427,7 +428,7 @@ const CONTRACT_RULES = 27
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 42
+const CONTRACT_RULES_PER_KIT = 44
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']

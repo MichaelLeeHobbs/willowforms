@@ -39,6 +39,34 @@ describe('selectedOption', () => {
   })
 })
 
+describe('CAT-CHO-06: selectedOption, for options that would be spelled alike', () => {
+  const answers: JsonValue[] = [1, '1', true, 'true', null, '']
+  const options = answers.map((value) => ({ label: JSON.stringify(value), value }))
+  const rendered = options.map((option, index) => optionEntry(option, index, options).value)
+
+  it('selects the option holding the answer, whatever its type, and no other', () => {
+    expect(new Set(rendered).size).toBe(answers.length)
+    expect(answers.map((answer) => selectedOption(options, answer))).toEqual(rendered)
+  })
+
+  it('selects nothing for a question nobody answered, even where an option holds null or blank text', () => {
+    expect(selectedOption(options, undefined)).toBe('')
+    expect(rendered).not.toContain('')
+  })
+
+  it('selects nothing for a cleared answer no option holds', () => {
+    const none = [{ label: 'Blank', value: '' }]
+
+    expect(selectedOption(none, null)).toBe('')
+    expect(selectedOption([{ label: 'None', value: null }], '')).toBe('')
+  })
+
+  it('does not select an option for an answer spelled like its position', () => {
+    expect(selectedOption([{ label: 'None', value: null }], '0')).toBe('')
+    expect(selectedOption([{ label: 'None', value: null }], 0)).toBe('')
+  })
+})
+
 describe('optionItemsOf', () => {
   const item = (key: string): ComponentNode => ({ key, type: 'RadioItem', props: {} })
 
