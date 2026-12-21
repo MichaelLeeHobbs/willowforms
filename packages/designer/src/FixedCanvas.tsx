@@ -2,6 +2,12 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import type { Device } from '@willowforms/core'
 
+import { DraftInput } from './panels/DraftInput.js'
+import type { RenameResult } from './store.js'
+
+const MIN_SIZE = 100
+const MAX_SIZE = 10000
+
 const PAPER_SIZES = {
   letter: { label: 'Letter (8.5 × 11 in)', width: 816, height: 1056 },
   legal: { label: 'Legal (8.5 × 14 in)', width: 816, height: 1344 },
@@ -43,11 +49,14 @@ export function FixedCanvasControls({
 }): ReactNode {
   const id = useId()
   const dimensions = fixedDimensions(size)
-  const commit = (axis: 'width' | 'height', input: HTMLInputElement): void => {
-    const value = input.valueAsNumber
-    const valid = Number.isFinite(value) && value >= 100 && value <= 10000
-    input.value = String(valid ? Math.round(value) : size[axis])
-    if (valid) onChange({ ...size, [axis]: Math.round(value) })
+  const commit = (axis: 'width' | 'height', draft: string): RenameResult => {
+    const value = Math.round(Number(draft))
+    // An empty or unreadable number box reports '', which is 0 here and so out of range.
+    if (value < MIN_SIZE || value > MAX_SIZE) {
+      return { ok: false, reason: `Use a whole number from ${MIN_SIZE} to ${MAX_SIZE}.` }
+    }
+    onChange({ ...size, [axis]: value })
+    return { ok: true }
   }
   return (
     <div className="fs-fixed-canvas" role="group" aria-label="Fixed canvas size">
@@ -73,22 +82,19 @@ export function FixedCanvasControls({
       {size.preset === 'custom' ? (
         <>
           {(['width', 'height'] as const).map((axis) => (
-            <label key={axis}>
-              {axis === 'width' ? 'Width (px)' : 'Height (px)'}
-              <input
+            <div key={axis} className="fs-fixed-canvas__size">
+              <label htmlFor={id + '-' + axis}>
+                {axis === 'width' ? 'Width (px)' : 'Height (px)'}
+              </label>
+              <DraftInput
+                id={id + '-' + axis}
                 type="number"
-                min={100}
-                max={10000}
-                defaultValue={size[axis]}
-                onBlur={(event) => commit(axis, event.currentTarget)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    commit(axis, event.currentTarget)
-                  }
-                }}
+                min={MIN_SIZE}
+                max={MAX_SIZE}
+                value={String(size[axis])}
+                onCommit={(draft) => commit(axis, draft)}
               />
-            </label>
+            </div>
           ))}
         </>
       ) : (

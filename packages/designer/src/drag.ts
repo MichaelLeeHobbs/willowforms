@@ -69,7 +69,8 @@ export function useDrag(
   }, [onCommit])
 
   const begin = useCallback((source: DragSource, event: ReactPointerEvent) => {
-    if (pending.current) return
+    // A second press from the same pointer means the page never saw the first one released.
+    if (pending.current && pending.current.pointerId !== pointerOf(event)) return
 
     pending.current = {
       source,
@@ -106,6 +107,13 @@ export function useDrag(
       const press = pending.current
       if (!press) return
       if (pointerOf(event) !== press.pointerId) return
+
+      // The release went somewhere the page cannot see, such as a native context menu.
+      const hovers = event.pointerType === 'mouse' || event.pointerType === 'pen'
+      if (hovers && (event.buttons & 1) === 0) {
+        lost()
+        return
+      }
 
       if (!moved.current) {
         const travelled = Math.hypot(event.clientX - press.x, event.clientY - press.y)
@@ -174,8 +182,8 @@ export function useDrag(
     }
 
     /*
-     * Without pointer capture, a release outside the window is never seen, so
-     * losing focus or visibility is the nearest observable stand-in for one.
+     * Without pointer capture, a release outside the window is never seen, so losing focus or
+     * visibility, or a move with the main button up, stands in for one.
      */
     const lost = (): void => {
       if (!pending.current) return
@@ -189,6 +197,13 @@ export function useDrag(
       abandoned.current = false
     }
 
+    // A touch drag has no click to swallow, and a keyboard activation is a click with no press.
+    // On the way down, because a handler below may stop the key.
+    const onAnyKey = (): void => {
+      swallowClick.current = false
+    }
+
+    window.addEventListener('keydown', onAnyKey, true)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onCancel)
@@ -198,6 +213,7 @@ export function useDrag(
     window.addEventListener('blur', lost)
     document.addEventListener('visibilitychange', lost)
     return () => {
+      window.removeEventListener('keydown', onAnyKey, true)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)

@@ -6,9 +6,11 @@ import { CacheProvider } from '@emotion/react'
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- an unused `@ts-expect-error` is an error on 11.14.
 // @ts-ignore -- every supported emotion exports it, and only 11.14 declares it.
 import { __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react'
-import { ThemeProvider, useTheme } from '@mui/material/styles'
+import { useTheme } from '@mui/material/styles'
 import rtlPlugin from '@mui/stylis-plugin-rtl'
 import { prefixer } from 'stylis'
+
+import { NestedTheme } from './NestedTheme.js'
 
 type Direction = 'ltr' | 'rtl'
 
@@ -70,7 +72,11 @@ function layerLike(cache: EmotionCache, host: EmotionCache): void {
   }
 }
 
-/** Shared by every form under one host cache, so their styles are written once. */
+/**
+ * Shared by every form under one host cache, so their styles are written once. Not on a server, where
+ * the host may keep its cache across requests: a shared one would mark the styles as written after the
+ * first page and leave every later page without them.
+ */
 const shared: Record<Direction, WeakMap<EmotionCache, EmotionCache>> = {
   ltr: new WeakMap(),
   rtl: new WeakMap(),
@@ -100,10 +106,13 @@ export function FormDirection({ rtl, children }: { rtl: boolean; children: React
   const host = useEmotionCache()
   const direction: Direction = rtl ? 'rtl' : 'ltr'
   const flip = (theme.direction === 'rtl') !== rtl
-  // On the server a null host means a cache per render: a shared one would mark styles as
-  // written after the first request and leave every later page without them.
   const cache = useMemo(
-    () => (flip ? (host ? sharedCache(direction, host) : directionCache(direction, null)) : host),
+    () =>
+      flip
+        ? host && typeof document !== 'undefined'
+          ? sharedCache(direction, host)
+          : directionCache(direction, host)
+        : host,
     [flip, direction, host],
   )
   const value = useMemo(
@@ -125,7 +134,7 @@ export function FormDirection({ rtl, children }: { rtl: boolean; children: React
   )
   return (
     <CacheProvider value={cache}>
-      <ThemeProvider theme={value}>{children}</ThemeProvider>
+      <NestedTheme theme={value}>{children}</NestedTheme>
     </CacheProvider>
   )
 }

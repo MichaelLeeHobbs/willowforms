@@ -83,3 +83,123 @@ test('phone authoring panels are keyboard-accessible drawers and leave Preview u
   ).toBeLessThanOrEqual(1)
   await expect(page.getByRole('group', { name: 'Data', exact: true })).toBeHidden()
 })
+
+test('WORK-SHELL-12: undo works inside a phone drawer, where Escape only closes the drawer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?example=contact-request')
+  const undo = page.getByRole('button', { name: 'Undo', exact: true, includeHidden: true })
+  await page.getByRole('button', { name: 'Components and structure', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Components and structure', exact: true })
+  await drawer.getByRole('tab', { name: 'Tree' }).click()
+  const row = drawer.locator('[data-fs-tree-row]').nth(2)
+  const key = (await row.getAttribute('data-fs-tree-row')) ?? ''
+  await row.click()
+  await page.keyboard.press('Alt+ArrowUp')
+  await expect(drawer.locator('[data-fs-tree-row]').nth(1)).toHaveAttribute('data-fs-tree-row', key)
+  await expect(undo).toBeEnabled()
+
+  await page.keyboard.press('Control+z')
+  await expect(drawer.locator('[data-fs-tree-row]').nth(2)).toHaveAttribute('data-fs-tree-row', key)
+  await expect(undo).toBeDisabled()
+
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(page.locator('.fs-selection--active')).toHaveCount(1)
+})
+
+for (const [where, width] of [
+  ['the Properties pane', 1280],
+  ['its drawer', 390],
+] as const) {
+  test(`BUILD-UNDO-03: undo still works after Delete removes the control it was pressed on in ${where}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const node = page.locator('.fs-canvas__surface [data-fs-key="email"]')
+    if (width < 960) {
+      await page.getByRole('button', { name: 'Components and structure', exact: true }).click()
+    }
+    await page.getByRole('tab', { name: 'Tree' }).click()
+    await page.locator('[data-fs-tree-row="email"]').click()
+    if (width < 960) {
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Component properties', exact: true }).click()
+    }
+    const properties = page.locator('.fs-panel--right')
+    await properties.locator('select, input[type="checkbox"]').first().focus()
+
+    await page.keyboard.press('Delete')
+    await expect(node).toHaveCount(0)
+    await expect(
+      width < 960
+        ? properties.getByRole('button', { name: 'Close Component properties' })
+        : page.locator('.fs-shell'),
+    ).toBeFocused()
+
+    await page.keyboard.press('Control+z')
+    await expect(node).toHaveCount(1)
+  })
+}
+
+test('a drawer open when the designer widens closes for good and leaves focus in the designer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 900 })
+  await page.goto('/?example=contact-request')
+  await page.getByRole('button', { name: 'Components and structure', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Components and structure' })).toBeVisible()
+
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await expect(page.getByRole('complementary', { name: 'Components and structure' })).toBeVisible()
+  await expect(page.locator('.fs-shell')).toBeFocused()
+
+  await page.setViewportSize({ width: 800, height: 900 })
+  await expect(
+    page.getByRole('button', { name: 'Components and structure', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+})
+
+for (const viewport of [
+  { width: 320, height: 256 },
+  { width: 1280, height: 256 },
+]) {
+  test(`A11Y-TGT-01: at ${viewport.width} by ${viewport.height}, the size of 400% zoom, the designer scrolls to its canvas`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/?example=job-application')
+    // As a host gives it: the whole window, without the playground's own header.
+    await page.addStyleTag({
+      content:
+        '.pg-app > :not(:has(.fs-shell)) { display: none !important } .fs-shell { position: fixed !important; inset: 0 }',
+    })
+    const shell = page.locator('.fs-shell')
+    const surface = page.locator('.fs-canvas__surface')
+    await expect(shell).toHaveCSS('height', '256px')
+
+    const seen = (): Promise<number> =>
+      surface.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)
+      })
+    await page.mouse.move(viewport.width / 2, 10)
+    await page.mouse.wheel(0, 2000)
+    await expect.poll(seen).toBeGreaterThan(100)
+
+    const preview = page.getByRole('button', { name: 'Preview', exact: true })
+    await preview.focus()
+    await expect(preview).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('the designer itself does not scroll in a window with room for it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/?example=job-application')
+  const shell = page.locator('.fs-shell')
+  await expect(shell).toBeVisible()
+  expect(await shell.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
+})

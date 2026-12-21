@@ -1,20 +1,99 @@
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { ThemeProvider, useTheme } from '@mui/material/styles'
+import { useTheme } from '@mui/material/styles'
+import type { CSSObject, Theme } from '@mui/material/styles'
+import { isRecord } from '@willowforms/core'
 import type { FormDensity } from '@willowforms/renderer'
 
-/** An `undefined` value undoes what an enclosing form density set, which MUI 7.0's props do not declare. */
+import { NestedTheme } from './NestedTheme.js'
+
 function defaults<T extends { defaultProps?: object | undefined }>(
   base: T | undefined,
-  values: {
-    [K in keyof NonNullable<T['defaultProps']>]?: NonNullable<T['defaultProps']>[K] | undefined
-  },
+  values: NonNullable<T['defaultProps']>,
 ): { defaultProps: NonNullable<T['defaultProps']> } {
+  return { ...base, defaultProps: { ...base?.defaultProps, ...values } }
+}
+
+function sized(theme: Theme, size: 'small' | 'medium'): Theme {
+  const components = theme.components
   return {
-    ...base,
-    defaultProps: { ...base?.defaultProps, ...values },
+    ...theme,
+    components: {
+      ...components,
+      MuiTextField: defaults(components?.MuiTextField, { size }),
+      MuiFormControl: defaults(components?.MuiFormControl, { size }),
+      MuiCheckbox: defaults(components?.MuiCheckbox, { size }),
+      MuiRadio: defaults(components?.MuiRadio, { size }),
+      MuiSwitch: defaults(components?.MuiSwitch, { size }),
+      MuiButton: defaults(components?.MuiButton, { size }),
+    },
   }
 }
+
+/**
+ * `body1` is the text both an input and a choice's label start from. A responsive host sizes it again
+ * inside media rules.
+ */
+function bodyText(theme: Theme, scale: number): CSSObject {
+  const scaled = (size: unknown): CSSObject => ({
+    fontSize: `calc(${typeof size === 'number' ? String(size) + 'px' : String(size)} * ${String(scale)})`,
+  })
+  const { body1 } = theme.typography
+  const text = scaled(body1.fontSize ?? '1rem')
+  for (const [rule, styles] of Object.entries(body1)) {
+    if (rule.startsWith('@') && isRecord(styles) && styles['fontSize'] !== undefined)
+      text[rule] = scaled(styles['fontSize'])
+  }
+  return text
+}
+
+/** Each style comes before the host's own override, which wins. */
+function compactTheme(host: Theme): Theme {
+  const theme = sized(host, 'small')
+  const components = theme.components
+  const input = components?.MuiInputBase
+  const controlLabel = components?.MuiFormControlLabel
+  const helper = components?.MuiFormHelperText
+  return {
+    ...theme,
+    components: {
+      ...components,
+      MuiInputLabel: defaults(components?.MuiInputLabel, { shrink: true }),
+      MuiOutlinedInput: defaults(components?.MuiOutlinedInput, { notched: true }),
+      MuiInputBase: {
+        ...input,
+        styleOverrides: {
+          ...input?.styleOverrides,
+          root: [bodyText(host, 14 / 16), input?.styleOverrides?.root],
+        },
+      },
+      MuiFormControlLabel: {
+        ...controlLabel,
+        styleOverrides: {
+          ...controlLabel?.styleOverrides,
+          root: [{ marginLeft: -6, marginRight: 0 }, controlLabel?.styleOverrides?.root],
+          label: [bodyText(host, 13 / 16), controlLabel?.styleOverrides?.label],
+        },
+      },
+      MuiFormHelperText: {
+        ...helper,
+        styleOverrides: {
+          ...helper?.styleOverrides,
+          root: [{ lineHeight: 1.3, marginTop: 2 }, helper?.styleOverrides?.root],
+        },
+      },
+    },
+  }
+}
+
+/**
+ * The component settings the enclosing density put in place, and those it put them over. A boundary
+ * inside it swaps the second back only while the first still hold: anything else of the theme, or
+ * other settings, came from a provider in between and stays.
+ */
+const Enclosing = createContext<Record<'applied' | 'replaced', Theme['components']> | undefined>(
+  undefined,
+)
 
 export function DensityTheme({
   density,
@@ -23,58 +102,19 @@ export function DensityTheme({
   density: FormDensity
   children: ReactNode
 }): ReactNode {
-  const theme = useTheme()
-  const compact = density === 'compact'
-  const value = useMemo(() => {
-    const components = theme.components
-    const size = compact ? 'small' : 'medium'
-    return {
-      ...theme,
-      components: {
-        ...components,
-        MuiTextField: defaults(components?.MuiTextField, { size }),
-        MuiFormControl: defaults(components?.MuiFormControl, { size }),
-        MuiCheckbox: defaults(components?.MuiCheckbox, { size }),
-        MuiRadio: defaults(components?.MuiRadio, { size }),
-        MuiSwitch: defaults(components?.MuiSwitch, { size }),
-        MuiButton: defaults(components?.MuiButton, { size }),
-        MuiInputLabel: defaults(components?.MuiInputLabel, { shrink: compact ? true : undefined }),
-        MuiOutlinedInput: defaults(components?.MuiOutlinedInput, {
-          notched: compact ? true : undefined,
-        }),
-        MuiInputBase: {
-          ...components?.MuiInputBase,
-          styleOverrides: {
-            ...components?.MuiInputBase?.styleOverrides,
-            root: [components?.MuiInputBase?.styleOverrides?.root, { fontSize: compact ? 14 : 16 }],
-          },
-        },
-        MuiFormControlLabel: {
-          ...components?.MuiFormControlLabel,
-          styleOverrides: {
-            ...components?.MuiFormControlLabel?.styleOverrides,
-            root: [
-              components?.MuiFormControlLabel?.styleOverrides?.root,
-              { marginLeft: compact ? -6 : -11, marginRight: compact ? 0 : 16 },
-            ],
-            label: [
-              components?.MuiFormControlLabel?.styleOverrides?.label,
-              { fontSize: compact ? 13 : 16 },
-            ],
-          },
-        },
-        MuiFormHelperText: {
-          ...components?.MuiFormHelperText,
-          styleOverrides: {
-            ...components?.MuiFormHelperText?.styleOverrides,
-            root: [
-              components?.MuiFormHelperText?.styleOverrides?.root,
-              { fontSize: 12, lineHeight: compact ? 1.3 : 1.66, marginTop: compact ? 2 : 4 },
-            ],
-          },
-        },
-      },
-    }
-  }, [theme, compact])
-  return <ThemeProvider theme={value}>{children}</ThemeProvider>
+  const outer = useTheme()
+  const around = useContext(Enclosing)
+  const { value, settings } = useMemo(() => {
+    const host =
+      around && outer.components === around.applied
+        ? { ...outer, components: around.replaced ?? {} }
+        : outer
+    const theme = density === 'compact' ? compactTheme(host) : sized(host, 'medium')
+    return { value: theme, settings: { applied: theme.components, replaced: host.components } }
+  }, [outer, around, density])
+  return (
+    <Enclosing.Provider value={settings}>
+      <NestedTheme theme={value}>{children}</NestedTheme>
+    </Enclosing.Provider>
+  )
 }

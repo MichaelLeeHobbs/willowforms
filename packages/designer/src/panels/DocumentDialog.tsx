@@ -81,8 +81,8 @@ function DialogBody({ document, onClose, onReplace }: DialogBodyProps): ReactNod
     let parsed: unknown
     try {
       parsed = JSON.parse(draft)
-    } catch (error) {
-      refuse([error instanceof Error ? error.message : 'That is not valid JSON.'])
+    } catch {
+      refuse(['Enter valid JSON.'])
       return
     }
 

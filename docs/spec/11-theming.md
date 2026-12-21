@@ -40,7 +40,7 @@ designer chrome. The HTML Screen uses its surface token; the MUI Screen uses `ba
 
 `density` is a form-author choice independent of color. The renderer exports `FormDensity` (`comfortable | compact`), passes the inherited value through optional `NodeRendererProps.density`, and includes `data-fs-density` in node attributes when a choice is active. Older documents omit it and keep their host styling. Custom kits may use this value without depending on either reference kit.
 
-The HTML kit styles its own controls using that attribute. The MUI kit applies a nested theme at explicit density boundaries, preserving the host palette, variants, and unrelated component defaults. Compact MUI labels remain above their controls even when empty. Comfortable restores normal sizing within a compact form. Authored gaps override density's fallback spacing. The D&D example uses a document-level compact choice; its host theme now supplies colors and button typography rather than required sizing overrides.
+The HTML kit styles its own controls using that attribute. The MUI kit applies a nested theme at explicit density boundaries, preserving the host palette, typography, variants, and unrelated component defaults. Compact scales its text from the host's `typography.body1`, media rules included, and the host's own style override for the same component wins over it. Compact MUI labels remain above their controls even when empty. Comfortable puts back the component settings the enclosing density replaced and sets MUI's medium sizes, so it restores normal sizing within a compact form. A theme that a provider sets between two boundaries is kept. Authored gaps override density's fallback spacing. The D&D example uses a document-level compact choice; its host theme now supplies colors and button typography rather than required sizing overrides.
 
 ## Designer tokens
 
@@ -200,7 +200,7 @@ dark palette and never once against the light one.
 **Status: built.** Both the designer and HTML kit use thin scrollbars with transparent tracks and
 token-controlled thumbs.
 
-Thin scrollbars on both panes, the inspector's tab panel, the canvas, and the preview data block, with a
+Thin scrollbars on the shell, both panes, the inspector's tab panel, the canvas, and the preview data block, with a
 transparent track so the thumb sits directly on the surface below it. `scrollbar-width` and
 `scrollbar-color` carry it, and the `::-webkit-scrollbar` rules say the same thing to browsers that never
 shipped those. `test/contrast.test.ts` holds the thumb at 3:1 against all three surfaces it can land on.
