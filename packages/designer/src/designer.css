@@ -439,6 +439,13 @@
   color: inherit;
 }
 
+.fs-tree__hint {
+  margin: 0 0 8px;
+  padding-inline: 8px;
+  font-size: var(--fs-font-size-sm);
+  color: var(--fs-text-muted);
+}
+
 .fs-tree__list {
   margin: 0;
   padding: 0;
@@ -532,14 +539,14 @@
   line-height: 1.5;
 }
 
-.fs-canvas__preview[aria-pressed='false'] {
+.fs-canvas__preview.is-primary {
   color: var(--fs-primary-text);
   background: var(--fs-primary);
   border-color: var(--fs-primary);
   font-weight: 600;
 }
 
-.fs-canvas__preview[aria-pressed='false']:hover {
+.fs-canvas__preview.is-primary:hover {
   background: var(--fs-primary-hover);
 }
 
