@@ -677,7 +677,7 @@ fieldset.fsh-field {
  * Forced colours replace author colours, which erases state shown only by
  * background. The switch and progress opt out and repaint in system colours:
  * `Highlight` for on or filled, `Canvas` for off or empty. `outline`, not
- * `border` (no `box-sizing` here, so a border resizes) or `box-shadow`
+ * `border` (neither sets `box-sizing`, so a border resizes) or `box-shadow`
  * (suppressed under forced colours).
  */
 @media (forced-colors: active) {

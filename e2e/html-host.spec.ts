@@ -50,3 +50,32 @@ test('HOST-THM-15: a host forces the light or dark palette from an element aroun
   await force('html', null)
   await expectSurfaces(LIGHT, LIGHT)
 })
+
+test("a host's dark value follows the palette it forces from around the form", async ({ page }) => {
+  await page.goto('/two-forms.html')
+  const screen = page.locator('#first-form .fsh-screen')
+  await expect(screen).toBeVisible()
+  // What the theming spec tells a host to write.
+  await page.addStyleTag({
+    content: `
+      .fsh-screen { --fsh-accent: #6d28d9 }
+      @media (prefers-color-scheme: dark) {
+        .fsh-screen:not([data-fsh-theme='light'], [data-fsh-theme='light'] *) { --fsh-accent: #c4b5fd }
+      }
+      .fsh-screen[data-fsh-theme='dark'],
+      [data-fsh-theme='dark'] .fsh-screen:not([data-fsh-theme='light']) { --fsh-accent: #c4b5fd }`,
+  })
+  for (const system of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: system })
+    for (const forced of ['light', 'dark', null]) {
+      await page.locator('html').evaluate((element, value) => {
+        if (value === null) element.removeAttribute('data-fsh-theme')
+        else element.setAttribute('data-fsh-theme', value)
+      }, forced)
+      const dark = (forced ?? system) === 'dark'
+      const where = `${forced ?? 'nothing'} forced on a ${system} system`
+      await expect(screen, where).toHaveCSS('--fsh-surface', dark ? '#16181d' : '#ffffff')
+      await expect(screen, where).toHaveCSS('--fsh-accent', dark ? '#c4b5fd' : '#6d28d9')
+    }
+  }
+})

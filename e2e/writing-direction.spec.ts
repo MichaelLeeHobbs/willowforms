@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode, FormDocument } from '../packages/core/src/index.js'
-import { dragFrom, stableBox } from './harness.js'
+import { dragFrom, previewForm, stableBox } from './harness.js'
 
 /*
  * The dialect keeps a language's tag apart from its code, and the default is listed second, so a
@@ -326,12 +326,7 @@ for (const dir of ['rtl', 'ltr'] as const) {
       },
       { key: 'busy', type: 'Progress', props: { label: prop('busy') } },
     ]
-    await page.addInitScript((text) => {
-      localStorage.setItem('willowforms.playground.document', text)
-      localStorage.setItem('willowforms.playground.kit', 'html')
-    }, JSON.stringify(document))
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    await previewForm(page, 'html', document)
     await expect(page.locator('[data-fs-key="root"]')).toHaveAttribute('dir', dir)
 
     // From the track's left edge. `translate` counts too, since it moves what `left` does not report.

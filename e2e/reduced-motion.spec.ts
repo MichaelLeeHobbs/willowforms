@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { createDocument, prop } from '../packages/core/src/index.js'
-import { STORAGE_KEY, expect, test } from './harness.js'
+import { expect, previewForm, test } from './harness.js'
 
 const form = createDocument('Motion', 'motion')
 form.root.children = [
@@ -19,18 +19,6 @@ form.root.children = [
   },
 ]
 
-async function preview(page: Page, kit: string): Promise<void> {
-  await page.addInitScript(
-    ({ key, text, kitId }) => {
-      localStorage.setItem(key, text)
-      localStorage.setItem('willowforms.playground.kit', kitId)
-    },
-    { key: STORAGE_KEY, text: JSON.stringify(form), kitId: kit },
-  )
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Preview', exact: true }).click()
-}
-
 const running = (page: Page, key: string): Promise<number> =>
   page
     .locator(`[data-fs-key="${key}"]`)
@@ -40,7 +28,7 @@ for (const kit of ['html']) {
   test(`A11Y-VIS-09: ${kit} stops an indeterminate Progress under reduced motion`, async ({
     page,
   }) => {
-    await preview(page, kit)
+    await previewForm(page, kit, form)
     for (const [key, name] of [
       ['linear', 'Linear'],
       ['circular', 'Circular'],
@@ -49,7 +37,7 @@ for (const kit of ['html']) {
       await expect.poll(() => running(page, key)).toBeGreaterThan(0)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await expect.poll(() => running(page, key)).toBe(0)
-      // Still a bar with something in it, and still no value a screen reader could take for progress.
+      // Still no value a screen reader could take for progress.
       const bar = page.getByRole('progressbar', { name })
       await expect(bar).toBeVisible()
       await expect(bar).not.toHaveAttribute('aria-valuenow')
@@ -59,7 +47,7 @@ for (const kit of ['html']) {
 
 test('html moves its Switch at once under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await preview(page, 'html')
+  await previewForm(page, 'html', form)
   const track = page.locator('[data-fs-key="news"] .fsh-switch__track')
   await expect(track).toHaveCSS('transition-property', 'none')
   expect(

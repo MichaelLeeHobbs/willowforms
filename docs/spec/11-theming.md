@@ -163,19 +163,20 @@ In each stylesheet the system's dark block and the chosen one have the specifici
   .fs-shell:not([data-fs-theme='light']) {
     --fs-primary: #c4b5fd;
   }
-  .fsh-screen:not([data-fsh-theme='light']) {
+  .fsh-screen:not([data-fsh-theme='light'], [data-fsh-theme='light'] *) {
     --fsh-accent: #c4b5fd;
   }
 }
 .fs-shell[data-fs-theme='dark'] {
   --fs-primary: #c4b5fd;
 }
-.fsh-screen[data-fsh-theme='dark'] {
+.fsh-screen[data-fsh-theme='dark'],
+[data-fsh-theme='dark'] .fsh-screen:not([data-fsh-theme='light']) {
   --fsh-accent: #c4b5fd;
 }
 ```
 
-A host that forces the palette from an element around the form needs one rule for its dark value, `[data-fsh-theme='dark'] .fsh-screen`.
+A page that puts a `light` element around a form, inside a `dark` one, sets its value on that inner element's form as well: these selectors do not work out which of two surrounding elements is nearer.
 
 `e2e/html-theme.spec.ts` holds both for the designer and the HTML kit, and `e2e/html-host.spec.ts` the element around the form.
 
