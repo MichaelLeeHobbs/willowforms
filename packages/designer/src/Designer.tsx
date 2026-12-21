@@ -32,10 +32,14 @@ export interface DesignerProps {
   kit: Kit
   /** Canvas renderers for the same kit. */
   rendererKit: RendererKit
+  /**
+   * Called once at mount with `initialDocument` itself (twice under StrictMode in development), then
+   * on every change.
+   */
   onChange?: (document: FormDocument) => void
   /**
    * The toolbar shows a Save button only when this is passed: WillowForms does not persist. See
-   * [04-shell.md](../../../docs/spec/04-shell.md#toolbar).
+   * [the shell contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/04-shell.md#toolbar).
    */
   onSave?: (document: FormDocument) => void
   /**
@@ -53,7 +57,7 @@ export interface DesignerProps {
 
 /**
  * `system` is the absence of the attribute, not a third palette: the stylesheet already answers
- * `prefers-color-scheme`. See [11-theming.md](../../../docs/spec/11-theming.md).
+ * `prefers-color-scheme`. See [the theming contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/11-theming.md).
  */
 export type DesignerTheme = 'system' | 'light' | 'dark'
 

@@ -103,36 +103,46 @@ pnpm build        # tsc --build across all packages
 
 The playground's **Examples** gallery includes ten editable forms, from feedback and event registration to a detailed six-page D&D character sheet. Search or filter the gallery, open a form, and use **Preview** to try it with either kit. **Form data JSON** shows the current answers. Completion buttons simulate submission without sending data. Each example keeps its own design draft; preview answers are temporary. See the [demo guide](apps/playground/EXAMPLES.md) for the full collection and direct links.
 
-The snippets below are maintained as typechecked consumer code in
-[examples/usage.tsx](examples/usage.tsx).
+A new form starts from `createDocument`. Pass one you stored through `loadDocument` instead, which returns it at the current version or the reasons it was refused.
 
 ```tsx
+import { createDocument } from '@willowforms/core'
+import type { FormDocument } from '@willowforms/core'
 import { Designer } from '@willowforms/designer'
-import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import '@willowforms/designer/styles.css'
+import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 
-;<Designer
-  initialDocument={doc}
-  kit={muiKit}
-  rendererKit={muiRendererKit}
-  onChange={(next) => save(next)}
-/>
+declare const save: (document: FormDocument) => void
+
+const document = createDocument('Untitled form', crypto.randomUUID())
+
+export const designer = (
+  <Designer initialDocument={document} kit={muiKit} rendererKit={muiRendererKit} onChange={save} />
+)
 ```
 
 Form renderer only, no designer:
 
 ```tsx
-import { FormRenderer } from '@willowforms/renderer'
+import { useState } from 'react'
 import { applyChange, validateForm } from '@willowforms/core'
+import type { FormData, FormDocument } from '@willowforms/core'
+import { muiRendererKit } from '@willowforms/kit-mui'
+import { FormRenderer } from '@willowforms/renderer'
 
-const errors = validateForm(doc.root, data)
-;<FormRenderer
-  document={doc}
-  kit={muiRendererKit}
-  data={data}
-  errors={errors}
-  onChange={(address, value) => set((current) => applyChange(current, address, value))}
-/>
+export function Form({ document }: { document: FormDocument }) {
+  const [data, setData] = useState<FormData>({})
+
+  return (
+    <FormRenderer
+      document={document}
+      kit={muiRendererKit}
+      data={data}
+      errors={validateForm(document.root, data)}
+      onChange={(address, value) => setData((current) => applyChange(current, address, value))}
+    />
+  )
+}
 ```
 
 The same `validateForm` runs in Node, so the server enforces the form's own rules without a second
@@ -143,8 +153,10 @@ implementation to keep in sync.
 A button raises an event for the host frontend through `FormRenderer.onEffects`. The host validates the answers, calls its backend, and displays success or failure. WillowForms does not choose an endpoint or store responses. Configure a Button in **Actions → onClick → Emit event**, with event name `submit`; its document contains:
 
 ```ts
-events: {
-  onClick: [{ type: 'builtin', name: 'emit', params: { event: 'submit' } }]
+import type { ComponentNode } from '@willowforms/core'
+
+export const events: ComponentNode['events'] = {
+  onClick: [{ type: 'builtin', name: 'emit', params: { event: 'submit' } }],
 }
 ```
 

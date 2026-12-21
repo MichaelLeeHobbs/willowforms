@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -775,6 +775,41 @@ describe('documentation links', () => {
     }
 
     expect(broken).toEqual([])
+  })
+
+  describe('in what npm publishes', () => {
+    const published = readdirSync(fileURLToPath(new URL('packages', root)), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .flatMap((entry) => [
+        'packages/' + entry.name + '/README.md',
+        ...filesUnder('packages/' + entry.name + '/src', /(?<!\.test)\.tsx?$/),
+      ])
+
+    it('are absolute, because the docs are in no package', () => {
+      const relative = published.flatMap((file) =>
+        [...read(file).matchAll(/\]\((\.{1,2}\/[^)\s]+)\)/g)].map(
+          (match) => file + ': ' + (match[1] ?? ''),
+        ),
+      )
+      expect(relative).toEqual([])
+    })
+
+    it('name a file and heading that exist', () => {
+      const ours =
+        /https:\/\/github\.com\/MichaelLeeHobbs\/willowforms\/blob\/main\/([\w./-]+\w)(?:#([\w-]+))?/g
+      const links = published.flatMap((file) =>
+        [...read(file).matchAll(ours)].map(([, path = '', anchor]) => ({ file, path, anchor })),
+      )
+      expect(links.length).toBeGreaterThan(5)
+
+      const broken = links
+        .filter(({ path, anchor }) => {
+          if (!existsSync(fileURLToPath(new URL(path, root)))) return true
+          return anchor !== undefined && !headings(read(path)).includes(anchor)
+        })
+        .map(({ file, path, anchor }) => file + ': ' + path + (anchor ? '#' + anchor : ''))
+      expect(broken).toEqual([])
+    })
   })
 })
 

@@ -17,10 +17,10 @@ because a designer that assumed `localStorage`, or an API shape, or a file, woul
 people embedding it.
 
 ```tsx
-<Designer initialDocument={doc} kit={kit} rendererKit={renderers} onChange={save} />
+<Designer initialDocument={formDocument} kit={kit} rendererKit={renderers} onChange={save} />
 ```
 
-`onChange` emits each document change, independently of undo-history coalescing. The optional `onSave` callback supports explicit saving.
+`onChange` emits the document once at mount and then after each change, independently of undo-history coalescing. The optional `onSave` callback supports explicit saving.
 
 A host that wants a Save button rather than continuous saving passes `onSave`, and the toolbar shows
 one; without it there is no button, because a Save the designer cannot honour is worse than none. See
