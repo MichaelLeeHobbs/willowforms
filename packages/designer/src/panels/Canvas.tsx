@@ -581,6 +581,7 @@ export function Canvas({
           <SelectionLayer
             surfaceRef={surfaceRef}
             document={api.document}
+            rendererKit={rendererKit}
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
             selectedType={api.selectedNode?.type}

@@ -18,7 +18,7 @@ The command builds `@willowforms/core` first, so a fresh checkout needs nothing 
 
 | Route                        | What it does                                                                                                        |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/forms`             | Lists the id and name of each stored form.                                                                          |
+| `GET /api/forms`             | Lists the id and name of each stored form it can validate.                                                          |
 | `GET /api/forms/:id`         | Returns one form document.                                                                                          |
 | `PUT /api/forms/:id`         | Stores a form document. Refuses one that is invalid, whose id differs from the URL, or that it could not validate.  |
 | `DELETE /api/forms/:id`      | Deletes a form.                                                                                                     |
