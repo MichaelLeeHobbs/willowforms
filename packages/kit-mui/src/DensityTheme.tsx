@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { useTheme } from '@mui/material/styles'
-import type { Theme } from '@mui/material/styles'
+import type { CSSObject, Theme } from '@mui/material/styles'
+import { isRecord } from '@willowforms/core'
 import type { FormDensity } from '@willowforms/renderer'
 
 import { NestedTheme } from './NestedTheme.js'
@@ -29,11 +30,21 @@ function sized(theme: Theme, size: 'small' | 'medium'): Theme {
   }
 }
 
-/** `body1` is the text both an input and a choice's label start from. */
-function bodyText(theme: Theme, scale: number): { fontSize: string } {
-  const base = theme.typography.body1.fontSize ?? '1rem'
-  const length = typeof base === 'number' ? String(base) + 'px' : String(base)
-  return { fontSize: `calc(${length} * ${String(scale)})` }
+/**
+ * `body1` is the text both an input and a choice's label start from. A responsive host sizes it again
+ * inside media rules.
+ */
+function bodyText(theme: Theme, scale: number): CSSObject {
+  const scaled = (size: unknown): CSSObject => ({
+    fontSize: `calc(${typeof size === 'number' ? String(size) + 'px' : String(size)} * ${String(scale)})`,
+  })
+  const { body1 } = theme.typography
+  const text = scaled(body1.fontSize ?? '1rem')
+  for (const [rule, styles] of Object.entries(body1)) {
+    if (rule.startsWith('@') && isRecord(styles) && styles['fontSize'] !== undefined)
+      text[rule] = scaled(styles['fontSize'])
+  }
+  return text
 }
 
 /** Each style comes before the host's own override, which wins. */
@@ -41,7 +52,7 @@ function compactTheme(host: Theme): Theme {
   const theme = sized(host, 'small')
   const components = theme.components
   const input = components?.MuiInputBase
-  const choice = components?.MuiFormControlLabel
+  const controlLabel = components?.MuiFormControlLabel
   const helper = components?.MuiFormHelperText
   return {
     ...theme,
@@ -57,11 +68,11 @@ function compactTheme(host: Theme): Theme {
         },
       },
       MuiFormControlLabel: {
-        ...choice,
+        ...controlLabel,
         styleOverrides: {
-          ...choice?.styleOverrides,
-          root: [{ marginLeft: -6, marginRight: 0 }, choice?.styleOverrides?.root],
-          label: [bodyText(host, 13 / 16), choice?.styleOverrides?.label],
+          ...controlLabel?.styleOverrides,
+          root: [{ marginLeft: -6, marginRight: 0 }, controlLabel?.styleOverrides?.root],
+          label: [bodyText(host, 13 / 16), controlLabel?.styleOverrides?.label],
         },
       },
       MuiFormHelperText: {
@@ -75,8 +86,14 @@ function compactTheme(host: Theme): Theme {
   }
 }
 
-/** The theme outside every density boundary, so Comfortable inside Compact starts from the host's. */
-const HostTheme = createContext<Theme | undefined>(undefined)
+/**
+ * The component settings the enclosing density put in place, and those it put them over. A boundary
+ * inside it swaps the second back only while the first still hold: anything else of the theme, or
+ * other settings, came from a provider in between and stays.
+ */
+const Enclosing = createContext<Record<'applied' | 'replaced', Theme['components']> | undefined>(
+  undefined,
+)
 
 export function DensityTheme({
   density,
@@ -86,14 +103,18 @@ export function DensityTheme({
   children: ReactNode
 }): ReactNode {
   const outer = useTheme()
-  const host = useContext(HostTheme) ?? outer
-  const value = useMemo(
-    () => (density === 'compact' ? compactTheme(host) : sized(host, 'medium')),
-    [host, density],
-  )
+  const around = useContext(Enclosing)
+  const { value, settings } = useMemo(() => {
+    const host =
+      around && outer.components === around.applied
+        ? { ...outer, components: around.replaced ?? {} }
+        : outer
+    const theme = density === 'compact' ? compactTheme(host) : sized(host, 'medium')
+    return { value: theme, settings: { applied: theme.components, replaced: host.components } }
+  }, [outer, around, density])
   return (
-    <HostTheme.Provider value={host}>
+    <Enclosing.Provider value={settings}>
       <NestedTheme theme={value}>{children}</NestedTheme>
-    </HostTheme.Provider>
+    </Enclosing.Provider>
   )
 }

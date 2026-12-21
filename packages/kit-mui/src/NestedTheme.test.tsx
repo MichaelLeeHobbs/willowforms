@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import { THEME_ID, ThemeProvider, createTheme } from '@mui/material/styles'
+import { THEME_ID, ThemeProvider, createTheme, useTheme } from '@mui/material/styles'
 import type { ThemeOptions } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDocument, prop } from '@willowforms/core'
 import type { ComponentNode, FormDocument } from '@willowforms/core'
 import { FormRenderer } from '@willowforms/renderer'
+import type { RendererKit } from '@willowforms/renderer'
 
+import { FormDirection } from './FormDirection.js'
 import { muiRendererKit } from './renderers.js'
 
 afterEach(() => {
@@ -61,7 +63,7 @@ describe('a host that scopes its colour scheme to a container', () => {
     ['a compact form', form('compact', [field('Name')])],
     ['a comfortable form', form('comfortable', [field('Name')])],
     ['a right-to-left form', arabic(form(undefined, [field('Name')]))],
-  ])('HOST-REND-05: keeps its scheme off the page around %s', (_name, document) => {
+  ])('keeps its scheme and its variables off the page around %s', (_name, document) => {
     const container = window.document.createElement('div')
     // Spread, because MUI types it only for a program that augments its theme with CSS variables.
     const scoped = { colorSchemeNode: container }
@@ -73,6 +75,12 @@ describe('a host that scopes its colour scheme to a container', () => {
 
     expect(container.className).toBe('dark')
     expect(window.document.documentElement.className).toBe('')
+    const written = [...window.document.querySelectorAll('style')]
+      .map((sheet) => sheet.textContent)
+      .join('')
+      .split('--mui-palette-primary-main:').length
+    // Once for each of the host's two schemes.
+    expect(written - 1).toBe(2)
   })
 })
 
@@ -119,6 +127,26 @@ describe('a density over a host with its own typography', () => {
     expect(styleOf(input('Name')).fontSize).toBe('19px')
   })
 
+  it('scales the size a responsive host sets in a media rule', () => {
+    const theme = createTheme({
+      typography: {
+        body1: { fontSize: '1.25rem', '@media (min-width:600px)': { fontSize: '1.5rem' } },
+      },
+    })
+    render(
+      <ThemeProvider theme={theme}>
+        <Form document={form('compact', [field('Name'), agree])} />
+      </ThemeProvider>,
+    )
+    const css = [...window.document.querySelectorAll('style')]
+      .map((sheet) => sheet.textContent)
+      .join('')
+
+    expect(css).toContain('@media (min-width:600px){')
+    expect(css).toContain('font-size:calc(1.5rem * 0.875)')
+    expect(css).toContain('font-size:calc(1.5rem * 0.8125)')
+  })
+
   it('returns a comfortable section of a compact form to the host’s text', () => {
     render(
       <ThemeProvider theme={createTheme(options)}>
@@ -137,6 +165,53 @@ describe('a density over a host with its own typography', () => {
 
     expect(styleOf(input('Name')).fontSize).toBe('20px')
     expect(screen.getByText('Name', { selector: 'label' }).dataset['shrink']).toBe('false')
+  })
+})
+
+describe('a density inside another, with a provider in between', () => {
+  const section = (density: string): ComponentNode => ({
+    key: 'brand',
+    type: 'Brand',
+    props: {},
+    children: [
+      { key: 'inner', type: 'Stack', props: { density: prop(density) }, children: [field('Name')] },
+    ],
+  })
+  const Probe = (): ReactNode => {
+    const { palette, direction } = useTheme()
+    return <output>{palette.primary.main + ' ' + direction}</output>
+  }
+  const kitWith = (provider: (children: ReactNode) => ReactNode): RendererKit => ({
+    ...muiRendererKit,
+    renderers: {
+      ...muiRendererKit.renderers,
+      Brand: ({ children }) => provider(children),
+      TextField: Probe,
+    },
+  })
+  const seen = (kit: RendererKit, density: string): string | null => {
+    render(
+      <FormRenderer
+        document={form('compact', [section(density)])}
+        kit={kit}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    return screen.getByRole('status').textContent
+  }
+
+  it.each(['compact', 'comfortable'])('keeps a palette set in between, %s', (density) => {
+    const red = createTheme({ palette: { primary: { main: '#ff0000' } } })
+    const kit = kitWith((children) => <ThemeProvider theme={red}>{children}</ThemeProvider>)
+
+    expect(seen(kit, density)).toBe('#ff0000 ltr')
+  })
+
+  it.each(['compact', 'comfortable'])('keeps a direction set in between, %s', (density) => {
+    const kit = kitWith((children) => <FormDirection rtl>{children}</FormDirection>)
+
+    expect(seen(kit, density)).toBe('#1976d2 rtl')
   })
 })
 

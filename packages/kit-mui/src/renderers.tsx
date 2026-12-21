@@ -89,9 +89,22 @@ const focusText = (theme: Theme & { vars?: { palette: { text: { primary: string 
 const hostRings = (theme: Theme): boolean => 'focusVisible' in theme && Boolean(theme.focusVisible)
 const focusRing = (theme: Theme, offset: number): CSSObject =>
   hostRings(theme) ? {} : { outline: `2px solid ${focusText(theme)}`, outlineOffset: offset }
-const RING_ON_FOCUS = (theme: Theme): CSSObject => ({ '&.Mui-focusVisible': focusRing(theme, 2) })
+// Material UI 7 loops these for as long as they show, and 9 stops them only when the host's theme
+// asks it to.
+const STILL = '@media (prefers-reduced-motion: reduce)'
+const STILL_RIPPLE = {
+  [STILL]: { '& .MuiTouchRipple-root .MuiTouchRipple-childPulsate': { animation: 'none' } },
+}
+
+const RING_ON_FOCUS = (theme: Theme): CSSObject => ({
+  '&.Mui-focusVisible': focusRing(theme, 2),
+  ...STILL_RIPPLE,
+})
 // Inside the control's own box: its label starts at the box's edge.
-const RING_INSIDE = (theme: Theme): CSSObject => ({ '&.Mui-focusVisible': focusRing(theme, -2) })
+const RING_INSIDE = (theme: Theme): CSSObject => ({
+  '&.Mui-focusVisible': focusRing(theme, -2),
+  ...STILL_RIPPLE,
+})
 // An outline would run through a floating label, so the field darkens its notched border, which
 // the label interrupts. An invalid field keeps the error colour.
 const FIELD_RING = (theme: Theme): CSSObject =>
@@ -853,9 +866,7 @@ function AlertNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   )
 }
 
-// Material UI 7 never stops these, and 9 only when the host's theme asks it to. The still bar is the
-// one 9 draws.
-const STILL = '@media (prefers-reduced-motion: reduce)'
+// The still bar is the one Material UI 9 draws.
 const STILL_LINEAR = {
   [STILL]: {
     '& .MuiLinearProgress-bar1': { animation: 'none', left: '30%', width: '40%' },
