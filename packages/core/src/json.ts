@@ -91,12 +91,17 @@ export function optionEntry(
   all?: readonly unknown[],
 ): { value: string; label: string } {
   const written = isRecord(option) ? option['label'] : undefined
-  const spelled = jsonToString(declaredOf(option)?.declared)
+  const declared = declaredOf(option)?.declared
+  const spelled = jsonToString(declared)
 
   const value = (all && valuesFor(all)[index]) ?? (spelled || String(index))
 
   const label =
-    written !== undefined && typeof written !== 'object' ? jsonToString(written) : spelled || value
+    written !== undefined && typeof written !== 'object'
+      ? jsonToString(written)
+      : declared === null || declared === ''
+        ? spelled
+        : spelled || value
 
   return { value, label }
 }

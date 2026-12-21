@@ -4,7 +4,16 @@ import { unexportableRules } from './schema.js'
 import { createDocument } from './factory.js'
 import { NO_ROWS, rowContext } from './rows.js'
 import type { ComponentNode, FormError, JsonValue, PropValue, ValidationRule } from './types.js'
-import { UNREADABLE_RULE, applyRule, validateField, validateForm } from './validation.js'
+import {
+  MAX_ROWS,
+  UNREADABLE_RULE,
+  applyRule,
+  patternProblem,
+  validateField,
+  validateForm,
+} from './validation.js'
+import type { EvalOptions } from './validation.js'
+import { MAX_TREE_DEPTH } from './nodes.js'
 
 describe('what a failed answer reports beside its message', () => {
   it.each<[ValidationRule, JsonValue, FormError]>([
@@ -67,7 +76,12 @@ describe('what a failed answer reports beside its message', () => {
     expect(codeOf(text([]), { a: 5 })).toEqual(['invalidType'])
     expect(codeOf(text([{ key: 'future' }]), { a: 'x' })).toEqual(['unreadableRule'])
     expect(codeOf(list, { lines: 'nope' })).toEqual(['notAList'])
-    expect(codeOf(list, { lines: Array.from({ length: 5001 }, () => ({})) })).toEqual([
+    let deep = text([])
+    for (let depth = 0; depth <= MAX_TREE_DEPTH; depth += 1) {
+      deep = { key: 'box' + String(depth), type: 'Box', props: {}, children: [deep] }
+    }
+    expect(codeOf(deep, {})).toEqual(['tooDeep'])
+    expect(codeOf(list, { lines: Array.from({ length: MAX_ROWS + 1 }, () => ({})) })).toEqual([
       'tooManyRows',
     ])
   })
@@ -141,7 +155,7 @@ describe("VAL-RULE-19: a date answer outside its Date picker's earliest and late
     ['blank, as the kits default it', fixed('')],
     ['text that is no calendar date', fixed('2026-1-1')],
     ['a number', fixed(2026)],
-    ['a translation key', { kind: 'i18n', key: '2026-01-01' }],
+    ['a condition', { kind: 'condition', condition: { op: 'and', of: [] } } as never],
   ])('has no bound to pass when it is %s, which the date input ignores too', (_, min) => {
     expect(validateForm(picker({ min }), { starts: '1999-01-01' })).toEqual({})
     expect(unexportableRules({ ...createDocument('Trip', 'trip'), root: picker({ min }) })).toEqual(
@@ -169,6 +183,30 @@ describe("VAL-RULE-19: a date answer outside its Date picker's earliest and late
         },
       ),
     ).toBeUndefined()
+  })
+
+  it('gives a computed bound the host context, as the kit gives it', () => {
+    const node = picker({ max: { kind: 'computed', expression: 'context.closes' } })
+    const options: EvalOptions = {
+      context: { closes: '2026-06-30' },
+      evaluate: (_, __, context) => context?.['closes'] ?? null,
+    }
+
+    expect(validateField(node, { starts: '2026-07-01' }, options)?.limit).toBe('2026-06-30')
+  })
+
+  it('reads a translated bound as the kit does: the active language, or the key itself', () => {
+    const node = picker({ min: { kind: 'i18n', key: 'opens' } })
+    const starts = { starts: '2025-12-31' }
+
+    expect(validateField(node, starts, { messages: { opens: '2026-01-01' } })?.code).toBe('minDate')
+    expect(validateField(node, starts, { messages: { opens: 'soon' } })).toBeUndefined()
+    expect(validateField(node, starts)).toBeUndefined()
+    const keyed = picker({ min: { kind: 'i18n', key: '2026-01-01' } })
+    expect(validateField(keyed, starts)?.code).toBe('minDate')
+    expect(unexportableRules({ ...createDocument('Trip', 'trip'), root: node })).toEqual([
+      { key: 'startDate', rule: 'an earliest date' },
+    ])
   })
 
   it("reports the author's rule first, whose message they wrote", () => {
@@ -207,6 +245,13 @@ describe('SEC-LIM-07: an answer longer than 4096 characters under a pattern rule
 
     expect(applyRule(rule, character.repeat(4096), {})).toBeUndefined()
     expect(applyRule(rule, character.repeat(4097), {})?.code).toBe('pattern')
+  })
+
+  it('SEC-LIM-05: counts a pattern the same way, up to 1024 characters', () => {
+    const oneOf = (count: number): string => '[' + grin.repeat(count - 2) + ']'
+
+    expect(patternProblem(oneOf(1024))).toBeUndefined()
+    expect(patternProblem(oneOf(1025))).toBe('A pattern cannot be longer than 1024 characters.')
   })
 
   it('counts a mix of both, on either side of the limit', () => {

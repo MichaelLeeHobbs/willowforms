@@ -424,8 +424,9 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
 }
 
 function errorAt(errors: ShownErrors, address: string): string | undefined {
-  const error = Object.hasOwn(errors, address) ? errors[address] : undefined
-  return typeof error === 'object' ? error.message : error
+  const error: unknown = Object.hasOwn(errors, address) ? errors[address] : undefined
+  const text = isRecord(error) ? error['message'] : error
+  return typeof text === 'string' ? text : undefined
 }
 
 function Row({

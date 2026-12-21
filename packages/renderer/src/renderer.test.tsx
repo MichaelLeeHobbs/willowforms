@@ -191,6 +191,24 @@ describe('data keys in the renderer', () => {
     expect(screen.getByTestId('emailField-error').textContent).toBe('Already registered.')
   })
 
+  it.each([null, 5, {}, { message: null }])(
+    'draws the field without an error for a server reply that holds %j in place of one',
+    (reply) => {
+      render(
+        <FormRenderer
+          document={documentOf([field('emailField', 'email')])}
+          kit={kit}
+          data={{ email: 'a@b.com' }}
+          errors={{ emailField: reply as unknown as string }}
+          onChange={() => undefined}
+        />,
+      )
+
+      expect(screen.getByLabelText('emailField')).toHaveProperty('value', 'a@b.com')
+      expect(screen.getByTestId('emailField-error').textContent).toBe('')
+    },
+  )
+
   it('gives two components sharing a data key the same value and separate errors', () => {
     render(
       <FormRenderer

@@ -989,12 +989,14 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
     renderers,
     options,
     seen,
+    saved = {},
   }: {
     renderers: RendererKit
     options: JsonValue
     seen: JsonValue[]
+    saved?: FormData
   }): ReactElement {
-    const [data, setData] = useState<FormData>({})
+    const [data, setData] = useState<FormData>(saved)
     const node: ComponentNode = {
       key: 'target',
       type: 'RadioGroup',
@@ -1039,6 +1041,20 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
     if (!element) throw new Error('RadioGroup did not render')
     return element
   }
+
+  it.each(KITS)('$name shows a text answer saved beside the number 1', ({ renderers }) => {
+    const { container } = render(
+      <Answering
+        renderers={renderers}
+        options={[{ label: 'Number', value: 1 }]}
+        seen={[]}
+        saved={{ target: '1' }}
+      />,
+    )
+
+    // Both radios answer 1 and share a name, so a browser keeps the last one checked.
+    expect(checked(container)).toEqual(['Item'])
+  })
 
   it.each(KITS)(
     '$name checks only the item, and the option at that position answers differently',

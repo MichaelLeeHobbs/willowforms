@@ -107,6 +107,19 @@ describe('optionsWithItems', () => {
     expect(selectedOption(listed, { b: 2 })).toBe(optionEntry(options[1], 1, listed).value)
   })
 
+  it('shows a text answer saved for an item spelled like an option of another type', () => {
+    const numbered: JsonValue[] = [{ label: 'One', value: 1 }, true]
+    const node = group(
+      item('one', { kind: 'static', value: '1' }),
+      item('yes', { kind: 'static', value: 'true' }),
+    )
+    const listed = optionsWithItems(node, numbered)
+
+    expect(listed).toBe(numbered)
+    expect(selectedOption(listed, '1')).toBe('1')
+    expect(selectedOption(listed, 'true')).toBe('true')
+  })
+
   it('is the list itself when no item has a static, non-empty value', () => {
     const node = group(
       item('computed', { kind: 'computed', expression: 'x' }),

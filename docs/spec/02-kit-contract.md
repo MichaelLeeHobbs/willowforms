@@ -180,6 +180,7 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | A `RadioItem` spelled like an option's position is the only one checked       | The option at that position answered alike, so picking one checked both                   |
 | A `RadioItem` spelled like an object option's position submits its own value  | It submitted the object option at that position                                           |
 | A `RadioItem` spelled like an option's declared value submits that value      | Reserving every item spelling would turn the item's answer into text                      |
+| A text answer saved beside an option holding the number it spells is shown    | An item's spelling took a position nothing renders, so the group looked unanswered        |
 | A field puts the seam on one element, not on a wrapper around it              | Two DOM shapes in one kit is two shapes for anything keyed off `data-fs-key`              |
 | `Breadcrumbs` declares the landmark name its renderer reads                   | A property no kit declares has no editor and no translation                               |
 | A breadcrumb landmark is named from the document                              | The English word on a component whose every other string is translatable                  |

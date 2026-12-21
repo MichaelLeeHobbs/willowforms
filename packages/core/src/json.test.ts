@@ -127,9 +127,10 @@ describe('optionValue, where a declared value and a position collide', () => {
     expect(optionValue(options, '0')).toBe('0')
   })
 
-  it('labels an option with no label by its position when its value has no spelling', () => {
-    expect(optionEntry({ value: null }, 2)).toEqual({ value: '2', label: '2' })
+  it('labels an object option with no label by its position, and leaves one holding nothing blank', () => {
     expect(optionEntry({ value: { a: 1 } }, 2)).toEqual({ value: '2', label: '2' })
+    expect(optionEntry({ value: null }, 2)).toEqual({ value: '2', label: '' })
+    expect(optionEntry('', 2)).toEqual({ value: '2', label: '' })
   })
 
   it('labels an option with no label by its value, even where it renders by position', () => {

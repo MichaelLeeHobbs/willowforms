@@ -305,14 +305,9 @@ const limited = (code: FormErrorCode, message: string, limit: number | string): 
   limit,
 })
 
-const LIMITED_RULES: ReadonlySet<ValidationRule['key']> = new Set([
-  'minLength',
-  'maxLength',
-  'minItems',
-  'maxItems',
-  'min',
-  'max',
-])
+/** As the renderer resolves a translated property: the key itself where the bundle has no text. */
+const translated = (key: string, messages: EvalOptions['messages']): string =>
+  (messages && Object.hasOwn(messages, key) ? messages[key] : undefined) ?? key
 
 /** The bound as the rule enforces it. Undefined for a rule with none, or one it cannot use. */
 function limitOf(rule: ValidationRule): number | undefined {
@@ -357,11 +352,8 @@ function checkRule(
     }
     if (message.kind === 'i18n') {
       if (typeof message.key !== 'string' || !message.key) return fallback
-      const translated =
-        options.messages && Object.hasOwn(options.messages, message.key)
-          ? options.messages[message.key]
-          : undefined
-      return typeof translated === 'string' && translated ? translated : message.key
+      const text: unknown = translated(message.key, options.messages)
+      return typeof text === 'string' && text ? text : message.key
     }
     if (message.kind === 'computed' && options.evaluate) {
       try {
@@ -378,8 +370,8 @@ function checkRule(
     const limit = limitOf(rule)
     if (limit !== undefined) return limited(rule.key, textOr(DEFAULT_MESSAGES[rule.key]), limit)
     // A bound that is not a number has no limit to name, and no answer satisfies it.
-    const fallback = LIMITED_RULES.has(rule.key) ? UNREADABLE_RULE : DEFAULT_MESSAGES[rule.key]
-    return refusal(rule.key, textOr(fallback))
+    const unusableBound = !hasUsableParameter(rule) && rule.key !== 'pattern'
+    return refusal(rule.key, textOr(unusableBound ? UNREADABLE_RULE : DEFAULT_MESSAGES[rule.key]))
   }
 
   if (rule.key === 'required') return isMissing(value, choosing) ? fail() : undefined
@@ -518,6 +510,7 @@ function dateBound(
   const authored = boundProp(node, prop)
   let bound: JsonValue | undefined
   if (authored?.kind === 'static') bound = authored.value
+  else if (authored?.kind === 'i18n') bound = translated(authored.key, options.messages)
   else if (authored?.kind === 'computed' && options.evaluate) {
     try {
       const scoped = expressionData(data, options.row)
@@ -543,13 +536,13 @@ function checkDateBounds(
   return undefined
 }
 
-/** The bounds validation holds a date field to, or may once an expression is evaluated. */
+/** The bounds validation holds a date field to, or may once it has an evaluator or a language. */
 export function dateBoundsOf(node: ComponentNode): ('min' | 'max')[] {
   if (node.schema?.type !== 'date') return []
-  return DATE_BOUNDS.map(({ prop }) => prop).filter(
-    (prop) =>
-      dateBound(node, prop, {}, {}) !== undefined || boundProp(node, prop)?.kind === 'computed',
-  )
+  return DATE_BOUNDS.map(({ prop }) => prop).filter((prop) => {
+    const kind = boundProp(node, prop)?.kind
+    return kind === 'computed' || kind === 'i18n' || dateBound(node, prop, {}, {}) !== undefined
+  })
 }
 
 export function validateField(
