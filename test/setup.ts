@@ -26,6 +26,16 @@ if (typeof document !== 'undefined') {
   afterEach(cleanup)
 
   /*
+   * By default user-event waits on a timer after every key and pointer step, which was most of the
+   * time some designer tests took. Direct calls, such as `userEvent.click`, still wait.
+   */
+  const { default: userEvent } = await import('@testing-library/user-event')
+  const { setup } = userEvent
+  Object.assign(userEvent, {
+    setup: (options?: Parameters<typeof setup>[0]) => setup({ delay: null, ...options }),
+  })
+
+  /*
    * jsdom has no `ResizeObserver`. Installed unconditionally: without layout a
    * real one never reports, and the stub counts so a test can see a leak.
    */
