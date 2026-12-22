@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { BoundFunctions, queries } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MAX_CONTEXT_VALUES, createDocument, prop } from '@willowforms/core'
 import type { ActionRef, ComponentNode } from '@willowforms/core'
@@ -307,7 +308,7 @@ const builtin = (name: string, params: ActionRef['params'] = {}): ActionRef => (
   params,
 })
 
-const canvas = (): ReturnType<typeof within> => within(screen.getByRole('main'))
+const canvas = (): BoundFunctions<typeof queries> => within(screen.getByRole('main'))
 const press = (name: string): void => {
   fireEvent.click(canvas().getByRole('button', { name }))
 }
