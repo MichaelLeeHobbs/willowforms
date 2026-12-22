@@ -121,6 +121,8 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 - 2026-12-21: Proposed ACT-EFF-13, to replace ACT-EFF-05, and CONF-COND-18 (issue 746).
 - 2026-12-21: Proposed HOST-REND-09 (issue 611), FILL-RES-09 (issue 613), ACT-CODE-14 (issue 663), FILL-ERR-06 and PREV-RUN-35 (issue 731), and WORK-SHELL-14 (issue 743).
 - 2026-12-21: Proposed BUILD-SEL-23, BUILD-TREE-17, CONF-COND-17, CONF-RULE-26 and ACT-AUTH-31 (issues 705 and 708), and LOC-DIR-08 (issue 655).
+- 2026-12-21: Proposed WORK-SHELL-15 (issue 747).
+- 2026-12-21: Proposed DOC-LOAD-19 and SEC-LIM-11, and lowered the limit in Proposed BUILD-TREE-16 to 24 to match.
 - 2026-12-21: Proposed DOC-SCH-19.
 - 2026-12-21: Proposed translating the designer's own interface for Out of scope (issue 673).
 - 2026-12-21: Proposed BUILD-PAL-14, BUILD-PAL-15 and BUILD-PAL-16, to replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 (issue 707).
@@ -129,6 +131,7 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 - 2026-12-21: Proposed DOC-LOAD-18 (issue 674).
 - 2026-12-21: Proposed BUILD-TREE-16 (issue 610).
 - 2026-12-21: Proposed CONF-COND-15, CONF-COND-16, CONF-RULE-23 (issue 709) and CONF-RULE-24 (issue 631).
+- 2026-12-21: Proposed A11Y-FORM-30 (issue 697) and FLOW-REP-31 (issue 704).
 - 2026-12-21: Proposed CONF-PROP-27 (issue 706) and A11Y-SR-25 (issue 641).
 - 2026-12-21: Proposed CONF-RULE-25 (issue 652).
 - 2026-12-10: Superseded A11Y-FORM-09 by A11Y-FORM-29, relayed by the manager session (issue 462). A11Y-FORM-29 names the condition A11Y-FORM-09 left out: forms in separate React roots stay apart only when the roots share one id counter or the host gives each its own identifier prefix (HOST-REND-08). "Yes, all as recommended"

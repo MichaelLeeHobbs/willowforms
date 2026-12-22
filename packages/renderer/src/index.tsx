@@ -7,6 +7,7 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
 } from 'react'
 import type { ComponentType, ErrorInfo, ReactElement, ReactNode } from 'react'
 import {
@@ -724,6 +725,50 @@ function navigationFor(
   )
 }
 
+interface StepRequest {
+  from: JsonValue | undefined
+}
+
+function focusStep(target: HTMLElement): void {
+  if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
+    target.tabIndex = -1
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+  }
+  target.focus()
+  // `focus` does not scroll to the top of a step that is already partly in view.
+  if (target.getBoundingClientRect().top < 0) target.scrollIntoView()
+}
+
+/**
+ * Moves focus into the step that Back or Next opened. The pressed button leaves with its own step,
+ * which drops focus to the page; focus that has gone anywhere else since stays there.
+ */
+function useStepFocus(
+  scope: string,
+  navigation: ReadonlyMap<string, NodeNavigation>,
+  step: JsonValue | undefined,
+  request: StepRequest | null,
+): void {
+  const shown = useRef(navigation)
+  const answered = useRef<StepRequest | null>(null)
+  useEffect(() => {
+    const before = shown.current
+    shown.current = navigation
+    // Unanswered until the step changes: a host may save or validate first, then move.
+    if (!request || request === answered.current || same(request.from, step)) return
+    answered.current = request
+    const page = window.document
+    if (page.activeElement && page.activeElement !== page.body) return
+    const opened = [...page.querySelectorAll<HTMLElement>('[data-fs-key]')].filter(
+      ({ dataset: { fsScope, fsKey } }) =>
+        fsScope === scope && fsKey !== undefined && navigation.has(fsKey) && !before.has(fsKey),
+    )
+    // A step can share its page with other components; the `Step` is the one that names the position.
+    const target = opened.find(({ dataset }) => dataset['fsType'] === 'Step') ?? opened[0]
+    if (target) focusStep(target)
+  }, [scope, navigation, step, request])
+}
+
 export interface FormRendererProps {
   document: FormDocument
   /** The kit's rendering half, such as `muiRendererKit`. The metadata half is for the designer. */
@@ -830,6 +875,8 @@ export function FormRenderer({
   const scope = instance + digest
 
   const options = useMemo<EvalOptions>(() => ({ evaluate, context }), [evaluate, context])
+  const stepPath = navigation?.path ?? 'step'
+  const [stepRequest, setStepRequest] = useState<StepRequest | null>(null)
   const nodeNavigation = useMemo(
     () =>
       navigation
@@ -837,12 +884,23 @@ export function FormRenderer({
             document.root,
             data,
             context,
-            navigation.path ?? 'step',
-            navigation.onNavigate,
+            stepPath,
+            (value) => {
+              setStepRequest({ from: readPath(context, stepPath) })
+              navigation.onNavigate(value)
+            },
             evaluate,
           )
         : NO_NAVIGATION,
-    [document.root, data, context, navigation, evaluate],
+    [document.root, data, context, navigation, stepPath, evaluate],
+  )
+  useStepFocus(scope, nodeNavigation, readPath(context, stepPath), stepRequest)
+  const answer = useCallback(
+    (address: string, value: JsonValue): void => {
+      setStepRequest(null)
+      onChange(address, value)
+    },
+    [onChange],
   )
   const dispatch = useCallback(
     (node: ComponentNode, event: EventName, address: string, value?: JsonValue): void => {
@@ -887,7 +945,7 @@ export function FormRenderer({
       options,
       navigation: nodeNavigation,
       dispatch,
-      onChange,
+      onChange: answer,
       onError,
     }),
     [
@@ -903,7 +961,7 @@ export function FormRenderer({
       options,
       nodeNavigation,
       dispatch,
-      onChange,
+      answer,
       onError,
     ],
   )

@@ -1673,6 +1673,45 @@ describe('a repeater failing its own rule and the row limit at once', () => {
 
     expect(validateForm(root2, rows)).toEqual({ addressList: TOO_MANY_ROWS })
   })
+
+  it('looks for the options beneath a field once, however many rows ask about it', () => {
+    let reads = 0
+    // Hidden, so only the search for options reads its children.
+    const hidden = Object.defineProperty(
+      { key: 'hidden', type: 'Box', props: {}, renderWhen: { kind: 'static', value: false } },
+      'children',
+      {
+        get: () => {
+          reads += 1
+          return []
+        },
+      },
+    ) as ComponentNode
+    const agree: ComponentNode = {
+      key: 'agree',
+      type: 'Switch',
+      props: {},
+      schema: { type: 'boolean', validations: [{ key: 'required' }] },
+      children: [hidden],
+    }
+    const rows: ComponentNode = {
+      key: 'rows',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [agree],
+    }
+
+    const readsFor = (length: number): number => {
+      reads = 0
+      const errors = validateForm(rows, { rows: Array.from({ length }, () => ({ agree: false })) })
+      expect(Object.keys(errors)).toHaveLength(length)
+      return reads
+    }
+    const once = readsFor(1)
+    expect(once).toBeGreaterThan(0)
+    expect(readsFor(50)).toBe(once)
+  })
 })
 
 describe('a document nested deeper than the tree bound', () => {
@@ -1689,7 +1728,7 @@ describe('a document nested deeper than the tree bound', () => {
     return node
   }
 
-  it('reports rather than throwing a RangeError out of the submit path', () => {
+  it('SEC-LIM-11: reports rather than throwing a RangeError out of the submit path', () => {
     const errors = validateForm(nested(MAX_TREE_DEPTH * 2), {})
 
     expect(Object.values(errors)).toContain(TOO_DEEP)

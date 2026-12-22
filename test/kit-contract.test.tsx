@@ -90,6 +90,13 @@ function documentOf(root: ComponentNode): FormDocument {
   }
 }
 
+/** Marks a sighted respondent sees and a screen reader does not repeat. */
+function markers(element: HTMLElement): Element[] {
+  return [...element.querySelectorAll('[aria-hidden="true"]')].filter(
+    (each) => each.textContent?.trim() === '*',
+  )
+}
+
 const HEADINGS = 'h1, h2, h3, h4, h5, h6'
 
 function headingIn(element: Element | null): Element | null {
@@ -737,13 +744,6 @@ describe('what a data-bound control has to say about itself', () => {
 
     expect(wrong).toEqual([])
   })
-
-  /** Marks a sighted respondent sees and a screen reader does not repeat after `aria-required`. */
-  function markers(element: HTMLElement): Element[] {
-    return [...element.querySelectorAll('[aria-hidden="true"]')].filter(
-      (each) => each.textContent?.trim() === '*',
-    )
-  }
 
   // RadioGroup too: a container, but a question of its own.
   const questions = (kit: Kit): ComponentDef[] =>
@@ -2285,9 +2285,68 @@ describe.each(KITS)('$name editable repeaters', ({ kit, renderers }) => {
     expect(firstRemove.hasAttribute('disabled')).toBe(true)
     expect(add.hasAttribute('disabled')).toBe(false)
   })
+
+  const repeater = (label: string, required = false): HTMLElement => {
+    if (!requires(kit, 'Repeater')) throw new Error('This kit has no Repeater.')
+    const { container } = render(
+      <FormUnderTest
+        document={documentOf({
+          key: 'guests',
+          type: 'Repeater',
+          props: { label: prop(label) },
+          schema: { type: 'array', validations: required ? [{ key: 'required' }] : [] },
+          children: [],
+        })}
+        rendererKit={renderers}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    return container.querySelector<HTMLElement>('[data-fs-key="guests"]')!
+  }
+
+  it('FLOW-REP-31: draws the label above the rows, once, and names the group by it', () => {
+    const drawn = repeater('Emergency contacts')
+
+    expect(within(drawn).getAllByText('Emergency contacts')).toHaveLength(1)
+    expect(within(drawn).getByRole('group', { name: 'Emergency contacts' })).toBeTruthy()
+    expect(markers(drawn)).toHaveLength(0)
+  })
+
+  it('marks a required list beside its label and leaves the mark out of the name', () => {
+    const drawn = repeater('Emergency contacts', true)
+
+    expect(markers(drawn)).toHaveLength(1)
+    expect(within(drawn).getByRole('group', { name: 'Emergency contacts' })).toBeTruthy()
+  })
+
+  it('still names the group of a list with no label', () => {
+    const drawn = repeater('', true)
+
+    expect(within(drawn).getByRole('group', { name: 'guests' })).toBeTruthy()
+    expect(markers(drawn)).toHaveLength(0)
+  })
 })
 
 describe.each(KITS)('$name controlled step navigation', ({ kit, renderers }) => {
+  it('A11Y-FORM-24, A11Y-FORM-30: moves focus from the pressed control to the step it opens, named by its position', () => {
+    if (!requires(kit, 'Step') || !requires(kit, 'Text')) return
+    render(<BranchingSteps renderers={renderers} />)
+    const press = (name: string): void => {
+      const button = screen.getByRole('button', { name })
+      act(() => button.focus())
+      fireEvent.click(button)
+    }
+
+    press('Next')
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Step 2' }))
+    expect(within(document.activeElement as HTMLElement).getByText('Third step')).toBeTruthy()
+
+    // The first page opens with a paragraph of its own before the step.
+    press('Back')
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Step 1' }))
+  })
+
   it('counts shared page content once and navigates through reachable branches', () => {
     if (!requires(kit, 'Step') || !requires(kit, 'Text')) return
 

@@ -528,7 +528,10 @@ export function PropRow({
             hintId={described}
             label={schema.label}
             value={typeof raw === 'string' ? raw : ''}
-            onChange={set}
+            onChange={(next) => {
+              set(next)
+              return { ok: true }
+            }}
           />
         ) : schema.editor === 'icon' ? (
           <IconEditor

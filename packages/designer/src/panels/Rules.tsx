@@ -1,6 +1,7 @@
 import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
 import type {
+  ComponentNode,
   FieldSchema,
   JsonValue,
   PropSchema,
@@ -11,12 +12,14 @@ import type {
 import type { KeyScopes } from '@willowforms/core/internal'
 import {
   DEFAULT_MESSAGES,
+  dataKeyOf,
+  findNode,
   languagesOf,
   matchesFieldType,
   patternProblem,
   schemaPattern,
 } from '@willowforms/core'
-import { isReadableRule, keyScopesFor } from '@willowforms/core/internal'
+import { isReadableRule, keyScopesFor, pathTo } from '@willowforms/core/internal'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { encodeRef, useAnswerName } from './answers.js'
@@ -251,6 +254,20 @@ export function Rules({ api }: RulesProps): ReactNode {
   const comparable: KeyScopes = scopes.row
     ? { form: scopes.form, row: withoutOwn(scopes.row, node) }
     : { form: withoutOwn(scopes.form, node) }
+  // A list never equals or follows an answer inside it.
+  const around = answersAround(api.document.root, node.key)
+  const firstCompared = firstOf({
+    ...comparable,
+    form: comparable.form.filter((dataKey) => !around.has(dataKey)),
+  })
+  const ruleOption = ({ key, label }: RuleDef): ReactNode => {
+    const lacksField = isComparison(key) && !firstCompared
+    return (
+      <option key={key} value={key} disabled={lacksField}>
+        {label + (lacksField ? ' (needs another field)' : '')}
+      </option>
+    )
+  }
 
   return (
     <div className="fs-rules">
@@ -361,15 +378,8 @@ export function Rules({ api }: RulesProps): ReactNode {
           onChange={(e) => {
             const key = e.target.value as ValidationKey
             if (!key) return
-            if (key === 'matches' || key === 'after') {
-              const rowField = comparable.row?.[0]
-              const formField = comparable.form[0] ?? ''
-              write({
-                validations: [
-                  ...stored,
-                  rowField ? { key, field: rowField, scope: 'row' } : { key, field: formField },
-                ],
-              })
+            if (isComparison(key)) {
+              if (firstCompared) write({ validations: [...stored, { key, ...firstCompared }] })
               return
             }
             write({ validations: [...stored, makeRule(key)] })
@@ -386,12 +396,24 @@ export function Rules({ api }: RulesProps): ReactNode {
   )
 }
 
-function ruleOption({ key, label }: RuleDef): ReactNode {
-  return (
-    <option key={key} value={key}>
-      {label}
-    </option>
+function firstOf({ form, row }: KeyScopes): { field: string; scope?: 'row' } | undefined {
+  const [inRow] = row ?? []
+  if (inRow !== undefined) return { field: inRow, scope: 'row' }
+  return form[0] === undefined ? undefined : { field: form[0] }
+}
+
+function answersAround(root: ComponentNode, key: string): Set<string> {
+  return new Set(
+    pathTo(root, key)
+      .slice(0, -1)
+      .flatMap((at) => findNode(root, at) ?? [])
+      .filter((node) => node.schema)
+      .map(dataKeyOf),
   )
+}
+
+function isComparison(key: ValidationKey): key is 'matches' | 'after' {
+  return key === 'matches' || key === 'after'
 }
 
 function UnrecognisedRow({

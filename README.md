@@ -79,6 +79,8 @@ Undo and redo cover all of it.
 | `@willowforms/kit-mui`  | Material UI kit. The reference implementation of the kit contract.                                  |
 | `@willowforms/kit-html` | Dependency-free HTML kit. Copy it to build your own.                                                |
 
+A page that draws a form with the HTML kit loads about 63 KB of gzipped JavaScript besides React. About 46 KB of that is the engine that matches `pattern` rules, loaded whether or not the form has one. [ARCHITECTURE.md](docs/ARCHITECTURE.md) says what is counted, and [decisions.md](docs/decisions.md#the-pattern-matcher) why it stays.
+
 Two apps, neither published: `apps/playground` (Vite demo) and `apps/demo-server` (a deliberately tiny Hono server that stores documents and proves server-side validation shares one rule set; the playground does not call it).
 
 Custom and community components use the [kit interface](docs/spec/02-kit-contract.md#community-component-packages): a package supplies authoring metadata and a React renderer, and the host adds them to its kit. Service-dependent features such as attachments belong to these host-configured extensions. WillowForms does not install plugins from form documents or provide file storage. The standard kits contain no file input; [compatibility notes](docs/COMPATIBILITY.md#pre-beta-corrections) explain how hosts can replace legacy file fields.

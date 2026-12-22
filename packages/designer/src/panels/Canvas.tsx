@@ -445,7 +445,17 @@ export function Canvas({
         revealHidden={editing}
         context={context}
         navigation={
-          preview && current !== undefined ? { path: 'step', onNavigate: setStep } : undefined
+          preview && current !== undefined
+            ? {
+                path: 'step',
+                // Before the step changes: the renderer focuses the step it opens, and can
+                // scroll the host page to it, only while nothing else has focus.
+                onNavigate: (value: JsonValue) => {
+                  stepSelectRef.current?.focus({ preventScroll: true })
+                  setStep(value)
+                },
+              }
+            : undefined
         }
         onChange={onChange}
         onEffects={preview ? onEffects : undefined}

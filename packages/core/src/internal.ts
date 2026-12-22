@@ -30,5 +30,5 @@ export {
   rowContext,
   rowsOf,
 } from './rows.js'
-export { findParent } from './tree.js'
+export { findParent, pathTo } from './tree.js'
 export { isReadableRule, isRowScope } from './validation.js'

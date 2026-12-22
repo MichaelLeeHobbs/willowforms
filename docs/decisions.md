@@ -50,7 +50,7 @@ Revisit it when a host needs a Worker for its actions.
 
 ## The pattern matcher
 
-Core matches a `pattern` rule with `re2js` and imports it statically, so every page that draws a form carries it, about 45 KB gzipped. It stays built in for the beta, and a host cannot inject another matcher.
+Core matches a `pattern` rule with `re2js` and imports it statically, so every page that draws a form carries it, about 46 KB gzipped. It stays built in for the beta, and a host cannot inject another matcher.
 
 - An author's pattern runs against a respondent's answer on the server, so it must run in linear time. The browser's own `RegExp` backtracks, and a host that swapped it in to save the bytes would hand every author a way to stall its server.
 - One matcher on both sides gives one verdict. A lighter matcher in the browser would accept answers the server refuses, or the reverse.

@@ -93,18 +93,15 @@ describe('playground example documents', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it.each([htmlKit, muiKit])(
-    'catalogues every $name component but the root and Radio item',
-    (kit) => {
-      const catalogue = UNLISTED_EXAMPLES.find((example) => example.id === 'catalogue')!.document
-      const rendered = new Set(flatten(catalogue.root).map(({ node }) => node.type))
-      const missing = kit.components
-        .filter((def) => !def.root && def.type !== 'RadioItem')
-        .filter((def) => !rendered.has(def.type))
-        .map((def) => def.type)
-      expect(missing).toEqual([])
-    },
-  )
+  it.each([htmlKit, muiKit])('catalogues every $name component but the root', (kit) => {
+    const catalogue = UNLISTED_EXAMPLES.find((example) => example.id === 'catalogue')!.document
+    const rendered = new Set(flatten(catalogue.root).map(({ node }) => node.type))
+    const missing = kit.components
+      .filter((def) => !def.root)
+      .filter((def) => !rendered.has(def.type))
+      .map((def) => def.type)
+    expect(missing).toEqual([])
+  })
 
   it('applies conditional follow-up requirements only when requested', () => {
     const document = EXAMPLES.find((example) => example.id === 'customer-feedback')!.document

@@ -535,11 +535,12 @@ export function useDesigner(initial: FormDocument): DesignerApi {
             document.translations && typeof document.translations === 'object'
               ? document.translations
               : {}
-          const bundle = { ...bundleFor(bundles, language) }
+          const before = bundleFor(bundles, language)
 
-          if (text ? bundle[key] === text : !Object.hasOwn(bundle, key)) return document
-          if (text) bundle[key] = text
-          else delete bundle[key]
+          if (text ? before[key] === text : !Object.hasOwn(before, key)) return document
+          const { [key]: _cleared, ...others } = before
+          // A computed key defines the property, where assigning to `__proto__` keeps nothing.
+          const bundle = text ? { ...before, [key]: text } : others
           return { ...document, translations: { ...bundles, [language]: bundle } }
         },
         'translation:' + language + ':' + key,
