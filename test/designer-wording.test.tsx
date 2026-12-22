@@ -6,9 +6,14 @@
  * same way, because its names are not the designer's.
  */
 
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_MESSAGES, MAX_TREE_DEPTH, createDocument } from '@willowforms/core'
+import {
+  DEFAULT_MESSAGES,
+  MAX_TREE_DEPTH,
+  createDocument,
+  validateDocument,
+} from '@willowforms/core'
 import type {
   ComponentDef,
   ComponentNode,
@@ -24,6 +29,7 @@ import type { DesignerProps } from '../packages/designer/src/Designer.js'
 import { ENGLISH } from '../packages/designer/src/words/english.js'
 import { WordingProvider } from '../packages/designer/src/words/Say.js'
 import type { DesignerWording, WordKey } from '../packages/designer/src/words/words.js'
+import { stubClipboard, stubClipboardWrites } from './clipboard.js'
 
 const KEYS = Object.keys(ENGLISH) as WordKey[]
 
@@ -78,8 +84,7 @@ const nameOfType = (type: string): string =>
   pretendKit.components.find((def) => def.type === type)!.label
 
 /** Converted later: each part leaves this list with the pull request that translates it. */
-const NOT_YET =
-  '.fs-canvas > *, .fs-style, .fs-actions, .fs-shell > dialog:not(.fs-drawer), .fs-form-settings'
+const NOT_YET = '.fs-canvas > *, .fs-style, .fs-actions, .fs-form-settings'
 
 const ATTRIBUTES = [
   'aria-label',
@@ -127,6 +132,10 @@ const authored = new Set<string>()
 const learnKeys = (node: ComponentNode): void => {
   authored.add(node.key)
   node.children?.forEach(learnKeys)
+}
+/** Every name in a document's JSON, which a path to a problem and a quoted value are made of. */
+const learnJson = (value: unknown): void => {
+  for (const name of JSON.stringify(value).match(/[A-Za-z]\w*/g) ?? []) authored.add(name)
 }
 const withoutAuthored = (text: string): string =>
   text.replaceAll('\\p{L}', '').replace(/[A-Za-z]\w*/g, (name) => (authored.has(name) ? '' : name))
@@ -760,8 +769,290 @@ describe('the inspector in a language that does not exist', () => {
   })
 })
 
+describe('the JSON window in a language that does not exist', () => {
+  const openJson = (
+    document = twoFields(),
+    props: Partial<DesignerProps> = {},
+  ): Harness & { apply: (text: string) => void } => {
+    const harness = open(document, props)
+    press('toolbar.json')
+    expect(screen.getByRole('dialog', { name: sentence('json.title') })).toBeTruthy()
+    expectNoEnglish(harness.shell)
+    return {
+      ...harness,
+      apply: (text) => {
+        fireEvent.change(screen.getByLabelText(sentence('json.text')), { target: { value: text } })
+        press('json.apply')
+      },
+    }
+  }
+  const reasons = (): string[] =>
+    within(screen.getByRole('alert'))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+
+  it('refuses text that is not JSON, and a document with too much in it', () => {
+    const { shell, apply } = openJson()
+    apply('{')
+    expect(reasons()).toEqual([sentence('json.invalid')])
+    expectNoEnglish(shell)
+    apply('[' + '0,'.repeat(1_000_000) + '0]')
+    expect(reasons()).toEqual([sentence('documentProblem.tooLarge', { limit: '1,000,000' })])
+    expectNoEnglish(shell)
+    apply('1')
+    expect(reasons()).toEqual([sentence('documentProblem.notObject')])
+    expectNoEnglish(shell)
+  })
+
+  it('names the place of each problem by its path, not by an English phrase', () => {
+    const { shell, apply } = openJson()
+    const label = { kind: 'computed', expression: 1 }
+    const broken = { ...formWith([]), root: { ...leaf('one'), props: { label }, children: [] } }
+    learnJson(broken)
+    apply(JSON.stringify(broken))
+    expect(reasons()).toEqual([
+      sentence('documentProblem.needsText', { place: 'one.props.label.expression' }),
+    ])
+    expectNoEnglish(shell)
+  })
+
+  it('says each thing that can be wrong with a document', () => {
+    const { shell, apply } = openJson()
+    const plain = (key: unknown, rest: object = {}): object => ({
+      key,
+      type: '型',
+      props: {},
+      ...rest,
+    })
+    const shownIf = (condition: unknown): object => ({
+      renderWhen: { kind: 'condition', condition },
+    })
+    const events = (refs: unknown): object => ({ events: { onClick: refs } })
+    const nested = (depth: number): object =>
+      plain('deep' + String(depth), depth > 0 ? { children: [nested(depth - 1)] } : {})
+    const nodes = [
+      1,
+      { key: 1, type: 1 },
+      plain(''),
+      { key: '', type: 1, props: {} },
+      plain('twice'),
+      plain('twice'),
+      plain('a-b'),
+      plain('constructor'),
+      plain('k'.repeat(200)),
+      plain('d1', { dataKey: 1 }),
+      plain('d2', { dataKey: '' }),
+      plain('d3', { dataKey: 'a-b' }),
+      plain('c1', { children: 1 }),
+      plain('p1', {
+        props: { a: 1, b: { kind: 'x' }, c: { kind: 'static' }, d: { kind: 'i18n', key: 1 } },
+      }),
+      plain('w1', shownIf({ op: 'and', conditions: 1 })),
+      plain('w2', shownIf({ op: 'in', value: { kind: 'context', path: '' }, options: 1 })),
+      plain('s1', { css: 1, schema: { type: 'string', validations: 1 } }),
+      plain('s2', {
+        schema: { type: 'string', autoValidate: 1, validations: [1, { key: 'min' }] },
+      }),
+      plain('e1', { events: 1 }),
+      plain('e2', { events: { onX: [] } }),
+      plain('e3', events(1)),
+      plain('e4', events([1, {}, { name: 'n', params: 1, type: 'x' }])),
+      plain(
+        'e5',
+        events([
+          { name: 'n', type: 'builtin' },
+          { name: 'n', type: 'code' },
+        ]),
+      ),
+      nested(MAX_TREE_DEPTH),
+    ]
+    const documents = [
+      {
+        ...formWith([]),
+        version: '2',
+        id: 1,
+        settings: { a: 1 },
+        actions: { a: 1, b: { params: 1 } },
+        translations: { ja: 1, ko: { a: 1 } },
+        languages: [
+          { code: '', dialect: 1, bidi: 'x' },
+          { code: 'ja', dialect: 1, bidi: 'x' },
+        ],
+        defaultLanguage: 'zz',
+        root: plain('root', { children: nodes }),
+      },
+      { ...formWith([]), translations: 1, languages: 1, root: plain('root') },
+    ]
+    learnJson(documents)
+    // The kinds a binding can have, which the refusal lists.
+    learnJson(['static', 'computed', 'i18n', 'condition'])
+    for (const document of documents) {
+      const text = JSON.stringify(document)
+      apply(text)
+      expect(reasons()).toHaveLength(validateDocument(JSON.parse(text)).length)
+      expectNoEnglish(shell)
+    }
+  })
+
+  it('says each way a condition or a rule reads the wrong row', () => {
+    const { shell, apply } = openJson()
+    const reads = (key: string, dataKey: string, scope: 'row' | 'form'): object => ({
+      ...leaf(key),
+      renderWhen: {
+        kind: 'condition',
+        condition: { op: 'truthy', value: { kind: 'ref', dataKey, scope } },
+      },
+      schema: { type: 'string', validations: [{ key: 'matches', field: dataKey, scope }] },
+    })
+    const repeater = (key: string, children: object[]): object => ({
+      ...leaf(key),
+      schema: { type: 'array', validations: [] },
+      children,
+    })
+    let condition: object = { op: 'truthy', value: { kind: 'ref', dataKey: 'inForm' } }
+    for (let depth = 0; depth < 205; depth += 1) condition = { op: 'not', condition }
+    const document = formWith([
+      leaf('inForm'),
+      reads('outside', 'inRow', 'row'),
+      repeater('rows', [
+        leaf('inRow'),
+        reads('asForm', 'inRow', 'form'),
+        reads('asRow', 'inForm', 'row'),
+        repeater('inner', [reads('fromInner', 'inRow', 'row')]),
+        { ...leaf('deep'), renderWhen: { kind: 'condition', condition } },
+      ]),
+    ] as ComponentNode[])
+    learnJson(document)
+    apply(JSON.stringify(document))
+    const said = reasons().join()
+    for (const key of KEYS.filter((each) => each.startsWith('rowProblem.')))
+      expect(said, key).toContain(pretendText(key).split(' ')[0])
+    expectNoEnglish(shell)
+  })
+
+  it('says what the exported schema leaves out', () => {
+    const date = (key: string, name: string): ComponentNode => ({
+      ...leaf(key),
+      type: 'DatePicker',
+      props: { [name]: { kind: 'static', value: '2026-01-02' } },
+      schema: { type: 'date', validations: [] },
+    })
+    const document = formWith([
+      date('first', 'min'),
+      date('last', 'max'),
+      { ...leaf('one'), schema: { type: '型', validations: [null, { key: 'url' }] } as never },
+      { ...leaf('two'), dataKey: 'one' },
+    ])
+    learnJson(document)
+    const { shell } = openJson(document)
+    openTab('json.schema')
+    expectNoEnglish(shell)
+    const loss = sentence('json.schemaLoss', { rule: 'url', component: 'one' })
+    expect(screen.getByRole('dialog').textContent).toContain(loss)
+  })
+
+  it('says what became of a copy', async () => {
+    const { shell } = openJson()
+    const note = (): string | undefined =>
+      shell.querySelector('dialog [role="status"]')?.textContent
+    stubClipboardWrites()
+    press('json.copy')
+    await waitFor(() => expect(note()).toBe(sentence('json.documentCopied')))
+    expectNoEnglish(shell)
+    openTab('json.schema')
+    press('json.copy')
+    await waitFor(() => expect(note()).toBe(sentence('json.schemaCopied')))
+    expectNoEnglish(shell)
+    stubClipboard({ writeText: () => Promise.reject(new Error('爆')) })
+    press('json.copy')
+    await waitFor(() => expect(note()).toBe(sentence('json.clipboardRefused')))
+    expectNoEnglish(shell)
+    stubClipboard(undefined)
+    press('json.copy')
+    await waitFor(() => expect(note()).toBe(sentence('json.noClipboard')))
+    expectNoEnglish(shell)
+  })
+
+  it('says what became of a file', async () => {
+    const { shell } = openJson()
+    const note = (): string | undefined =>
+      shell.querySelector('dialog [role="status"]')?.textContent
+    const choose = (text: () => Promise<string>, size = 1): void => {
+      const file = Object.assign(new File([], '甲'), { text })
+      Object.defineProperty(file, 'size', { value: size })
+      fireEvent.change(screen.getByLabelText(sentence('json.import')), {
+        target: { files: [file] },
+      })
+    }
+    choose(() => Promise.resolve('甲'))
+    expect(note()).toBe(sentence('json.fileReading', { file: '甲' }))
+    expectNoEnglish(shell)
+    await waitFor(() => expect(note()).toBe(sentence('json.fileLoaded', { file: '甲' })))
+    expectNoEnglish(shell)
+    choose(() => Promise.reject(new Error('爆')))
+    await waitFor(() => expect(reasons()).toEqual([sentence('json.fileUnreadable')]))
+    expectNoEnglish(shell)
+    choose(() => Promise.resolve(''), 11 * 1024 * 1024)
+    expect(reasons()).toEqual([sentence('json.fileTooLarge')])
+    expectNoEnglish(shell)
+  })
+})
+
+describe('a refused name or pattern in a language that does not exist', () => {
+  it('says why a key was refused', () => {
+    const { shell } = open(formWith([leaf('one'), leaf('two')]))
+    openTab('leftPane.tree')
+    fireEvent.click(shell.querySelector('[data-fs-tree-row="one"]')!)
+    for (const [key, says] of [
+      ['', sentence('keyProblem.empty')],
+      ['two', sentence('renameProblem.taken', { key: 'two' })],
+      ['1', sentence('keyProblem.characters')],
+    ] as const) {
+      const box = within(shell).getByLabelText(sentence('componentKey.label'))
+      fireEvent.change(box, { target: { value: key } })
+      fireEvent.blur(box)
+      expect(screen.getByRole('alert').textContent).toBe(says)
+      expectNoEnglish(shell)
+    }
+    const dataKey = within(shell).getByLabelText(sentence('dataKey.label'))
+    fireEvent.change(dataKey, { target: { value: '1' } })
+    fireEvent.blur(dataKey)
+    expect(screen.getAllByText(sentence('keyProblem.characters')).length).toBeGreaterThan(0)
+    expectNoEnglish(shell)
+  })
+
+  it('says why a pattern was refused', () => {
+    const pattern = (value: string): ComponentNode => ({
+      ...leaf('one'),
+      schema: { type: 'string', validations: [{ key: 'pattern', value }] },
+    })
+    for (const [value, says] of [
+      ['(', sentence('patternProblem.invalid')],
+      ['(甲|乙){999}', sentence('patternProblem.tooComplex')],
+      ['甲'.repeat(1025), sentence('patternProblem.tooLong', { count: 1024 })],
+    ] as const) {
+      const { shell, treeRow } = open(formWith([pattern(value)]))
+      openTab('leftPane.tree')
+      fireEvent.click(treeRow('one'))
+      openTab('inspector.rules')
+      expect(within(shell).getByText(says)).toBeTruthy()
+      expectNoEnglish(shell)
+    }
+  })
+})
+
 /** Entries no test above can draw, each with what stands in the way. */
 const UNREACHED: Partial<Record<WordKey, string>> = {
+  'documentProblem.notJson': 'text that JSON.parse read holds only JSON values',
+  'documentProblem.unsafe': 'nothing JSON.parse returns throws when it is read',
+  'keyProblem.notText': 'a key typed into a box is text',
+  'renameProblem.gone': 'the panel names the selected component, which is in the form',
+  ...Object.fromEntries(
+    KEYS.filter((key) => key.startsWith('actionProblem.')).map((key) => [
+      key,
+      'converted later: Preview',
+    ]),
+  ),
   'component.notDuplicated': 'converted later: the canvas',
   'action.remove': 'converted later: Actions and Settings',
   'language.remove': 'converted later: Settings',

@@ -29,6 +29,15 @@ describe('a sentence in the words a host gave', () => {
     ).toBe('{container} added to x.')
   })
 
+  it('names a place by its phrase in English, and by its path in any other language', () => {
+    const place = { phrase: "property label's kind on email", path: 'email.props.label.kind' }
+    const needsText = word('documentProblem.needsText', { place })
+    const german = { 'documentProblem.needsText': '{place} muss Text sein.' }
+    expect(say('en-GB', {}, needsText)).toBe("property label's kind on email must be text.")
+    expect(say('de', german, needsText)).toBe('email.props.label.kind muss Text sein.')
+    expect(say('de', {}, needsText)).toBe("property label's kind on email must be text.")
+  })
+
   it('leaves a name it has no value for as the translator wrote it', () => {
     expect(
       say(

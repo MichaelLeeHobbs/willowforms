@@ -1,4 +1,23 @@
+import {
+  ACTION_PROBLEMS,
+  DOCUMENT_PROBLEMS,
+  KEY_PROBLEMS,
+  PATTERN_PROBLEMS,
+  RENAME_PROBLEMS,
+  ROW_PROBLEMS,
+} from '@willowforms/core/internal'
+import type { SCHEMA_LOSSES } from '@willowforms/core/internal'
+
 import type { CountedWords } from './words.js'
+
+/** Core's own words leave out the component, and an article and its noun change with the sentence. */
+const LOSSES = {
+  'schemaLoss.rule': 'an unreadable rule on {component}',
+  'schemaLoss.type': 'an unreadable data type on {component}',
+  'schemaLoss.earliest': 'an earliest date on {component}',
+  'schemaLoss.latest': 'a latest date on {component}',
+  'schemaLoss.replaced': 'a schema for {dataKey} on {component}',
+} as const satisfies Record<keyof typeof SCHEMA_LOSSES, string>
 
 /**
  * The designer's English. A key is promised to hosts, so a sentence that changes its meaning gets a
@@ -424,4 +443,44 @@ export const ENGLISH = {
   'icon.repeat': 'repeat',
   'icon.alert': 'alert',
   'icon.tabs': 'tabs',
+
+  'json.title': 'Form JSON',
+  'json.close': 'Close',
+  'json.views': 'JSON view',
+  'json.document': 'Document',
+  'json.schema': 'JSON Schema',
+  'json.text': 'Form document JSON',
+  'json.apply': 'Apply',
+  'json.copy': 'Copy',
+  'json.download': 'Download',
+  'json.import': 'Import file',
+  // Puts back the text the window opened with.
+  'json.revert': 'Revert',
+  'json.importHint':
+    'JSON files up to 10 MiB. Linked images keep image-heavy forms smaller than embedded images.',
+  'json.schemaHint':
+    'An export, never storage. JSON Schema cannot express layout or nesting, so this describes the submitted data and nothing about how the form looks.',
+  // {losses} is a list of the entries below.
+  'json.schemaLosses': 'No equivalent here for {losses}.',
+  // {rule} is a rule's key, such as matches.
+  'json.schemaLoss': '{rule} on {component}',
+  ...LOSSES,
+  'json.documentCopied': 'The document copied to the clipboard.',
+  'json.schemaCopied': 'The schema copied to the clipboard.',
+  'json.noClipboard': 'This browser offers no clipboard here. Select the text and copy it instead.',
+  'json.clipboardRefused':
+    'The browser refused clipboard access. Select the text and copy it instead.',
+  'json.fileTooLarge':
+    'That file is too large. JSON files must be 10 MiB or smaller. Use linked images to reduce file size.',
+  'json.fileReading': 'Reading {file}…',
+  'json.fileLoaded': 'Loaded {file}. Review it, then apply.',
+  'json.fileUnreadable': 'That file could not be read.',
+
+  // Why core refuses something. A {place} is a path into the form's JSON, such as email.props.label.
+  ...KEY_PROBLEMS,
+  ...RENAME_PROBLEMS,
+  ...PATTERN_PROBLEMS,
+  ...DOCUMENT_PROBLEMS,
+  ...ROW_PROBLEMS,
+  ...ACTION_PROBLEMS,
 } as const satisfies Record<string, string | CountedWords>

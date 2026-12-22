@@ -17,10 +17,9 @@ import {
   isEmpty,
   languagesOf,
   matchesFieldType,
-  patternProblem,
   schemaPattern,
 } from '@willowforms/core'
-import { isReadableRule, keyScopesFor, pathTo } from '@willowforms/core/internal'
+import { isReadableRule, keyScopesFor, pathTo, whyPatternRefused } from '@willowforms/core/internal'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { encodeRef, useAnswerName } from './answers.js'
@@ -36,7 +35,7 @@ import { GuardRow } from './GuardRow.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
 import { Say, WordOption, useWording } from '../words/Say.js'
-import { word } from '../words/words.js'
+import { word, wordOf } from '../words/words.js'
 import type { Message, Word } from '../words/words.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
@@ -565,7 +564,7 @@ function RuleRow({
   const { say } = useWording()
   const id = idBase + '-fs-rule-' + String(index)
   const label = numberedWord(ruleName(rule), ordinal)
-  const problem = rule.key === 'pattern' ? patternProblem(rule.value) : undefined
+  const problem = rule.key === 'pattern' ? whyPatternRefused(rule.value) : undefined
   const unread = rule.key === 'pattern' && !problem && schemaPattern(rule.value) === undefined
 
   return (
@@ -612,7 +611,7 @@ function RuleRow({
             />
             {problem ? (
               <p id={id + '-value-error'} className="fs-prop-row__error" role="alert">
-                {problem}
+                <Say word={wordOf(problem)} />
               </p>
             ) : unread ? (
               <p id={id + '-value-export'} className="fs-prop-row__hint">

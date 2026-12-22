@@ -350,7 +350,6 @@ const WORDS_NOT_MOVED = [
   'ActionFields',
   'Actions',
   'Canvas',
-  'DocumentDialog',
   'FormSettings',
   'FriendlyStyle',
   'ParamsInput',

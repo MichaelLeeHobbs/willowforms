@@ -28,6 +28,18 @@ export type ActionEvaluator = (
 export type ActionRunResult =
   { ok: true; effects: Effect[] } | { ok: false; error: string; action?: string }
 
+export const ACTION_PROBLEMS = {
+  'actionProblem.unreadable': 'Unreadable action reference.',
+  'actionProblem.parameters': 'Unreadable action parameters.',
+  'actionProblem.builtIn': 'Invalid built-in action.',
+  'actionProblem.type': 'Unknown action type.',
+  'actionProblem.unknownCode': 'Unknown code action.',
+  'actionProblem.unreadableCode': 'Unreadable code action.',
+  'actionProblem.failed': 'Code action failed.',
+  'actionProblem.notList': 'Code action did not return an effect list.',
+  'actionProblem.effect': 'Code action returned an invalid effect.',
+} as const
+
 /** Most JSON values one action's whole parameter object, or one effect payload, may contain. */
 const ACTION_VALUE_LIMIT = 10_000
 
@@ -176,25 +188,26 @@ export function runActions(
 
   for (const ref of refs) {
     if (!ref || typeof ref !== 'object' || typeof ref.name !== 'string') {
-      return { ok: false, error: 'Unreadable action reference.' }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.unreadable'] }
     }
     if (ref.params !== undefined && (!isRecord(ref.params) || !isJsonValue(ref.params))) {
-      return { ok: false, error: 'Unreadable action parameters.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.parameters'], action: ref.name }
     }
 
     if (ref.type === 'builtin') {
       const effect = builtin(ref)
-      if (!effect) return { ok: false, error: 'Invalid built-in action.', action: ref.name }
+      if (!effect)
+        return { ok: false, error: ACTION_PROBLEMS['actionProblem.builtIn'], action: ref.name }
       effects.push(effect)
       if (effect.kind === 'halt') return { ok: true, effects }
       continue
     }
 
     if (ref.type !== 'code') {
-      return { ok: false, error: 'Unknown action type.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.type'], action: ref.name }
     }
     if (!Object.hasOwn(actions, ref.name)) {
-      return { ok: false, error: 'Unknown code action.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.unknownCode'], action: ref.name }
     }
     if (!options.evaluate) continue
 
@@ -205,7 +218,7 @@ export function runActions(
       !isRecord(action.params) ||
       !isJsonValue(action.params)
     ) {
-      return { ok: false, error: 'Unreadable code action.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.unreadableCode'], action: ref.name }
     }
 
     let returned: JsonValue
@@ -213,21 +226,21 @@ export function runActions(
       const params = { ...action.params, ...(ref.params ?? {}) }
       returned = options.evaluate(action.body, data, options.context, params, invocation)
     } catch {
-      return { ok: false, error: 'Code action failed.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.failed'], action: ref.name }
     }
     if (!Array.isArray(returned)) {
-      return { ok: false, error: 'Code action did not return an effect list.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.notList'], action: ref.name }
     }
     try {
       for (const candidate of returned) {
         const effect = effectOf(candidate)
         if (!effect)
-          return { ok: false, error: 'Code action returned an invalid effect.', action: ref.name }
+          return { ok: false, error: ACTION_PROBLEMS['actionProblem.effect'], action: ref.name }
         effects.push(effect)
         if (effect.kind === 'halt') return { ok: true, effects }
       }
     } catch {
-      return { ok: false, error: 'Code action returned an invalid effect.', action: ref.name }
+      return { ok: false, error: ACTION_PROBLEMS['actionProblem.effect'], action: ref.name }
     }
   }
 
