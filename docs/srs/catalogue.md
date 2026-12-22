@@ -105,7 +105,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 - CAT-INP-09: source: docs/spec/03-components.md "Shared property traits" (`helperText`, "Shown beneath, replaced by an error"). Displaying the error itself is `FILL-ERR-01`.
 - CAT-INP-10: source: docs/spec/03-components.md "Shared property traits" (`disabled`).
 - CAT-INP-11, CAT-INP-12: source: docs/spec/03-components.md "Inline field labels"; e2e/inline-fields.spec.ts "inline fields keep labels, control widths, errors, and keyboard input usable". That the label stays associated with the control is `A11Y`.
-- CAT-INP-13: source: docs/spec/03-components.md "Inputs" (`text`, `variant`). Accepting the other kit's emphasis names is `KIT`.
+- CAT-INP-13: source: docs/spec/03-components.md "Inputs" (`text`, `variant`). Accepting Material UI's own emphasis names is `KIT`.
 - CAT-INP-14: source: docs/spec/09-actions.md "Submission and Preview" ("it does not submit an HTML form"). A Button's click event is `ACT`.
 - CAT-INP-15: source: docs/spec/03-components.md "Inputs" (`ButtonGroup`, `orientation`).
 - CAT-INP-16, CAT-INP-17: source: issue 752 (no standard field could meet WCAG 2.2 success criterion 1.3.5, which A11Y-TGT-02 asks for); docs/spec/03-components.md "Inputs" (`autocomplete`); test/autofill.test.tsx.

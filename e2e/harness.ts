@@ -151,6 +151,12 @@ export const requiredFields = (): ComponentNode[] =>
 
 /** Opens a document in the designer's Preview, drawn by one of the two kits. */
 export async function previewForm(page: Page, kit: string, document: FormDocument): Promise<void> {
+  await openForm(page, kit, document)
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+}
+
+/** Opens a document in the designer, drawn by one of the two kits. */
+export async function openForm(page: Page, kit: string, document: FormDocument): Promise<void> {
   await page.addInitScript(
     ({ key, text, kitId }) => {
       localStorage.setItem(key, text)
@@ -159,7 +165,6 @@ export async function previewForm(page: Page, kit: string, document: FormDocumen
     { key: STORAGE_KEY, text: JSON.stringify(document), kitId: kit },
   )
   await page.goto('/')
-  await page.getByRole('button', { name: 'Preview', exact: true }).click()
 }
 
 /**

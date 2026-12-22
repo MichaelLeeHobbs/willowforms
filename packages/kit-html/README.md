@@ -63,10 +63,7 @@ It ships the same 26 component types as `@willowforms/kit-mui`, so a document au
 renders against the other. Nothing in the kit contract requires that; it is a courtesy this repo keeps
 so swapping kits is a one-line change in the host.
 
-One property's values differ. `Button.variant` is `solid`, `outline` or `plain` here and `contained`,
-`outlined` or `text` in `@willowforms/kit-mui`; each kit accepts the other's names, so a button keeps its
-filled, outlined or text-only emphasis across kits. Every other property means the same
-thing in both, and `test/kit-contract.test.tsx` fails if a second one diverges without being named.
+Every property has the same name, editor and choices in both, and `test/kit-contract.test.tsx` fails if one diverges. Both also draw a Button whose stored `variant` is one of Material UI's own words: `contained`, `outlined` or `text`.
 
 ## Accessibility is the kit's job
 
