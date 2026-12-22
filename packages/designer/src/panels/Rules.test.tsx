@@ -741,6 +741,35 @@ describe('rules editor', () => {
     })
   })
 
+  it('LOC-TRN-03: translates a message beside its rule in every language of the form', async () => {
+    const start = makeDocument([{ key: 'required' }, { key: 'email' }])
+    start.languages.push(
+      { code: 'fr', name: 'French', bidi: 'ltr' },
+      { code: 'ar', name: 'Arabic', bidi: 'rtl' },
+    )
+    const { user, view, selectRow, openRules, latest } = setup([], start)
+    await selectRow('email')
+    await openRules()
+    const [, second] = ruleRows(view.container)
+    await user.selectOptions(within(second).getByLabelText('Message binding'), 'i18n')
+    for (const [language, text] of [
+      ['English', 'Not an email'],
+      ['French', 'Adresse invalide'],
+      ['Arabic', 'بريد غير صالح'],
+    ] as const)
+      await user.type(within(second).getByLabelText(language), text)
+
+    expect(rulesAt(latest(), 'email')).toEqual([
+      { key: 'required' },
+      { key: 'email', message: { kind: 'i18n', key: 'email_email_message' } },
+    ])
+    expect(latest().translations).toEqual({
+      'en-US': { email_email_message: 'Not an email' },
+      fr: { email_email_message: 'Adresse invalide' },
+      ar: { email_email_message: 'بريد غير صالح' },
+    })
+  })
+
   it('LOC-TRN-19: gives each of two rules of one kind its own message key', async () => {
     const { user, view, selectRow, openRules, latest } = setup([
       { key: 'custom', expression: 'a' },
