@@ -1,8 +1,13 @@
 import axe from 'axe-core'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { createDocument } from '../packages/core/src/index.js'
-import type { ComponentNode, FormDocument, Language } from '../packages/core/src/index.js'
+import { createDocument, prop } from '../packages/core/src/index.js'
+import type {
+  ComponentNode,
+  FieldSchema,
+  FormDocument,
+  Language,
+} from '../packages/core/src/index.js'
 
 export const STORAGE_KEY = 'willowforms.playground.document'
 
@@ -123,6 +128,31 @@ export function formOf(...children: ComponentNode[]): FormDocument {
   document.root.children = children
   return document
 }
+
+const ANSWERS: Record<string, FieldSchema['type']> = {
+  TextField: 'string',
+  TextArea: 'string',
+  NumberField: 'number',
+  DatePicker: 'date',
+  Select: 'string',
+  RadioGroup: 'string',
+  Checkbox: 'boolean',
+  Switch: 'boolean',
+  Repeater: 'array',
+}
+
+/** One required field of every type with helper text, keyed by its type. */
+export const requiredFields = (): ComponentNode[] =>
+  Object.entries(ANSWERS).map(([type, answer]) => ({
+    key: type,
+    type,
+    props: {
+      label: prop(type + ' question'),
+      helperText: prop('Hint for ' + type),
+      ...(type === 'RadioGroup' ? { options: prop(['One', 'Two']) } : {}),
+    },
+    schema: { type: answer, validations: [{ key: 'required' }] },
+  }))
 
 /** Opens a document in the designer's Preview, drawn by one of the two kits. */
 export async function previewForm(page: Page, kit: string, document: FormDocument): Promise<void> {
