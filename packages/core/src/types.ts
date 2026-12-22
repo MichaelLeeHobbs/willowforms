@@ -161,6 +161,8 @@ export interface FormError {
   message: string
   /** The bound a length, item, number or date check compared with, for a host's own wording. */
   limit?: number | string
+  /** The label of the field a `matches` or `after` rule compared with, where there is one to read. */
+  field?: string
 }
 
 /** Runtime validation errors, keyed by component key. */

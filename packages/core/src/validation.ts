@@ -397,7 +397,10 @@ function checkRule(
     if (rule.key === 'matches' || rule.key === 'after') {
       const field = comparedLabel?.(rule)
       if (!field) return refusal(rule.key, textOr(UNNAMED_MESSAGES[rule.key]))
-      return refusal(rule.key, fillText(textOr(DEFAULT_MESSAGES[rule.key]), { field }))
+      return {
+        ...refusal(rule.key, fillText(textOr(DEFAULT_MESSAGES[rule.key]), { field })),
+        field,
+      }
     }
     // A bound that is not a number has no limit to name, and no answer satisfies it.
     const unusableBound = !hasUsableParameter(rule) && rule.key !== 'pattern'

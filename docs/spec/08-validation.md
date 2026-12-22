@@ -164,17 +164,18 @@ language beside the rule. Validation receives the active language bundle through
 a missing or blank translation shows its key, while an empty, blank or unreadable custom message falls back to the rule
 default. Computed messages run only through the host evaluator and otherwise use the default.
 
-The default for `matches` and `after` names the field it compares with by its label, such as Must match "Password". `validateForm` reads the label, `label` or else `text`, as fixed text or in the active language. With no label it can read, with a translated label that has no text in the `messages` it was given, with two fields of one answer name labelled differently, or from `applyRule` and `validateField`, which are not given the form, the default is "Values do not match." or "Must be later." `{field}` in an author's message for either rule is replaced the same way, and stays as written where there is no label.
+The default for `matches` and `after` names the field it compares with by its label, such as Must match "Password". `validateForm` reads the label, `label` or else `text`, as fixed text or in the active language. With no label it can read, with a translated label that has no text in the `messages` it was given, with two fields of one answer name labelled differently, or from `applyRule` and `validateField`, which are not given the form, the default is "Values do not match." or "Must be later." `{field}` in an author's message for either rule is replaced the same way, and stays as written where there is no label. The error carries the same label as `field`, whoever wrote the message, and has no `field` where the default would name none.
 
 `{limit}` in the message of a `minLength`, `maxLength`, `minItems`, `maxItems`, `min` or `max` rule is replaced by the rule's bound, whether the message is the default, plain text, a translation or computed, so "At most {limit} hours" keeps step when the limit changes. The Rules tab shows the default, braces included, as the message's placeholder. A length or item bound is named as the whole count the form enforces, so `minLength: 2.5` reads 3. Any other placeholder, and `{limit}` under a rule with no limit, stays as written. A bound that is not a number refuses every answer and has no limit to name, so its default is `UNREADABLE_RULE`, and its error carries the rule's code with no `limit`.
 
-The defaults are English. A host that shows a form in another language, or wants its own wording, reads each error's `code` and `limit` instead of its `message`:
+The defaults are English. A host that shows a form in another language, or wants its own wording, reads each error's `code`, `limit` and `field` instead of its `message`:
 
 ```ts
 interface FormError {
   code: FormErrorCode // the rule's key, or one of the codes below
   message: string // ready to show, with the limit or the compared field's label written in
   limit?: number | string // the bound a length, item, number or date check compared with
+  field?: string // the label of the field a matches or after rule compared with
 }
 ```
 
@@ -224,7 +225,7 @@ export because their relationship cannot be represented by a property-local keyw
 
 ```ts
 validateField(node, data, options?): FormError | undefined
-validateForm(root, data, options?): FormErrors          // key -> { code, message, limit? }
+validateForm(root, data, options?): FormErrors          // key -> { code, message, limit?, field? }
 applyRule(rule, value, data, options?): FormError | undefined
 matchesFieldType(type, value): boolean                  // the type check, which passes an empty value
 
