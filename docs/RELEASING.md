@@ -11,7 +11,7 @@ clean commit whose specification status matches the implementation.
    `pnpm test`.
 4. Run `pnpm build` and `node scripts/check-dist.mjs`.
 5. Run `pnpm e2e` and `pnpm e2e:dist`. The second command builds the playground through package export
-   maps and opens the production bundle in Chromium.
+   maps and opens the production bundle in Chromium. Check that CI's `engines` jobs, Firefox and WebKit, passed on the commit to tag: a failure there stops the publish.
 6. When package contents changed, run `npm pack --dry-run` in each changed package and inspect the file
    list; the distribution check reads the same list but prints only a summary.
 7. Verify package versions, peer ranges, changelog entries, and document migrations as one change. The

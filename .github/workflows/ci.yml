@@ -193,7 +193,7 @@ jobs:
           retention-days: 7
 
   # The browser suite in the engines `browser` leaves out, on `main` and on a tag. Not on a pull
-  # request, which it would hold up for a failure that is rarely the change's own.
+  # request, which it would slow down.
   engines:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest

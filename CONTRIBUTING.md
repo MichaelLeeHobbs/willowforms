@@ -31,7 +31,7 @@ A change keeps all of these. The first three are checked by lint or CSS tests.
 
 ## Before a pull request
 
-Run the commands below. The browser suites need `pnpm exec playwright install chromium` once. CI also runs them in Firefox and WebKit after a merge: `pnpm exec playwright install firefox webkit`, then `pnpm e2e:engines --project=firefox` or `--project=webkit`, runs that here.
+Run the commands below. The browser suites need `pnpm exec playwright install chromium` once. CI also runs `pnpm e2e` in Firefox and WebKit after a merge: `pnpm exec playwright install firefox webkit`, then `pnpm e2e:engines --project=firefox` or `--project=webkit`, runs that here.
 
 ```bash
 pnpm format:check

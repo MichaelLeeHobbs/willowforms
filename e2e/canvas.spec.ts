@@ -437,6 +437,7 @@ test('BUILD-SEL-24: the toolbar stays on the canvas, and in view as it moves a c
   const before = await designer.rootChildren()
   const down = toolbar.getByRole('button', { name: 'Move down email' })
   for (let at = before.indexOf('email'); at < before.length - 1; at += 1) {
+    // By key: a click gives a button no focus in WebKit.
     await down.press('Enter')
     await expect.poll(async () => (await designer.rootChildren()).indexOf('email')).toBe(at + 1)
     await fits()

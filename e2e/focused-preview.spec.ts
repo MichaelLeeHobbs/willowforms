@@ -15,6 +15,7 @@ test('Preview preserves editing panels and keeps diagnostics optional', async ({
   await expect(page.getByRole('group', { name: 'Data', exact: true })).toContainText('Mira')
   await diagnostics.click()
   await expect(page.getByRole('group', { name: 'Data', exact: true })).toBeHidden()
+  // By key: a click gives a button no focus in WebKit.
   await page.getByRole('button', { name: 'Back to editing' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeFocused()
   await expect(page.getByRole('complementary', { name: 'Components and structure' })).toBeVisible()
@@ -55,6 +56,7 @@ test('phone authoring panels are keyboard-accessible drawers and leave Preview u
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?example=contact-request')
   const open = page.getByRole('button', { name: 'Components and structure', exact: true })
+  // By key: a click gives a button no focus in WebKit.
   await open.press('Enter')
   const drawer = page.getByRole('dialog', { name: 'Components and structure', exact: true })
   await expect(drawer).toBeVisible()

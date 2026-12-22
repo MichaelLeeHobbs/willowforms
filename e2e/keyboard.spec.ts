@@ -158,6 +158,7 @@ test('BUILD-TREE-18: a move button keeps the shortcuts working after Delete take
   const { page } = designer
   await designer.select('email')
   const moves = page.getByRole('group', { name: 'Move the selected component' })
+  // By key: a click gives a button no focus in WebKit.
   await moves.getByRole('button', { name: 'Move up email' }).press('Enter')
   await page.keyboard.press('Delete')
   await expect(designer.row('email')).toHaveCount(0)

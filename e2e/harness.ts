@@ -412,15 +412,16 @@ async function runAxe(
   }
 
   const measurable = (element: Element): boolean => {
-    // axe gives no verdict on a single character, such as a required field's asterisk.
     const text = [...element.childNodes].some(
-      (child) => child.nodeType === Node.TEXT_NODE && (child.textContent ?? '').trim().length > 1,
+      (child) => child.nodeType === Node.TEXT_NODE && (child.textContent ?? '').trim() !== '',
     )
     const box = element.getBoundingClientRect()
     // axe, like WCAG 1.4.3, does not hold an inactive control's text to a contrast ratio.
     return (
       text &&
       !element.closest(':disabled, [aria-disabled="true"]') &&
+      // axe leaves these out, such as a required field's asterisk.
+      !element.closest('[aria-hidden="true"]') &&
       element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
       box.width > 1 &&
       box.height > 1
