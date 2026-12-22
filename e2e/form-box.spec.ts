@@ -2,10 +2,10 @@
 
 import type { Page } from '@playwright/test'
 
-import { createDocument, prop } from '../packages/core/src/index.js'
-import type { ComponentNode, FormDocument } from '../packages/core/src/index.js'
+import { prop } from '../packages/core/src/index.js'
+import type { ComponentNode } from '../packages/core/src/index.js'
 
-import { STORAGE_KEY, expect, previewForm, stableBox, test } from './harness.js'
+import { STORAGE_KEY, expect, formOf, previewForm, stableBox, test } from './harness.js'
 
 const box = (key: string, css: string, children: ComponentNode[] = []): ComponentNode => ({
   key,
@@ -21,12 +21,6 @@ const field = (key: string): ComponentNode => ({
   props: { label: prop(key) },
   schema: { type: 'string', validations: [] },
 })
-
-const formOf = (...children: ComponentNode[]): FormDocument => {
-  const document = createDocument('Styled', 'styled')
-  document.root.children = children
-  return document
-}
 
 /** The nearest component drawn at a point, or null where only the host is. */
 const componentAt = (page: Page, x: number, y: number): Promise<string | null> =>
