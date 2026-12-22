@@ -3,8 +3,9 @@
 // What a host adds to a standard kit, and what is left of a component the kit does not have.
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { createDocument, groupKit, prop } from '@willowforms/core'
+import { createDocument, prop } from '@willowforms/core'
 import type { ComponentDef, FormDocument, Kit } from '@willowforms/core'
+import { groupKit } from '@willowforms/core/internal'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
@@ -20,7 +21,6 @@ const KITS = [
 const RATING: ComponentDef = {
   type: 'Rating',
   label: 'Star rating',
-  icon: 'component',
   group: 'custom',
   dataBound: true,
   dataType: 'number',
@@ -134,7 +134,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         type: 'Rating',
         renderWhen: {
           kind: 'condition',
-          condition: { left: { kind: 'ref', dataKey: 'name' } },
+          condition: { op: 'notEmpty', value: { kind: 'ref', dataKey: 'name' } },
         },
       })
     })
