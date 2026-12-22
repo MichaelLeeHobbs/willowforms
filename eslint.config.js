@@ -677,7 +677,14 @@ export default tseslint.config(
       'vitest/expect-expect': [
         'error',
         {
-          assertFunctionNames: ['expect', 'expectTypeOf', 'expectNoEnglish', 'expectInspected'],
+          assertFunctionNames: [
+            'expect',
+            'expectTypeOf',
+            'expectNoEnglish',
+            'expectInspected',
+            'expectActing',
+            'expectStyled',
+          ],
         },
       ],
       '@typescript-eslint/no-non-null-assertion': 'off',

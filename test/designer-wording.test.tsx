@@ -10,9 +10,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_MESSAGES, MAX_TREE_DEPTH, createDocument } from '@willowforms/core'
 import type {
+  ActionRef,
   ComponentDef,
   ComponentNode,
   Condition,
+  FieldSchema,
   FormDocument,
   JsonValue,
   Kit,
@@ -79,7 +81,7 @@ const nameOfType = (type: string): string =>
   pretendKit.components.find((def) => def.type === type)!.label
 
 /** Converted later: each part leaves this list with the pull request that translates it. */
-const NOT_YET = '.fs-canvas > *, .fs-style, .fs-actions, .fs-form-settings'
+const NOT_YET = '.fs-canvas > *'
 
 const ATTRIBUTES = [
   'aria-label',
@@ -93,10 +95,21 @@ const ATTRIBUTES = [
   'data-label',
 ]
 
-/** English that stays: core's messages for a form, which the designer marks, and examples of code. */
+/** Code, the same in every language: examples, units, a language tag and the names of fonts. */
+const CODE = [
+  "data.firstName + ' ' + data.lastName",
+  'user.role',
+  'fr',
+  ...['px', 'rem', 'em'],
+  ...['Arial', 'Verdana', 'Trebuchet MS', 'Georgia', 'Cambria', 'Times New Roman'],
+  ...['start, center, end', '100%, 320px', 'var(--brand), #eee', '1px solid #ccc', '6px'],
+  'padding: 8px;\ncolor: var(--brand);',
+]
+
+/** English that stays: core's messages for a form, which the designer marks, and code. */
 const staysEnglish = (element: Element, text: string): boolean =>
   (Object.values(DEFAULT_MESSAGES).includes(text) && element.getAttribute('lang') === 'en') ||
-  ["data.firstName + ' ' + data.lastName", 'user.role'].includes(text)
+  CODE.includes(text)
 
 /** Everything a person sees or hears from an element, with where it stands. */
 function texts(root: Element): { text: string; where: string }[] {
@@ -114,7 +127,7 @@ function texts(root: Element): { text: string; where: string }[] {
     if (element.matches('textarea')) return
     for (const child of element.childNodes) {
       if (child instanceof Element) visit(child)
-      else if (child.textContent?.trim())
+      else if (child.textContent?.trim() && !CODE.includes(child.textContent))
         found.push({ text: child.textContent, where: element.tagName + '.' + element.className })
     }
   }
@@ -478,29 +491,31 @@ describe('a drag and a refusal in a language that does not exist', () => {
   })
 })
 
-describe('the inspector in a language that does not exist', () => {
-  const expectInspected = (node: ComponentNode, props: Partial<DesignerProps> = {}): Harness => {
-    const harness = open(formWith([node, leaf('other')]), props)
-    openTab('leftPane.tree')
-    fireEvent.click(harness.treeRow(node.key))
-    expectNoEnglish(harness.shell)
-    return harness
-  }
-  const fixed = (value: JsonValue): PropValue => ({ kind: 'static', value })
-  const node = (type: string, props: Record<string, PropValue> = {}): ComponentNode => ({
-    ...leaf('one'),
-    type,
-    props,
-  })
-  const commit = (box: HTMLElement, value: string): void => {
-    fireEvent.change(box, { target: { value } })
-    fireEvent.blur(box)
-  }
+const expectInspected = (node: ComponentNode, props: Partial<DesignerProps> = {}): Harness => {
+  const harness = open(formWith([node, leaf('other')]), props)
+  openTab('leftPane.tree')
+  fireEvent.click(harness.treeRow(node.key))
+  expectNoEnglish(harness.shell)
+  return harness
+}
+const fixed = (value: JsonValue): PropValue => ({ kind: 'static', value })
+const node = (type: string, props: Record<string, PropValue> = {}): ComponentNode => ({
+  ...leaf('one'),
+  type,
+  props,
+})
+const commit = (box: HTMLElement, value: string): void => {
+  fireEvent.change(box, { target: { value } })
+  fireEvent.blur(box)
+}
 
+describe('the inspector in a language that does not exist', () => {
   it('says that nothing is selected', () => {
     const { shell } = open()
     for (const [tab, says] of [
       ['inspector.properties', 'properties.noSelection'],
+      ['inspector.style', 'style.noSelection'],
+      ['inspector.actions', 'action.noSelection'],
       ['inspector.rules', 'rules.noSelection'],
     ] as const) {
       openTab(tab)
@@ -1035,6 +1050,297 @@ describe('a refused name or pattern in a language that does not exist', () => {
   })
 })
 
+describe('the actions of a component in a language that does not exist', () => {
+  const EVENT = 'onClick'
+  const expectActing = (
+    refs: ActionRef[],
+    others: ComponentNode[] = [leaf('two')],
+    {
+      actions = {},
+      ...props
+    }: Partial<DesignerProps> & Pick<Partial<FormDocument>, 'actions'> = {},
+  ): Harness => {
+    const button: ComponentNode = {
+      key: 'one',
+      type: 'Button',
+      props: {},
+      events: { [EVENT]: refs },
+    }
+    const harness = open({ ...formWith([button, ...others]), actions }, props)
+    learnJson([EVENT, refs, actions])
+    openTab('leftPane.tree')
+    fireEvent.click(harness.treeRow('one'))
+    openTab('inspector.actions')
+    expectNoEnglish(harness.shell)
+    return harness
+  }
+  const builtin = (name: string, params: Record<string, JsonValue> = {}): ActionRef => ({
+    type: 'builtin',
+    name,
+    params,
+  })
+  const field = (key: string, type: FieldSchema['type'], on = 'TextField'): ComponentNode => ({
+    ...leaf(key),
+    type: on,
+    props: {},
+    schema: { type, validations: [] },
+  })
+  const setting = (value: JsonValue, address = 'two'): ActionRef =>
+    builtin('setValue', { address, value })
+  const refuses = (label: string, draft: string, says: string): void => {
+    commit(screen.getByLabelText(label), draft)
+    expect(screen.getByRole('alert').textContent).toBe(says)
+  }
+
+  it('says that a component raises no events', () => {
+    const { shell } = expectInspected(node('Divider'))
+    openTab('inspector.actions')
+    expect(screen.getByText(sentence('action.noEvents'))).toBeTruthy()
+    expectNoEnglish(shell)
+  })
+
+  it('adds and draws every action', () => {
+    const { shell } = expectActing([], undefined, {
+      actions: { doIt: { name: 'doIt', body: '', params: {} } },
+    })
+    for (const pick of [
+      ...['setValue', 'clearValue', 'focus', 'announce'].map((name) => 'builtin:' + name),
+      ...['setContext', 'validate', 'emit', 'halt', 'halt'].map((name) => 'builtin:' + name),
+      'code:doIt',
+    ]) {
+      choose(sentence('action.choose', { event: EVENT }), pick)
+      press('action.add')
+      expectNoEnglish(shell)
+    }
+    const stop = sentence('name.numbered', { name: sentence('actionName.halt'), number: 2 })
+    const action = sentence('action.onEvent', { action: stop, event: EVENT })
+    for (const key of ['action.moveUp', 'action.moveDown', 'action.remove'] as const)
+      expect(button(sentence(key, { action }))).toBeTruthy()
+  })
+
+  it('draws a target that is gone, one in a row, and a form without fields', () => {
+    expectActing([setting(null, 'gone'), builtin('focus', { nodeKey: 'gone' })])
+    const rows = (key: string, children: ComponentNode[]): ComponentNode => ({
+      ...field(key, 'array', 'Repeater'),
+      children,
+    })
+    const deep = [rows('outer', [leaf('shallow'), rows('inner', [leaf('deep')])])]
+    expectActing([setting(null, 'outer[0].inner[1].deep')], deep)
+    const { shell } = expectActing([setting(null, 'outer[0].shallow')], deep)
+    const row = sentence('targetField.row')
+    refuses(row, '0', sentence('actionValue.tooSmall', { limit: 1 }))
+    expectNoEnglish(shell)
+    refuses(row, '1.5', sentence('actionValue.notWhole'))
+    expectNoEnglish(shell)
+    refuses(row, '1000000000000000', sentence('actionValue.tooLarge', { limit: 999999999999999 }))
+    expectNoEnglish(shell)
+    expectActing([setting(null)], [])
+  })
+
+  it('draws a value for each type of field', () => {
+    const list = { ...field('two', 'string', 'Select') }
+    list.props = { options: fixed([{ label: '甲', value: '甲' }]) }
+    for (const [target, value] of [
+      [field('two', 'number'), 5],
+      [field('two', 'date'), null],
+      [field('two', 'boolean'), true],
+      [field('two', 'boolean'), '乙'],
+      [list, '甲'],
+      [list, '乙'],
+      [field('two', 'array'), []],
+      [field('two', 'object'), { 甲: 1 }],
+    ] as const)
+      expectActing([setting(value as JsonValue)], [target])
+  })
+
+  it('draws a value of each type where the target names none, and refuses a wrong one', () => {
+    const value = sentence('actionValue.value')
+    const asJson = sentence('actionValue.asJson', { value })
+    for (const [held, label, wrong] of [
+      ['電', value, []],
+      [true, value, []],
+      [
+        [],
+        asJson,
+        [
+          ['{', 'notJsonList'],
+          ['{}', 'notList'],
+        ],
+      ],
+      [
+        {},
+        asJson,
+        [
+          ['[', 'notJsonObject'],
+          ['[]', 'notObject'],
+        ],
+      ],
+    ] as const) {
+      const { shell } = expectActing([builtin('setContext', { path: 'p', value: held as never })])
+      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0)
+      for (const [draft, says] of wrong) {
+        refuses(label, draft, sentence(`actionValue.${says}`))
+        expectNoEnglish(shell)
+      }
+    }
+
+    const { shell } = expectActing([builtin('setContext', { path: 'p', value: 1 })])
+    const box = screen.getByLabelText<HTMLInputElement>(value)
+    // What a browser reports for text such as "-", which jsdom does not.
+    Object.defineProperty(box, 'validity', { value: { badInput: true } })
+    refuses(value, '2', sentence('actionValue.notNumber'))
+    expectNoEnglish(shell)
+  })
+
+  it('draws the data an event carries', () => {
+    expectActing([builtin('emit', { event: 'saved', payload: 1 })])
+    expect(button(sentence('actionValue.clearPayload'))).toBeTruthy()
+  })
+
+  it('draws a value that is JSON where editing JSON is turned off', () => {
+    const off = { rawEditing: false }
+    expectActing([setting({ 甲: 1 })], undefined, off)
+    expect(screen.getByText(sentence('targetField.locked'))).toBeTruthy()
+    expectActing([setting(null)], [field('two', 'array')], off)
+    expect(screen.getByText(sentence('actionValue.jsonOff'))).toBeTruthy()
+    expectActing([setting(5)], [field('two', 'array')], off)
+    expect(screen.getByText(sentence('actionValue.jsonOffWithValue', { value: 5 }))).toBeTruthy()
+  })
+
+  it('refuses parameters that are not a JSON object', () => {
+    const { shell } = expectActing([builtin('validate', { scope: '甲' })])
+    for (const [draft, says] of [
+      ['{', 'parameters.notJson'],
+      ['[]', 'parameters.notObject'],
+    ] as const) {
+      refuses(sentence('action.parameters'), draft, sentence(says))
+      expectNoEnglish(shell)
+    }
+  })
+})
+
+describe('the settings of a form in a language that does not exist', () => {
+  const doIt = { name: 'doIt', body: '1', params: {} }
+
+  it('draws the settings, and says why a language or a code action was refused', () => {
+    const { shell } = open({ ...twoFields(), actions: { doIt } })
+    learnJson(['ja', 'ko', 'KR', 'doIt'])
+    openTab('leftPane.settings')
+    expectNoEnglish(shell)
+    const refuses = (label: WordKey, draft: string, add: WordKey, says: string): void => {
+      fireEvent.change(screen.getByLabelText(sentence(label)), { target: { value: draft } })
+      press(add)
+      expect(screen.getByRole('alert').textContent).toBe(says)
+      expectNoEnglish(shell)
+      fireEvent.change(screen.getByLabelText(sentence(label)), { target: { value: '' } })
+    }
+    refuses('language.code', '1', 'language.add', sentence('language.codeNeeded'))
+    refuses('language.code', 'a-b-c', 'language.add', sentence('language.scriptUnsupported'))
+    const taken = sentence('language.exists', { language: 'ko' })
+    refuses('language.code', 'ko', 'language.add', taken)
+    refuses('codeAction.newName', '1', 'codeAction.add', sentence('keyProblem.characters'))
+    const exists = sentence('codeAction.exists', { action: 'doIt' })
+    refuses('codeAction.newName', 'doIt', 'codeAction.add', exists)
+  })
+
+  it('draws a code action that cannot be edited here', () => {
+    const { shell } = open({ ...twoFields(), actions: { doIt } }, { rawEditing: false })
+    learnJson(['ja', 'ko', 'doIt'])
+    openTab('leftPane.settings')
+    expect(screen.getByText(sentence('readOnly.code'))).toBeTruthy()
+    expectNoEnglish(shell)
+  })
+})
+
+describe('the style of a component in a language that does not exist', () => {
+  const expectStyled = (any: string, props: Partial<DesignerProps> = {}): Harness => {
+    const harness = open(formWith([{ ...node('Stack'), css: { any } }]), props)
+    learnJson(any)
+    openTab('leftPane.tree')
+    fireEvent.click(harness.treeRow('one'))
+    openTab('inspector.style')
+    expectNoEnglish(harness.shell)
+    return harness
+  }
+  const box = (key: WordKey): HTMLElement => screen.getAllByLabelText(sentence(key))[0]!
+  const refuses = (key: WordKey, draft: string, says: string): void => {
+    commit(box(key), draft)
+    expect(screen.getAllByRole('alert').map((each) => each.textContent)).toContain(says)
+  }
+
+  it('draws every control at every width', () => {
+    const { shell } = expectStyled('')
+    for (const device of ['desktop', 'tablet', 'mobile', 'any']) {
+      choose(sentence('style.appliesTo'), device)
+      expectNoEnglish(shell)
+    }
+  })
+
+  it('draws the style properties of every component in the kit', () => {
+    const { shell } = open(formWith([]))
+    for (const def of pretendKit.components.filter(({ root }) => !root)) {
+      fireEvent.click(within(shell).getByRole('button', { name: def.label }))
+      openTab('inspector.style')
+      expectNoEnglish(shell)
+    }
+  })
+
+  it('says what its controls cannot show', () => {
+    const custom = [
+      'text-align: justify',
+      'text-decoration-line: overline',
+      'font-family: Papyrus',
+      'width: calc(1px + 2px)',
+      'border-left-width: 4px',
+      'border-top-style: groove',
+      'border-top-color: red',
+      'border-top-left-radius: 3px',
+      'border-inline-start-width: 6px',
+      'background-color: var(--shade)',
+    ].join('; ')
+    expectStyled(custom)
+    expectStyled(custom, { rawEditing: false })
+    expectStyled('border-style: groove')
+    expectStyled('padding-inline-start: 1px; padding-inline-end: 2px')
+    // Each corner, and each side, set apart from the others.
+    const sides = ['top', 'right', 'bottom', 'left']
+    const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
+    const apart = [...sides.map((side) => [side, 'width']), ...corners.map((at) => [at, 'radius'])]
+    expectStyled(apart.map(([at, of], size) => `border-${at}-${of}: ${size + 1}px`).join('; '))
+  })
+
+  it('says why a value was refused', () => {
+    const { shell } = expectStyled('')
+    refuses('style.width', '-1', sentence('style.notSize'))
+    expectNoEnglish(shell)
+    refuses('style.textColor', '無', sentence('style.notColor'))
+    expectNoEnglish(shell)
+    refuses('css.width', 'url(//x)', sentence('css.valueRefused'))
+    expectNoEnglish(shell)
+    refuses('css.text', 'width: url(//x)', sentence('css.textRefused'))
+    expectNoEnglish(shell)
+  })
+
+  it('says that the text below has an open quote', () => {
+    for (const [rawEditing, says] of [
+      [true, 'css.unclosedInAdvanced'],
+      [false, 'css.unclosed'],
+    ] as const) {
+      const { shell } = expectStyled("content: 'x", { rawEditing })
+      refuses('style.width', '1', sentence(says))
+      expectNoEnglish(shell)
+    }
+    const { shell } = expectStyled("content: 'x")
+    refuses('css.width', '1px', sentence('css.unclosedBelow'))
+    expectNoEnglish(shell)
+  })
+
+  it('names what is stored and not applied', () => {
+    expectStyled('width: url(//x); color: red')
+    expectStyled('@')
+  })
+})
+
 /** Entries no test above can draw, each with what stands in the way. */
 const UNREACHED: Partial<Record<WordKey, string>> = {
   'documentProblem.notJson': 'text that JSON.parse read holds only JSON values',
@@ -1048,11 +1354,6 @@ const UNREACHED: Partial<Record<WordKey, string>> = {
     ]),
   ),
   'component.notDuplicated': 'converted later: the canvas',
-  'action.remove': 'converted later: Actions and Settings',
-  'language.remove': 'converted later: Settings',
-  'readOnly.code': 'converted later: Settings',
-  'valueType.list': 'converted later: Actions',
-  'valueType.group': 'converted later: Actions',
 }
 
 // Reads what the tests above drew, so it fails when run alone.

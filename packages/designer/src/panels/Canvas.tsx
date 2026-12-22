@@ -49,6 +49,7 @@ import {
   visiblePart,
 } from '../geometry.js'
 import type { DesignerApi } from '../store.js'
+import { useWording } from '../words/Say.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { PreviewData } from './PreviewData.js'
 import { BUILTIN_NAMES } from './names.js'
@@ -117,6 +118,7 @@ export function Canvas({
   preview,
   onPreview,
 }: CanvasProps): ReactNode {
+  const { say } = useWording()
   const diagnosticsId = useId()
   const [diagnostics, setDiagnostics] = useState(false)
 
@@ -308,12 +310,12 @@ export function Canvas({
           notes.push(`Event “${effect.event}” requested. Preview only; no data was sent.`)
         else if (effect.kind !== 'emit' && effect.kind !== 'validate')
           notes.push(
-            `Action “${BUILTIN_NAMES[effect.kind]}” is for the website to carry out; Preview did not apply it.`,
+            `Action “${say(BUILTIN_NAMES[effect.kind])}” is for the website to carry out; Preview did not apply it.`,
           )
       }
       setActionNote(notes.join(' '))
     },
-    [preview, checkAnswers, current, setActionNote],
+    [preview, checkAnswers, current, say, setActionNote],
   )
 
   /**

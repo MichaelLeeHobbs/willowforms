@@ -52,6 +52,7 @@ const BORDER_STYLES: Record<string, Word> = {
   dotted: word('border.styleDotted'),
   double: word('border.styleDouble'),
 }
+/* eslint-disable words/no-restricted-syntax -- font names, the same in every language. */
 const FONTS = [
   [word('font.default'), ''],
   [word('font.system'), 'system-ui, sans-serif'],
@@ -65,6 +66,8 @@ const FONTS = [
   ['Cambria', 'Cambria, Georgia, serif'],
   ['Times New Roman', '"Times New Roman", serif'],
 ] as const
+/* eslint-enable words/no-restricted-syntax -- the end of the font names. */
+const UNITS = ['px', 'rem', 'em'] as const
 
 interface Applied {
   /** Empty when `custom` is what applies. */
@@ -423,7 +426,9 @@ export function FriendlyStyle({
           >
             <WordOption value="" word={word('style.default')} />
             {/* Disabled, because it names no style that all four sides could be given. */}
-            {appearance.each && <WordOption value="custom" disabled word={word('style.custom')} />}
+            {appearance.each ? (
+              <WordOption value="custom" disabled word={word('style.custom')} />
+            ) : null}
             {appearance.all && !Object.hasOwn(BORDER_STYLES, appearance.all) && (
               <WordOption
                 value={appearance.all}
@@ -434,9 +439,9 @@ export function FriendlyStyle({
               <WordOption key={style} value={style} word={name} />
             ))}
           </select>
-          {appearance.each && (
+          {appearance.each ? (
             <CustomValue id={id + '-appearance-custom'} value={appearance.each} replace="another" />
-          )}
+          ) : null}
         </div>
         <Color
           label={word('border.color')}
@@ -520,13 +525,14 @@ function Length({
             if (stored === '' || onChange(stored + e.target.value).ok) setChosenUnit(e.target.value)
           }}
         >
-          <option value="px">px</option>
-          <option value="rem">rem</option>
-          <option value="em">em</option>
-          {percent && <option value="%">%</option>}
+          {[...UNITS, ...(percent ? (['%'] as const) : [])].map((each) => (
+            <option key={each} value={each}>
+              {each}
+            </option>
+          ))}
         </select>
       </span>
-      {custom && <CustomValue id={id + '-custom'} value={custom} replace="size" />}
+      {custom ? <CustomValue id={id + '-custom'} value={custom} replace="size" /> : null}
     </div>
   )
 }
@@ -582,7 +588,7 @@ function Color({
         colourOnly
         onChange={onChange}
       />
-      {custom && <CustomValue id={id + '-custom'} value={custom} replace="color" />}
+      {custom ? <CustomValue id={id + '-custom'} value={custom} replace="color" /> : null}
     </div>
   )
 }

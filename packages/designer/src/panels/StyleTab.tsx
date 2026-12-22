@@ -30,9 +30,11 @@ interface Control {
 const CONTROLS: Control[] = [
   { name: 'padding', label: word('css.padding'), example: word('css.paddingExample') },
   { name: 'margin', label: word('css.margin'), example: word('css.marginExample') },
+  // eslint-disable-next-line words/no-restricted-syntax -- CSS, the same in every language.
   { name: 'text-align', label: word('css.align'), example: 'start, center, end' },
   { name: 'width', label: word('css.width'), example: '100%, 320px' },
   { name: 'background', label: word('css.background'), example: 'var(--brand), #eee' },
+  // eslint-disable-next-line words/no-restricted-syntax -- CSS, the same in every language.
   { name: 'border', label: word('css.border'), example: '1px solid #ccc' },
   { name: 'border-radius', label: word('css.radius'), example: '6px' },
 ]
