@@ -175,6 +175,18 @@ describe('a designer with raw editing turned off', () => {
     expect(screen.getByText(/Enter a size to replace it/)).toBeTruthy()
   })
 
+  it('refuses a size over an unclosed quote without naming Advanced CSS', async () => {
+    const { inspect } = setup(false, (document) => {
+      document.root.children![0]!.css = { any: 'font-family: "Arial' }
+    })
+    await inspect('email', 'Style')
+    const size = screen.getByLabelText('Text size')
+    fireEvent.change(size, { target: { value: '20' } })
+    fireEvent.blur(size)
+
+    expect(describedBy(size)).toMatch(/unclosed quote or bracket, so nothing can be added/)
+  })
+
   it('HOST-DSGN-10: offers no expression for a property, Show when or Apply when', async () => {
     const { inspect, user } = setup(false)
     await inspect('plain', 'Properties')

@@ -51,6 +51,32 @@ describe('renaming answer references', () => {
     expect(result.current.document).toEqual(document)
   })
 
+  it('LOC-TRN-10: leaves translation keys and their translations as they were', () => {
+    const document = createDocument('Translated', 'translated')
+    const props: ComponentNode['props'] = {
+      label: { kind: 'i18n', key: 'email_label' },
+      options: { kind: 'static', value: [{ label: 'A', value: 'a', labelKey: 'email_options_a' }] },
+    }
+    const validations: ValidationRule[] = [
+      { key: 'required', message: { kind: 'i18n', key: 'email_required_message' } },
+    ]
+    document.root.children = [{ ...field('email'), props, schema: { type: 'string', validations } }]
+    const texts = { email_label: 'Email', email_options_a: 'A', email_required_message: 'Needed' }
+    document.translations = { 'en-US': texts, fr: { email_label: 'Courriel' } }
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.renameKey('email', 'contactEmail')
+    })
+
+    const renamed = findNode(result.current.document.root, 'contactEmail')
+    expect(renamed?.props).toEqual(props)
+    expect(renamed?.schema?.validations).toEqual(validations)
+    expect(result.current.document.translations).toEqual({
+      'en-US': texts,
+      fr: { email_label: 'Courriel' },
+    })
+  })
+
   it('keeps form and row references separate when both scopes use the same answer name', () => {
     const document = createDocument('Scoped answers', 'scopes')
     document.root.children = [
