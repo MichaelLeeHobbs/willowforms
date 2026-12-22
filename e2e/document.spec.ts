@@ -284,6 +284,20 @@ test('focus stays inside the open dialog', async ({ designer }) => {
   expect([...inside]).toEqual(expect.arrayContaining(['Close', 'Apply', 'Copy', 'Revert']))
 })
 
+test('A11Y-KBD-20: one Escape closes the JSON dialog, which puts no text back', async ({
+  designer,
+}) => {
+  const before = await designer.rootChildren()
+  await designer.page.getByRole('button', { name: 'JSON' }).click()
+  const json = designer.page.getByLabel('Form document JSON')
+  await json.fill('{ "unsaved": true }')
+
+  await designer.page.keyboard.press('Escape')
+
+  await expect(json).toHaveCount(0)
+  await expect.poll(() => designer.rootChildren()).toEqual(before)
+})
+
 test('Escape closes the dialog and leaves the document alone', async ({ designer }) => {
   const before = await designer.rootChildren()
   await designer.page.getByRole('button', { name: 'JSON' }).click()

@@ -133,7 +133,7 @@ here: `e2e/viewport.spec.ts` selects and drags at 390px wide.
 
 ## Narrow layouts and Preview
 
-Below 960px of shell width, authoring panels use modal drawers opened by the **Components and structure** and **Component properties** buttons. They leave the canvas width available when closed. Each drawer has a close button, which takes focus when the drawer opens, traps keyboard focus, closes with Escape, and restores focus to its opener. Adding a palette component closes the drawer so the result is visible; on narrow layouts palette insertion uses its click/keyboard action, while the Tree retains keyboard rearrangement. Desktop collapsed-panel preferences are independent of drawer state. Crossing the breakpoint remounts panel-local tab state. Growing past it closes an open drawer and moves focus to the shell, because the opener is gone.
+Below 960px of shell width, authoring panels use modal drawers opened by the **Components and structure** and **Component properties** buttons. They leave the canvas width available when closed. Each drawer has a close button, which takes focus when the drawer opens, traps keyboard focus, closes with Escape once any unsaved text is put back, and restores focus to its opener. Adding a palette component closes the drawer so the result is visible; on narrow layouts palette insertion uses its click/keyboard action, while the Tree retains keyboard rearrangement. Desktop collapsed-panel preferences are independent of drawer state. Crossing the breakpoint remounts panel-local tab state. Growing past it closes an open drawer and moves focus to the shell, because the opener is gone.
 
 Preview hides the authoring panels and their openers at every width without changing desktop collapse preferences. Returning to editing restores those preferences and leaves focus on the Preview toggle. Preview disables shell document-editing shortcuts. Diagnostics are optional rather than taking space from the form by default.
 
@@ -191,7 +191,7 @@ rules are:
 - **Backspace removes a component only from its focused tree row or from the shell itself**, never from a button, not even the row's own Remove button. Delete pressed on a button removes the selected component, whichever row the button is in.
 - **Shortcuts do not fire while typing.** A handler that undid the document because someone typed `z`
   in a label would be worse than no shortcut. A checkbox, a radio button, a select and a slider hold no text, so shortcuts fire from them.
-- **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer closes it and leaves the selection.
+- **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer closes it and leaves the selection. In a box holding text not yet saved, the first press puts the saved text back and the next closes the drawer.
 - **Shortcuts work when the host shows the designer in its own dialog.** The browser also uses Escape to close that dialog, so the designer takes the key while it has something to undo with it: a drag or a pane divider's move to abandon, typed text to put back, or a selection to clear. The next Escape closes the dialog. A narrow layout's drawer closes the same way, after typed text is put back.
 
 ### Known conflict

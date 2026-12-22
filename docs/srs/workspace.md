@@ -86,7 +86,7 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 | WORK-NARR-03 | The system shall give the canvas the designer's full width in a narrow layout while no drawer is open.                                   | P1  | Test   | Accepted                   |
 | WORK-NARR-04 | The system shall show in each drawer the same pane, with the same tabs, that a wide layout shows.                                        | P1  | Test   | Accepted                   |
 | WORK-NARR-05 | The system shall close an open drawer from a close button inside it.                                                                     | P1  | Test   | Accepted                   |
-| WORK-NARR-06 | The system shall close an open drawer when the author presses Escape.                                                                    | P1  | Test   | Accepted                   |
+| WORK-NARR-06 | The system shall close an open drawer when the author presses Escape.                                                                    | P1  | Test   | Superseded by WORK-NARR-14 |
 | WORK-NARR-07 | The system shall close the drawer once a component is added from its palette.                                                            | P2  | Test   | Accepted                   |
 | WORK-NARR-08 | The system shall close the drawer once a starting layout is inserted from it.                                                            | P2  | Test   | Accepted                   |
 | WORK-NARR-09 | The system may leave dragging from the palette out of a narrow layout, where palette entries add by click or keyboard activation.        | P3  | Test   | Accepted                   |
@@ -94,6 +94,7 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 | WORK-NARR-11 | The system shall restore the wide layout's pane widths and collapsed or open states when the designer grows back to 960 pixels or wider. | P2  | Test   | Superseded by WORK-NARR-12 |
 | WORK-NARR-12 | The system shall restore the wide layout's pane widths when the designer grows back to 960 pixels or wider.                              | P2  | Test   | Accepted                   |
 | WORK-NARR-13 | The system shall restore the wide layout's collapsed or open pane states when the designer grows back to 960 pixels or wider.            | P2  | Test   | Accepted                   |
+| WORK-NARR-14 | The system shall close an open drawer when the author presses Escape, unless that press put back text the author had not yet saved.      | P1  | Test   | Accepted                   |
 
 - WORK-NARR-01: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("Below 960px of shell width"); e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form" (at 800 pixels wide); e2e/focused-preview.spec.ts "phone authoring panels are keyboard-accessible drawers and leave Preview usable". The breakpoint is the designer's own width, not the window's (packages/designer/src/ResponsivePanel.tsx); e2e/focused-preview.spec.ts "WORK-NARR-01" sizes the designer apart from the window. Drafted to "require drawers only", which the developer accepted on 2026-11-25 (README change log).
 - WORK-NARR-02: source: docs/spec/04-shell.md "Narrow layouts and Preview"; e2e/focused-preview.spec.ts "phone authoring panels are keyboard-accessible drawers and leave Preview usable" and "WORK-NARR-02". That Preview hides these controls belongs to `PREV`.
@@ -107,6 +108,7 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 - WORK-NARR-11: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("Desktop collapsed-panel preferences are independent of drawer state"); e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form" (widths return at 1600). No test checks that a collapsed pane stays collapsed across the breakpoint.
 - WORK-NARR-12: source: independent review of PR 273 on 2026-12-07. Replaces WORK-NARR-11, splitting its two behaviours; see WORK-NARR-13.
 - WORK-NARR-13: source: independent review of PR 273 on 2026-12-07. The other half of WORK-NARR-11; see WORK-NARR-12. e2e/focused-preview.spec.ts "WORK-NARR-13".
+- WORK-NARR-14: source: issue #743 and the developer's decision on 2026-12-22 (README change log). Replaces WORK-NARR-06, which had no exception for unsaved text; the next press closes the drawer. e2e/focused-preview.spec.ts "WORK-NARR-14, A11Y-KBD-20". Dialogs are `A11Y-KBD-20`; Escape during a drag in the drawer is `BUILD-DND-15`: that press abandons the drag and leaves the drawer open.
 
 ## Designer-wide behaviour (SHELL)
 

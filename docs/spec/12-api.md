@@ -27,7 +27,7 @@ implies for `Designer`: `useDesigner`, `DesignerApi` and `RenameResult` carry no
 imported value goes through `loadDocument` first, which migrates it, fills its defaults and then calls
 `validateDocument` (see [01-document-model.md](01-document-model.md#versioning-and-migration)).
 
-The hook's `addPreset(id, kit, parentKey?)` inserts one of the built-in authoring compositions (`'section'`, `'statistics'`, or `'entry'`, exported as `PresetId`). It returns whether insertion succeeded and creates one history entry. The kit must support the composition; an unavailable preset or refused insertion leaves the document, selection, and history unchanged. Both `addPreset` and `addComponent` throw the error of a kit `defaultRenderWhen` that throws, with the document, selection, and history likewise unchanged ([03-components.md](03-components.md)).
+The hook's `addPreset(id, kit, parentKey?)` inserts one of the built-in authoring compositions (`'section'`, `'statistics'`, or `'entry'`, exported as `PresetId`). It returns whether insertion succeeded and creates one history entry. `addPreset`, and `addComponent` when it is given no `index`, place the new component where the palette would with `parentKey` selected: last in a container, or after a component that takes no children, but ahead of a final part that only submits the form. The kit must support the composition; an unavailable preset or refused insertion leaves the document, selection, and history unchanged. Both `addPreset` and `addComponent` throw the error of a kit `defaultRenderWhen` that throws, with the document, selection, and history likewise unchanged ([03-components.md](03-components.md)).
 
 ## Embedding the designer
 

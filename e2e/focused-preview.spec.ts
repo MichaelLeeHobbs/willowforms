@@ -123,6 +123,29 @@ test('WORK-SHELL-12: undo and redo work inside a phone drawer, where Escape only
   await expect(page.locator('.fs-selection--active')).toHaveCount(1)
 })
 
+test('WORK-NARR-14, A11Y-KBD-20: Escape puts unsaved text back before it closes a phone drawer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Components and structure', exact: true }).click()
+  await page.getByRole('tab', { name: 'Tree' }).click()
+  await page.locator('[data-fs-tree-row="email"]').click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Component properties', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Component properties', exact: true })
+  const key = drawer.getByRole('textbox', { name: 'Key', exact: true })
+  await key.fill('workEmail')
+
+  await page.keyboard.press('Escape')
+  await expect(key).toHaveValue('email')
+  await expect(drawer).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(page.locator('.fs-canvas__surface [data-fs-key="email"]')).toHaveCount(1)
+})
+
 for (const [where, width] of [
   ['the Properties pane', 1280],
   ['its drawer', 390],
