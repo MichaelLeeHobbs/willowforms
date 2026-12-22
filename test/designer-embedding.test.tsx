@@ -87,4 +87,108 @@ describe('embedded designers', () => {
     fireEvent.click(shell.getByRole('button', { name: 'Undo' }))
     expect(drawn(), 'its undo history').toEqual(['emailField', 'cityField'])
   })
+
+  describe('in a French page, editing a German form with a Spanish translation', () => {
+    const plz: ComponentNode = {
+      ...email,
+      key: 'plzField',
+      props: { label: prop('Postleitzahl'), helperText: { kind: 'i18n', key: 'hint' } },
+      events: {
+        onChange: [{ name: 'announce', type: 'builtin', params: { message: 'Danke' } }],
+      },
+      schema: {
+        type: 'string',
+        validations: [{ key: 'required', message: prop('Bitte angeben') }],
+      },
+    }
+    const farbe: ComponentNode = {
+      key: 'farbeField',
+      type: 'Select',
+      props: { label: prop('Farbe'), options: prop([{ value: 'r', label: 'Rot' }]) },
+    }
+
+    function openGerman(): { shell: ReturnType<typeof render>; pick: (key: string) => void } {
+      const form = createDocument('Anmeldung', 'anmeldung')
+      form.root.children = [plz, farbe]
+      form.languages = [
+        { code: 'de', name: 'Deutsch', bidi: 'ltr' },
+        { code: 'es', name: 'Español', bidi: 'ltr' },
+      ]
+      form.defaultLanguage = 'de'
+      form.translations = { de: { hint: 'Fünf Ziffern' }, es: { hint: 'Cinco cifras' } }
+      const shell = render(
+        <Designer initialDocument={form} kit={htmlKit} rendererKit={htmlRendererKit} />,
+        { wrapper: ({ children }: { children: ReactNode }) => <div lang="fr">{children}</div> },
+      )
+      const pick = (key: string): void => {
+        fireEvent.click(
+          shell.container.querySelector('.fs-canvas__frame [data-fs-key="' + key + '"]')!,
+        )
+      }
+      return { shell, pick }
+    }
+
+    const languageOf = (element: Element): string | null | undefined =>
+      element.closest('[lang]')?.getAttribute('lang')
+
+    it("A11Y-SR-26: marks the designer's own text as English and the form as German, on the canvas and in Preview", () => {
+      const { shell, pick } = openGerman()
+      const inForm = (): Element =>
+        within(shell.container.querySelector<HTMLElement>('.fs-canvas__frame')!).getByText(
+          'Postleitzahl',
+        )
+      pick('plzField')
+
+      const own = [
+        shell.getByRole('button', { name: 'Undo' }),
+        shell.getByRole('tab', { name: 'Tree' }),
+        shell.getByRole('tab', { name: 'Rules' }),
+        shell.getByText('Helper text', { selector: 'label' }),
+        ...shell.getAllByRole('status'),
+        shell.container.querySelector('dialog')!,
+      ]
+      for (const element of own)
+        expect(languageOf(element), element.outerHTML.slice(0, 80)).toBe('en')
+      expect(languageOf(inForm()), 'on the canvas').toBe('de')
+
+      fireEvent.click(shell.getByRole('button', { name: 'Preview' }))
+      expect(languageOf(shell.getByRole('button', { name: 'Diagnostics' }))).toBe('en')
+      expect(languageOf(inForm()), 'in Preview').toBe('de')
+    })
+
+    it("A11Y-SR-27: marks each of the form's own words the designer shows with the language they are in", () => {
+      const { shell, pick } = openGerman()
+      const holding = (value: string): string | null | undefined =>
+        languageOf(
+          within(shell.container.querySelector<HTMLElement>('.fs-inspector')!).getByDisplayValue(
+            value,
+          ),
+        )
+      expect(languageOf(shell.getByRole('heading', { level: 1, name: 'Anmeldung' }))).toBe('de')
+
+      fireEvent.click(shell.getByRole('tab', { name: 'Tree' }))
+      const row = shell.container.querySelector<HTMLElement>('[data-fs-tree-row="plzField"]')!
+      expect(languageOf(within(row).getByText('Postleitzahl')), 'its text in the tree').toBe('de')
+      expect(languageOf(within(row).getByText('plzField')), 'its key in the tree').toBe('en')
+
+      pick('plzField')
+      expect(holding('Postleitzahl'), 'a text property').toBe('de')
+      expect(holding('Fünf Ziffern'), 'the default language of a translation').toBe('de')
+      expect(holding('Cinco cifras'), 'another language of a translation').toBe('es')
+      fireEvent.click(shell.getByRole('tab', { name: 'Rules' }))
+      expect(holding('Bitte angeben'), 'a rule message').toBe('de')
+      fireEvent.click(shell.getByRole('tab', { name: 'Actions' }))
+      expect(holding('Danke'), 'an announced message').toBe('de')
+      expect(
+        languageOf(shell.getByRole('textbox', { name: 'Message' }).closest('label')!),
+        "that field's label",
+      ).toBe('en')
+      pick('farbeField')
+      fireEvent.click(shell.getByRole('tab', { name: 'Properties' }))
+      expect(holding('Rot'), "a choice's label").toBe('de')
+
+      fireEvent.click(shell.getByRole('tab', { name: 'Settings' }))
+      expect(languageOf(shell.getByDisplayValue('Anmeldung')), 'the form name').toBe('de')
+    })
+  })
 })

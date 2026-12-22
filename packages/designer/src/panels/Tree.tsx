@@ -21,6 +21,8 @@ export interface TreeProps {
   root: ComponentNode
   kit: Kit
   textOf: (node: ComponentNode) => string
+  /** The language that text is in. */
+  language: string
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (key: string) => boolean
@@ -41,6 +43,7 @@ export function Tree({
   root,
   kit,
   textOf,
+  language,
   selectedKey,
   onSelect,
   onRemove,
@@ -141,12 +144,12 @@ export function Tree({
   const defs = useMemo(() => indexKit(kit), [kit])
 
   const describe = useCallback(
-    (node: ComponentNode): string => {
-      const type = defs.get(node.type)?.label ?? node.type
-      const text = textOf(node)
-      return text ? text + ' · ' + type : type
-    },
-    [defs, textOf],
+    (node: ComponentNode): Description => ({
+      type: defs.get(node.type)?.label ?? node.type,
+      text: textOf(node),
+      language,
+    }),
+    [defs, textOf, language],
   )
 
   const removeTreeRow = useCallback(
@@ -320,10 +323,16 @@ export function Tree({
   )
 }
 
+interface Description {
+  type: string
+  text: string
+  language: string
+}
+
 interface TreeItemProps {
   node: ComponentNode
   depth: number
-  describe: (node: ComponentNode) => string
+  describe: (node: ComponentNode) => Description
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (node: ComponentNode) => void
@@ -350,7 +359,7 @@ function TreeItem({
   isRoot = false,
 }: TreeItemProps): ReactNode {
   const selected = node.key === selectedKey
-  const description = describe(node)
+  const { type, text, language } = describe(node)
   const children = node.children ?? []
   const drop = target?.rowKey === node.key ? target.mode : undefined
 
@@ -375,8 +384,14 @@ function TreeItem({
         onKeyDown={(e) => onTreeRowKeyDown(node, e)}
       >
         <span className="fs-tree__key">{node.key}</span>
-        <span className="fs-tree__type" title={description}>
-          {description}
+        <span className="fs-tree__type" title={text ? text + ' · ' + type : type}>
+          {text && (
+            <>
+              <span lang={language}>{text}</span>
+              {' · '}
+            </>
+          )}
+          {type}
         </span>
         {!isRoot && (
           <RemoveButton

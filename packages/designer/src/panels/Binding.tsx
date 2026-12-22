@@ -267,6 +267,7 @@ export function TranslationEditor({
                 id={fieldId}
                 type="text"
                 dir={language.bidi}
+                lang={tag}
                 value={text}
                 {...(missingId && tag === defaultLanguage
                   ? { 'aria-invalid': true, 'aria-describedby': missingId }

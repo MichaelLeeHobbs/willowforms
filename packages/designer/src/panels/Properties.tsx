@@ -323,6 +323,7 @@ export function PropRow({
     'aria-describedby': described,
   }
   const isSet = value !== undefined
+  const ownWords = schema.localizable ? { lang: defaultLanguage } : {}
   // The value an unbound row shows, and none for a binding.
   const raw =
     value?.kind === 'static' ? value.value : value?.kind === undefined ? defaultValue : undefined
@@ -454,6 +455,7 @@ export function PropRow({
           <textarea
             id={id}
             rows={3}
+            {...ownWords}
             {...flagged}
             value={typeof raw === 'string' ? raw : ''}
             onChange={(e) => set(e.target.value)}
@@ -512,6 +514,7 @@ export function PropRow({
             hintId={described}
             value={raw}
             {...(node ? { node } : {})}
+            language={defaultLanguage}
             onChange={set}
           />
         ) : noEditor ? null : json ? (
@@ -548,6 +551,7 @@ export function PropRow({
           <input
             id={id}
             type="text"
+            {...ownWords}
             value={typeof raw === 'string' ? raw : ''}
             placeholder={placeholder}
             {...flagged}

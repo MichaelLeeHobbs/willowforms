@@ -35,7 +35,7 @@ To replace the document a designer is editing, change its React `key` so a new o
 
 ## English only
 
-The designer's own interface, its labels, messages and announcements, is in English, and there is no prop to replace them. The names of components and of their properties come from the kit, so a kit of your own can give them in another language. The forms it makes are not limited to English: an author can translate their labels, help text and messages.
+The designer's own interface, its labels, messages and announcements, is in English, and there is no prop to replace them. The names of components and of their properties come from the kit, so a kit of your own can give them in another language, though a screen reader is told they are English like the rest of the interface. The forms it makes are not limited to English: an author can translate their labels, help text and messages.
 
 ## No component library
 

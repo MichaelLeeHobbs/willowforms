@@ -125,7 +125,7 @@ export function ListLabelTranslations({
           const key = keys[at]
           return (
             <fieldset key={at} className="fs-options-editor__row">
-              <legend>{String(at + 1) + '. ' + label}</legend>
+              <legend lang={defaultLanguage}>{String(at + 1) + '. ' + label}</legend>
               <ul className="fs-binding__languages">
                 {others.map((language, index) => {
                   const tag = languageTag(language)
@@ -137,6 +137,7 @@ export function ListLabelTranslations({
                         id={fieldId}
                         type="text"
                         dir={language.bidi}
+                        lang={tag}
                         placeholder={label}
                         value={key ? textFor(bundleFor(translations, tag), key) : ''}
                         onChange={(event) => {
