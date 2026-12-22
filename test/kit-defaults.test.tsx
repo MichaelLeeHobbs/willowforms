@@ -46,9 +46,9 @@ for (const [kit, renderer] of [
       expect(definition?.defaultProps['level']).toBe('h2')
     })
 
-    const EMPTIED = kit.components.flatMap(({ type, dataBound }) =>
+    const EMPTIED = kit.components.flatMap<[string, string]>(({ type, dataBound }) =>
       type === 'Heading' || type === 'Text' ? [[type, 'text']] : dataBound ? [[type, 'label']] : [],
-    ) as [string, string][]
+    )
 
     it('KIT-OBL-27: has a heading, a text and questions to empty', () => {
       expect(EMPTIED.map(([type]) => type)).toEqual(
