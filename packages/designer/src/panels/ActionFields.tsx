@@ -430,10 +430,10 @@ function ValueField({
           type="button"
           className="fs-action__clear"
           onClick={(event) => {
-            const field = event.currentTarget.previousElementSibling
+            const { previousElementSibling: field, parentElement: fields } = event.currentTarget
             focusAfter(
               () => onChange(null),
-              () => [field],
+              () => [field, fields],
             )
           }}
         >
