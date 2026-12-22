@@ -20,8 +20,6 @@ import LinearProgress from '@mui/material/LinearProgress'
 import Link from '@mui/material/Link'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
-import type { TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { Children, useId } from 'react'
 import type { ReactNode } from 'react'
@@ -29,6 +27,8 @@ import type { CSSObject, Theme } from '@mui/material/styles'
 import { REPEATER_TEXT, SEVERITY_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
+import { LabelledField } from './LabelledField.js'
+import type { LabelledFieldProps } from './LabelledField.js'
 import { RestingTheme } from './RestingTheme.js'
 import { hostRings, paletteOf } from './theme-parts.js'
 
@@ -116,14 +116,18 @@ const FIELD_RING = (theme: Theme): CSSObject =>
         },
       }
 
+/** Breaks a word wider than its field, which would otherwise run past the field's edge. */
+const LONG_WORDS = { overflowWrap: 'anywhere' } as const
+
 function fieldLayout(
   props: NodeRendererProps['props'],
   error: string | undefined,
   required: boolean,
   defaultWidth: number,
-): Pick<TextFieldProps, 'sx' | 'slotProps' | 'helperText' | 'required'> {
+): Pick<LabelledFieldProps, 'inline' | 'sx' | 'slotProps' | 'helperText' | 'required'> {
   const inline = bool(props['inlineLabel'])
   return {
+    inline,
     required,
     helperText: inline
       ? (error ?? str(props['helperText']))
@@ -143,23 +147,6 @@ function fieldLayout(
         ...alertWhenError(error),
         ...(inline ? { sx: { gridColumn: '1 / -1', marginLeft: 0 } } : {}),
       },
-      ...(inline
-        ? {
-            input: { notched: false },
-            inputLabel: {
-              shrink: true,
-              sx: {
-                position: 'static',
-                transform: 'none',
-                fontSize: '13px',
-                lineHeight: 1.25,
-                whiteSpace: 'normal',
-                maxWidth: 'none',
-                overflow: 'visible',
-              },
-            },
-          }
-        : {}),
     },
   }
 }
@@ -242,7 +229,7 @@ function RepeaterNode({
         aria-describedby={messageId}
       >
         {title && (
-          <FormLabel component="div" id={id + '-label'} required={required}>
+          <FormLabel component="div" id={id + '-label'} required={required} sx={LONG_WORDS}>
             {title}
           </FormLabel>
         )}
@@ -284,7 +271,7 @@ function RepeaterNode({
         ref={addButton}
         type="button"
         size="small"
-        sx={RING_ON_FOCUS}
+        sx={[LONG_WORDS, RING_ON_FOCUS]}
         disabled={rows.length >= limits.max}
         onClick={() => onChange([...rows, {}])}
       >
@@ -368,7 +355,7 @@ function TextFieldNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
@@ -403,7 +390,7 @@ function NumberFieldNode({
   const id = useId()
   const layout = fieldLayout(props, error, required, 80)
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
@@ -438,7 +425,12 @@ function CheckboxNode({
 }: NodeRendererProps): ReactNode {
   const messageId = useId()
   return (
-    <FormControl {...nodeProps} error={Boolean(error)} disabled={bool(props['disabled'])}>
+    <FormControl
+      {...nodeProps}
+      sx={LONG_WORDS}
+      error={Boolean(error)}
+      disabled={bool(props['disabled'])}
+    >
       <FormControlLabel
         label={str(props['label'])}
         required={required}
@@ -479,7 +471,7 @@ function SelectNode({
   const id = useId()
   const layout = fieldLayout(props, error, required, 120)
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       select
@@ -507,7 +499,7 @@ function SelectNode({
           </MenuItem>
         )
       })}
-    </TextField>
+    </LabelledField>
   )
 }
 
@@ -664,7 +656,7 @@ function TextAreaNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
@@ -746,7 +738,12 @@ function SwitchNode({
 }: NodeRendererProps): ReactNode {
   const messageId = useId()
   return (
-    <FormControl {...nodeProps} error={Boolean(error)} disabled={bool(props['disabled'])}>
+    <FormControl
+      {...nodeProps}
+      sx={LONG_WORDS}
+      error={Boolean(error)}
+      disabled={bool(props['disabled'])}
+    >
       <FormControlLabel
         label={str(props['label'])}
         required={required}
@@ -804,6 +801,7 @@ function RadioGroupNode({
     <FormControl
       {...nodeProps}
       component="fieldset"
+      sx={LONG_WORDS}
       error={Boolean(error)}
       disabled={bool(props['disabled'])}
     >
@@ -847,7 +845,7 @@ function RadioItemNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const value = str(props['value'])
 
   return (
-    <Box {...nodeProps}>
+    <Box {...nodeProps} sx={LONG_WORDS}>
       <FormControlLabel
         value={value}
         checked={group ? value !== '' && group.value === value : false}
@@ -873,12 +871,14 @@ function DatePickerNode({
   const id = useId()
   // A native date input: MUI's DatePicker needs `@mui/x-date-pickers` and a date library.
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
       sx={FIELD_RING}
       type="date"
+      // Without this the label sits on top of the browser's date placeholder.
+      shrink
       {...autofillProps(props['autocomplete'])}
       required={required}
       label={str(props['label'])}
@@ -888,8 +888,6 @@ function DatePickerNode({
       helperText={message(error, str(props['helperText']))}
       slotProps={{
         formHelperText: alertWhenError(error),
-        // Without this the label sits on top of the browser's date placeholder.
-        inputLabel: { shrink: true },
         htmlInput: {
           ...requiredInput(required),
           ...(str(props['min']) ? { min: str(props['min']) } : {}),

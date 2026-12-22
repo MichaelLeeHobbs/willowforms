@@ -333,9 +333,9 @@ describe('what a row says', () => {
     render(<Designer initialDocument={form} kit={named} rendererKit={rendererKit} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
 
-    expect(rowText('textField')).toBe('textFieldFull name · Text field')
-    expect(rowText('textField2')).toBe('textField2Text field')
-    expect(rowText('gone')).toBe('goneUnknown')
+    expect(rowText('textField')).toBe('textField Full name · Text field')
+    expect(rowText('textField2')).toBe('textField2 Text field')
+    expect(rowText('gone')).toBe('gone Unknown')
   })
 })
 

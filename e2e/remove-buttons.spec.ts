@@ -149,12 +149,17 @@ test('a Remove button makes no tree row taller, and stays inside its row', async
       all.map((row) => {
         const { top, bottom, height } = row.getBoundingClientRect()
         const button = row.querySelector('button')?.getBoundingClientRect()
-        return { height, inside: !button || (button.top >= top && button.bottom <= bottom) }
+        const text = row.querySelector('.fs-tree__text')!.getBoundingClientRect().height
+        const { minHeight, paddingTop, paddingBottom } = getComputedStyle(row)
+        const needed = text + parseFloat(paddingTop) + parseFloat(paddingBottom)
+        return {
+          added: Math.round(height - Math.max(parseFloat(minHeight), needed)),
+          inside: !button || (button.top >= top && button.bottom <= bottom),
+        }
       }),
     )
-    const [root, ...others] = measured
-    expect(others.length).toBeGreaterThan(0)
-    for (const row of others) expect(row).toEqual({ height: root?.height, inside: true })
+    expect(measured.length).toBeGreaterThan(1)
+    for (const row of measured) expect(row).toEqual({ added: 0, inside: true })
   }
   expect((await designer.row('root').boundingBox())?.height).toBe(24)
 })
