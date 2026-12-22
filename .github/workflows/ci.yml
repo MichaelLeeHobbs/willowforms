@@ -198,7 +198,7 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Keep above `globalTimeout` in playwright.engines.config.ts plus the steps around the suite.
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       # One engine's failure says nothing about the other's.
       fail-fast: false
@@ -216,7 +216,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The suite imports the packages' built output.
+      # Some specs import kit and playground source, which reads `@willowforms/core` from its `dist`.
       - name: Build
         run: pnpm build
 
