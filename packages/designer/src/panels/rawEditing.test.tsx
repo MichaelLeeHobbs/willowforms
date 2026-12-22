@@ -187,7 +187,7 @@ describe('a designer with raw editing turned off', () => {
     expect(describedBy(size)).toMatch(/unclosed quote or bracket, so nothing can be added/)
   })
 
-  it('HOST-DSGN-10: offers no expression for a property, Show when or Apply when', async () => {
+  it('HOST-DSGN-10, CONF-RULE-27: offers no expression for a property, a condition or a rule', async () => {
     const { inspect, user } = setup(false)
     await inspect('plain', 'Properties')
     expect(optionsOf('Label binding')).not.toContain('Expression')

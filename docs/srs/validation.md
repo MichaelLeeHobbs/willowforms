@@ -82,8 +82,8 @@ Limits that bound the work a submission can cause belong to `SEC`.
 | VAL-MSG-05 | The system shall show the translation key when the selected language has no such message.                       | P2  | Test   | Accepted |
 | VAL-MSG-06 | The system shall report the default message when the author's message is empty or unreadable.                   | P1  | Test   | Accepted |
 | VAL-MSG-07 | The system shall report the default message for a computed message when the host supplies no evaluator.         | P2  | Test   | Accepted |
-| VAL-MSG-08 | The system shall name the question a rule compares an answer with, by its label, in the rule's default message. | P2  | Test   | Proposed |
-| VAL-MSG-09 | The system shall report the default message when the author's message holds only spaces.                        | P2  | Test   | Proposed |
+| VAL-MSG-08 | The system shall name the question a rule compares an answer with, by its label, in the rule's default message. | P2  | Test   | Accepted |
+| VAL-MSG-09 | The system shall report the default message when the author's message holds only spaces.                        | P2  | Test   | Accepted |
 
 - VAL-MSG-01: source: docs/spec/08-validation.md "The API".
 - VAL-MSG-02, VAL-MSG-03, VAL-MSG-04, VAL-MSG-05, VAL-MSG-06, VAL-MSG-07: source: docs/spec/08-validation.md "Messages".
@@ -103,8 +103,8 @@ Limits that bound the work a submission can cause belong to `SEC`.
 | VAL-SRV-07 | The system shall count context holding false or zero as supplied.                                                                          | P1  | Test   | Accepted |
 | VAL-SRV-08 | The system shall name the components that cannot be evaluated without an evaluator.                                                        | P1  | Test   | Accepted |
 | VAL-SRV-09 | The system shall not require a browser or a user-interface library to validate a form.                                                     | P1  | Test   | Accepted |
-| VAL-SRV-10 | The system shall check a submission on every step of a form, and give back only the answers the form asked for, in one call.               | P1  | Test   | Proposed |
-| VAL-SRV-11 | The system shall refuse, before it checks any answer, a document it cannot check in full with the context and evaluator the host supplies. | P1  | Test   | Proposed |
+| VAL-SRV-10 | The system shall check a submission on every step of a form, and give back only the answers the form asked for, in one call.               | P1  | Test   | Accepted |
+| VAL-SRV-11 | The system shall refuse, before it checks any answer, a document it cannot check in full with the context and evaluator the host supplies. | P1  | Test   | Accepted |
 
 - VAL-SRV-01: source: docs/spec/08-validation.md "Server parity"; docs/spec/00-product.md "Who uses it".
 - VAL-SRV-02, VAL-SRV-03: source: docs/spec/08-validation.md "The wizard case, which is not the same call".

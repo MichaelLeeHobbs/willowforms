@@ -38,7 +38,7 @@ Dragging into a Repeater or a Step on the canvas belongs to `BUILD`. Step naviga
 | FLOW-REP-28 | The system shall treat a Repeater's list as an answer of the scope that holds the Repeater, not as an answer of its own rows.                                               | P2  | Test   | Accepted |
 | FLOW-REP-29 | The system shall let an expression inside a row read that row's answers, with a row answer taking precedence over a form answer of the same name.                           | P2  | Test   | Accepted |
 | FLOW-REP-30 | The system should warn an author that changing a Repeater's data type stops its rows repeating.                                                                             | P3  | Test   | Accepted |
-| FLOW-REP-31 | The system shall show the respondent a Repeater's label above its rows, when it has one.                                                                                    | P1  | Test   | Proposed |
+| FLOW-REP-31 | The system shall show the respondent a Repeater's label above its rows, when it has one.                                                                                    | P1  | Test   | Accepted |
 
 - FLOW-REP-01: source: docs/spec/03-components.md "Repeated scope"; packages/renderer/src/renderer.test.tsx "draws its children once per row, with each row holding its own answer".
 - FLOW-REP-02: source: docs/spec/12-api.md "Rendering a form" (`data`: "rows nest under the repeater"); packages/core/src/rows.test.ts "collects the answer under the answer name". DOC-SCH-03 describes the same shape in the schema.

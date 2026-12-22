@@ -108,30 +108,44 @@ const declares = (names) =>
   `:matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(${names.join('|')})$/]`
 
 /**
+ * For names generic enough that a local one, such as `let changed`, is not a copy.
+ *
+ * @param {string[]} names
+ */
+const declaresAtModuleScope = (names) => {
+  const byName = `[id.name=/^(${names.join('|')})$/]`
+  const top = `:matches(Program, ExportNamedDeclaration)`
+  return `${top} > FunctionDeclaration${byName}, ${top} > VariableDeclaration > VariableDeclarator${byName}`
+}
+
+/**
  * Each helper's one definition carries an `eslint-disable-next-line` for this rule.
  *
  * Joins every block's `no-restricted-syntax` list rather than a block of its own: a
  * later flat-config block replaces an earlier block's options for the same rule.
  */
 const SHARED_HELPERS = {
-  selector: declares([
-    'isRecord',
-    'expressionData',
-    'paramsText',
-    'nameOf',
-    'guardMode',
-    'bundleFor',
-    'textFor',
-    'isReadableRule',
-    'jsonToString',
-    'childNodesOf',
-    'copyText',
-    'DraftInput',
-    'ColorInput',
-    'GuardRow',
-  ]),
+  selector:
+    declares([
+      'isRecord',
+      'expressionData',
+      'paramsText',
+      'nameOf',
+      'spokenNames',
+      'guardMode',
+      'bundleFor',
+      'textFor',
+      'isReadableRule',
+      'jsonToString',
+      'childNodesOf',
+      'copyText',
+      'DraftInput',
+      'ParamsInput',
+      'ColorInput',
+      'GuardRow',
+    ]) + `, ${declaresAtModuleScope(['ordinals', 'numbered'])}`,
   message:
-    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts) and jsonToString from @willowforms/core, expressionData, isReadableRule and childNodesOf from @willowforms/core/internal, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx, ColorInput from designer src/panels/FriendlyStyle.tsx, GuardRow from designer src/panels/GuardRow.tsx.',
+    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts) and jsonToString from @willowforms/core, expressionData, isReadableRule and childNodesOf from @willowforms/core/internal, paramsText, ordinals and numbered from designer src/panels/text.ts, spokenNames and nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx, ParamsInput from designer src/panels/ParamsInput.tsx, ColorInput from designer src/panels/FriendlyStyle.tsx, GuardRow from designer src/panels/GuardRow.tsx.',
 }
 
 /**
@@ -354,13 +368,21 @@ const WORDS_NOT_MOVED = [
   'rawEditing',
 ].map((name) => `packages/designer/src/panels/${name}.{ts,tsx}`)
 
-/** Module scope only: the names are generic enough that a local `let changed` is not a copy. */
-const KIT_PROP_NAME =
-  '[id.name=/^(str|num|bool|changed|numberInputValue|requiredProps|autofillProps|fillText|headingLevel|inputType|numberAnswer|useRowFocus)$/]'
 const KIT_PROP_HELPERS = {
-  selector:
-    `:matches(Program, ExportNamedDeclaration) > FunctionDeclaration${KIT_PROP_NAME}, ` +
-    `:matches(Program, ExportNamedDeclaration) > VariableDeclaration > VariableDeclarator${KIT_PROP_NAME}`,
+  selector: declaresAtModuleScope([
+    'str',
+    'num',
+    'bool',
+    'changed',
+    'numberInputValue',
+    'requiredProps',
+    'autofillProps',
+    'fillText',
+    'headingLevel',
+    'inputType',
+    'numberAnswer',
+    'useRowFocus',
+  ]),
   message:
     'Kit prop helpers (str, num, bool, changed, numberInputValue, requiredProps, autofillProps, fillText, headingLevel, inputType, numberAnswer, useRowFocus) are exported from @willowforms/renderer. Import them instead of redeclaring.',
 }

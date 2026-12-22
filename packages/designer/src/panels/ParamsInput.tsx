@@ -22,6 +22,7 @@ function readParams(text: string): { params: Params } | { reason: string } {
 }
 
 /** An action's parameters as JSON text. */
+// eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
 export function ParamsInput({
   id,
   params,
