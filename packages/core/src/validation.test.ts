@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { RE2JS } from 're2js'
+import { describe, expect, it, vi } from 'vitest'
 
 import type {
   ComponentNode,
@@ -6,6 +7,7 @@ import type {
   FieldSchema,
   FormData,
   JsonValue,
+  ValidationKey,
   ValidationRule,
 } from './types.js'
 import { contextValues } from './context.js'
@@ -38,6 +40,30 @@ const NO_DATA: FormData = {}
 function check(rule: ValidationRule, value: unknown): string | undefined {
   return applyRule(rule, value as never, NO_DATA)
 }
+
+describe('VAL-MSG-06: a message that is empty or unreadable', () => {
+  it.each<[string, unknown]>([
+    ['empty text', ''],
+    ['empty fixed text', { kind: 'static', value: '' }],
+    ['a fixed number', { kind: 'static', value: 5 }],
+    ['a number', 5],
+    ['null', null],
+    ['a list', ['Too short']],
+    ['an unknown kind', { kind: 'spoken', value: 'Too short' }],
+    ['a translation with no key', { kind: 'i18n' }],
+    ['a translation with an empty key', { kind: 'i18n', key: '' }],
+    ['a computed message that is empty', { kind: 'computed', expression: 'empty' }],
+    ['a computed message that is not text', { kind: 'computed', expression: 'list' }],
+    ['a computed message that fails', { kind: 'computed', expression: 'throws' }],
+  ])('reports the default for %s', (_what, message) => {
+    const evaluate: Evaluator = (expression) => {
+      if (expression === 'throws') throw new Error('broken')
+      return expression === 'empty' ? '' : ['Too short']
+    }
+    const rule = { key: 'minLength', value: 3, message } as unknown as ValidationRule
+    expect(applyRule(rule, 'ab', NO_DATA, { evaluate })).toBe(defaultText('minLength', 3))
+  })
+})
 
 describe('required', () => {
   it('rejects undefined, null, empty string, whitespace and empty array', () => {
@@ -131,67 +157,29 @@ describe('required', () => {
   })
 })
 
-describe('every non-required rule passes on an empty value', () => {
-  const rules: ValidationRule[] = [
-    { key: 'email' },
-    { key: 'url' },
-    { key: 'uuid' },
-    { key: 'minLength', value: 5 },
-    { key: 'maxLength', value: 5 },
-    { key: 'minItems', value: 2 },
-    { key: 'maxItems', value: 2 },
-    { key: 'min', value: 10 },
-    { key: 'max', value: 10 },
-    { key: 'matches', field: 'expected' },
-    { key: 'after', field: 'start' },
-    { key: 'pattern', value: '^x+$' },
-    { key: 'custom', expression: 'false' },
-  ]
+describe('VAL-RULE-05: every rule but required passes on an empty value', () => {
+  const data: FormData = { other: 'filled', start: '2026-03-02' }
+  const refusing: { [K in Exclude<ValidationKey, 'required'>]: [ValidationRule, JsonValue] } = {
+    minLength: [{ key: 'minLength', value: 3 }, 'ab'],
+    maxLength: [{ key: 'maxLength', value: 1 }, 'ab'],
+    minItems: [{ key: 'minItems', value: 2 }, ['a']],
+    maxItems: [{ key: 'maxItems', value: 0 }, ['a']],
+    min: [{ key: 'min', value: 5 }, 4],
+    max: [{ key: 'max', value: -1 }, 4],
+    matches: [{ key: 'matches', field: 'other' }, 'different'],
+    after: [{ key: 'after', field: 'start' }, '2026-03-01'],
+    pattern: [{ key: 'pattern', value: '^a+$' }, 'b'],
+    email: [{ key: 'email' }, 'b'],
+    url: [{ key: 'url' }, 'b'],
+    uuid: [{ key: 'uuid' }, 'b'],
+    custom: [{ key: 'custom', expression: 'never' }, 'b'],
+  }
 
-  it('covers every rule the union has except required', () => {
-    const covered = new Set(rules.map((rule) => rule.key))
-    const missing = Object.keys(DEFAULT_MESSAGES).filter(
-      (key) => key !== 'required' && !covered.has(key as ValidationRule['key']),
-    )
-
-    expect(missing, 'these rules are outside invariant 5 and nothing says why').toEqual([])
-  })
-
-  const EMPTY: [string, unknown][] = [
-    ['undefined', undefined],
-    ['null', null],
-    ['an empty string', ''],
-    ['whitespace', '   '],
-    ['an empty list', []],
-    ['an empty object', {}],
-  ]
-
-  it.each(
-    rules.flatMap((rule) => EMPTY.map((empty) => [rule.key, empty[0], rule, empty[1]] as const)),
-  )('%s passes on %s', (_key, _shape, rule, value) => {
-    expect(check(rule, value)).toBeUndefined()
-  })
-
-  it('still fails each of them on a value that is not empty', () => {
-    expect(check({ key: 'email' }, 'nope')).toBeDefined()
-    expect(check({ key: 'url' }, 'nope')).toBeDefined()
-    expect(check({ key: 'uuid' }, 'nope')).toBeDefined()
-    expect(check({ key: 'minLength', value: 5 }, 'ab')).toBeDefined()
-    expect(check({ key: 'maxLength', value: 5 }, 'abcdef')).toBeDefined()
-    expect(check({ key: 'minItems', value: 2 }, ['one'])).toBeDefined()
-    expect(check({ key: 'maxItems', value: 2 }, ['one', 'two', 'three'])).toBeDefined()
-    expect(check({ key: 'min', value: 10 }, 9)).toBeDefined()
-    expect(check({ key: 'max', value: 10 }, 11)).toBeDefined()
-    expect(
-      applyRule({ key: 'matches', field: 'expected' }, 'wrong', { expected: 'right' }),
-    ).toBeDefined()
-    expect(
-      applyRule({ key: 'after', field: 'start' }, '2026-01-01', { start: '2026-02-01' }),
-    ).toBeDefined()
-    expect(check({ key: 'pattern', value: '^x+$' }, 'y')).toBeDefined()
-    expect(
-      applyRule({ key: 'custom', expression: 'false' }, 'x', NO_DATA, { evaluate: () => false }),
-    ).toBeDefined()
+  it.each(Object.entries(refusing))('%s', (_key, [rule, refused]) => {
+    const options: EvalOptions = { evaluate: () => false }
+    expect(applyRule({ ...rule, message: 'Refused' }, refused, data, options)).toBe('Refused')
+    for (const empty of [undefined, null, '', '   ', [], {}])
+      expect(applyRule(rule, empty, data, options), JSON.stringify(empty)).toBeUndefined()
   })
 })
 
@@ -1572,6 +1560,20 @@ describe('patternProblem', () => {
     expect(patternProblem(pattern)).toBeUndefined()
   })
 
+  it('SEC-LIM-06: refuses a pattern that compiles to more than 512 instructions', () => {
+    const compiled = (size: number): string => {
+      const pattern = 'a'.repeat(1 + size - RE2JS.compile('a').programSize())
+      expect(RE2JS.compile(pattern).programSize()).toBe(size)
+      return pattern
+    }
+    const [allowed, refused] = [compiled(512), compiled(513)]
+
+    expect(patternProblem(allowed)).toBeUndefined()
+    expect(check({ key: 'pattern', value: allowed }, allowed)).toBeUndefined()
+    expect(patternProblem(refused)).toMatch(/too complex to check safely/)
+    expect(check({ key: 'pattern', value: refused }, refused)).toBe(DEFAULT_MESSAGES.pattern)
+  })
+
   it('agrees with rule evaluation', () => {
     for (const pattern of ['(', '^(?=a)', String.raw`(a)\1`]) {
       expect(patternProblem(pattern)).toBeDefined()
@@ -1632,6 +1634,24 @@ describe('a repeater with more rows than will be checked', () => {
     const errors = validateForm(root, rows(MAX_ROWS + 1))
 
     expect(errors).toEqual({ addressList: TOO_MANY_ROWS })
+  })
+
+  it('SEC-LIM-01: refuses a list of more than 5000 rows without checking one of them', () => {
+    const checked: ComponentNode = {
+      ...root,
+      children: root.children!.map((list) => ({
+        ...list,
+        children: list.children!.map((street) => ({
+          ...street,
+          schema: { type: 'string', validations: [{ key: 'custom', expression: 'never' }] },
+        })),
+      })),
+    }
+    const evaluate = vi.fn(() => false)
+    expect(validateForm(checked, rows(5001), { evaluate })).toEqual({ addressList: TOO_MANY_ROWS })
+    expect(evaluate).not.toHaveBeenCalled()
+
+    expect(Object.keys(validateForm(checked, rows(5000), { evaluate }))).toHaveLength(5000)
   })
 
   it('checks a list exactly at the limit', () => {

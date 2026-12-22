@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { MAX_EMBEDDED_IMAGE_BYTES, safeImageSource } from '@willowforms/core'
+import { safeImageSource } from '@willowforms/core'
+import { MAX_EMBEDDED_IMAGE_BYTES } from '@willowforms/core/internal'
 
 import { useAnnouncement } from '../announce.js'
 import { Icon } from '../Icon.js'

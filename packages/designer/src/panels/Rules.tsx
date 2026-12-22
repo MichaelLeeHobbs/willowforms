@@ -4,25 +4,23 @@ import type {
   ComponentNode,
   FieldSchema,
   JsonValue,
-  KeyScopes,
   PropSchema,
   PropValue,
   ValidationKey,
   ValidationRule,
 } from '@willowforms/core'
+import type { KeyScopes } from '@willowforms/core/internal'
 import {
   DEFAULT_MESSAGES,
   dataKeyOf,
   findNode,
   isEmpty,
-  isReadableRule,
-  keyScopesFor,
   languagesOf,
   matchesFieldType,
-  pathTo,
   patternProblem,
   schemaPattern,
 } from '@willowforms/core'
+import { isReadableRule, keyScopesFor, pathTo } from '@willowforms/core/internal'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { encodeRef, useAnswerName } from './answers.js'

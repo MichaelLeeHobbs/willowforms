@@ -25,7 +25,7 @@ const kits: [Kit, RendererKit][] = [
 ]
 
 interface Form {
-  setValue: (at: number, type: 'string' | 'number', value: string) => void
+  setValue: (at: number, type: 'string' | 'number' | 'boolean', value: string) => void
   remove: (at: number) => void
   undo: () => void
   redo: () => void
@@ -79,7 +79,7 @@ function open(kit: Kit, rendererKit: RendererKit, setup: Setup): Form {
   const inspector = within(screen.getByRole('complementary', { name: 'Component properties' }))
   const editor = within(inspector.getByRole('group', { name: /^Options/ }))
   const toolbar = within(view.container.querySelector<HTMLElement>('.fs-toolbar')!)
-  const setValue = (at: number, type: 'string' | 'number', value: string): void => {
+  const setValue: Form['setValue'] = (at, type, value) => {
     const row = within(editor.getByRole('group', { name: `Option ${at}` }))
     fireEvent.change(row.getByLabelText('Value type'), { target: { value: type } })
     const input = row.getByLabelText('Value')
@@ -110,6 +110,10 @@ const words = [
   { label: 'One', value: 'one' },
   { label: 'Two', value: 'two' },
 ]
+const yesNo = [
+  { label: 'One', value: true },
+  { label: 'Two', value: false },
+]
 const numbers = [
   { label: 'One', value: 1 },
   { label: 'Two', value: 2 },
@@ -127,6 +131,30 @@ for (const [kit, rendererKit] of kits) {
       })
     }
 
+    it.each([
+      ['string', 'number', ['1', '2'], 2],
+      ['string', 'boolean', ['true', 'false'], false],
+      ['number', 'string', ['one', 'two'], 'two'],
+      ['number', 'boolean', ['true', 'false'], false],
+      ['boolean', 'string', ['one', 'two'], 'two'],
+      ['boolean', 'number', ['1', '2'], 2],
+    ] as const)(
+      'CONF-OPT-09: a %s field becomes %s when every choice that is not empty does',
+      (from, to, values, answer) => {
+        const held = { string: words, number: numbers, boolean: yesNo }[from]
+        const form = open(kit, rendererKit, {
+          type: 'Select',
+          options: [...held, { label: 'None', value: null }],
+          schemaType: from,
+        })
+        form.setValue(1, to, values[0])
+        expect(form.node().schema?.type, 'while the types are mixed').toBe(from)
+        form.setValue(2, to, values[1])
+        expect(form.node().schema?.type).toBe(to)
+        expect(validateForm(form.root(), { [form.key]: answer })).toEqual({})
+      },
+    )
+
     it('CONF-OPT-09: undo and redo take the options and the data type together', () => {
       const form = open(kit, rendererKit, { type: 'Select', options: words })
       form.setValue(1, 'number', '1')
@@ -136,16 +164,6 @@ for (const [kit, rendererKit] of kits) {
       expect(form.node().schema?.type).toBe('string')
       form.redo()
       expect(form.node().props['options']).toEqual(prop(numbers))
-      expect(form.node().schema?.type).toBe('number')
-    })
-
-    it('CONF-OPT-09: an empty choice does not count against the shared type', () => {
-      const form = open(kit, rendererKit, {
-        type: 'Select',
-        options: [...words, { label: 'None', value: null }],
-      })
-      form.setValue(1, 'number', '1')
-      form.setValue(2, 'number', '2')
       expect(form.node().schema?.type).toBe('number')
     })
 
