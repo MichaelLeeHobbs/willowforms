@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import type { ReactElement } from 'react'
+import type { BoundFunctions, queries } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { createDocument, prop } from '@willowforms/core'
 import type { ComponentNode, FormDocument, Kit } from '@willowforms/core'
@@ -124,6 +124,7 @@ describe('embedded designers', () => {
     ): {
       shell: ReturnType<typeof render>
       pick: (key: string) => void
+      inside: (selector: string) => BoundFunctions<typeof queries>
     } {
       const form = createDocument('Anmeldung', 'anmeldung')
       form.root.children = [plz, farbe, satz]
@@ -145,7 +146,9 @@ describe('embedded designers', () => {
           shell.container.querySelector('.fs-canvas__frame [data-fs-key="' + key + '"]')!,
         )
       }
-      return { shell, pick }
+      const inside = (selector: string): BoundFunctions<typeof queries> =>
+        within(shell.container.querySelector<HTMLElement>(selector)!)
+      return { shell, pick, inside }
     }
 
     const languageOf = (element: Element): string | null | undefined =>
@@ -263,9 +266,7 @@ describe('embedded designers', () => {
               : def,
           ),
         }
-        const { shell, pick } = openGerman(kit)
-        const inside = (selector: string): ReturnType<typeof within> =>
-          within(shell.container.querySelector<HTMLElement>(selector)!)
+        const { shell, pick, inside } = openGerman(kit)
         expect(languageOf(inside('.fs-panel--left').getByText('Campo')), 'palette').toBe(marked)
 
         pick('plzField')
@@ -279,7 +280,8 @@ describe('embedded designers', () => {
         expect(languageOf(inspector.getByText('Bordo'))).toBe(marked)
         expect(languageOf(inspector.getByText('Sfondo')), 'background').toBe(marked)
         fireEvent.click(shell.getByRole('tab', { name: 'Rules' }))
-        expect(languageOf(inspector.getByText('Message')), "a rule's own label").toBe('en')
+        for (const label of inspector.getAllByText('Message'))
+          expect(languageOf(label), "a rule's own label").toBe('en')
 
         fireEvent.click(shell.getByRole('tab', { name: 'Tree' }))
         const row = inside('[data-fs-tree-row="plzField"]')
@@ -290,9 +292,7 @@ describe('embedded designers', () => {
 
     it('KIT-CUST-16: does not mark the type of a component the kit lacks as a name of the kit', () => {
       const components = htmlKit.components.filter((def) => def.type !== 'TextField')
-      const { shell, pick } = openGerman({ ...htmlKit, language: 'it', components })
-      const inside = (selector: string): ReturnType<typeof within> =>
-        within(shell.container.querySelector<HTMLElement>(selector)!)
+      const { shell, pick, inside } = openGerman({ ...htmlKit, language: 'it', components })
       pick('plzField')
       expect(languageOf(inside('.fs-selection__label').getByText('TextField')), 'canvas').toBe('en')
       expect(
