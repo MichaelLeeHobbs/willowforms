@@ -19,7 +19,7 @@ Every other rule passes when the value is empty. A field carrying only a `url` r
 blank, because requiredness is one rule's job and folding it into every other rule makes it impossible to
 express "optional, but must be a URL if given".
 
-`validation.test.ts` holds this under `every non-required rule passes on an empty value`, which runs the
+`validation.test.ts` holds this under `VAL-RULE-05: every rule but required passes on an empty value`, which runs the
 whole catalogue rather than one case.
 
 One rule key is not in that catalogue: a key the engine does not recognise reports `UNREADABLE_RULE`

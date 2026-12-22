@@ -10,7 +10,7 @@ import type {
 } from '../packages/core/src/index.js'
 import { expect, test } from './harness.js'
 
-// Unlike any machine that runs the server side here, so a result that read either would differ.
+// Unlike the machine that runs the server side, so text cased or formatted by the locale differs.
 test.use({ timezoneId: 'Pacific/Kiritimati', locale: 'tr-TR' })
 
 interface Submission {

@@ -41,32 +41,6 @@ function check(rule: ValidationRule, value: unknown): string | undefined {
   return applyRule(rule, value as never, NO_DATA)
 }
 
-describe('VAL-RULE-05: an empty answer under every rule but required', () => {
-  const data: FormData = { other: 'filled', start: '2026-03-02' }
-  const refusing: { [K in Exclude<ValidationKey, 'required'>]: [ValidationRule, JsonValue] } = {
-    minLength: [{ key: 'minLength', value: 3 }, 'ab'],
-    maxLength: [{ key: 'maxLength', value: 1 }, 'ab'],
-    minItems: [{ key: 'minItems', value: 2 }, ['a']],
-    maxItems: [{ key: 'maxItems', value: 0 }, ['a']],
-    min: [{ key: 'min', value: 5 }, 4],
-    max: [{ key: 'max', value: -1 }, 4],
-    matches: [{ key: 'matches', field: 'other' }, 'different'],
-    after: [{ key: 'after', field: 'start' }, '2026-03-01'],
-    pattern: [{ key: 'pattern', value: '^a+$' }, 'b'],
-    email: [{ key: 'email' }, 'b'],
-    url: [{ key: 'url' }, 'b'],
-    uuid: [{ key: 'uuid' }, 'b'],
-    custom: [{ key: 'custom', expression: 'never' }, 'b'],
-  }
-
-  it.each(Object.entries(refusing))('is accepted by %s', (_key, [rule, refused]) => {
-    const options: EvalOptions = { evaluate: () => false }
-    expect(applyRule({ ...rule, message: 'Refused' }, refused, data, options)).toBe('Refused')
-    for (const empty of [undefined, null, '', '   ', [], {}])
-      expect(applyRule(rule, empty, data, options), JSON.stringify(empty)).toBeUndefined()
-  })
-})
-
 describe('VAL-MSG-06: a message that is empty or unreadable', () => {
   it.each<[string, unknown]>([
     ['empty text', ''],
@@ -183,67 +157,29 @@ describe('required', () => {
   })
 })
 
-describe('every non-required rule passes on an empty value', () => {
-  const rules: ValidationRule[] = [
-    { key: 'email' },
-    { key: 'url' },
-    { key: 'uuid' },
-    { key: 'minLength', value: 5 },
-    { key: 'maxLength', value: 5 },
-    { key: 'minItems', value: 2 },
-    { key: 'maxItems', value: 2 },
-    { key: 'min', value: 10 },
-    { key: 'max', value: 10 },
-    { key: 'matches', field: 'expected' },
-    { key: 'after', field: 'start' },
-    { key: 'pattern', value: '^x+$' },
-    { key: 'custom', expression: 'false' },
-  ]
+describe('VAL-RULE-05: every rule but required passes on an empty value', () => {
+  const data: FormData = { other: 'filled', start: '2026-03-02' }
+  const refusing: { [K in Exclude<ValidationKey, 'required'>]: [ValidationRule, JsonValue] } = {
+    minLength: [{ key: 'minLength', value: 3 }, 'ab'],
+    maxLength: [{ key: 'maxLength', value: 1 }, 'ab'],
+    minItems: [{ key: 'minItems', value: 2 }, ['a']],
+    maxItems: [{ key: 'maxItems', value: 0 }, ['a']],
+    min: [{ key: 'min', value: 5 }, 4],
+    max: [{ key: 'max', value: -1 }, 4],
+    matches: [{ key: 'matches', field: 'other' }, 'different'],
+    after: [{ key: 'after', field: 'start' }, '2026-03-01'],
+    pattern: [{ key: 'pattern', value: '^a+$' }, 'b'],
+    email: [{ key: 'email' }, 'b'],
+    url: [{ key: 'url' }, 'b'],
+    uuid: [{ key: 'uuid' }, 'b'],
+    custom: [{ key: 'custom', expression: 'never' }, 'b'],
+  }
 
-  it('covers every rule the union has except required', () => {
-    const covered = new Set(rules.map((rule) => rule.key))
-    const missing = Object.keys(DEFAULT_MESSAGES).filter(
-      (key) => key !== 'required' && !covered.has(key as ValidationRule['key']),
-    )
-
-    expect(missing, 'these rules are outside invariant 5 and nothing says why').toEqual([])
-  })
-
-  const EMPTY: [string, unknown][] = [
-    ['undefined', undefined],
-    ['null', null],
-    ['an empty string', ''],
-    ['whitespace', '   '],
-    ['an empty list', []],
-    ['an empty object', {}],
-  ]
-
-  it.each(
-    rules.flatMap((rule) => EMPTY.map((empty) => [rule.key, empty[0], rule, empty[1]] as const)),
-  )('%s passes on %s', (_key, _shape, rule, value) => {
-    expect(check(rule, value)).toBeUndefined()
-  })
-
-  it('still fails each of them on a value that is not empty', () => {
-    expect(check({ key: 'email' }, 'nope')).toBeDefined()
-    expect(check({ key: 'url' }, 'nope')).toBeDefined()
-    expect(check({ key: 'uuid' }, 'nope')).toBeDefined()
-    expect(check({ key: 'minLength', value: 5 }, 'ab')).toBeDefined()
-    expect(check({ key: 'maxLength', value: 5 }, 'abcdef')).toBeDefined()
-    expect(check({ key: 'minItems', value: 2 }, ['one'])).toBeDefined()
-    expect(check({ key: 'maxItems', value: 2 }, ['one', 'two', 'three'])).toBeDefined()
-    expect(check({ key: 'min', value: 10 }, 9)).toBeDefined()
-    expect(check({ key: 'max', value: 10 }, 11)).toBeDefined()
-    expect(
-      applyRule({ key: 'matches', field: 'expected' }, 'wrong', { expected: 'right' }),
-    ).toBeDefined()
-    expect(
-      applyRule({ key: 'after', field: 'start' }, '2026-01-01', { start: '2026-02-01' }),
-    ).toBeDefined()
-    expect(check({ key: 'pattern', value: '^x+$' }, 'y')).toBeDefined()
-    expect(
-      applyRule({ key: 'custom', expression: 'false' }, 'x', NO_DATA, { evaluate: () => false }),
-    ).toBeDefined()
+  it.each(Object.entries(refusing))('%s', (_key, [rule, refused]) => {
+    const options: EvalOptions = { evaluate: () => false }
+    expect(applyRule({ ...rule, message: 'Refused' }, refused, data, options)).toBe('Refused')
+    for (const empty of [undefined, null, '', '   ', [], {}])
+      expect(applyRule(rule, empty, data, options), JSON.stringify(empty)).toBeUndefined()
   })
 })
 
