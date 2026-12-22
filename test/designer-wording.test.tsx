@@ -740,20 +740,21 @@ describe('the inspector in a language that does not exist', () => {
   it('says which choices a data type refuses', () => {
     // What a document that names no data type holds, quoted as any type nobody knows is.
     authored.add('undefined')
-    const cases: [JsonValue[], string | undefined][] = [
-      [['甲'], 'number'],
-      [['甲', 1, true, { 甲: 1 }], 'boolean'],
-      [[1, 2, 3, 4, 5, 6, 7], 'string'],
-      [['甲'], '型'],
-      [['甲'], undefined],
+    const cases: [JsonValue[], string | undefined, WordKey][] = [
+      [['甲'], 'number', 'dataType.refusesOne'],
+      [['甲', 1, true, { 甲: 1 }], 'boolean', 'dataType.refusesSeveral'],
+      [[1, 2, 3, 4, 5, 6, 7], 'string', 'dataType.refusesSeveral'],
+      [['甲'], '型', 'dataType.refusesOne'],
+      [['甲'], undefined, 'dataType.refusesOne'],
     ]
-    for (const [values, type] of cases) {
+    for (const [values, type, says] of cases) {
       const options = fixed(values.map((value) => ({ label: '甲', value })))
       const { shell } = expectInspected({
         ...node('Select', { options }),
         schema: { type, validations: [] } as never,
       })
       openTab('inspector.rules')
+      expect(shell.textContent, String(type)).toContain('⟦' + String(KEYS.indexOf(says)) + '⟧')
       expectNoEnglish(shell)
     }
   })
@@ -796,4 +797,7 @@ it('marks the names of a kit that states no language as English', () => {
   expect(palette.querySelector('[lang]')?.getAttribute('lang')).toBe('en')
   openTab('leftPane.tree')
   expect(within(treeRow('email')).getByText(nameOfType('TextField')).lang).toBe('en')
+  fireEvent.click(treeRow('email'))
+  const property = within(shell).getByText(propertyOf('TextField', 'label'))
+  expect(property.closest('[lang]')?.getAttribute('lang')).toBe('en')
 })

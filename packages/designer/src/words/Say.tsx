@@ -84,15 +84,10 @@ export function WordOption({
   word: Word
   disabled?: boolean
 }): ReactNode {
-  const wording = useWording()
-  const { language } = wording.sentence(word)
+  const { text, ...language } = useWording().attrs({ text: word })
   return (
-    <option
-      value={value}
-      disabled={disabled}
-      {...(language === wording.language ? {} : { lang: language })}
-    >
-      {wording.say(word)}
+    <option value={value} disabled={disabled} {...language}>
+      {text}
     </option>
   )
 }
