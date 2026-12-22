@@ -10,7 +10,7 @@ import {
 } from '@willowforms/core'
 import { Designer } from '@willowforms/designer'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
-import { FormRenderer } from '@willowforms/renderer'
+import { FormRenderer, focusFirstError } from '@willowforms/renderer'
 
 import '@willowforms/designer/styles.css'
 
@@ -46,21 +46,6 @@ export function RuntimeExample({ document }: { document: FormDocument }): ReactN
   )
 }
 
-const INVALID = '[aria-invalid="true"], [role="alert"]:not([data-fs-key])'
-const CONTROL =
-  ':is(input, select, textarea, button, [role="combobox"]):not(:disabled, [aria-hidden="true"])'
-
-/** A list has no invalid control of its own, so its message leads to the first control inside it. */
-function focusFirstError(form: HTMLElement): void {
-  for (const invalid of form.querySelectorAll(INVALID)) {
-    const control = invalid.closest('[data-fs-key]')?.querySelector<HTMLElement>(CONTROL)
-    if (control) {
-      control.focus()
-      return
-    }
-  }
-}
-
 /** Mount with key={document.id} when changing forms. The host supplies its API call. */
 export function SubmissionExample({
   document,
@@ -75,7 +60,7 @@ export function SubmissionExample({
   const [saving, setSaving] = useState(false)
   const pending = useRef(false)
   const form = useRef<HTMLElement>(null)
-  const [failedChecks, setFailedChecks] = useState(0)
+  const [refused, setRefused] = useState<FormErrors>()
   const steps = useMemo(() => contextValues(document.root, 'step'), [document.root])
   const [step, setStep] = useState<JsonValue>(steps[0] ?? null)
   const scopes = useMemo(
@@ -92,8 +77,8 @@ export function SubmissionExample({
 
   // After the render that shows the errors, which may also have changed the step.
   useEffect(() => {
-    if (failedChecks > 0 && form.current) focusFirstError(form.current)
-  }, [failedChecks])
+    if (refused && form.current) focusFirstError(form.current, refused)
+  }, [refused])
 
   const check = (): boolean => {
     const next = validateAcross(document.root, data, scopes)
@@ -105,7 +90,7 @@ export function SubmissionExample({
     const invalidStep = steps[first]
     if (invalidStep !== undefined) setStep(invalidStep)
     setStatus('Please correct the highlighted fields.')
-    setFailedChecks((count) => count + 1)
+    setRefused(next)
     return false
   }
 

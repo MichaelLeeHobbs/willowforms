@@ -275,6 +275,23 @@ describe('a drag abandoned with Escape', () => {
     expect(result.current.consumeClick()).toBe(true)
   })
 
+  it.each([
+    ['takes the key while a drag is under way', 200, true],
+    ["leaves the key to the host's dialog when nothing has moved", 10, false],
+  ])('%s', async (_what, x, taken) => {
+    const { result } = renderHook(() => useDrag(vi.fn()))
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+
+    await act(async () => {
+      result.current.begin({ kind: 'move', key: 'a', label: 'a' }, press(10, 10))
+      pointer('pointermove', x, 10)
+      window.dispatchEvent(escape)
+      await Promise.resolve()
+    })
+
+    expect(escape.defaultPrevented).toBe(taken)
+  })
+
   it('leaves a press that never moved alone, because that is a click', async () => {
     const { result } = renderHook(() => useDrag(vi.fn()))
 

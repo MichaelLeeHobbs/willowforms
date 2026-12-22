@@ -2,7 +2,7 @@
 
 import type { Page } from '@playwright/test'
 
-import { expect, test } from './harness.js'
+import { expect, stableBox, test } from './harness.js'
 
 test('the whole tree is one tab stop', async ({ designer }) => {
   const stops = designer.page.locator('[data-fs-tree-row][tabindex="0"]')
@@ -28,6 +28,40 @@ test('arrows walk the tree and step into containers', async ({ designer }) => {
 
   await designer.page.keyboard.press('ArrowRight')
   await expect(designer.row('firstName')).toBeFocused()
+})
+
+test("WORK-SHELL-14: in a host's modal, Escape clears the selection before it closes the modal", async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.evaluate(() => {
+    const shell = document.querySelector('.fs-shell')
+    const modal = document.createElement('dialog')
+    modal.id = 'host-modal'
+    let app = shell
+    while (app?.parentElement && app.parentElement !== document.body) app = app.parentElement
+    document.body.append(modal)
+    if (app) modal.append(app)
+    modal.showModal()
+  })
+  const modal = page.locator('#host-modal')
+
+  await designer.row('heading').click()
+  await page.keyboard.press('Delete')
+  await expect(designer.row('heading')).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(designer.row('heading')).toHaveCount(1)
+
+  await designer.row('heading').click()
+  await expect(designer.row('heading')).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Escape')
+  await expect(designer.row('heading')).toHaveAttribute('aria-selected', 'false')
+  await expect(modal).toHaveJSProperty('open', true)
+
+  // A pane divider has nothing to abandon either.
+  await page.getByRole('separator').first().focus()
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveJSProperty('open', false)
 })
 
 test('Home and End reach the ends', async ({ designer }) => {
@@ -150,6 +184,26 @@ test('the left pane tabs are reachable and navigable by keyboard', async ({ desi
   // Wraps, like the inspector's, because it is the same component.
   await designer.page.keyboard.press('ArrowRight')
   await expect(designer.page.getByRole('tab', { name: 'Components' })).toBeFocused()
+})
+
+test('LOC-DIR-08: the arrow keys follow the tabs in a right-to-left designer', async ({
+  designer,
+}) => {
+  await designer.page.evaluate(() => {
+    document.documentElement.dir = 'rtl'
+  })
+  const properties = designer.page.getByRole('tab', { name: 'Properties' })
+  const style = designer.page.getByRole('tab', { name: 'Style' })
+  const [first, second] = [await stableBox(properties), await stableBox(style)]
+  expect(second.x, 'the next tab is not on the left').toBeLessThan(first.x)
+
+  await properties.focus()
+  await designer.page.keyboard.press('ArrowLeft')
+  await expect(style).toBeFocused()
+  await expect(style).toHaveAttribute('aria-selected', 'true')
+
+  await designer.page.keyboard.press('ArrowRight')
+  await expect(properties).toBeFocused()
 })
 
 test('the JSON dialog traps focus and closes on Escape', async ({ designer }) => {

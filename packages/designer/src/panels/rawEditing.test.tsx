@@ -282,7 +282,7 @@ describe('a designer with raw editing turned off', () => {
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Payload type' }).disabled).toBe(
       true,
     )
-    expect(optionsOf('Value type')).toEqual(['Text', 'Number', 'True / false'])
+    expect(optionsOf('Value type')).toEqual(['Text', 'Number', 'Yes / No'])
 
     const context = within(screen.getByRole('group', { name: 'Update context on onChange' }))
     const value = context.getByRole<HTMLTextAreaElement>('textbox', { name: 'Value' })

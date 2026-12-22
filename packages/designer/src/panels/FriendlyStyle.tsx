@@ -468,7 +468,10 @@ export function ColorInput({
               e.preventDefault()
               commit()
             }
-            if (e.key === 'Escape') setDraft(value)
+            if (e.key === 'Escape') {
+              if (draft !== value) e.preventDefault()
+              setDraft(value)
+            }
           }}
         />
         <input

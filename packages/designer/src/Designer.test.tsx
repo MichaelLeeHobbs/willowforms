@@ -236,7 +236,11 @@ describe('the canvas language control', () => {
  * is given.
  */
 describe('emitting the document to the host', () => {
-  const mounted = (): { emit: ReturnType<typeof vi.fn>; rerender: () => void } => {
+  const mounted = (): {
+    emit: ReturnType<typeof vi.fn>
+    document: FormDocument
+    rerender: () => void
+  } => {
     const emit = vi.fn<(document: FormDocument) => void>()
     const document = documentOf([ENGLISH])
 
@@ -256,6 +260,7 @@ describe('emitting the document to the host', () => {
 
     return {
       emit,
+      document,
       rerender: () => {
         view.rerender(host())
       },
@@ -263,7 +268,10 @@ describe('emitting the document to the host', () => {
   }
 
   it('emits once on mount', () => {
-    expect(mounted().emit).toHaveBeenCalledTimes(1)
+    const { emit, document } = mounted()
+    expect(emit).toHaveBeenCalledTimes(1)
+    // The same object, which is how a host tells an untouched form from an edited one.
+    expect(emit.mock.calls[0]?.[0]).toBe(document)
   })
 
   it('does not emit again when the host re-renders with a new arrow', () => {

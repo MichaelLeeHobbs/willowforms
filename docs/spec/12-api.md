@@ -52,12 +52,16 @@ import '@willowforms/designer/styles.css'
 | `initialDocument` | `FormDocument`                     | yes      | Starting document                       |
 | `kit`             | `Kit`                              | yes      | Palette metadata                        |
 | `rendererKit`     | `RendererKit`                      | yes      | Canvas renderers for the same kit       |
-| `onChange`        | `(document: FormDocument) => void` | no       | Fires on every change                   |
+| `onChange`        | `(document: FormDocument) => void` | no       | Fires at mount, then on every change    |
 | `onSave`          | `(document: FormDocument) => void` | no       | Shows a Save button when passed         |
 | `theme`           | `'system' \| 'light' \| 'dark'`    | no       | Controlled designer colour mode         |
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection |
 | `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`    |
 | `rawEditing`      | `boolean`                          | no       | `false` turns off raw editing           |
+
+`createDocument(name, id)` from `@willowforms/core` makes the empty document a new form starts from; `id` is the host's own identifier for the form. A stored document goes through `loadDocument`.
+
+`onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -113,6 +117,8 @@ element for everything `node.css` authored, and a host serving `style-src 'self'
 of any kind: the element is in the DOM, the rules are in it, and none of them applies. Pass the same
 nonce the page's policy names.
 
+The renderer writes that element's text through `innerHTML`, because React 18 escapes a text child in server HTML. A page that enforces Trusted Types with `require-trusted-types-for 'script'` therefore needs a default policy that allows it.
+
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`
 receives the previous or next reachable context value. The renderer evaluates branches from the current
 answers and the kits display position without a potentially false total.
@@ -133,13 +139,25 @@ const [data, setData] = useState<FormData>({})
 const [errors, setErrors] = useState<FormErrors>({})
 
 <FormRenderer
-  document={doc}
+  document={formDocument}
   kit={renderers}
   data={data}
   errors={errors}
   onChange={(address, value) => setData((d) => applyChange(d, address, value))}
 />
 ```
+
+### Moving to the first error
+
+**Status: built.** After a failed check, `focusFirstError(form, errors)` focuses the first question on the page that has an error, and the browser scrolls it into view. `form` is any element around the form, and `errors` is the object given to `FormRenderer`. It finds questions by `nodeProps`, so it works with every kit, and passes over a component with no control that can take focus. A list's own error leads to the first control inside the list. It answers `false` when it focused nothing.
+
+```tsx
+const found = validateForm(document.root, data, { context })
+flushSync(() => setErrors(found)) // from react-dom: draws the errors before the next line
+if (form.current) focusFirstError(form.current, found)
+```
+
+Call it once the errors are drawn, as here or in an effect, and only for something the respondent did to check the form. A check that runs on every change must not call it, or typing would lose its place. In a form with steps, move to the step with the error first: a question on another step is not on the page.
 
 ### What `onChange` reports is an address, not a key
 
@@ -154,7 +172,7 @@ the literal text `addresses[1].line1` rather than updating the row, and the form
 discarding every keystroke inside a repeater. `applyChange` also refuses a reserved name and returns
 the input unchanged when the address cannot be placed, so a hostile index cannot mint a sparse array.
 
-Submitting is `setErrors(validateForm(doc.root, data))` and checking whether the result is empty. That is
+Submitting is `setErrors(validateForm(formDocument.root, data))` and checking whether the result is empty. That is
 the same call a server makes on the same document, which is the whole reason validation lives in core.
 See [08-validation.md](08-validation.md#server-parity).
 
@@ -347,6 +365,8 @@ explicitly optional. See [02-kit-contract.md](02-kit-contract.md#writing-your-ow
 `role="alert"` naming the missing type and the node's key. It spreads `nodeProps` like any other
 renderer, so an unrenderable node can still be selected and deleted in the designer instead of becoming a
 node nobody can reach.
+
+Its children are drawn below the box, outside the alert. `validateForm` still checks them, so a required question left out would block the submit with nothing on the page to answer. A kit's own `fallback` receives `children` like any other renderer and has to draw them for the same reason.
 
 ## Keys
 

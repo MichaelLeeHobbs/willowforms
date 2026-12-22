@@ -258,7 +258,7 @@ for (const [kit, rendererKit] of kits) {
       expect(validateForm(form.root(), { [form.key]: 'a' })).not.toEqual({})
       const note = form.typeNote()
       expect(note).toMatch(/mix text and number/)
-      expect(note).toMatch(/number data type refuses “a”/)
+      expect(note).toMatch(/Number data type refuses “a”/)
     })
 
     it('CONF-OPT-10: reads a Radio item spelled like an object option position as its own text', () => {
@@ -271,7 +271,7 @@ for (const [kit, rendererKit] of kits) {
         schemaType: 'object',
         items: ['1'],
       })
-      expect(form.typeNote()).toMatch(/object data type refuses “1”/)
+      expect(form.typeNote()).toMatch(/Group data type refuses “1”/)
     })
 
     it('FILL-ANS-09: an options edit does not give an option the value of a Radio item spelled like its position', () => {

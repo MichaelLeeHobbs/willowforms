@@ -190,7 +190,8 @@ rules are:
   It is refused on the root, which has no siblings to sit among.
 - **Shortcuts do not fire while typing.** A handler that undid the document because someone typed `z`
   in a label would be worse than no shortcut. A checkbox, a radio button, a select and a slider hold no text, so shortcuts fire from them.
-- **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer only closes it.
+- **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer closes it and leaves the selection.
+- **Shortcuts work when the host shows the designer in its own dialog.** The browser also uses Escape to close that dialog, so the designer takes the key while it has something to undo with it: a drag or a pane divider's move to abandon, typed text to put back, or a selection to clear. The next Escape closes the dialog. A narrow layout's drawer closes the same way, after typed text is put back.
 
 ### Known conflict
 

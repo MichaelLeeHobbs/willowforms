@@ -15,7 +15,7 @@ export interface GuardRowProps {
   unrecognised: string
   /** Prefixes "expression" in the expression box's name. */
   expressionLabel: string
-  /** Finishes "With no evaluator injected, …". */
+  /** Finishes "With no evaluator, …". */
   withoutEvaluator: string
   value: PropValue | undefined
   dataKeys: string[]
