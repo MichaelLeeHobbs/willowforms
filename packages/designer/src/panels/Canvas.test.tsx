@@ -190,7 +190,8 @@ describe('canvas selection', () => {
 
     expect(view.container.querySelector('[data-fs-key="quiet"]')).toBeNull()
 
-    await user.click(screen.getByText('Quiet'))
+    const drawn = view.container.querySelector<HTMLElement>('.fs-canvas__frame')!
+    await user.click(within(drawn).getByText('Quiet'))
 
     expect(frame()?.textContent).toBe('Screen')
     expect(node('root')).toBeTruthy()

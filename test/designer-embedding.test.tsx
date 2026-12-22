@@ -98,27 +98,44 @@ describe('embedded designers', () => {
       },
       schema: {
         type: 'string',
-        validations: [{ key: 'required', message: prop('Bitte angeben') }],
+        validations: [{ key: 'required', message: prop('Bitte angeben') }, { key: 'email' }],
       },
     }
     const farbe: ComponentNode = {
       key: 'farbeField',
       type: 'Select',
-      props: { label: prop('Farbe'), options: prop([{ value: 'r', label: 'Rot' }]) },
+      props: {
+        label: prop('Farbe'),
+        options: prop([
+          { value: 'r', label: 'Rot', labelKey: 'rot' },
+          { value: 'b', label: 'Blau' },
+        ]),
+      },
+    }
+    const satz: ComponentNode = {
+      key: 'satz',
+      type: 'Text',
+      props: { text: prop('Willkommen') },
     }
 
-    function openGerman(kit = htmlKit): {
+    function openGerman(
+      kit = htmlKit,
+      defaultLanguage = 'de',
+    ): {
       shell: ReturnType<typeof render>
       pick: (key: string) => void
     } {
       const form = createDocument('Anmeldung', 'anmeldung')
-      form.root.children = [plz, farbe]
+      form.root.children = [plz, farbe, satz]
       form.languages = [
         { code: 'de', name: 'Deutsch', bidi: 'ltr' },
         { code: 'es', name: 'Español', bidi: 'ltr' },
       ]
-      form.defaultLanguage = 'de'
-      form.translations = { de: { hint: 'Fünf Ziffern' }, es: { hint: 'Cinco cifras' } }
+      form.defaultLanguage = defaultLanguage
+      form.translations = {
+        de: { hint: 'Fünf Ziffern' },
+        es: { hint: 'Cinco cifras', rot: 'Rojo' },
+      }
       const shell = render(
         <Designer initialDocument={form} kit={kit} rendererKit={htmlRendererKit} />,
         { wrapper: ({ children }: { children: ReactNode }) => <div lang="fr">{children}</div> },
@@ -180,8 +197,12 @@ describe('embedded designers', () => {
       expect(holding('Cinco cifras'), 'another language of a translation').toBe('es')
       fireEvent.click(shell.getByRole('tab', { name: 'Rules' }))
       expect(holding('Bitte angeben'), 'a rule message').toBe('de')
+      const unset = shell.container.querySelector('input[placeholder^="Enter a valid email"]')!
+      expect(languageOf(unset), "core's English message in an empty box").toBe('en')
       fireEvent.click(shell.getByRole('tab', { name: 'Actions' }))
       expect(holding('Danke'), 'an announced message').toBe('de')
+      // An `aria-label` would be read in the box's own language.
+      expect(shell.getByDisplayValue('Danke').getAttribute('aria-label')).toBeNull()
       expect(
         languageOf(shell.getByRole('textbox', { name: 'Message' }).closest('label')!),
         "that field's label",
@@ -189,9 +210,22 @@ describe('embedded designers', () => {
       pick('farbeField')
       fireEvent.click(shell.getByRole('tab', { name: 'Properties' }))
       expect(holding('Rot'), "a choice's label").toBe('de')
+      const legend = shell.getByText('1. Rot', { selector: 'legend' })
+      expect(languageOf(legend), "a choice's own row").toBe('de')
+      expect(holding('Rojo'), "a choice's translation").toBe('es')
+      const untranslated = shell.container.querySelector('input[placeholder="Blau"]')!
+      expect(languageOf(untranslated), 'a label standing in for its translation').toBe('de')
+      pick('satz')
+      expect(holding('Willkommen'), 'a text of several lines').toBe('de')
 
       fireEvent.click(shell.getByRole('tab', { name: 'Settings' }))
       expect(languageOf(shell.getByDisplayValue('Anmeldung')), 'the form name').toBe('de')
+    })
+
+    it('A11Y-SR-27: marks a form whose default language is not one it lists', () => {
+      const { shell } = openGerman(htmlKit, 'nl')
+      const drawn = within(shell.container.querySelector<HTMLElement>('.fs-canvas__frame')!)
+      expect(languageOf(drawn.getByText('Postleitzahl'))).toBe('nl')
     })
 
     it.each([

@@ -587,6 +587,8 @@ export function Canvas({
       >
         <div
           className="fs-canvas__frame"
+          // For a form that cannot declare its own, when its default language is not one it lists.
+          lang={api.document.defaultLanguage}
           data-fs-viewport={fixedSize ? 'fixed' : viewport}
           style={
             frameWidth === undefined

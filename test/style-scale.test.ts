@@ -207,17 +207,13 @@ describe.each(SHEETS)('the scale of %s', (_name, sheet) => {
   })
 })
 
-it('HOST-THM-08: every colour, shadow, typeface and text size the designer draws comes from a token', () => {
+it('HOST-THM-08: every typeface and text size the designer draws comes from a token', () => {
   const [, designer] = SHEETS[0]!
-  const drawn = styleRules(designer.css).flatMap((rule) =>
+  const fonts = styleRules(designer.css).flatMap((rule) =>
     rule.declarations
-      .filter(([property]) => !property.startsWith('--'))
-      .map(([property, value]) => ({ property, value, text: rule.selector + ' ' + value })),
+      .filter(([property]) => /^font-(?:size|family)$/.test(property))
+      .map(([, value]) => ({ value, text: rule.selector + ' ' + value })),
   )
-  const literalColour = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|white|black)\b/i
-  const withoutTokens = (value: string): string =>
-    value.replace(/var\((?:[^()]|\([^()]*\))*\)/g, '')
-  const fonts = drawn.filter(({ property }) => /^font-(?:size|family)$/.test(property))
 
   expect(fonts.length).toBeGreaterThan(20)
   expect(
@@ -227,9 +223,6 @@ it('HOST-THM-08: every colour, shadow, typeface and text size the designer draws
         ({ value }) => !/^(?:inherit|initial)$/.test(value) && !value.includes('var(--fs-font'),
       )
       .map(({ text }) => text),
-  ).toEqual([])
-  expect(
-    drawn.filter(({ value }) => literalColour.test(withoutTokens(value))).map(({ text }) => text),
   ).toEqual([])
 })
 

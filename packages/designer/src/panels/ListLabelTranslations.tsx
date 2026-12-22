@@ -131,6 +131,7 @@ export function ListLabelTranslations({
                 {others.map((language, index) => {
                   const tag = languageTag(language)
                   const fieldId = id + '-' + String(at) + '-' + String(index) + '-' + tag
+                  const text = key ? textFor(bundleFor(translations, tag), key) : ''
                   return (
                     <li key={String(index) + ':' + tag}>
                       <label htmlFor={fieldId}>{names[index]}</label>
@@ -138,9 +139,10 @@ export function ListLabelTranslations({
                         id={fieldId}
                         type="text"
                         dir={language.bidi}
-                        lang={tag}
+                        // Empty, it shows the label, which is in the default language.
+                        lang={text ? tag : defaultLanguage}
                         placeholder={label}
-                        value={key ? textFor(bundleFor(translations, tag), key) : ''}
+                        value={text}
                         onChange={(event) => {
                           const target = key ?? keyMaker(seed, entries, taken)()
                           if (!key) {

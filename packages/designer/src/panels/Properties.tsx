@@ -340,12 +340,13 @@ export function PropRow({
     'aria-describedby': described,
   }
   const isSet = value !== undefined
-  const ownWords = schema.localizable ? { lang: defaultLanguage } : {}
   // The value an unbound row shows, and none for a binding.
   const raw =
     value?.kind === 'static' ? value.value : value?.kind === undefined ? defaultValue : undefined
   // Only the author can say that the text is still what the translation should read (CONF-PROP-12).
   const [offer, setOffer] = useState({ key: '', text: '' })
+  // A placeholder takes the box's language, and the one an empty box shows is the designer's.
+  const ownWords = schema.localizable && !(placeholder && !raw) ? { lang: defaultLanguage } : {}
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
   const json = schema.editor === 'json'
   const rawEditing = useContext(RawEditing)
