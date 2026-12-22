@@ -76,23 +76,25 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 
 ## Inputs (INP)
 
-| ID         | Requirement                                                                                                                        | Pri | Verify | Status   |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| CAT-INP-01 | The system shall offer Text field, Text area, Number field, Date picker, Button and Button group components in both standard kits. | P1  | Test   | Accepted |
-| CAT-INP-02 | The system shall report a Text field's answer as one line of text exactly as the respondent entered it.                            | P1  | Test   | Accepted |
-| CAT-INP-03 | The system shall report a Text area's answer as text of several lines exactly as the respondent entered it.                        | P1  | Test   | Accepted |
-| CAT-INP-04 | The system shall report a Number field's answer as a number.                                                                       | P1  | Test   | Accepted |
-| CAT-INP-05 | The system shall report a Date picker's answer as a calendar date in year-month-day text.                                          | P1  | Test   | Accepted |
-| CAT-INP-06 | The system shall report a Number field or Date picker that the respondent clears as unanswered.                                    | P1  | Test   | Accepted |
-| CAT-INP-07 | The system shall offer a respondent only dates between a Date picker's authored earliest and latest dates.                         | P2  | Test   | Accepted |
-| CAT-INP-08 | The system shall display an answer that is not text, held by a text, number or date field, as its text form.                       | P2  | Test   | Accepted |
-| CAT-INP-09 | The system shall show a field's helper text beneath it, replaced by the field's error while it has one.                            | P1  | Test   | Accepted |
-| CAT-INP-10 | The system shall prevent a respondent from changing the answer of a field the author marked disabled.                              | P1  | Test   | Accepted |
-| CAT-INP-11 | The system shall place a Number field's or a Select's label beside its control when the author turns on Inline label.              | P2  | Test   | Accepted |
-| CAT-INP-12 | The system shall draw an inline-labelled control at its authored Input width, and never narrower than 40 pixels.                   | P3  | Test   | Accepted |
-| CAT-INP-13 | The system shall draw a Button with its authored text in the filled, outlined or text-only emphasis the author chooses.            | P2  | Test   | Accepted |
-| CAT-INP-14 | The system shall not submit or reset an enclosing page form when a respondent presses a Button.                                    | P1  | Test   | Accepted |
-| CAT-INP-15 | The system shall arrange the buttons in a Button group in a row or in a column, as the author chooses.                             | P3  | Test   | Accepted |
+| ID         | Requirement                                                                                                                                                                   | Pri | Verify | Status   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
+| CAT-INP-01 | The system shall offer Text field, Text area, Number field, Date picker, Button and Button group components in both standard kits.                                            | P1  | Test   | Accepted |
+| CAT-INP-02 | The system shall report a Text field's answer as one line of text exactly as the respondent entered it.                                                                       | P1  | Test   | Accepted |
+| CAT-INP-03 | The system shall report a Text area's answer as text of several lines exactly as the respondent entered it.                                                                   | P1  | Test   | Accepted |
+| CAT-INP-04 | The system shall report a Number field's answer as a number.                                                                                                                  | P1  | Test   | Accepted |
+| CAT-INP-05 | The system shall report a Date picker's answer as a calendar date in year-month-day text.                                                                                     | P1  | Test   | Accepted |
+| CAT-INP-06 | The system shall report a Number field or Date picker that the respondent clears as unanswered.                                                                               | P1  | Test   | Accepted |
+| CAT-INP-07 | The system shall offer a respondent only dates between a Date picker's authored earliest and latest dates.                                                                    | P2  | Test   | Accepted |
+| CAT-INP-08 | The system shall display an answer that is not text, held by a text, number or date field, as its text form.                                                                  | P2  | Test   | Accepted |
+| CAT-INP-09 | The system shall show a field's helper text beneath it, replaced by the field's error while it has one.                                                                       | P1  | Test   | Accepted |
+| CAT-INP-10 | The system shall prevent a respondent from changing the answer of a field the author marked disabled.                                                                         | P1  | Test   | Accepted |
+| CAT-INP-11 | The system shall place a Number field's or a Select's label beside its control when the author turns on Inline label.                                                         | P2  | Test   | Accepted |
+| CAT-INP-12 | The system shall draw an inline-labelled control at its authored Input width, and never narrower than 40 pixels.                                                              | P3  | Test   | Accepted |
+| CAT-INP-13 | The system shall draw a Button with its authored text in the filled, outlined or text-only emphasis the author chooses.                                                       | P2  | Test   | Accepted |
+| CAT-INP-14 | The system shall not submit or reset an enclosing page form when a respondent presses a Button.                                                                               | P1  | Test   | Accepted |
+| CAT-INP-15 | The system shall arrange the buttons in a Button group in a row or in a column, as the author chooses.                                                                        | P3  | Test   | Accepted |
+| CAT-INP-16 | The system shall let an author choose, from a fixed list named in plain words, which of the respondent's own details a Text field, Text area, Date picker or Select asks for. | P2  | Test   | Proposed |
+| CAT-INP-17 | The system shall state the chosen purpose on the control by its HTML autofill name, and state none when the author chose none.                                                | P1  | Test   | Proposed |
 
 - CAT-INP-01: source: docs/spec/03-components.md "Inputs"; test/kit-contract.test.tsx "offers the same component types".
 - CAT-INP-02, CAT-INP-03, CAT-INP-04: source: docs/spec/03-components.md "Inputs" (the Data type column); docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A data-bound control hands back what the person entered").
@@ -106,6 +108,7 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 - CAT-INP-13: source: docs/spec/03-components.md "Inputs" (`text`, `variant`). Accepting Material UI's own emphasis names is `KIT`.
 - CAT-INP-14: source: docs/spec/09-actions.md "Submission and Preview" ("it does not submit an HTML form"). A Button's click event is `ACT`.
 - CAT-INP-15: source: docs/spec/03-components.md "Inputs" (`ButtonGroup`, `orientation`).
+- CAT-INP-16, CAT-INP-17: source: issue 752 (no standard field could meet WCAG 2.2 success criterion 1.3.5, which A11Y-TGT-02 asks for); docs/spec/03-components.md "Inputs" (`autocomplete`); test/autofill.test.tsx.
 
 ## Selection (CHO)
 
