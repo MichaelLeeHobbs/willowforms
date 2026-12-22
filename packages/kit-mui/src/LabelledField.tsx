@@ -5,17 +5,23 @@ import type { TextFieldProps } from '@mui/material/TextField'
 import { useTheme } from '@mui/material/styles'
 
 /** Takes a label out of MUI's floating position, where it is one line and cut to fit. */
-export const WRAPPED_LABEL = {
+const WRAPPED_LABEL = {
   position: 'static',
   transform: 'none',
   whiteSpace: 'normal',
   maxWidth: 'none',
   overflow: 'visible',
+  overflowWrap: 'anywhere',
 } as const
 
-/** The width MUI's outlined and filled styles leave for a label, resting or shrunk to 75%. */
+const INLINE_LABEL = { ...WRAPPED_LABEL, fontSize: '13px', lineHeight: 1.25 }
+
+// The width adds nothing to what the field asks for: a wider field could fit the label again.
+const LABEL_ABOVE = { ...WRAPPED_LABEL, width: 0, minWidth: '100%', mb: 0.5 }
+
+/** The `max-width` MUI's outlined and filled styles give a label, resting or shrunk. */
 const roomFor = (field: number, shrunk: boolean): number =>
-  shrunk ? field / 0.75 - 32 : field - 24
+  shrunk ? field * 1.33 - 32 : field - 24
 
 /** How wide the label's text is on one line, whichever layout it is in. */
 function lineWidth(label: HTMLElement): number {
@@ -29,11 +35,13 @@ function lineWidth(label: HTMLElement): number {
   return width
 }
 
-interface LabelledFieldProps extends Omit<TextFieldProps, 'label' | 'slotProps' | 'variant'> {
+export interface LabelledFieldProps extends Omit<TextFieldProps, 'label' | 'slotProps' | 'variant'> {
   label: string
   slotProps: Omit<NonNullable<TextFieldProps['slotProps']>, 'inputLabel'>
   /** Set when the label never rests inside the field. */
   shrink?: true
+  /** Set when the label is laid out beside the field, where it wraps and never floats. */
+  inline?: boolean
 }
 
 /** A TextField whose label moves above it, and wraps, while it is too long to float inside. */
@@ -41,6 +49,7 @@ export function LabelledField({
   label,
   slotProps,
   shrink,
+  inline = false,
   ...props
 }: LabelledFieldProps): ReactNode {
   const field = useRef<HTMLDivElement>(null)
@@ -52,7 +61,7 @@ export function LabelledField({
   useEffect(() => {
     const box = field.current
     const element = text.current
-    if (!box || !element || typeof ResizeObserver === 'undefined') return
+    if (inline || !box || !element || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => {
       setAbove(lineWidth(element) >= Math.floor(roomFor(box.clientWidth, shrunk)))
     })
@@ -62,7 +71,7 @@ export function LabelledField({
     return () => {
       observer.disconnect()
     }
-  }, [label, shrunk])
+  }, [label, shrunk, inline])
 
   return (
     <TextField
@@ -71,17 +80,11 @@ export function LabelledField({
       label={label}
       slotProps={{
         ...slotProps,
-        ...(above ? { input: { notched: false } } : {}),
+        ...(inline || above ? { input: { notched: false } } : {}),
         inputLabel: {
           ref: text,
-          ...(shrink ? { shrink } : {}),
-          ...(above
-            ? {
-                shrink: true,
-                // Adds nothing to the width its field asks for: a wider field could fit it again.
-                sx: { ...WRAPPED_LABEL, width: 0, minWidth: '100%', mb: 0.5 },
-              }
-            : {}),
+          ...(shrink || inline || above ? { shrink: true } : {}),
+          ...(inline ? { sx: INLINE_LABEL } : above ? { sx: LABEL_ABOVE } : {}),
         },
       }}
     />

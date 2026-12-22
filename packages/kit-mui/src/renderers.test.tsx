@@ -382,6 +382,43 @@ describe('a form under a right-to-left host set up as MUI documents', () => {
   })
 })
 
+describe('a form whose density names neither compact nor comfortable', () => {
+  const sizeUnderSmallHost = (density: string | undefined): string => {
+    const field: ComponentNode = {
+      key: 'name',
+      type: 'TextField',
+      props: { label: prop('Name') },
+      schema: { type: 'string', validations: [] },
+    }
+    const root: ComponentNode = {
+      key: 'root',
+      type: 'Screen',
+      props: density === undefined ? {} : { density: prop(density) },
+      children: [field],
+    }
+    const host = createTheme({ components: { MuiTextField: { defaultProps: { size: 'small' } } } })
+    const { container } = render(
+      <ThemeProvider theme={host}>
+        <FormRenderer
+          document={documentOf(root)}
+          rendererKit={muiRendererKit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      </ThemeProvider>,
+    )
+    return container.querySelector('.MuiInputBase-sizeSmall') ? 'small' : 'medium'
+  }
+
+  it.each([[undefined], ['inherit'], ['cosy']])(
+    'CAT-LAY-16: keeps the size the host theme gives a field when it is %j',
+    (density) => {
+      expect(sizeUnderSmallHost(density)).toBe('small')
+      expect(sizeUnderSmallHost('comfortable')).toBe('medium')
+    },
+  )
+})
+
 describe('a Card', () => {
   it.each([
     ['comfortable', '16px'],
@@ -423,3 +460,32 @@ it('draws a labelled field where there is no ResizeObserver, as in jsdom', () =>
     vi.unstubAllGlobals()
   }
 })
+
+it.each(['NumberField', 'Select'])(
+  'keeps the same %s control when its label moves in line, so typing is not interrupted',
+  (type) => {
+    const form = (inlineLabel: boolean): ReactNode => {
+      const field: ComponentNode = {
+        key: 'field',
+        type,
+        props: { label: prop('Age'), inlineLabel: prop(inlineLabel) },
+      }
+      return (
+        <FormRenderer
+          document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [field] })}
+          rendererKit={muiRendererKit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      )
+    }
+    const { container, rerender } = render(form(false))
+    const control = (): Element => container.querySelector('[data-fs-key="field"] input')!
+    const before = control()
+    expect(before.isConnected).toBe(true)
+
+    rerender(form(true))
+
+    expect(control()).toBe(before)
+  },
+)

@@ -136,20 +136,22 @@ does nothing.
 
 ### Inputs
 
-| Component     | Status | Data type | Properties                                                     |
-| ------------- | ------ | --------- | -------------------------------------------------------------- |
-| `TextField`   | Built  | `string`  | `label`, `placeholder`, `helperText`, `multiline`, `disabled`  |
-| `TextArea`    | Built  | `string`  | `label`, `placeholder`, `helperText`, `rows`, `disabled`       |
-| `NumberField` | Built  | `number`  | `inlineLabel`, `inputWidth`, `label`, `helperText`, `disabled` |
-| `DatePicker`  | Built  | `date`    | `label`, `helperText`, `min`, `max`, `disabled`                |
-| `Button`      | Built  | no        | `text`, `variant`, `disabled`                                  |
-| `ButtonGroup` | Built  | no        | `orientation`                                                  |
+| Component     | Status | Data type | Properties                                                                    |
+| ------------- | ------ | --------- | ----------------------------------------------------------------------------- |
+| `TextField`   | Built  | `string`  | `label`, `placeholder`, `helperText`, `autocomplete`, `multiline`, `disabled` |
+| `TextArea`    | Built  | `string`  | `label`, `placeholder`, `helperText`, `autocomplete`, `rows`, `disabled`      |
+| `NumberField` | Built  | `number`  | `inlineLabel`, `inputWidth`, `label`, `helperText`, `disabled`                |
+| `DatePicker`  | Built  | `date`    | `label`, `helperText`, `autocomplete`, `min`, `max`, `disabled`               |
+| `Button`      | Built  | no        | `text`, `variant`, `disabled`                                                 |
+| `ButtonGroup` | Built  | no        | `orientation`                                                                 |
 
 Both reference kits accept each other's Button variant names: `solid`/`contained`, `outline`/`outlined`, and `plain`/`text` retain their filled, outlined, or text-only emphasis when switching kits. Unknown variants fall back to filled.
 
 `TextArea` exists separately rather than as `TextField` with `multiline`, because the two have different
 properties (`rows` versus nothing) and a palette entry that changes shape based on a checkbox is harder
 to find than two entries. `TextField.multiline` stays for documents that already use it.
+
+`autocomplete` names which of the respondent's own details a field asks for, such as their email address, so that a browser can offer to fill it in and a program can recognise it (WCAG 2.2 success criterion 1.3.5). It is a choice from a fixed list, offered by plain name in the Properties panel as **Autofill** and stored as the HTML autofill name. `AUTOFILL_PURPOSES` in `@willowforms/core` holds the lists: a Text field and a Select offer every one-line purpose, a Text area offers a whole street address, which HTML allows only where there are several lines, and a Date picker offers a birthday. A kit writes nothing for an unset purpose or one that is not on a list. Passwords, payment cards and a payment's amount and currency are left out: no standard component masks what is typed, and a form should not invite a browser to fill them in. The two halves of a local phone number are left out as well. A Number field offers none, since only the payment amount is a quantity. A Material UI Select states its purpose on the native input behind it, which is what a browser fills in.
 
 ### Attachments
 
@@ -163,13 +165,13 @@ The host decides where and how bytes are stored, how access is authorized, which
 
 ### Selection
 
-| Component    | Status | Data type | Properties                                                                               |
-| ------------ | ------ | --------- | ---------------------------------------------------------------------------------------- |
-| `Select`     | Built  | `string`  | `inlineLabel`, `inputWidth`, `label`, `options`, `placeholder`, `helperText`, `disabled` |
-| `Checkbox`   | Built  | `boolean` | `label`, `helperText`, `disabled`                                                        |
-| `RadioGroup` | Built  | `string`  | `label`, `options`, `direction`, `helperText`, `disabled`                                |
-| `RadioItem`  | Built  | no        | `label`, `value`, `disabled`                                                             |
-| `Switch`     | Built  | `boolean` | `label`, `helperText`, `disabled`                                                        |
+| Component    | Status | Data type | Properties                                                                                               |
+| ------------ | ------ | --------- | -------------------------------------------------------------------------------------------------------- |
+| `Select`     | Built  | `string`  | `inlineLabel`, `inputWidth`, `label`, `options`, `placeholder`, `helperText`, `autocomplete`, `disabled` |
+| `Checkbox`   | Built  | `boolean` | `label`, `helperText`, `disabled`                                                                        |
+| `RadioGroup` | Built  | `string`  | `label`, `options`, `direction`, `helperText`, `disabled`                                                |
+| `RadioItem`  | Built  | no        | `label`, `value`, `disabled`                                                                             |
+| `Switch`     | Built  | `boolean` | `label`, `helperText`, `disabled`                                                                        |
 
 `options` uses the `options` editor and takes `{ label, value }[]`. Option values keep their type: a
 numeric value stays a number, and choosing that option submits the number. An earlier version replaced
@@ -339,6 +341,8 @@ same bounds in core. As with every non-required rule, `minItems` passes on an em
 also carries `required`. Nested repeaters use composed row addresses and are covered in core and renderer
 tests.
 
+A Remove button leaves with its row, or is disabled when the list reaches its minimum, and the browser then drops focus to the page. The kits move it instead, once the host has taken the row away: to the Remove button of the row that took its place, to Add when none did or that button is disabled, or to the list itself while it still has too many rows for Add. Focus that has gone elsewhere since stays there. `useRowFocus` in `@willowforms/renderer` does this for a kit that keys its rows by index, as both do: its `list` ref goes on the group round the rows and its `addButton` ref on Add.
+
 The controls use every currently applicable bound, including guards reading form answers, host context, or an enclosing row. If more than one bound applies, the strictest determines the limit. `FormRenderer` supplies these resolved counts through `NodeRendererProps.itemLimits`; kits do not evaluate guards themselves.
 
 ## Steps
@@ -427,7 +431,7 @@ Paging partitions a form along an axis the data model does not have, while repet
 
 ### Long field labels
 
-Both kits show the whole of a field's label, however narrow the field. The HTML kit draws the label above the field, where it wraps. The Material UI kit floats it inside, as Material UI does, where it can only be one line, so a label too long for that is drawn above the field and wraps. It floats again once the field is wide enough. A form rendered on a server starts with every label floating, because only a browser can measure it.
+Both kits show the whole of a field's label, however narrow the field, and break a word that is wider than it. The HTML kit draws the label above the field, where it wraps. The Material UI kit floats it inside, as Material UI does, where it can only be one line, so a label too long for that is drawn above the field and wraps. It floats again once the field is wide enough. A form rendered on a server starts with every label floating, because only a browser can measure it.
 
 ### Inline field labels
 

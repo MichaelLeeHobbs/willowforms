@@ -160,6 +160,13 @@
   min-width: 0;
 }
 
+/* Breaks a word wider than its field, which would otherwise run past the field's edge. */
+.fsh-field,
+.fsh-field__label,
+.fsh-radio {
+  overflow-wrap: anywhere;
+}
+
 .fsh-field--inline {
   display: grid;
   grid-template-columns: auto 1fr;

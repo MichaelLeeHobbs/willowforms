@@ -117,7 +117,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
-- 2026-12-21: Proposed A11Y-FORM-31 (issue 764) and BUILD-TREE-18 (issue 765).
+- 2026-12-21: Proposed A11Y-FORM-32 (issue 764) and BUILD-TREE-18 (issue 765).
 - 2026-12-21: Proposed VAL-MSG-08 (issue 763) and VAL-MSG-09 (issue 773).
 - 2026-12-21: Proposed VAL-SRV-10 and VAL-SRV-11 (issue 668), HOST-PKG-13 (issue 669) and HOST-PKG-14 (issue 675).
 - 2026-12-21: Proposed ACT-EFF-13, to replace ACT-EFF-05, and CONF-COND-18 (issue 746).
@@ -137,6 +137,7 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 - 2026-12-21: Proposed A11Y-FORM-30 (issue 697) and FLOW-REP-31 (issue 704).
 - 2026-12-21: Proposed CONF-PROP-27 (issue 706) and A11Y-SR-25 (issue 641).
 - 2026-12-21: Proposed CONF-RULE-25 (issue 652).
+- 2026-12-21: Proposed A11Y-VIS-13 and A11Y-VIS-14 (issue 755), CAT-INP-16 and CAT-INP-17 (issue 752), and A11Y-FORM-31 (issue 762).
 - 2026-12-10: Superseded A11Y-FORM-09 by A11Y-FORM-29, relayed by the manager session (issue 462). A11Y-FORM-29 names the condition A11Y-FORM-09 left out: forms in separate React roots stay apart only when the roots share one id counter or the host gives each its own identifier prefix (HOST-REND-08). "Yes, all as recommended"
 - 2026-12-10: Accepted A11Y-SR-24, A11Y-VIS-10, A11Y-VIS-11, A11Y-VIS-12, A11Y-FORM-27, A11Y-FORM-28, A11Y-FORM-29, BUILD-DND-22, CONF-OPT-10, CONF-OPT-11, CONF-RULE-21, CONF-RULE-22, DOC-LOAD-17, DOC-SCH-11, DOC-SCH-12, DOC-SCH-13, DOC-SCH-15, DOC-SCH-16, DOC-SCH-17, DOC-SCH-18, FILL-ANS-09, HOST-REND-08, HOST-THM-17, LOC-TRN-19, VAL-RULE-22, WORK-SHELL-10, relayed by the manager session. CONF-RULE-22, DOC-SCH-17, FILL-ANS-09, VAL-RULE-22 and WORK-SHELL-10 were reworded before acceptance. "Yes, all as recommended"
 - 2026-12-10: Rejected DOC-SCH-14 as a duplicate of DOC-SCH-15 and LOC-TRN-18 as a duplicate of LOC-TRN-19, relayed by the manager session. "Yes, all as recommended"
