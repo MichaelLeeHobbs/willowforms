@@ -123,6 +123,50 @@ test('Alt with the arrows moves a component in and out of a container', async ({
   expect(await designer.rootChildren()).toContain('email')
 })
 
+test('BUILD-TREE-18: the move buttons stay in view and never cover the row that has focus', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 1280, height: 420 })
+  const moves = page.getByRole('group', { name: 'Move the selected component' })
+  const panel = page.locator('aside.fs-panel--left [role="tabpanel"]')
+  const rows = await page.getByRole('treeitem').count()
+  const overflow = await panel.evaluate((pane) => pane.scrollHeight - pane.clientHeight)
+  expect(overflow, 'the tree is taller than its pane').toBeGreaterThan(100)
+
+  for (const width of ['288px', '240px']) {
+    await expect(page.locator('aside.fs-panel--left')).toHaveCSS('width', width)
+    await designer.row('root').click()
+    for (let row = 1; row < rows; row += 1) {
+      await page.keyboard.press('ArrowDown')
+      const focused = await stableBox(page.locator('.fs-tree__row:focus'))
+      const bar = await stableBox(moves)
+      const pane = await stableBox(panel)
+      const at = 'row ' + String(row) + ' at ' + width
+      expect(focused.y + focused.height, at).toBeLessThanOrEqual(bar.y)
+      expect(bar.y + bar.height, at).toBeLessThanOrEqual(pane.y + pane.height)
+    }
+    const narrower = page.getByRole('button', { name: 'Make Components and structure narrower' })
+    await narrower.click({ force: true })
+    await narrower.click({ force: true })
+  }
+})
+
+test('BUILD-TREE-18: a move button keeps the shortcuts working after Delete takes its component', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await designer.select('email')
+  const moves = page.getByRole('group', { name: 'Move the selected component' })
+  await moves.getByRole('button', { name: 'Move up email' }).click()
+  await page.keyboard.press('Delete')
+  await expect(designer.row('email')).toHaveCount(0)
+  await expect(moves.getByRole('button', { name: 'Move up' })).toBeFocused()
+
+  await page.keyboard.press('Control+z')
+  await expect(designer.row('email')).toHaveCount(1)
+})
+
 test('a move that cannot happen is announced rather than ignored', async ({ designer }) => {
   const before = await designer.rootChildren()
   await designer.row('heading').focus()
@@ -333,4 +377,29 @@ test('Tab walks the shell from the top, and the shell itself is not a stop', asy
   const first = stops.findIndex((stop) => stop.inShell)
   expect(first, 'Tab never reached the designer').toBeGreaterThanOrEqual(0)
   expect(stops[first]?.tag).toBe('button')
+})
+
+test('WORK-SHELL-02: the shortcuts work after a click on a component and on empty canvas space', async ({
+  designer,
+}) => {
+  await focusOutsideTheShell(designer)
+  const before = await designer.rootChildren()
+
+  await designer.node('email').locator('input').click()
+  await designer.page.keyboard.press('Delete')
+  await expect.poll(() => designer.rootChildren()).not.toContain('email')
+
+  await focusOutsideTheShell(designer)
+  const surface = designer.page.locator('.fs-canvas__surface')
+  // The gap beside the form, where no component is under the pointer.
+  const position = { x: 6, y: 6 }
+  expect(
+    await surface.evaluate((element, { x, y }) => {
+      const { left, top } = element.getBoundingClientRect()
+      return document.elementFromPoint(left + x, top + y) === element
+    }, position),
+  ).toBe(true)
+  await surface.click({ position })
+  await designer.page.keyboard.press('Control+z')
+  await expect.poll(() => designer.rootChildren()).toEqual(before)
 })

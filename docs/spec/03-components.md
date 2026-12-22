@@ -145,7 +145,7 @@ does nothing.
 | `Button`      | Built  | no        | `text`, `variant`, `disabled`                                                 |
 | `ButtonGroup` | Built  | no        | `orientation`                                                                 |
 
-Both reference kits accept each other's Button variant names: `solid`/`contained`, `outline`/`outlined`, and `plain`/`text` retain their filled, outlined, or text-only emphasis when switching kits. Unknown variants fall back to filled.
+Both reference kits offer the same Button variants, `solid`, `outline` and `plain`: filled, outlined and text-only. Both also draw Material UI's names for them, `contained`, `outlined` and `text`, which kit-mui once offered. Unknown variants fall back to filled.
 
 `TextArea` exists separately rather than as `TextField` with `multiline`, because the two have different
 properties (`rows` versus nothing) and a palette entry that changes shape based on a checkbox is harder

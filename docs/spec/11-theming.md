@@ -72,43 +72,43 @@ fighting specificity.
 }
 ```
 
-| Token                                    | Used for                                                          |
-| ---------------------------------------- | ----------------------------------------------------------------- |
-| `--fs-bg-app`                            | The shell behind everything                                       |
-| `--fs-bg-panel`                          | Panel and toolbar surfaces                                        |
-| `--fs-bg-well`                           | Inset surfaces: rule cards and the JSON editor                    |
-| `--fs-bg-field`                          | Editable field surfaces                                           |
-| `--fs-bg-hover`                          | Neutral hover surfaces                                            |
-| `--fs-bg-selected`, `--fs-text-selected` | Selected control fill and text                                    |
-| `--fs-primary-hover`                     | Primary action hover fill                                         |
-| `--fs-border`                            | Every divider and control outline                                 |
-| `--fs-control-border`                    | The outline of an editable control, which is darker               |
-| `--fs-text`                              | Body text                                                         |
-| `--fs-text-muted`                        | Hints, secondary labels, type names, placeholders                 |
-| `--fs-primary`                           | Selection frames, focus rings, primary buttons, active tab labels |
-| `--fs-primary-text`                      | Text on `--fs-primary`                                            |
-| `--fs-accent`                            | Drop indicators                                                   |
-| `--fs-danger`                            | Errors and destructive actions                                    |
-| `--fs-radius`                            | Corner radius                                                     |
-| `--fs-radius-sm`                         | Half of it, for chrome on the form and nested boxes               |
-| `--fs-panel-width`                       | Side pane width                                                   |
-| `--fs-scrollbar-thumb`                   | Scrollbar thumb; the track is transparent                         |
-| `--fs-shadow-drag`                       | The shadow under the drag label                                   |
-| `--fs-shadow-frame`                      | The shadow around a tablet or mobile canvas frame                 |
-| `--fs-shadow-toolbar`                    | The shadow under the selection toolbar                            |
-| `--fs-drop-ring`                         | The halo around the drop bar                                      |
-| `--fs-backdrop`                          | The page behind an open dialog or drawer                          |
-| `--fs-font`                              | Typeface                                                          |
-| `--fs-font-size`                         | Base text size, for text without a size of its own                |
-| `--fs-font-size-xs`, `--fs-font-size-sm` | Small labels and tags; captions, notes, code                      |
-| `--fs-font-size-lg`                      | Panel headings and the empty-canvas title                         |
-| `--fs-font-mono`                         | The JSON editor, the raw CSS box, the code editor                 |
+| Token                                    | Used for                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--fs-bg-app`                            | The shell behind everything                                                                        |
+| `--fs-bg-panel`                          | Panel and toolbar surfaces                                                                         |
+| `--fs-bg-well`                           | Inset surfaces: rule cards and the JSON editor                                                     |
+| `--fs-bg-field`                          | Editable field surfaces                                                                            |
+| `--fs-bg-hover`                          | Neutral hover surfaces                                                                             |
+| `--fs-bg-selected`, `--fs-text-selected` | Selected control fill and text                                                                     |
+| `--fs-primary-hover`                     | Primary action hover fill                                                                          |
+| `--fs-border`                            | Every divider and control outline                                                                  |
+| `--fs-control-border`                    | The outline of an editable control, which is darker                                                |
+| `--fs-text`                              | Body text                                                                                          |
+| `--fs-text-muted`                        | Hints, secondary labels, type names, placeholders                                                  |
+| `--fs-primary`                           | Selection frames, focus rings, primary buttons, active tab labels                                  |
+| `--fs-primary-text`                      | Text on `--fs-primary`                                                                             |
+| `--fs-accent`                            | Drop indicators                                                                                    |
+| `--fs-danger`                            | Errors and destructive actions                                                                     |
+| `--fs-radius`                            | Corner radius                                                                                      |
+| `--fs-radius-sm`                         | Half of it, for chrome on the form and nested boxes                                                |
+| `--fs-panel-width`                       | Side pane width                                                                                    |
+| `--fs-scrollbar-thumb`                   | Scrollbar thumb; the track is transparent                                                          |
+| `--fs-shadow-drag`                       | The shadow under the drag label                                                                    |
+| `--fs-shadow-frame`                      | The shadow around a tablet or mobile canvas frame                                                  |
+| `--fs-shadow-toolbar`                    | The shadow under the selection toolbar                                                             |
+| `--fs-drop-ring`                         | The halo around the drop bar                                                                       |
+| `--fs-backdrop`                          | The page behind an open dialog or drawer                                                           |
+| `--fs-font`                              | Typeface                                                                                           |
+| `--fs-font-size`                         | Base text size, for text without a size of its own                                                 |
+| `--fs-font-size-xs`, `--fs-font-size-sm` | Small labels and tags; captions, property labels, notes, code                                      |
+| `--fs-font-size-lg`                      | Panel headings, the form's name in the toolbar, a dialog's close button and the empty-canvas title |
+| `--fs-font-mono`                         | The JSON editor, the raw CSS box, the code editor                                                  |
 
 `--fs-radius-sm` derives from `--fs-radius` rather than standing on its own, so overriding the one squares off the selection frame, the selection toolbar's buttons, the rule count badge, the drop bar, the options editor's rows and the image preview along with everything else. In both stylesheets a corner is either square, fully round, or sized from its sheet's radius token, and `test/style-scale.test.ts` refuses any other radius.
 
 The form on the canvas is not drawn in the designer's colour scheme. `.fs-canvas__frame` sets `color-scheme: normal`, because the property inherits: without it, a dark designer drew the native parts of a light form (a date picker's icon, a select's list, scrollbars) dark. So a kit that has a dark theme sets `color-scheme` on its own root, as both shipped kits do on their Screen.
 
-Under forced colours (Windows High Contrast) the browser replaces every background and drops every shadow. The selected tree row, the active tab, the pressed viewport, alignment and format buttons, and the drop indicators are drawn again there in system colours.
+Under forced colours (Windows High Contrast) the browser replaces every background and drops every shadow. The selected tree row, the active tab, the pressed viewport, alignment and format buttons, the grip on a pane divider, and the drop indicators are drawn again there in system colours.
 
 The dark palette deepens the three shadows and the backdrop, because a shadow dark enough to see on a light panel disappears on a dark one. `--fs-drop-ring` is the same in both: it is drawn over the form, whose colours belong to the host. Before Chrome 122 and Safari 17.4, `::backdrop` inherits no custom property, so those browsers draw the light backdrop in both palettes.
 
@@ -137,23 +137,23 @@ however thoroughly a host restyled the rest.
 
 The designer and the HTML kit each have their own type scale, because a host that restyles its designer has not restyled its forms. Both use one set of spacing steps. The scales cover the two published stylesheets only: a kit built on a component library keeps that library's sizes, and an example document's authored styles are its author's.
 
-| Text                                              | Designer                   | HTML kit                     |
-| ------------------------------------------------- | -------------------------- | ---------------------------- |
-| Small label, tag, palette and style hint          | `--fs-font-size-xs` (11px) |                              |
-| Caption, note, code, dense control                | `--fs-font-size-sm` (12px) |                              |
-| Compact help text                                 |                            | `--fsh-font-size-2xs` (12px) |
-| Help text, caption, compact or inline label       |                            | `--fsh-font-size-xs` (13px)  |
-| Label, card subtitle, small text, compact control |                            | `--fsh-font-size-sm` (14px)  |
-| Base: text with no size of its own                | `--fs-font-size` (14px)    | `--fsh-font-size` (16px)     |
-| Panel heading, empty-canvas title                 | `--fs-font-size-lg` (16px) |                              |
-| Heading level 4 and card title                    |                            | `--fsh-font-size-lg` (18px)  |
-| Heading level 3                                   |                            | `--fsh-font-size-xl` (20px)  |
-| Heading level 2                                   |                            | `--fsh-font-size-2xl` (24px) |
-| Heading level 1                                   |                            | `--fsh-font-size-3xl` (32px) |
+| Text                                               | Designer                   | HTML kit                     |
+| -------------------------------------------------- | -------------------------- | ---------------------------- |
+| Small label, tag, palette and style hint           | `--fs-font-size-xs` (11px) |                              |
+| Caption, property label, note, code, dense control | `--fs-font-size-sm` (12px) |                              |
+| Compact help text                                  |                            | `--fsh-font-size-2xs` (12px) |
+| Help text, caption, compact or inline label        |                            | `--fsh-font-size-xs` (13px)  |
+| Label, card subtitle, small text, compact control  |                            | `--fsh-font-size-sm` (14px)  |
+| Base: text with no size of its own                 | `--fs-font-size` (14px)    | `--fsh-font-size` (16px)     |
+| Panel heading, form name, empty-canvas title       | `--fs-font-size-lg` (16px) |                              |
+| Heading level 4 and card title                     |                            | `--fsh-font-size-lg` (18px)  |
+| Heading level 3                                    |                            | `--fsh-font-size-xl` (20px)  |
+| Heading level 2                                    |                            | `--fsh-font-size-2xl` (24px) |
+| Heading level 1                                    |                            | `--fsh-font-size-3xl` (32px) |
 
 In the HTML kit, heading levels 5 and 6 take the base size, and levels 1 to 4 take their step or the base, whichever is larger. So no heading is smaller than body text, and none is smaller than a field's label while the base is at least the label's step. Raising the base alone never puts a lower level above a higher one: at a 22px base, levels 3 to 6 are all 22px. A host that wants the levels to stay apart at a larger base raises the four heading steps with it. Every level has weight 600. A heading's size comes from its level and the scale alone: density, and the element it is inside, leave it as it is. A card's title takes level 4's size by the same rule, its step or the base, whichever is larger.
 
-The steps are independent lengths. Overriding `--fs-font-size` moves the base and leaves the others where they are, dense controls included. An element the browser sizes itself, such as `<small>`, stays off the scale unless a rule gives it a step.
+A few texts are drawn a pixel or two off their step, and move with it. The steps are independent lengths. Overriding `--fs-font-size` moves the base and leaves the others where they are, dense controls included. An element the browser sizes itself, such as `<small>`, stays off the scale unless a rule gives it a step.
 
 Font weights: `400`, `600`. Text that declares no weight keeps the browser's own, so the HTML kit's card titles, and `<strong>` in the designer, are bold (700).
 

@@ -63,15 +63,5 @@
     "complexity": {
       "count": 1
     }
-  },
-  "packages/designer/src/panels/Tree.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "packages/renderer/src/index.tsx": {
-    "complexity": {
-      "count": 1
-    }
   }
 }

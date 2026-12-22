@@ -275,7 +275,7 @@ export const muiKit: Kit = {
       label: 'Button',
       icon: 'button',
       group: 'inputs',
-      defaultProps: { text: 'Submit', variant: 'contained' },
+      defaultProps: { text: 'Submit', variant: 'solid' },
       props: [
         { name: 'text', label: 'Text', editor: 'string', localizable: true },
         {
@@ -283,9 +283,9 @@ export const muiKit: Kit = {
           label: 'Variant',
           editor: 'select',
           options: [
-            { label: 'Contained', value: 'contained' },
-            { label: 'Outlined', value: 'outlined' },
-            { label: 'Text', value: 'text' },
+            { label: 'Solid', value: 'solid' },
+            { label: 'Outline', value: 'outline' },
+            { label: 'Plain', value: 'plain' },
           ],
         },
         disabled,

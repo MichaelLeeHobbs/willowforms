@@ -1,6 +1,7 @@
 // Needs real layout: jsdom gives every rectangle zero size.
 
-import { dragFrom, dragOnto, expect, stableBox, test } from './harness.js'
+import { prop } from '../packages/core/src/index.js'
+import { dragFrom, dragOnto, expect, formOf, openForm, stableBox, test } from './harness.js'
 
 test('clicking a component on the canvas selects it and shows its properties', async ({
   designer,
@@ -254,6 +255,46 @@ test('the selection frame carries a toolbar, and the root does not', async ({ de
   await expect(designer.page.locator('.fs-selection__toolbar')).toHaveCount(0)
 })
 
+test('BUILD-SEL-24: the toolbar stays on the canvas, and in view as it moves a component', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 1280, height: 420 })
+  await page.addStyleTag({
+    content: '[data-fs-key="email"] { width: 40px } [data-fs-key="message"] { min-height: 500px }',
+  })
+  const toolbar = page.locator('.fs-selection__toolbar')
+  const surface = page.locator('.fs-canvas__surface')
+  const fits = async (): Promise<void> => {
+    const view = await stableBox(surface)
+    const box = await stableBox(toolbar)
+    expect(box.width).toBeGreaterThan(60)
+    expect(box.x).toBeGreaterThanOrEqual(view.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width)
+    expect(box.y).toBeGreaterThanOrEqual(view.y)
+    expect(box.y + box.height).toBeLessThanOrEqual(view.y + view.height)
+  }
+  await designer.select('email')
+  await fits()
+
+  const before = await designer.rootChildren()
+  const down = toolbar.getByRole('button', { name: 'Move down email' })
+  for (let at = before.indexOf('email'); at < before.length - 1; at += 1) {
+    await down.click()
+    await expect.poll(async () => (await designer.rootChildren()).indexOf('email')).toBe(at + 1)
+    await fits()
+  }
+  await expect(down).toHaveAttribute('aria-disabled', 'true')
+  await expect(down).toBeFocused()
+
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl'
+  })
+  await designer.select('heading')
+  await designer.select('email')
+  await fits()
+})
+
 test('the toolbar is clickable, despite sitting on a frame that is not', async ({ designer }) => {
   await designer.node('email').click()
   const before = await designer.rootChildren()
@@ -296,6 +337,30 @@ test('the toolbar removes the selected component', async ({ designer }) => {
   await expect.poll(() => designer.rootChildren()).toContain('website')
 })
 
+for (const kit of ['mui', 'html']) {
+  test(`KIT-SWAP-08: a component the ${kit} kit cannot draw is selected and removed on the canvas`, async ({
+    page,
+  }) => {
+    const document = formOf(
+      { key: 'stars', type: 'StarRating', props: {} },
+      { key: 'note', type: 'Text', props: { text: prop('Thank you') } },
+    )
+    await openForm(page, kit, document)
+    const stars = page.locator('[data-fs-key="stars"]')
+    await expect(stars).toContainText('No renderer for component type StarRating')
+
+    await stars.click()
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('stars')
+    await page
+      .locator('.fs-selection__toolbar')
+      .getByRole('button', { name: 'Remove stars' })
+      .click()
+
+    await expect(stars).toHaveCount(0)
+    await expect(page.locator('[data-fs-key="note"]')).toBeVisible()
+  })
+}
+
 test('a modal of the host covers the selection toolbar', async ({ designer }) => {
   await designer.node('website').click()
   const remove = designer.page
@@ -317,6 +382,52 @@ test('a modal of the host covers the selection toolbar', async ({ designer }) =>
     document.body.append(modal)
   })
   expect(await onTop()).toBe('host-modal')
+})
+
+test('WORK-SHELL-06: a modal of the host covers every overlay the designer draws on the canvas', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const onTop = (selector: string): Promise<string> =>
+    page.locator(selector).evaluate((overlay) => {
+      const { left, top, width, height } = overlay.getBoundingClientRect()
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2)
+      return overlay.contains(hit) ? 'overlay' : (hit?.id ?? 'nothing')
+    })
+  const setModal = (shown: boolean): Promise<void> =>
+    page.evaluate((shown) => {
+      document.getElementById('host-modal')?.remove()
+      if (!shown) return
+      const modal = document.createElement('div')
+      modal.id = 'host-modal'
+      // The lowest order that stacks above the designer, far below its overlays' own.
+      modal.style.cssText = 'position: fixed; inset: 0; z-index: 1'
+      document.body.append(modal)
+    }, shown)
+  const covered = async (selectors: string[]): Promise<void> => {
+    // The overlays let the pointer through, so a hit test sees them only with this.
+    const solid = await page.addStyleTag({
+      content: selectors.join(', ') + ' { pointer-events: auto !important }',
+    })
+    for (const selector of selectors) expect(await onTop(selector), selector).toBe('overlay')
+    await setModal(true)
+    for (const selector of selectors) expect(await onTop(selector), selector).toBe('host-modal')
+    await setModal(false)
+    await solid.evaluate((style) => (style as HTMLStyleElement).remove())
+  }
+
+  await designer.node('website').click()
+  await covered(['.fs-selection--active', '.fs-selection__toolbar'])
+
+  const from = await stableBox(designer.node('website'))
+  const to = await stableBox(designer.node('email'))
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + 4, { steps: 8 })
+  await expect(page.locator('.fs-drop')).toBeVisible()
+  await expect(page.locator('.fs-drag-label')).toBeVisible()
+  await covered(['.fs-drop', '.fs-drag-label'])
+  await page.mouse.up()
 })
 
 test('a palette drag released off the canvas adds nothing', async ({ designer }) => {

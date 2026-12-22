@@ -55,7 +55,7 @@ import '@willowforms/designer/styles.css'
 
 `onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
 
-The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. Translating it is outside the beta's scope; the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
+The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. The designer marks its interface `lang="en"` whatever language the page declares, and the form on the canvas and in Preview keeps its own. A kit whose names are in another language says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The interface follows the page's writing direction. Translating it is outside the beta's scope; the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -144,6 +144,8 @@ const [errors, setErrors] = useState<FormErrors>({})
   onChange={(address, value) => setData((d) => applyChange(d, address, value))}
 />
 ```
+
+`applyChange` returns new answers that share every part that did not change, and the renderer draws again only the components a change reaches. A list or object of answers changed in place is therefore not seen: replace it.
 
 ### Moving to the first error
 

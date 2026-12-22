@@ -510,6 +510,15 @@ describe('the kit contract table', () => {
     // The fixed counts catch a test and an unrelated table row deleted
     // together, which leaves the table and the suite equal to each other.
   })
+
+  it('KIT-OBL-26: says of every rule whether it binds every kit or only these two', () => {
+    const rows = [
+      ...read('docs/spec/02-kit-contract.md').matchAll(/^\| Rule .*(?:\n\|.*)+/gm),
+    ].flatMap(([table]) => table.split('\n').slice(2))
+
+    expect(rows).toHaveLength(CONTRACT_RULES + CONTRACT_RULES_PER_KIT)
+    expect(rows.filter((row) => !/\| (?:Every kit|These two) +\|$/.test(row))).toEqual([])
+  })
 })
 
 describe('the events table', () => {
