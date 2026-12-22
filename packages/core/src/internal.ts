@@ -23,6 +23,7 @@ export { KEY_PROBLEMS, whyKeyRefused } from './keys.js'
 export { groupKit } from './kit.js'
 export { childNodesOf } from './nodes.js'
 export { optionItemsOf } from './options.js'
+export { countText } from './problems.js'
 export type { Place, PlaceholdersIn, Problem } from './problems.js'
 export type { KeyScopes } from './rows.js'
 export {

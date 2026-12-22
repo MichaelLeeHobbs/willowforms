@@ -32,7 +32,19 @@ export const problemsOf =
       : [Readonly<Record<PlaceholdersIn<Table[Reason]>, Value>>]
   ): Problem => ({ reason, template: table[reason] ?? '', values: values ?? {} })
 
+/** Digits are grouped from 10,000 up, so that a small count reads as it is typed: 1000. */
+export function countText(count: number, language = 'en'): string {
+  if (count < 10_000) return String(count)
+  try {
+    return count.toLocaleString([language, 'en'])
+  } catch {
+    // Not a language tag.
+    return count.toLocaleString('en')
+  }
+}
+
 function valueText(value: Value): string {
+  if (typeof value === 'number') return countText(value)
   if (typeof value !== 'object') return String(value)
   return 'phrase' in value ? value.phrase : problemText(value)
 }

@@ -27,6 +27,9 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 | HOST-DSGN-17 | The system shall not let an author edit the document text in the JSON dialog while the host has turned raw editing off, and shall still let them import and export a file. | P2  | Test       | Superseded by HOST-DSGN-18 |
 | HOST-DSGN-18 | The system shall not let an author edit the document text in the JSON dialog while the host has turned raw editing off.                                                    | P2  | Test       | Accepted                   |
 | HOST-DSGN-19 | The system shall let an author import and export a form file while the host has turned raw editing off.                                                                    | P2  | Test       | Accepted                   |
+| HOST-DSGN-20 | The system shall let the host supply all of the designer's own interface text in another language.                                                                         | P1  | Test       | Proposed                   |
+| HOST-DSGN-21 | The system shall show in English each interface text the host supplies no words for.                                                                                       | P1  | Test       | Proposed                   |
+| HOST-DSGN-22 | The system shall keep the form, the selection and the undo history when the host changes the interface text of a designer that is open.                                    | P2  | Test       | Proposed                   |
 
 - HOST-DSGN-01: source: docs/spec/12-api.md "Embedding the designer" ("`initialDocument` is read at mount ... to load a different form, remount `Designer` with a different React `key`"); packages/designer/src/store.regressions.test.ts "the document a host hands in, checked once" (a host passing a new object on every edit). That test counts warnings; test/designer-embedding.test.tsx "HOST-DSGN-01" checks that the form on screen stays. Saying the designer opens another form when the host opens it again is left unwritten, because it follows from opening.
 - HOST-DSGN-02: source: docs/decisions.md "Document ownership" ("Recovery is an explicit designer state"); packages/designer/src/store.ts (a host's document is "a warning, not a refusal: the designer is where somebody repairs a broken document"); packages/designer/src/store.regressions.test.ts "says so when a host hands it a document that does not validate". Gating pasted or imported JSON is `DOC-JSON-05`.
@@ -40,6 +43,9 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 - HOST-DSGN-15, HOST-DSGN-16, HOST-DSGN-17: source: decided 2026-12-07 while accepting HOST-DSGN-08 ("Yes, as you picked"): the switch also covers action parameters as JSON (ACT-AUTH-10, ACT-AUTH-18), a code action's source (ACT-AUTH-23) and editing in the JSON dialog (WORK-BAR-07, DOC-JSON-04), and import and export stay.
 - HOST-DSGN-18: source: independent review of PR 273 on 2026-12-07. Replaces HOST-DSGN-17, splitting its two behaviours; see HOST-DSGN-19.
 - HOST-DSGN-19: source: independent review of PR 273 on 2026-12-07. The other half of HOST-DSGN-17; see HOST-DSGN-18.
+- HOST-DSGN-20: source: issue 801, asked for by the developer before the first release ("B: make translatable"); docs/spec/12-api.md "The designer's own words"; test/designer-wording.test.tsx, which draws the designer in a language that does not exist and finds no English. That section lists what is not interface text, such as a kit's names. No translation ships.
+- HOST-DSGN-21: source: issue 801; docs/decisions.md "The designer's own words" (a release adds words, and a host must be able to upgrade before its translator is done). How such a text is marked is A11Y-SR-26.
+- HOST-DSGN-22: source: issue 801; docs/spec/12-api.md "The designer's own words" (`wording` may change while the designer is mounted).
 
 ## Renderer (REND)
 

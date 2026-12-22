@@ -5,7 +5,13 @@ import type { ReactElement } from 'react'
 import ts from 'typescript'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { EvalOptions, PrepareOptions } from '@willowforms/core'
-import type { Designer, DesignerProps, Icon, IconProps } from '@willowforms/designer'
+import type {
+  Designer,
+  DesignerProps,
+  DesignerWording,
+  Icon,
+  IconProps,
+} from '@willowforms/designer'
 import type {
   FormNavigation,
   FormRenderer,
@@ -96,6 +102,8 @@ describe('the types a host writes', () => {
 
     expectTypeOf<RefusesUndefined<FormRendererProps>>().toBeNever()
     expectTypeOf<RefusesUndefined<DesignerProps>>().toBeNever()
+    expectTypeOf<RefusesUndefined<DesignerWording>>().toBeNever()
+    expectTypeOf<RefusesUndefined<DesignerWording['words']>>().toBeNever()
     expectTypeOf<RefusesUndefined<IconProps>>().toBeNever()
     expectTypeOf<RefusesUndefined<RendererKit>>().toBeNever()
     expectTypeOf<RefusesUndefined<FormNavigation>>().toBeNever()

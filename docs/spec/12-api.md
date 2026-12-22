@@ -15,8 +15,7 @@ This is what a consumer imports. The other files in this specification describe 
 A kit package brings its own two halves, `Kit` and `RendererKit`, and depends on the first two. Most consumers never install the
 designer, which is the point of the split.
 
-Every name these packages export is listed under [What is public](#what-is-public). `@willowforms/designer` also exports `DesignerProps`, `DesignerTheme`, `useDesigner`, `DesignerApi`,
-`RenameResult`, `MAX_HISTORY`, `PresetId`, `Icon` and `IconProps`. `DesignerProps` is the type of the props table below, for a TypeScript host writing a wrapper component.
+Every name these packages export is listed under [What is public](#what-is-public). `DesignerProps` is the type of the props table below, for a TypeScript host writing a wrapper component.
 `Designer` is the supported surface and the rest of this section is about it; the hook is what `Designer`
 is built on, and it is exported so a host that wants its own chrome around the same document model can
 have one. Two things follow from that and are worth saying rather than discovering: the hook's
@@ -50,12 +49,13 @@ import '@willowforms/designer/styles.css'
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection            |
 | `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`               |
 | `rawEditing`      | `boolean`                          | no       | `false` turns off raw editing                      |
+| `wording`         | `DesignerWording`                  | no       | The designer's own words in another language       |
 
 `createDocument(name, id)` from `@willowforms/core` makes the empty document a new form starts from; `id` is the host's own identifier for the form. A stored document goes through `loadDocument`.
 
 `onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
 
-The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. The designer marks its interface `lang="en"` whatever language the page declares, and the form on the canvas and in Preview keeps its own. A kit whose names are in another language says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The interface follows the page's writing direction. Replacing its words is planned for the beta ([The designer's own words](#the-designers-own-words)); the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
+The designer's own interface is in English unless `wording` gives it another language ([The designer's own words](#the-designers-own-words)). Component names and property labels come from the kit's metadata, so a kit of the host's own supplies those in the same language, and says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The designer marks its interface with the language it is in, whatever language the page declares, and the form on the canvas and in Preview keeps its own. The interface follows the page's writing direction. The forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -78,7 +78,7 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 
 ## The designer's own words
 
-**Status: planned.** The words are moving out of the components one area at a time (issue 801). The `wording` prop and the names below are exported when every area has moved, so that no host meets an interface in two languages.
+**Status: built.** `test/designer-wording.test.tsx` draws every panel, dialog, message and announcement in a language that does not exist and finds no English left. No translation ships: a host supplies the words and keeps them right.
 
 `wording` replaces the designer's own words with another language. Without it the designer is in English.
 
@@ -99,8 +99,8 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 ```
 
 - `language` is the BCP 47 tag of the words. The designer's interface is marked with it. It also chooses the plural form. A tag the browser cannot read falls back to English plural forms and never throws.
-- `words` maps keys to text. `ENGLISH_WORDS` is the whole English table, for a translator to start from. A name in braces stands for a value and may move anywhere in the sentence, or be left out. A name the designer does not know stays as written.
-- An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required.
+- `words` maps keys to text. `ENGLISH_WORDS` is the whole English table, for a translator to start from. Its source, `src/words/english.ts` in the package, has a comment beside each text the English leaves open. A name in braces stands for a value and may move anywhere in the sentence, or be left out. A name the designer does not know stays as written.
+- An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required. A count of 10,000 or more has its digits grouped as the language groups them.
 - A key that is missing or blank shows in English. In running text, a list choice or a control with no text of its own, that English is marked `lang="en"`. An accessible name that falls back on an element with other content is not, because the mark would cover the content too.
 - `wording` may change while the designer is mounted. The document, selection and undo history stay, a refusal on screen is reworded, and the last announcement is cleared rather than read out again. Passing an equal table as a new object is not a change.
 - Starter text, such as a starting layout's section title or the label of a new option, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
@@ -108,7 +108,7 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 
 These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; errors a kit or a host's evaluator throws; and the renderer's own two notices, for a component whose code threw and for a form with no root, which are English and marked `lang="en"`. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).
 
-Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. A changed meaning gets a new key. The English sentences are not promised.
+Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. `DesignerWording` lets a table lack any key. A table typed as `DesignerWords` must have every one, so TypeScript names each key a new release adds: use it to learn of them, not for a build that must keep passing. A changed meaning gets a new key. The English sentences are not promised.
 
 ## Rendering a form
 
@@ -567,6 +567,7 @@ down.
 | For                                            | Names                                                                                        |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Embedding the designer                         | `Designer`, `DesignerProps`, `DesignerTheme`, `MAX_HISTORY`, `PresetId`, `Icon`, `IconProps` |
+| The designer in another language               | `DesignerWording`, `DesignerWords`, `CountedWords`, `ENGLISH_WORDS`                          |
 | Your own chrome, outside the stability promise | `useDesigner`, `DesignerApi`, `RenameResult`                                                 |
 
 ### The kits

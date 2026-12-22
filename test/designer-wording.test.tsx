@@ -6,8 +6,12 @@
  * same way, because its names are not the designer's.
  */
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { BoundFunctions, queries } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_MESSAGES,
@@ -32,7 +36,6 @@ import type { RendererKit } from '@willowforms/renderer'
 import { Designer } from '../packages/designer/src/Designer.js'
 import type { DesignerProps } from '../packages/designer/src/Designer.js'
 import { ENGLISH } from '../packages/designer/src/words/english.js'
-import { WordingProvider } from '../packages/designer/src/words/Say.js'
 import type { DesignerWording, WordKey } from '../packages/designer/src/words/words.js'
 import { stubClipboard, stubClipboardWrites } from './clipboard.js'
 
@@ -205,37 +208,38 @@ interface Harness {
   said: () => string | undefined
   refusal: () => string | undefined
   treeRow: (key: string) => HTMLElement
+  rerender: (props: Partial<DesignerProps>) => void
 }
 
-function open(
-  document = twoFields(),
-  props: Partial<DesignerProps> = {},
-  wording = PRETEND,
-): Harness {
+function open(document = twoFields(), props: Partial<DesignerProps> = {}): Harness {
   cleanup()
   let latest = document
   learnKeys(document.root)
-  const { container } = render(
-    <WordingProvider wording={wording}>
-      <Designer
-        initialDocument={document}
-        kit={pretendKit}
-        rendererKit={htmlRendererKit}
-        onSave={() => undefined}
-        onChange={(next) => {
-          latest = next
-          learnKeys(next.root)
-        }}
-        {...props}
-      />
-    </WordingProvider>,
+  const designer = (changed: Partial<DesignerProps> = {}): ReactElement => (
+    <Designer
+      wording={PRETEND}
+      initialDocument={document}
+      kit={pretendKit}
+      rendererKit={htmlRendererKit}
+      onSave={() => undefined}
+      onChange={(next) => {
+        latest = next
+        learnKeys(next.root)
+      }}
+      {...props}
+      {...changed}
+    />
   )
+  const { container, rerender } = render(designer())
   const shell = container.querySelector<HTMLElement>('.fs-shell')!
   const visible = (selector: string): string | undefined =>
     shell.querySelector(selector)?.textContent.replaceAll(String.fromCharCode(0x200b), '')
   return {
     shell,
     latest: () => latest,
+    rerender: (changed) => {
+      rerender(designer(changed))
+    },
     said: () => visible('.fs-shell > [role="status"]'),
     refusal: () => visible('.fs-add-error [role="alert"]'),
     treeRow: (key) => shell.querySelector<HTMLElement>(`[data-fs-tree-row="${key}"]`)!,
@@ -824,7 +828,7 @@ describe('the JSON window in a language that does not exist', () => {
     expect(reasons()).toEqual([sentence('json.invalid')])
     expectNoEnglish(shell)
     apply('[' + '0,'.repeat(1_000_000) + '0]')
-    expect(reasons()).toEqual([sentence('documentProblem.tooLarge', { limit: '1,000,000' })])
+    expect(reasons()).toEqual([sentence('documentProblem.tooLarge', { count: '1,000,000' })])
     expectNoEnglish(shell)
     apply('1')
     expect(reasons()).toEqual([sentence('documentProblem.notObject')])
@@ -1581,7 +1585,7 @@ describe('Preview in a language that does not exist', () => {
       formWith(Array.from({ length: MAX_CONTEXT_VALUES + 1 }, (_unused, at) => page(at + 1, []))),
     )
     press('canvas.validate')
-    expect(note(shell)).toBe(sentence('preview.tooManySteps', { limit: MAX_CONTEXT_VALUES }))
+    expect(note(shell)).toBe(sentence('preview.tooManySteps', { count: MAX_CONTEXT_VALUES }))
     expectNoEnglish(shell)
   })
 
@@ -1633,8 +1637,7 @@ describe('Preview in a language that does not exist', () => {
         ...formWith([acting([{ type: 'code', name: 'price' }])]),
         actions: { price: { name: 'price', body: '', params: {} } },
       },
-      {},
-      { ...PRETEND, words },
+      { wording: { ...PRETEND, words } },
     )
     press('canvas.preview')
     fireEvent.click(onCanvas().getByRole('button', { name: '押' }))
@@ -1690,23 +1693,126 @@ const UNREACHED: Partial<Record<WordKey, string>> = {
 }
 
 // Reads what the tests above drew, so it fails when run alone.
-it('draws every entry of the table somewhere', () => {
+it('HOST-DSGN-20: draws every entry of the table somewhere', () => {
   expect(KEYS.filter((key) => !seen.has(key)).sort()).toEqual(Object.keys(UNREACHED).sort())
 })
 
-it('marks a word the host left out as English', () => {
-  const { 'toolbar.save': _, ...words } = PRETEND.words
-  render(
-    <WordingProvider wording={{ ...PRETEND, words }}>
-      <Designer
-        initialDocument={twoFields()}
-        kit={pretendKit}
-        rendererKit={htmlRendererKit}
-        onSave={() => undefined}
-      />
-    </WordingProvider>,
+const actingForm = (): FormDocument =>
+  formWith([
+    {
+      key: 'send',
+      type: 'Button',
+      props: { text: fixed('押') },
+      events: { onClick: [{ type: 'builtin', name: 'setValue', params: { address: 'email' } }] },
+    },
+    {
+      ...leaf('email'),
+      schema: {
+        type: 'string',
+        validations: [{ key: 'required' }, { key: 'minLength', value: 1 }],
+      },
+    },
+  ])
+/** Opens each tab for a button and a field, then Preview, and calls `look` at each. */
+function tour({ shell, treeRow }: Harness, tabs: () => HTMLElement[], look: () => void): void {
+  look()
+  fireEvent.click(tabs()[2]!)
+  look()
+  fireEvent.click(tabs()[1]!)
+  for (const key of ['send', 'email']) {
+    fireEvent.click(treeRow(key))
+    // The left pane has three tabs, and the inspector the rest.
+    for (const at of tabs().keys()) {
+      if (at < 3) continue
+      fireEvent.click(tabs()[at]!)
+      look()
+    }
+  }
+  fireEvent.click(shell.querySelector('.fs-canvas__preview')!)
+  look()
+}
+
+it('HOST-DSGN-21: marks each word the host left out as English, and nothing else', () => {
+  for (const kept of [0, 1]) {
+    const words = Object.fromEntries(
+      Object.entries(PRETEND.words).filter((_entry, at) => at % 2 === kept),
+    )
+    const harness = open(actingForm(), { wording: { ...PRETEND, words } })
+    learnJson(['ja', 'ko', 'send', 'onClick', 'onChange', 'onBlur', 'onFocus'])
+    const wrong = new Set<string>()
+    let marked = 0
+    tour(
+      harness,
+      () => screen.getAllByRole('tab'),
+      () => {
+        const walker = document.createTreeWalker(harness.shell, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const text = walker.currentNode.textContent ?? ''
+          const element = walker.currentNode.parentElement!
+          if (element.matches('style, script, textarea, pre') || CODE.includes(text)) continue
+          const english = element.closest('[lang]')!.getAttribute('lang') === 'en'
+          if (english) marked += 1
+          if (english ? text.includes('⟦') : /[A-Za-z]/.test(withoutAuthored(text))) wrong.add(text)
+        }
+      },
+    )
+    expect([...wrong]).toEqual([])
+    expect(marked).toBeGreaterThan(50)
+  }
+})
+
+it('draws the English table, given as a wording, exactly as it draws no wording', () => {
+  const drawn = (wording: DesignerWording | undefined): string[] => {
+    const harness = open(actingForm(), { wording })
+    const pages: string[] = []
+    tour(
+      harness,
+      () => screen.getAllByRole('tab'),
+      () => {
+        const copy = harness.shell.cloneNode(true) as HTMLElement
+        copy.removeAttribute('lang')
+        // React numbers its generated ids over the whole page.
+        pages.push(copy.outerHTML.replace(/(?::|«|_)r_?\w+(?::|»|_)/g, 'id'))
+      },
+    )
+    return pages
+  }
+  const plain = drawn(undefined)
+  expect(plain.length).toBeGreaterThan(8)
+  expect(drawn({ language: 'en-GB', words: ENGLISH })).toEqual(plain)
+})
+
+it('HOST-DSGN-22: keeps the form, the selection and the undo history when the words change', () => {
+  const { shell, treeRow, latest, rerender } = open()
+  openTab('leftPane.tree')
+  fireEvent.click(treeRow('email'))
+  fireEvent.keyDown(treeRow('email'), { key: 'ArrowDown', altKey: true })
+  const moved = latest()
+  rerender({ wording: undefined })
+  expect(shell.lang).toBe('en')
+  expect(latest()).toBe(moved)
+  expect(treeRow('email').getAttribute('aria-selected')).toBe('true')
+  fireEvent.click(button('Undo'))
+  expect(latest().root.children?.map((child) => child.key)).toEqual(['email', 'stack'])
+})
+
+it('stays in English when the words a host loads did not arrive', () => {
+  const words = null as unknown as DesignerWording['words']
+  const { shell } = open(twoFields(), { wording: { language: 'qaa', words } })
+  expect(within(shell).getByText('Save').lang).toBe('en')
+})
+
+/**
+ * Hosts keep tables of these keys and names, so a line that changes or goes breaks their
+ * translation: say so in the changelog. A new line only shows in English until they add it.
+ */
+it('promises each key and the names in its sentence', () => {
+  // Sorted, because the English sentence, and so the order in it, is not promised.
+  const lines = KEYS.map((key) =>
+    [key, ...[...new Set(pretendText(key).match(/\{\w+\}/g))].sort()].join(' '),
   )
-  expect(screen.getByText('Save').lang).toBe('en')
+  const promised = readFileSync(join(import.meta.dirname, 'designer-words.txt'), 'utf8')
+  expect(lines.sort()).toEqual(promised.trim().split(/\r?\n/))
 })
 
 it('marks a control that holds no text of its own, where the host left its words out', () => {
@@ -1723,8 +1829,7 @@ it('marks a control that holds no text of its own, where the host left its words
         schema: { type: 'string', validations: [{ key: 'custom', expression: '' }] },
       },
     ]),
-    {},
-    { language: 'qaa', words: {} },
+    { wording: { language: 'qaa', words: {} } },
   )
   const checked = new Set<string>()
   const unmarked = new Set<string>()
