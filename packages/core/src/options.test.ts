@@ -108,14 +108,14 @@ describe('optionsWithItems', () => {
   })
 
   it('shows a text answer saved for an item spelled like an option of another type', () => {
-    const mixed: JsonValue[] = [{ label: 'One', value: 1 }, true]
+    const numbered: JsonValue[] = [{ label: 'One', value: 1 }, true]
     const node = group(
       item('one', { kind: 'static', value: '1' }),
       item('yes', { kind: 'static', value: 'true' }),
     )
-    const listed = optionsWithItems(node, mixed)
+    const listed = optionsWithItems(node, numbered)
 
-    expect(listed).toBe(mixed)
+    expect(listed).toBe(numbered)
     expect(selectedOption(listed, '1')).toBe('1')
     expect(selectedOption(listed, 'true')).toBe('true')
   })

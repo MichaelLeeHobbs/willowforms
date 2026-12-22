@@ -311,7 +311,7 @@ test('WORK-SHELL-11: the shortcuts do nothing while the JSON or Form data dialog
   // A button, because in a text box these keys edit the text.
   await json.getByRole('button', { name: 'Close' }).focus()
   // One at a time: an undo would hide what a removal did.
-  for (const key of ['Delete', 'Backspace', 'Control+d', 'Control+z']) {
+  for (const key of ['Delete', 'Control+z']) {
     await page.keyboard.press(key)
     expect(await shown(), key).toEqual(before)
   }

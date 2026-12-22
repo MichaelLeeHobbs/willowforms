@@ -59,7 +59,7 @@ These affect anyone who built from the repository before this release.
 - Preview opens on the form's first step each time, or on the one picked in the step switcher while editing. It reopened on the step it last showed.
 - In a designer laid out right to left, the left arrow key goes to the next tab and the right arrow to the previous one.
 - A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
-- A form nests at most 16 components deep, down from 500, which both kits, the designer and React's server rendering draw whole. `loadDocument` and `validateForm` refuse a deeper one, and `insertNode`, `moveNode` and `duplicateNode` refuse to make one. The designer says why when it refuses an add or a move for this.
+- A form nests at most 16 components deep, down from 500. Both kits, the designer and React's server rendering draw 16 whole. `loadDocument` and `validateForm` refuse a deeper one, and `insertNode`, `moveNode` and `duplicateNode` refuse to make one. The designer says why when it refuses an add or a move for this.
 - A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.
 - A component whose type is an `Object.prototype` member name, such as `toString`, gets the missing-component notice instead of failing to render.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.

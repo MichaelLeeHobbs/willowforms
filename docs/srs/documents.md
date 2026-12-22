@@ -40,7 +40,7 @@ The exact shape of a document is an interface, not an area. Hostile documents be
 - DOC-LOAD-16: source: packages/core/src/nodes.ts (`MAX_TREE_DEPTH`) and packages/core/src/tree.ts (`validateDocument`, which refuses a deeper document); docs/spec/08-validation.md "The API" states the limit for validation.
 - DOC-LOAD-17: source: discovered while fixing issue 337, where a root without a `children` array loaded and the designer could add nothing to it; docs/spec/01-document-model.md "FormDocument" ("always a container").
 - DOC-LOAD-18: source: issue 674; docs/spec/01-document-model.md "Versioning and migration". The feature may be a rule, condition operator, event, action, setting or other closed-list member, or a later document version.
-- DOC-LOAD-19: source: docs/spec/08-validation.md "The API"; e2e/deep-form.spec.ts. Replaces DOC-LOAD-16: browsers, the designer and server rendering cannot draw 500 levels.
+- DOC-LOAD-19: source: docs/spec/08-validation.md "The API"; e2e/deep-form.spec.ts. The levels are counted below the root, so a chain of 17 components, the root included, still loads. Replaces DOC-LOAD-16: browsers, the designer and server rendering cannot draw 500 levels.
 
 ## Import and export (JSON)
 
