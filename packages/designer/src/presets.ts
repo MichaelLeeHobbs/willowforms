@@ -1,18 +1,23 @@
 import { indexKit, instantiate, prop, walk } from '@willowforms/core'
 import type { ComponentDef, ComponentNode, IconName, JsonValue, Kit } from '@willowforms/core'
 
+import { word } from './words/words.js'
+import type { Word } from './words/words.js'
+
 export type PresetId = 'section' | 'statistics' | 'entry'
 
 interface Recipe {
   type: string
   props: Record<string, JsonValue>
+  /** Props that start with text, in the language of the interface. */
+  text?: Record<string, Word>
   children?: Recipe[]
 }
 
 export interface AuthoringPreset {
   id: PresetId
-  label: string
-  description: string
+  label: Word
+  description: Word
   icon: IconName
   recipe: Recipe
 }
@@ -20,48 +25,54 @@ export interface AuthoringPreset {
 const PRESETS: AuthoringPreset[] = [
   {
     id: 'section',
-    label: 'Ruled section',
-    description: 'A heading, divider, and starter field.',
+    label: word('startingLayout.section'),
+    description: word('startingLayout.sectionHint'),
     icon: 'heading',
     recipe: {
       type: 'Stack',
       props: { gap: 12 },
       children: [
-        { type: 'Heading', props: { text: 'Section title', level: 'h3' } },
+        {
+          type: 'Heading',
+          props: { level: 'h3' },
+          text: { text: word('starterText.sectionTitle') },
+        },
         { type: 'Divider', props: {} },
-        { type: 'TextField', props: { label: 'Your response' } },
+        { type: 'TextField', props: {}, text: { label: word('starterText.response') } },
       ],
     },
   },
   {
     id: 'statistics',
-    label: 'Statistics row',
-    description: 'Three numbers in a compact, responsive grid.',
+    label: word('startingLayout.statistics'),
+    description: word('startingLayout.statisticsHint'),
     icon: 'grid',
     recipe: {
       type: 'Grid',
       props: { columns: 3, minColumnWidth: 120, fillWidth: true, density: 'compact', gap: 12 },
       children: [1, 2, 3].map((n) => ({
         type: 'NumberField',
-        props: { label: `Statistic ${String(n)}` },
+        props: {},
+        text: { label: word('starterText.statistic', { number: n }) },
       })),
     },
   },
   {
     id: 'entry',
-    label: 'Repeatable entry',
-    description: 'An item and quantity that people can add again.',
+    label: word('startingLayout.entry'),
+    description: word('startingLayout.entryHint'),
     icon: 'repeat',
     recipe: {
       type: 'Repeater',
-      props: { label: 'Entry', density: 'compact', gap: 12 },
+      props: { density: 'compact', gap: 12 },
+      text: { label: word('starterText.entry') },
       children: [
         {
           type: 'Grid',
           props: { columns: 2, minColumnWidth: 180, fillWidth: true, gap: 12 },
           children: [
-            { type: 'TextField', props: { label: 'Item' } },
-            { type: 'NumberField', props: { label: 'Quantity' } },
+            { type: 'TextField', props: {}, text: { label: word('starterText.item') } },
+            { type: 'NumberField', props: {}, text: { label: word('starterText.quantity') } },
           ],
         },
       ],
@@ -81,7 +92,9 @@ function supports(recipe: Recipe, definitions: ReadonlyMap<string, ComponentDef>
     def &&
     (!recipe.children || def.container) &&
     (!dataType || (def.dataBound && (def.dataType ?? 'string') === dataType)) &&
-    Object.keys(recipe.props).every((name) => def.props.some((entry) => entry.name === name)) &&
+    Object.keys({ ...recipe.props, ...recipe.text }).every((name) =>
+      def.props.some((entry) => entry.name === name),
+    ) &&
     (recipe.children ?? []).every((child) => supports(child, definitions)),
   )
 }
@@ -95,6 +108,7 @@ export function buildPreset(
   id: PresetId,
   kit: Kit,
   root: ComponentNode,
+  textForForm: (word: Word) => string,
 ): ComponentNode | undefined {
   const preset = availablePresets(kit).find((entry) => entry.id === id)
   if (!preset) return undefined
@@ -116,6 +130,9 @@ export function buildPreset(
         ...node.props,
         ...Object.fromEntries(
           Object.entries(recipe.props).map(([name, value]) => [name, prop(value)]),
+        ),
+        ...Object.fromEntries(
+          Object.entries(recipe.text ?? {}).map(([name, text]) => [name, prop(textForForm(text))]),
         ),
       },
       ...(children ? { children: children as ComponentNode[] } : {}),

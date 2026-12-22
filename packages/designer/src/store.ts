@@ -16,6 +16,7 @@ import type {
 import { buildPreset } from './presets.js'
 import type { PresetId } from './presets.js'
 import { bundleFor } from './panels/translations.js'
+import { useWording } from './words/Say.js'
 import {
   same,
   duplicateNode,
@@ -330,6 +331,7 @@ const bindingKind = (value: PropValue | undefined): string => {
 }
 
 export function useDesigner(initial: FormDocument): DesignerApi {
+  const { textForForm } = useWording()
   const [history, setHistory] = useState<History>({ past: [], present: initial, future: [] })
   const [chosenKey, setSelectedKey] = useState<string | undefined>(undefined)
 
@@ -370,6 +372,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const commitDecided = useCallback(
     (document: FormDocument, next: FormDocument, label?: string) => {
       if (document !== live.current.present) {
+        // eslint-disable-next-line words/no-restricted-syntax -- a defect here, which no author can act on.
         throw new Error('a document was decided against a stale read of the store')
       }
       write(commit(live.current, next, batchLabel.current ?? label))
@@ -427,7 +430,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
   const addPreset = useCallback(
     (id: PresetId, kit: Kit, parentKey?: string) => {
       const document = live.current.present
-      const node = buildPreset(id, kit, document.root)
+      const node = buildPreset(id, kit, document.root, textForForm)
       if (!node) return false
       const place = placeFor(document.root, parentKey)
       const root = insertNode(document.root, place.parentKey, node, place.index)
@@ -440,7 +443,7 @@ export function useDesigner(initial: FormDocument): DesignerApi {
       setSelectedKey(node.key)
       return true
     },
-    [commitDecided],
+    [commitDecided, textForForm],
   )
 
   const writeProp = useCallback(

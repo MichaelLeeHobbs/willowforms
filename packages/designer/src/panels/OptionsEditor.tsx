@@ -12,6 +12,7 @@ import {
 import { DraftInput } from './DraftInput.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 
 export function OptionsEditor({
   id,
@@ -131,7 +132,7 @@ export function OptionsEditor({
               </button>
             ))}
             <RemoveButton
-              name={`option ${index + 1}`}
+              label={word('choice.remove', { number: index + 1 })}
               onClick={() => save(entries.filter((_, at) => at !== index))}
             />
           </div>

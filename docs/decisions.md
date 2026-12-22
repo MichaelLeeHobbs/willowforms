@@ -59,6 +59,20 @@ Core matches a `pattern` rule with `re2js` and imports it statically, so every p
 
 Revisit it when an integrator asks for a smaller page. The likely shape is that second entry point, with a `pattern` rule refusing to validate rather than passing when no matcher was given (issue 711).
 
+## The designer's own words
+
+A host can give the designer its interface in another language: menus, buttons, headings, hints, refusals, confirmations and what a screen reader hears (issue 801). English ships and is the default. The packages carry no other language, because a translation nobody here can read is one nobody here can keep right.
+
+- One prop, `wording`, takes a language tag and a flat table of words. A table is data, so a translator can work on it without the code, and a host can load it from JSON. A function for each word was rejected: it cannot be sent to a translator, and every one is a place for a host's code to throw while the designer draws.
+- A sentence is one entry with named places, such as `{component} moved up.`, never glued from pieces. Word order, case and gender differ between languages, so a value is a name, a number, or text quoted from elsewhere such as a search or an error, and never a clause. Where English could reuse a clause, each case has its own sentence.
+- An entry that counts something takes plural forms by their `Intl.PluralRules` names, because a language can need up to six. A plain string is accepted too, for a language that needs one.
+- A word the host left out shows in English, marked `lang="en"`, so a screen reader pronounces it as English. A missing word is not an error: the next release adds words, and a host must be able to upgrade before its translator is done.
+- Interface text stays data until it is drawn. A message already on screen is therefore reworded when the language changes, and the language of each part is known where it is drawn.
+- Names from the kit, the author's own text, validation messages, CSS, JSON, event and rule keys are not the designer's words. The kit names its components in its own language, which it declares.
+- The keys of the table are promised to hosts. The English sentences are not: they improve between releases.
+
+Revisit the shape when a host needs a word that depends on more than one count, or asks for a check of a table it loads from JSON.
+
 ## Compatibility
 
 Document formats use ordered string versions and total migrations. Public package APIs receive an

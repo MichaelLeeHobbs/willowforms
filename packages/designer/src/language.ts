@@ -1,7 +1,14 @@
 import { languageTag } from '@willowforms/core'
-import type { Language } from '@willowforms/core'
+import type { Kit, Language } from '@willowforms/core'
 
 import { numbered, ordinals } from './panels/text.js'
+import { isEnglish } from './words/words.js'
+
+/** What to mark a kit's names with inside the interface; `undefined` where they are in its language. */
+export function kitLanguage(kit: Kit, interfaceLanguage: string): string | undefined {
+  if (kit.language === undefined) return isEnglish(interfaceLanguage) ? undefined : 'en'
+  return kit.language
+}
 
 /** What each language's controls call it. No two are alike, even where a document repeats a tag. */
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.

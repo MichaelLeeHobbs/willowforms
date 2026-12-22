@@ -55,7 +55,7 @@ import '@willowforms/designer/styles.css'
 
 `onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
 
-The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. The designer marks its interface `lang="en"` whatever language the page declares, and the form on the canvas and in Preview keeps its own. A kit whose names are in another language says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The interface follows the page's writing direction. Translating it is outside the beta's scope; the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
+The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. The designer marks its interface `lang="en"` whatever language the page declares, and the form on the canvas and in Preview keeps its own. A kit whose names are in another language says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The interface follows the page's writing direction. Replacing its words is planned for the beta ([The designer's own words](#the-designers-own-words)); the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -75,6 +75,40 @@ The switch keeps authors away from code; it is not a permission control. An impo
 `onSave` is what makes the toolbar show a Save button, and its absence is why there is no button by
 default: WillowForms does not persist, and one it cannot honour is worse than none. See
 [04-shell.md](04-shell.md#toolbar).
+
+## The designer's own words
+
+**Status: planned.** The words are moving out of the components one area at a time (issue 801). The `wording` prop and the names below are exported when every area has moved, so that no host meets an interface in two languages.
+
+`wording` replaces the designer's own words with another language. Without it the designer is in English.
+
+```tsx
+<Designer
+  initialDocument={document}
+  kit={kit}
+  rendererKit={rendererKit}
+  wording={{
+    language: 'de',
+    words: {
+      'toolbar.undo': 'Rückgängig',
+      'component.movedUp': '{component} wurde nach oben verschoben.',
+      'pane.pixels': { one: '{count} Pixel', other: '{count} Pixel' },
+    },
+  }}
+/>
+```
+
+- `language` is the BCP 47 tag of the words. The designer's interface is marked with it. It also chooses the plural form. A tag the browser cannot read falls back to English plural forms and never throws.
+- `words` maps keys to text. `ENGLISH_WORDS` is the whole English table, for a translator to start from. A name in braces stands for a value and may move anywhere in the sentence, or be left out. A name the designer does not know stays as written.
+- An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required.
+- A key that is missing or blank shows in English. In running text, a list choice or a control with no text of its own, that English is marked `lang="en"`. An accessible name that falls back on an element with other content is not, because the mark would cover the content too.
+- `wording` may change while the designer is mounted. The document, selection and undo history stay, a refusal on screen is reworded, and the last announcement is cleared rather than read out again. Passing an equal table as a new object is not a change.
+- A starting layout's starter text, such as its section title, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
+- The interface follows the page's writing direction, not the language of the words. In words of a right-to-left language, each value is isolated so that a component key does not reorder its sentence.
+
+These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; and errors a kit or a host's evaluator throws. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).
+
+Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. A changed meaning gets a new key. The English sentences are not promised.
 
 ## Rendering a form
 

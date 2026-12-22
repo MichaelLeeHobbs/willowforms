@@ -11,7 +11,7 @@ import { Icon } from './Icon.js'
 import { describeDuplicate, nudge } from './keyboard.js'
 import type { Direction } from './keyboard.js'
 import { spokenNames } from './language.js'
-import { NESTING_LIMIT, whyNotAdded, wouldNestTooDeep } from './nesting.js'
+import { movedTooDeep, notAdded, wouldNestTooDeep } from './nesting.js'
 import {
   DEFAULT_FIXED_SIZE,
   FixedCanvasControls,
@@ -28,6 +28,9 @@ import { Inspector } from './panels/Inspector.js'
 import { LeftPane } from './panels/LeftPane.js'
 import { useDesigner } from './store.js'
 import type { DesignerApi } from './store.js'
+import { Say, WordOption, useWording } from './words/Say.js'
+import { word } from './words/words.js'
+import type { Message, Word } from './words/words.js'
 
 export interface DesignerProps {
   /** Read once at mount. To load another form, remount with a different React key. */
@@ -81,6 +84,8 @@ export function Designer({
   nonce,
   rawEditing = true,
 }: DesignerProps): ReactElement {
+  const wording = useWording()
+  const { say } = wording
   const idBase = useId()
   const api = useDesigner(initialDocument)
 
@@ -100,13 +105,13 @@ export function Designer({
 
   const [jsonOpen, setJsonOpen] = useState(false)
 
-  const [announcement, announce] = useAnnouncement()
+  const [announcement, announce] = useAnnouncement({ forgetOnNewWording: true })
 
   // Through `useAnnouncement`, so the same failure twice in a row is read out again.
   const [refusal, setRefusal] = useAnnouncement()
 
   const refuse = useCallback(
-    (reason: string) => {
+    (reason: Word) => {
       setRefusal(reason)
       // An open drawer covers the message.
       setDrawer(undefined)
@@ -120,17 +125,18 @@ export function Designer({
    * uncaught.
    */
   const added = useCallback(
-    (label: string, add: () => boolean): boolean => {
+    (component: string | Word, add: () => boolean): boolean => {
       try {
         const done = add()
         if (done) setRefusal('')
-        else refuse(label + ' could not be added: ' + whyNotAdded(api.document.root))
+        else refuse(notAdded(component, api.document.root))
         return done
       } catch (error) {
         refuse(
-          label +
-            ' could not be added: ' +
-            (error instanceof Error ? error.message : String(error)),
+          word('component.notAdded', {
+            component,
+            error: error instanceof Error ? error.message : String(error),
+          }),
         )
         setTimeout(() => {
           throw error
@@ -145,8 +151,7 @@ export function Designer({
     (key: string, parentKey: string, index?: number): boolean => {
       const done = api.moveComponent(key, parentKey, index)
       if (done) setRefusal('')
-      else if (wouldNestTooDeep(api.document.root, key, parentKey))
-        refuse(key + ' could not be moved: ' + NESTING_LIMIT)
+      else if (wouldNestTooDeep(api.document.root, key, parentKey)) refuse(movedTooDeep(key))
       return done
     },
     [api, refuse, setRefusal],
@@ -160,10 +165,15 @@ export function Designer({
             api.addComponent(source.def, target.parentKey, target.index),
           )
         ) {
-          announce(source.def.label + ' added to ' + target.parentKey + '.')
+          announce(
+            word('component.addedTo', {
+              component: source.def.label,
+              container: target.parentKey,
+            }),
+          )
         }
       } else if (moveComponent(source.key, target.parentKey, target.index)) {
-        announce(source.key + ' moved into ' + target.parentKey + '.')
+        announce(word('component.movedTo', { component: source.key, container: target.parentKey }))
       }
     },
     [added, api, announce, moveComponent],
@@ -172,7 +182,7 @@ export function Designer({
   const selectFromCanvas = useCallback(
     (key: string | undefined) => {
       api.select(key)
-      announce(key ? key + ' selected.' : 'Selection cleared.')
+      announce(key ? word('component.selected', { component: key }) : word('selection.cleared'))
     },
     [api, announce],
   )
@@ -183,7 +193,7 @@ export function Designer({
       select: selectFromCanvas,
       addComponent: (def: ComponentDef, parentKey?: string, index?: number) => {
         const done = added(def.label, () => api.addComponent(def, parentKey, index))
-        if (done) announce(def.label + ' added.')
+        if (done) announce(word('component.added', { component: def.label }))
         return done
       },
       duplicateComponent: (key: string) => {
@@ -194,7 +204,7 @@ export function Designer({
       removeComponent: (key: string) => {
         const removed = api.removeComponent(key)
         if (removed) {
-          announce(key + ' removed.')
+          announce(word('component.removed', { component: key }))
           // The button that did it goes with the component, and focus with the button.
           shellRef.current?.focus({ preventScroll: true })
         }
@@ -284,7 +294,7 @@ export function Designer({
         shellRef.current?.focus({ preventScroll: true })
       }}
       className="fs-shell"
-      lang="en"
+      lang={wording.language}
       data-fs-preview={preview || undefined}
       data-testid="willowforms-designer"
       {...(theme === 'system' ? {} : { 'data-fs-theme': theme })}
@@ -310,14 +320,14 @@ export function Designer({
         {...(onSave ? { onSave: () => onSave(api.document) } : {})}
       />
       {narrow && !preview && (
-        <nav className="fs-mobile-panels" aria-label="Authoring panels">
+        <nav className="fs-mobile-panels" aria-label={say(word('region.panes'))}>
           <button
             type="button"
             aria-haspopup="dialog"
             aria-controls={idBase + '-left'}
             onClick={() => setDrawer('left')}
           >
-            Components and structure
+            <Say word={paneName('left')} />
           </button>
           <button
             type="button"
@@ -325,7 +335,7 @@ export function Designer({
             aria-controls={idBase + '-right'}
             onClick={() => setDrawer('right')}
           >
-            Component properties
+            <Say word={paneName('right')} />
           </button>
         </nav>
       )}
@@ -342,7 +352,7 @@ export function Designer({
               shellRef.current?.focus({ preventScroll: true })
             }}
           >
-            Dismiss
+            <Say word={word('message.dismiss')} />
           </button>
         </div>
       )}
@@ -373,13 +383,13 @@ export function Designer({
             onMove={moveComponent}
             onAdd={(def) => {
               if (added(def.label, () => api.addComponent(def, api.selectedKey))) {
-                announce(def.label + ' added.')
+                announce(word('component.added', { component: def.label }))
                 setDrawer(undefined)
               }
             }}
             onAddPreset={(preset) => {
               if (added(preset.label, () => api.addPreset(preset.id, kit, api.selectedKey))) {
-                announce(preset.label + ' added.')
+                announce(word('component.added', { component: preset.label }))
                 setDrawer(undefined)
               }
             }}
@@ -406,7 +416,7 @@ export function Designer({
           />
         )}
 
-        <main className="fs-canvas" aria-label="Form canvas">
+        <main className="fs-canvas" aria-label={say(word('region.canvas'))}>
           <Canvas
             api={canvasApi}
             kit={kit}
@@ -508,7 +518,8 @@ function PaneHandle({
   collapsed: boolean
   onToggle: () => void
 }): ReactNode {
-  const label = paneName(side)
+  const { attrs } = useWording()
+  const label = word(collapsed ? 'pane.show' : 'pane.hide', { pane: paneName(side) })
   const pointsStart = side === 'left' ? !collapsed : collapsed
   return (
     <button
@@ -516,8 +527,7 @@ function PaneHandle({
       className={'fs-pane-handle fs-pane-handle--' + side}
       aria-expanded={!collapsed}
       aria-controls={controls}
-      aria-label={(collapsed ? 'Show ' : 'Hide ') + label}
-      title={(collapsed ? 'Show ' : 'Hide ') + label}
+      {...attrs({ 'aria-label': label, title: label })}
       onClick={onToggle}
     >
       <span className={'fs-pane-handle__glyph' + (pointsStart ? ' is-flipped' : '')}>
@@ -527,11 +537,11 @@ function PaneHandle({
   )
 }
 
-const VIEWPORTS: { id: Viewport | 'fixed'; label: string; icon: IconName }[] = [
-  { id: 'desktop', label: 'Desktop', icon: 'screen' },
-  { id: 'tablet', label: 'Tablet', icon: 'tablet' },
-  { id: 'mobile', label: 'Mobile', icon: 'mobile' },
-  { id: 'fixed', label: 'Fixed size', icon: 'file' },
+const VIEWPORTS: { id: Viewport | 'fixed'; label: Word; icon: IconName }[] = [
+  { id: 'desktop', label: word('viewport.desktop'), icon: 'screen' },
+  { id: 'tablet', label: word('viewport.tablet'), icon: 'tablet' },
+  { id: 'mobile', label: word('viewport.mobile'), icon: 'mobile' },
+  { id: 'fixed', label: word('viewport.fixed'), icon: 'file' },
 ]
 
 function Toolbar({
@@ -559,6 +569,7 @@ function Toolbar({
   language: string | undefined
   onLanguage: (next: string | undefined) => void
 }): ReactNode {
+  const { say, attrs } = useWording()
   const idBase = useId()
   const languages = languagesOf(api.document)
   const names = spokenNames(languages)
@@ -570,33 +581,43 @@ function Toolbar({
       </h1>
       <div className="fs-toolbar__actions">
         {/* Not `disabled`, which would drop focus at the last step. */}
-        <button type="button" onClick={api.undo} aria-disabled={!api.canUndo} aria-label="Undo">
-          Undo
+        <button
+          type="button"
+          onClick={api.undo}
+          aria-disabled={!api.canUndo}
+          {...attrs({ 'aria-label': word('toolbar.undo') })}
+        >
+          <Say word={word('toolbar.undo')} />
         </button>
-        <button type="button" onClick={api.redo} aria-disabled={!api.canRedo} aria-label="Redo">
-          Redo
+        <button
+          type="button"
+          onClick={api.redo}
+          aria-disabled={!api.canRedo}
+          {...attrs({ 'aria-label': word('toolbar.redo') })}
+        >
+          <Say word={word('toolbar.redo')} />
         </button>
         <button type="button" onClick={onOpenJson}>
-          JSON
+          <Say word={word('toolbar.json')} />
         </button>
 
         {onSave && (
           <button type="button" onClick={onSave}>
-            Save
+            <Say word={word('toolbar.save')} />
           </button>
         )}
 
         {languages.length > 1 && (
           <div className="fs-toolbar__field">
             <label className="fs-visually-hidden" htmlFor={idBase + '-fs-toolbar-language'}>
-              Canvas language
+              <Say word={word('toolbar.language')} />
             </label>
             <select
               id={idBase + '-fs-toolbar-language'}
               value={language ?? ''}
               onChange={(e) => onLanguage(e.target.value || undefined)}
             >
-              <option value="">Default language</option>
+              <WordOption value="" word={word('toolbar.defaultLanguage')} />
               {/* Keyed by position too: nothing dedupes `languages` by tag. */}
               {languages.map((entry, at) => (
                 <option key={String(at) + ':' + languageTag(entry)} value={languageTag(entry)}>
@@ -609,7 +630,7 @@ function Toolbar({
 
         <div className="fs-toolbar__field">
           <label className="fs-visually-hidden" htmlFor={idBase + '-fs-toolbar-theme'}>
-            Designer theme
+            <Say word={word('toolbar.theme')} />
           </label>
           <select
             id={idBase + '-fs-toolbar-theme'}
@@ -619,24 +640,26 @@ function Toolbar({
               if (chosen === 'system' || chosen === 'light' || chosen === 'dark') onTheme(chosen)
             }}
           >
-            <option value="system">System theme</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <WordOption value="system" word={word('theme.system')} />
+            <WordOption value="light" word={word('theme.light')} />
+            <WordOption value="dark" word={word('theme.dark')} />
           </select>
         </div>
 
-        <div className="fs-toolbar__group" role="group" aria-label="Viewport">
+        <div className="fs-toolbar__group" role="group" aria-label={say(word('viewport.choose'))}>
           {VIEWPORTS.map((option) => (
             <button
               key={option.id}
               type="button"
               className={'fs-toolbar__toggle' + (viewport === option.id ? ' is-active' : '')}
               aria-pressed={viewport === option.id}
-              title={option.label}
+              {...attrs({ title: option.label })}
               onClick={() => onViewport(option.id)}
             >
               <Icon name={option.icon} />
-              <span className="fs-visually-hidden">{option.label}</span>
+              <span className="fs-visually-hidden">
+                <Say word={option.label} />
+              </span>
             </button>
           ))}
         </div>
@@ -669,7 +692,7 @@ function editsText(target: Element): boolean {
 function useKeyboardShortcuts(
   api: DesignerApi,
   shell: RefObject<HTMLDivElement | null>,
-  announce: (message: string) => void,
+  announce: (message: Message) => void,
 
   isDragging: boolean,
 ): void {
@@ -728,7 +751,8 @@ function useKeyboardShortcuts(
 
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedKey) {
         claim()
-        if (removeComponent(selectedKey)) announce(selectedKey + ' removed.')
+        if (removeComponent(selectedKey))
+          announce(word('component.removed', { component: selectedKey }))
         return
       }
       if (event.key === 'Escape' && selectedKey) {
@@ -738,7 +762,7 @@ function useKeyboardShortcuts(
 
         claim()
         select(undefined)
-        announce('Selection cleared.')
+        announce(word('selection.cleared'))
       }
     },
     [undo, redo, removeComponent, select, selectedKey, announce],
