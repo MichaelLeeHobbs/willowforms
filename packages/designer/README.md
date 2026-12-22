@@ -33,9 +33,38 @@ export const designer = (
 
 To replace the document a designer is editing, change its React `key` so a new one mounts.
 
-## English only
+## In another language
 
-The designer's own interface, its labels, messages and announcements, is in English, and there is no prop to replace them. The names of components and of their properties come from the kit, so a kit of your own can give them in another language, and says which in its `language` so that a screen reader pronounces them correctly. The forms it makes are not limited to English: an author can translate their labels, help text and messages.
+The designer's own words, its labels, messages and announcements, are English unless you pass others in `wording`:
+
+```tsx
+import { Designer, ENGLISH_WORDS } from '@willowforms/designer'
+import type { DesignerProps, DesignerWording } from '@willowforms/designer'
+
+const german: DesignerWording = {
+  language: 'de',
+  words: {
+    'toolbar.undo': 'Rückgängig',
+    'toolbar.redo': 'Wiederholen',
+    'component.movedUp': '{component} wurde nach oben verschoben.',
+    'preview.invalid': {
+      one: 'Prüfen Sie {count} Feld, bevor Sie absenden.',
+      other: 'Prüfen Sie {count} Felder, bevor Sie absenden.',
+    },
+  },
+}
+
+declare const props: Omit<DesignerProps, 'wording'>
+
+export const germanDesigner = <Designer {...props} wording={german} />
+
+/** What is still to translate. */
+export const missing = Object.keys(ENGLISH_WORDS).filter((key) => !(key in german.words))
+```
+
+`ENGLISH_WORDS` is the whole table, for a translator to start from. A name in braces stands for a value and can move anywhere in the sentence. An entry that holds `{count}` takes one text, or one for each plural form of the language. A key you leave out shows in English and is marked as English for screen readers, so a new release that adds words does not break a table you already have.
+
+No translation ships with the package. The names of components and of their properties come from the kit, so a kit of your own gives them in the same language, and says which in its `language`. The forms the designer makes do not depend on it: an author translates their labels, help text and messages in the designer. [The public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#the-designers-own-words) lists what is not replaced.
 
 ## No component library
 

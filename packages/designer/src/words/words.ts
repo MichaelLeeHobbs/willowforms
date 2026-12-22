@@ -11,7 +11,7 @@ export type CountedWords = { readonly other: string } & {
 export type WordKey = keyof typeof ENGLISH
 
 /** Every word of the designer's own interface. An entry that holds a `{count}` can give plural forms. */
-type DesignerWords = {
+export type DesignerWords = {
   readonly [K in WordKey]: 'count' extends PlaceholdersOf<K> ? string | CountedWords : string
 }
 
@@ -137,7 +137,9 @@ function listFormatOf(language: string, plain = false): Intl.ListFormat {
   return new Intl.ListFormat('en-GB', { type: 'unit' })
 }
 
-export function wordingOf({ language, words }: DesignerWording): Wording {
+export function wordingOf({ language, words: given }: DesignerWording): Wording {
+  // A table a host loads can fail to arrive.
+  const words: DesignerWording['words'] = isRecord(given) ? given : {}
   const plurals = pluralsOf(language)
   const fallback = isEnglish(language) ? language : 'en'
   const rightToLeft = Object.values(words)
@@ -214,9 +216,13 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
     return message.map((each) => sayIn(each, inEnglish)).join('')
   }
 
-  const wordsIn = (message: Message | undefined): Word[] => {
-    if (message === undefined || typeof message === 'string') return []
-    return isWord(message) ? [message] : message.flatMap(wordsIn)
+  /** Every word in a message, those inside its values too. */
+  const wordsIn = (said: unknown): Word[] => {
+    if (Array.isArray(said)) return said.flatMap(wordsIn)
+    if (!isRecord(said)) return []
+    return isWord(said)
+      ? [said, ...Object.values(said.values).flatMap(wordsIn)]
+      : wordsIn(said['allOf'])
   }
 
   return {

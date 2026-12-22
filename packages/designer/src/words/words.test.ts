@@ -151,6 +151,29 @@ describe('the attributes of one element', () => {
   })
 })
 
+describe('the attributes of one element that name another word', () => {
+  const { attrs } = wordingOf({
+    language: 'de',
+    words: { 'rules.needsField': '{rule} (braucht ein Feld)' },
+  })
+
+  it('are in English when the host lacks only the word inside', () => {
+    const rule = word('ruleName.matches')
+    expect(attrs({ title: word('rules.needsField', { rule }) })).toEqual({
+      title: 'Matches field (needs another field)',
+      lang: 'en',
+    })
+  })
+
+  it('are in English when the word is one of a list', () => {
+    const allOf = ['width', word('ruleName.matches')]
+    expect(attrs({ title: word('rules.needsField', { rule: { allOf } }) })).toEqual({
+      title: 'width and Matches field (needs another field)',
+      lang: 'en',
+    })
+  })
+})
+
 describe('words of a right-to-left language', () => {
   const hebrew: DesignerWording = {
     language: 'he',

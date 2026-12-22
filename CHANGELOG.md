@@ -25,6 +25,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - `focusFirstError` in the renderer moves focus to the first question with an error after a failed check, whatever kit draws it.
 - Autofill on Text fields, Text areas, Date pickers and Selects: an author picks which of the respondent's own details a question asks for, and both kits state it as the control's `autocomplete`. A kit of your own can offer the same lists from `AUTOFILL_PURPOSES` and draw them with `autofillProps`.
 - The Material UI kit draws a resting field's outline, an off Switch's track and a warning Alert's icon at 3:1 or more with Material UI's default themes. A host theme's own colours for them win.
+- The designer's own interface can be shown in another language: `Designer` takes `wording`, a language tag and a table of words, and `ENGLISH_WORDS` is the table to translate. A word left out shows in English and is marked as English.
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
 - Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
 - JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
@@ -126,7 +127,7 @@ These affect anyone who built from the repository before this release.
 - No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
 - Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
 - `initialDocument` is read once at mount; there is no controlled document prop.
-- The designer's own interface is in English only. The labels, help text and messages of the forms it makes can be translated.
+- No translation of the designer's interface ships. A host supplies its own through `wording`.
 - Renaming a component's key or answer name does not update expressions or action parameters that read it.
 - JSON Schema export is one-way and lossy: it cannot carry conditional rules, rules that compare fields, or custom code. `validateForm` is the authority on whether an answer is valid.
 - WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview run none of it.

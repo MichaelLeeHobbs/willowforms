@@ -50,12 +50,13 @@ import '@willowforms/designer/styles.css'
 | `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection            |
 | `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`               |
 | `rawEditing`      | `boolean`                          | no       | `false` turns off raw editing                      |
+| `wording`         | `DesignerWording`                  | no       | The designer's own words in another language       |
 
 `createDocument(name, id)` from `@willowforms/core` makes the empty document a new form starts from; `id` is the host's own identifier for the form. A stored document goes through `loadDocument`.
 
 `onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
 
-The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. The designer marks its interface `lang="en"` whatever language the page declares, and the form on the canvas and in Preview keeps its own. A kit whose names are in another language says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The interface follows the page's writing direction. Replacing its words is planned for the beta ([The designer's own words](#the-designers-own-words)); the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
+The designer's own interface is in English unless `wording` gives it another language ([The designer's own words](#the-designers-own-words)). Component names and property labels come from the kit's metadata, so a kit of the host's own supplies those in the same language, and says so in its [`language`](02-kit-contract.md#the-language-of-a-kits-names). The designer marks its interface with the language it is in, whatever language the page declares, and the form on the canvas and in Preview keeps its own. The interface follows the page's writing direction. The forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -78,7 +79,7 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 
 ## The designer's own words
 
-**Status: planned.** The words are moving out of the components one area at a time (issue 801). The `wording` prop and the names below are exported when every area has moved, so that no host meets an interface in two languages.
+**Status: built.** `test/designer-wording.test.tsx` draws every panel, dialog, message and announcement in a language that does not exist and finds no English left. No translation ships: a host supplies the words and keeps them right.
 
 `wording` replaces the designer's own words with another language. Without it the designer is in English.
 
@@ -567,6 +568,7 @@ down.
 | For                                            | Names                                                                                        |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Embedding the designer                         | `Designer`, `DesignerProps`, `DesignerTheme`, `MAX_HISTORY`, `PresetId`, `Icon`, `IconProps` |
+| The designer in another language               | `DesignerWording`, `DesignerWords`, `CountedWords`, `ENGLISH_WORDS`                          |
 | Your own chrome, outside the stability promise | `useDesigner`, `DesignerApi`, `RenameResult`                                                 |
 
 ### The kits

@@ -31,13 +31,13 @@ Three things follow:
 
 ## The language of a kit's names
 
-The designer's interface is in English, and shows the names, hints and option labels a kit's definitions give it. A kit that writes those in another language states it as a language tag:
+The designer's interface is in English, or in the language a host's [`wording`](12-api.md#the-designers-own-words) gives it, and shows the names, hints and option labels a kit's definitions give it. The words of the interface never replace a kit's names. A kit that writes those in another language states it as a language tag:
 
 ```ts
 const kit: Kit = { id: 'acme', label: 'Acme', language: 'fr', components }
 ```
 
-The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language. A name inside one of the designer's own sentences, such as an announcement, is read as part of the English sentence. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
+The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language. A name inside one of the designer's own sentences, such as an announcement, is read as part of the sentence, in the interface's language. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
 
 ## The one obligation
 
