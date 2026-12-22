@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { ComponentNode } from '@willowforms/core'
 
 import {
@@ -11,6 +11,7 @@ import {
   nodeElement,
   rowFromEventTarget,
   toLocal,
+  visiblePart,
 } from './geometry.js'
 
 function surfaceWithRows(): HTMLElement {
@@ -44,6 +45,65 @@ describe('finding a node in a canvas that repeats one', () => {
     // another row is wrong; drawing it around nothing is worse.
     const surface = surfaceWithRows()
     expect(nodeElement(surface, 'street', 'addresses[9]')?.dataset['fsRow']).toBe('addresses[0]')
+  })
+})
+
+describe('the part of a drop zone that shows', () => {
+  // In the page, because an element outside it has no computed style.
+  afterEach(() => document.body.replaceChildren())
+
+  const box = (
+    tag: string,
+    [left, top, right, bottom]: [number, number, number, number],
+    overflow = 'visible',
+  ): HTMLElement => {
+    const element = document.createElement(tag)
+    element.style.overflowX = element.style.overflowY = overflow
+    element.getBoundingClientRect = () => new DOMRect(left, top, right - left, bottom - top)
+    return element
+  }
+
+  it('ends where an element round it scrolls or clips', () => {
+    const pane = box('div', [0, 0, 100, 60], 'hidden')
+    const scroller = box('div', [0, 20, 100, 100], 'auto')
+    const plain = box('div', [40, 40, 50, 50])
+    const zone = box('ul', [0, -200, 100, 400])
+    document.body.append(pane)
+    pane.append(scroller)
+    scroller.append(plain)
+    plain.append(zone)
+
+    const shows = visiblePart(zone)
+
+    expect(shows(10, 20)).toBe(true)
+    expect(shows(99, 59)).toBe(true)
+    expect(shows(10, 19), 'scrolled out above').toBe(false)
+    expect(shows(10, 60), 'clipped below').toBe(false)
+    expect(shows(100, 30), 'past the far edge').toBe(false)
+    expect(shows(-1, 30), 'before the near edge').toBe(false)
+  })
+
+  it('is not under an open drawer, and a drawer is clipped by nothing outside it', () => {
+    const shell = box('div', [0, 0, 300, 300])
+    shell.className = 'fs-shell'
+    const body = box('div', [200, 0, 300, 300], 'hidden')
+    const canvas = box('div', [0, 0, 300, 300], 'auto')
+    const drawer = box('dialog', [0, 0, 100, 300], 'auto')
+    // As the browser draws an open modal dialog, which jsdom does not.
+    drawer.style.position = 'fixed'
+    const tree = box('ul', [0, 0, 100, 900])
+    document.body.append(shell)
+    shell.append(canvas, body)
+    body.append(drawer)
+    drawer.append(tree)
+
+    expect(visiblePart(canvas)(50, 50), 'the drawer is closed').toBe(true)
+    drawer.setAttribute('open', '')
+
+    expect(visiblePart(canvas)(50, 50)).toBe(false)
+    expect(visiblePart(canvas)(150, 50)).toBe(true)
+    expect(visiblePart(tree)(50, 50)).toBe(true)
+    expect(visiblePart(tree)(50, 350)).toBe(false)
   })
 })
 

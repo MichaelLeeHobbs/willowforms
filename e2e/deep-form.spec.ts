@@ -53,6 +53,7 @@ test('WORK-SHELL-15: a tree drop that would nest too deep says why and moves not
     key: STORAGE_KEY,
     text: JSON.stringify(document),
   })
+  await page.setViewportSize({ width: 1280, height: 1400 })
   await page.goto('/')
   await page.getByRole('tab', { name: 'Tree' }).click()
   const row = (key: string): Locator => page.locator(`[data-fs-tree-row="${key}"]`)

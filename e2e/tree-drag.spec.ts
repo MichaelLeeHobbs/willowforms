@@ -2,7 +2,16 @@
 
 import type { Locator } from '@playwright/test'
 
-import { dragOnto, dragOver, expect, stableBox, test } from './harness.js'
+import {
+  applyDocument,
+  dragFrom,
+  dragOnto,
+  dragOver,
+  expect,
+  longForm,
+  stableBox,
+  test,
+} from './harness.js'
 
 const TREE_ROW = '.fs-tree__row'
 const TREE_DROP = '[class*="is-drop-"]'
@@ -122,6 +131,97 @@ test('the row under the pointer says where a drop would go, and Escape drops not
   await expect
     .poll(() => designer.rootChildren())
     .toEqual(['submit', ...before.filter((key) => key !== 'submit')])
+})
+
+test('BUILD-DND-05: the row that says where a drop would go keeps up with a tree that scrolls', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await applyDocument(page, longForm(40))
+  await designer.openTab('Tree')
+  const from = await dragFrom(designer.row('field0'))
+  const over = await stableBox(designer.row('field6'))
+  const below = await stableBox(designer.row('field9'))
+  await page.mouse.move(from.x + 40, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(over.x + 40, over.y + 3, { steps: 12 })
+  const armed = page.locator(TREE_ROW + '.is-drop-before')
+  await expect(armed).toHaveAttribute('data-fs-tree-row', 'field6')
+
+  // The pointer stays where it is, and another row comes under it.
+  await page.getByRole('tabpanel', { name: 'Tree' }).evaluate((panel, by) => {
+    panel.scrollTop += by
+  }, below.y - over.y)
+  await expect.poll(async () => (await designer.row('field9').boundingBox())?.y).toBe(over.y)
+  await expect(armed).toHaveAttribute('data-fs-tree-row', 'field9')
+  await page.mouse.up()
+
+  const keys = Array.from({ length: 40 }, (_, index) => `field${index}`)
+  await expect
+    .poll(() => designer.rootChildren())
+    .toEqual([...keys.slice(1, 9), 'field0', ...keys.slice(9)])
+})
+
+test('BUILD-DND-16: a row released above a tree that has scrolled changes nothing', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await applyDocument(page, longForm(40))
+  await designer.openTab('Tree')
+  await page.getByRole('tabpanel', { name: 'Tree' }).evaluate((panel) => {
+    panel.scrollTop = panel.scrollHeight
+  })
+  const tabs = await stableBox(page.getByRole('tab', { name: 'Tree' }))
+  const list = await stableBox(page.getByRole('tree'))
+  expect(list.y, 'no row has scrolled beneath the tabs').toBeLessThan(tabs.y)
+  const from = await stableBox(designer.row('field39'))
+  await page.mouse.move(from.x + 40, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(tabs.x + tabs.width / 2, tabs.y + tabs.height / 2, { steps: 12 })
+  await expect(page.locator('.fs-drag-label')).toBeVisible()
+  await expect(page.locator(TREE_DROP)).toHaveCount(0)
+  await page.mouse.up()
+
+  // A later, accepted drag, so the order is not read before a drop on release could be saved.
+  await dragOnto(page, designer.row('field39'), designer.row('field37'), 'top')
+  const keys = Array.from({ length: 40 }, (_, index) => `field${index}`)
+  await expect
+    .poll(() => designer.rootChildren())
+    .toEqual([...keys.slice(0, 37), 'field39', 'field37', 'field38'])
+})
+
+// Below 960px the tree is in a drawer, which lies over the canvas.
+test('BUILD-DND-05: a row dragged in the drawer lands where the tree shows, not on the form beneath', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await applyDocument(page, longForm(30))
+  await page.setViewportSize({ width: 800, height: 720 })
+  await page.getByRole('button', { name: 'Components and structure', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Components and structure', exact: true })
+  await drawer.getByRole('tab', { name: 'Tree' }).click()
+
+  const from = await dragFrom(designer.row('field0'))
+  const over = await stableBox(designer.row('field6'))
+  const form = await stableBox(designer.node('root'))
+  // Far enough along the row to be over the form as well, which begins further in than the tree.
+  const point = { x: over.x + over.width - 60, y: over.y + 3 }
+  expect(point.x, 'the form is not beneath the drop').toBeGreaterThan(form.x)
+  expect(point.y, 'the form is not beneath the drop').toBeGreaterThan(form.y)
+  await page.mouse.move(from.x + 40, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(point.x, point.y, { steps: 12 })
+  await expect(page.locator(TREE_ROW + '.is-drop-before')).toHaveAttribute(
+    'data-fs-tree-row',
+    'field6',
+  )
+  await expect(page.locator(CANVAS_DROP)).toHaveCount(0)
+  await page.mouse.up()
+
+  const keys = Array.from({ length: 30 }, (_, index) => `field${index}`)
+  await expect
+    .poll(() => designer.rootChildren())
+    .toEqual([...keys.slice(1, 6), 'field0', ...keys.slice(6)])
 })
 
 test('a container is not dropped into its own child', async ({ designer }) => {

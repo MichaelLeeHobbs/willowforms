@@ -42,6 +42,7 @@ test('paper presets, orientation, and custom dimensions size a guide without cha
 })
 
 test('selection and dragging remain aligned on a paper canvas', async ({ designer }) => {
+  await designer.page.setViewportSize({ width: 1280, height: 1400 })
   await designer.page.getByRole('button', { name: 'Fixed size', exact: true }).click()
   await designer.node('email').click()
   await designer.openTab('Style')

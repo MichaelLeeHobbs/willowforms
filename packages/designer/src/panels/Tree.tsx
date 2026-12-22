@@ -10,7 +10,7 @@ import { flatten, indexKit } from '@willowforms/core'
 import { resolveTreeDrop } from '../dnd.js'
 import type { TreeDropTarget, TreeRow } from '../dnd.js'
 import type { DragController } from '../drag.js'
-import { originOf } from '../geometry.js'
+import { originOf, visiblePart } from '../geometry.js'
 import type { Origin } from '../geometry.js'
 import { describeDuplicate, focusTarget, moveTarget, nudge } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
@@ -42,9 +42,22 @@ export interface TreeProps {
 }
 
 interface Snapshot {
-  dragId: number
   treeRows: TreeRow[]
   origin: Origin
+  shows: (clientX: number, clientY: number) => boolean
+}
+
+/** Both the indicator and the release ask this, so a drop lands where the indicator showed. */
+function dropAt(
+  { treeRows, origin, shows }: Snapshot,
+  clientX: number,
+  clientY: number,
+  draggedKey: string | undefined,
+): TreeDropTarget | undefined {
+  const x = clientX - origin.x
+  const width = Math.max(0, ...treeRows.map((row) => row.rect.width))
+  if (width === 0 || x < 0 || x > width || !shows(clientX, clientY)) return undefined
+  return resolveTreeDrop(treeRows, clientY - origin.y, draggedKey)
 }
 
 export function Tree({
@@ -69,48 +82,45 @@ export function Tree({
    * Call only from an event handler, never from render or an effect, so the
    * drop indicator stays a pure function of state.
    */
-  const measureNow = useCallback(
-    (dragId: number): Snapshot | undefined => {
-      const list = listRef.current
-      if (!list) return undefined
+  const measureNow = useCallback((): Snapshot | undefined => {
+    const list = listRef.current
+    if (!list) return undefined
 
-      const defs = indexKit(kit)
-      const origin = originOf(list)
-      const treeRows: TreeRow[] = []
+    const defs = indexKit(kit)
+    const origin = originOf(list)
+    const treeRows: TreeRow[] = []
 
-      const byKey = new Map<string, HTMLElement>()
-      for (const each of list.querySelectorAll<HTMLElement>('[data-fs-tree-row]')) {
-        const key = each.getAttribute('data-fs-tree-row')
-        if (key !== null && !byKey.has(key)) byKey.set(key, each)
+    const byKey = new Map<string, HTMLElement>()
+    for (const each of list.querySelectorAll<HTMLElement>('[data-fs-tree-row]')) {
+      const key = each.getAttribute('data-fs-tree-row')
+      if (key !== null && !byKey.has(key)) byKey.set(key, each)
+    }
+
+    const visit = (node: ComponentNode, parentKey: string | undefined, index: number): void => {
+      const element = byKey.get(node.key)
+      if (element) {
+        const box = element.getBoundingClientRect()
+        treeRows.push({
+          key: node.key,
+          parentKey,
+          index,
+          container: defs.get(node.type)?.container === true,
+          rect: {
+            top: box.top - origin.y,
+            left: box.left - origin.x,
+            width: box.width,
+            height: box.height,
+          },
+        })
       }
+      node.children?.forEach((child, i) => visit(child, node.key, i))
+    }
 
-      const visit = (node: ComponentNode, parentKey: string | undefined, index: number): void => {
-        const element = byKey.get(node.key)
-        if (element) {
-          const box = element.getBoundingClientRect()
-          treeRows.push({
-            key: node.key,
-            parentKey,
-            index,
-            container: defs.get(node.type)?.container === true,
-            rect: {
-              top: box.top - origin.y,
-              left: box.left - origin.x,
-              width: box.width,
-              height: box.height,
-            },
-          })
-        }
-        node.children?.forEach((child, i) => visit(child, node.key, i))
-      }
+    visit(root, undefined, 0)
+    return { treeRows, origin, shows: visiblePart(list) }
+  }, [kit, root])
 
-      visit(root, undefined, 0)
-      return { dragId, treeRows, origin }
-    },
-    [kit, root],
-  )
-
-  const { snapshot, takeSnapshot } = useDragSnapshot(measureNow)
+  const snapshot = useDragSnapshot(listRef, dragState?.id, measureNow)
 
   const onTreeRowPointerDown = useCallback(
     (node: ComponentNode, event: ReactPointerEvent) => {
@@ -263,16 +273,9 @@ export function Tree({
   )
 
   const target = useMemo<TreeDropTarget | undefined>(() => {
-    if (!dragState || snapshot?.dragId !== dragState.id) return undefined
-
-    const x = dragState.x - snapshot.origin.x
-    const y = dragState.y - snapshot.origin.y
-
-    const width = Math.max(0, ...snapshot.treeRows.map((row) => row.rect.width))
-    if (width === 0 || x < 0 || x > width) return undefined
-
+    if (!dragState || !snapshot) return undefined
     const dragged = dragState.source.kind === 'move' ? dragState.source.key : undefined
-    return resolveTreeDrop(snapshot.treeRows, y, dragged)
+    return dropAt(snapshot, dragState.x, dragState.y, dragged)
   }, [dragState, snapshot])
 
   /*
@@ -281,14 +284,8 @@ export function Tree({
    */
   const resolveRelease = useCallback(
     (clientX: number, clientY: number, draggedKey: string | undefined) => {
-      const snap = measureNow(-1)
-      if (!snap) return undefined
-
-      const x = clientX - snap.origin.x
-      const width = Math.max(0, ...snap.treeRows.map((row) => row.rect.width))
-      if (width === 0 || x < 0 || x > width) return undefined
-
-      const resolved = resolveTreeDrop(snap.treeRows, clientY - snap.origin.y, draggedKey)
+      const snap = measureNow()
+      const resolved = snap && dropAt(snap, clientX, clientY, draggedKey)
       return resolved ? { parentKey: resolved.parentKey, index: resolved.index } : undefined
     },
     [measureNow],
@@ -312,11 +309,6 @@ export function Tree({
         aria-describedby={hintId}
         className="fs-tree__list"
         ref={listRef}
-        onPointerMove={() => {
-          // Any drag that reaches the tree, including one that started in the palette or on the
-          // canvas.
-          if (dragState && snapshot?.dragId !== dragState.id) takeSnapshot(dragState.id)
-        }}
       >
         <TreeItem
           node={root}
@@ -412,7 +404,10 @@ function TreeItem({
           if (consumeClick()) return
           onSelect(node.key)
         }}
-        onKeyDown={(e) => onTreeRowKeyDown(node, e)}
+        onKeyDown={(e) => {
+          // Not from its Remove button, which can hold focus after a press.
+          if (e.target === e.currentTarget) onTreeRowKeyDown(node, e)
+        }}
       >
         <span className="fs-tree__text">
           <span className="fs-tree__key">{node.key}</span>{' '}

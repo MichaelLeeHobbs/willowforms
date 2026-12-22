@@ -122,6 +122,7 @@ test('the selection frame is drawn over the component, not beside it', async ({ 
 })
 
 test('a move still lands where the bar showed at mobile width', async ({ designer }) => {
+  await designer.page.setViewportSize({ width: 1280, height: 1400 })
   await designer.page.getByRole('button', { name: 'Mobile' }).click()
 
   const before = await designer.rootChildren()
@@ -134,6 +135,7 @@ test('a move still lands where the bar showed at mobile width', async ({ designe
 
 test('a move at mobile width lands at the pointer rather than at the end', async ({ designer }) => {
   // The test above also passes if drops ignore the pointer and append.
+  await designer.page.setViewportSize({ width: 1280, height: 1400 })
   await designer.page.getByRole('button', { name: 'Mobile' }).click()
 
   const before = await designer.rootChildren()

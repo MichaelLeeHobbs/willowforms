@@ -154,6 +154,24 @@ export const requiredFields = (): ComponentNode[] =>
     schema: { type: answer, validations: [{ key: 'required' }] },
   }))
 
+/** Puts a document in the open designer, through its JSON dialog. */
+export async function applyDocument(page: Page, document: FormDocument): Promise<void> {
+  await page.getByRole('button', { name: 'JSON', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Form document JSON' }).fill(JSON.stringify(document))
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+}
+
+/** A form of `count` text fields, `field0` first, for a canvas or a tree that has to scroll. */
+export function longForm(count: number): FormDocument {
+  return formOf(
+    ...Array.from({ length: count }, (_, index) => ({
+      key: `field${index}`,
+      type: 'TextField',
+      props: { label: prop(`Field ${index}`) },
+    })),
+  )
+}
+
 /** Opens a document in the designer's Preview, drawn by one of the two kits. */
 export async function previewForm(page: Page, kit: string, document: FormDocument): Promise<void> {
   await openForm(page, kit, document)
@@ -453,6 +471,12 @@ export async function dragOver(
       : where === 'bottom'
         ? end.y + end.height - 3
         : end.y + end.height / 2
+
+  // The browser takes a point outside the window, but no person can release there and no zone
+  // accepts it, so a test that expects nothing to change would prove nothing.
+  const height = page.viewportSize()?.height ?? Infinity
+  if (targetY < 0 || targetY >= height)
+    throw new Error(`The drop at y ${targetY} is outside the window, which is ${height} tall.`)
 
   await page.mouse.move(start.x + Math.min(40, start.width / 2), start.y + start.height / 2)
   await page.mouse.down()

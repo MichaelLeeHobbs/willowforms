@@ -396,7 +396,7 @@ describe('where an added component lands', () => {
       'a button whose events a host wrote wrongly',
       { ...send, events: { onClick: [null] } as unknown as NonNullable<ComponentNode['events']> },
     ],
-  ])('goes last, after %s', (_, last) => {
+  ])('BUILD-PAL-07: goes last with nothing selected, after %s', (_, last) => {
     expect(keysAfterAdding(last, undefined)).toEqual(['email', 'phone', 'group', 'send', 'field'])
   })
 
@@ -435,6 +435,75 @@ describe('where an added component lands', () => {
     expect(result.current.selectedKey).toBe('field')
     expect(result.current.selectedNode?.key).toBe('field')
   })
+})
+
+it('BUILD-UNDO-05: takes back the last hundred edits, and no more', () => {
+  const { result } = renderHook(() => useDesigner(documentWith()))
+  for (let edit = 1; edit <= 105; edit += 1) {
+    // Turn and turn about, because edits in a row to one property fold into one step.
+    const key = edit % 2 ? 'email' : 'phone'
+    act(() => result.current.setProp(key, 'label', prop('Edit ' + String(edit))))
+  }
+
+  let undone = 0
+  while (result.current.canUndo) {
+    act(() => result.current.undo())
+    undone += 1
+  }
+
+  expect(undone).toBe(100)
+  expect(result.current.document.root.children?.map((each) => each.props['label'])).toEqual([
+    prop('Edit 5'),
+    prop('Edit 4'),
+    undefined,
+  ])
+})
+
+it('BUILD-UNDO-14: leaves every document version it has handed out as it was', () => {
+  const { result } = renderHook(() => useDesigner(documentWith()))
+  const handed: { given: FormDocument; copy: FormDocument }[] = []
+  const hand = (): void => {
+    const given = result.current.document
+    if (handed.at(-1)?.given !== given) handed.push({ given, copy: structuredClone(given) })
+  }
+  const writers: Record<string, (api: DesignerApi) => void> = {
+    addComponent: (api) => api.addComponent(field, 'group'),
+    duplicateComponent: (api) => api.duplicateComponent('group'),
+    moveComponent: (api) => api.moveComponent('email', 'group', 0),
+    renameKey: (api) => api.renameKey('phone', 'mobile'),
+    setDataKey: (api) => api.setDataKey('mobile', 'tel'),
+    setProp: (api) => api.setProp('mobile', 'label', prop('Mobile')),
+    setOptions: (api) => api.setOptions('mobile', 'options', prop([{ label: 'A', value: 1 }])),
+    setFieldSchema: (api) => api.setFieldSchema('mobile', { type: 'number', validations: [] }),
+    setRenderWhen: (api) => api.setRenderWhen('mobile', prop(false)),
+    setNodeEvents: (api) =>
+      api.setNodeEvents('mobile', { onChange: [{ type: 'code', name: 'save', params: {} }] }),
+    setCodeActions: (api) => api.setCodeActions({ save: { name: 'save', body: '', params: {} } }),
+    setNodeCss: (api) => api.setNodeCss('mobile', 'any', 'color: red'),
+    setTranslation: (api) => api.setTranslation('en-US', 'greeting', 'Hello'),
+    setLanguages: (api) =>
+      api.setLanguages([...api.document.languages, { code: 'fr', name: 'French', bidi: 'ltr' }]),
+    renameDocument: (api) => api.renameDocument('Renamed'),
+    batch: (api) =>
+      api.batch(() => {
+        api.setProp('mobile', 'label', prop('Cell'))
+        api.setNodeCss('mobile', 'any', 'color: blue')
+      }),
+    removeComponent: (api) => api.removeComponent('group'),
+    undo: (api) => api.undo(),
+    redo: (api) => api.redo(),
+    replaceDocument: (api) => api.replaceDocument(documentWith()),
+  }
+
+  hand()
+  for (const [name, write] of Object.entries(writers)) {
+    const versions = handed.length
+    act(() => write(result.current))
+    hand()
+    expect(handed.length, name + ' changed nothing').toBe(versions + 1)
+    // Written once more, because a second edit is what could reach into the first one's version.
+    for (const { given, copy } of handed) expect(given, 'after ' + name).toEqual(copy)
+  }
 })
 
 /**

@@ -188,6 +188,7 @@ rules are:
 - **Undo and redo** are `Ctrl`/`Cmd` + `Z`, `Shift+Z`, and `Y`.
 - **`Ctrl`/`Cmd` + `D` duplicates** the focused tree row, in beside itself, and moves focus to the copy.
   It is refused on the root, which has no siblings to sit among.
+- **Backspace removes a component only from its focused tree row or from the shell itself**, never from a button, not even the row's own Remove button.
 - **Shortcuts do not fire while typing.** A handler that undid the document because someone typed `z`
   in a label would be worse than no shortcut. A checkbox, a radio button, a select and a slider hold no text, so shortcuts fire from them.
 - **Shortcuts work inside a narrow layout's drawer**, and not inside the JSON dialog. Escape in a drawer closes it and leaves the selection.

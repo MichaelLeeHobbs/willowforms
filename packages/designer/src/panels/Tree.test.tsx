@@ -136,7 +136,81 @@ function childrenOf(document: FormDocument, key: string): string[] {
   return (node?.children ?? []).map((c) => c.key)
 }
 
+it('BUILD-TREE-01: shows every component, hidden ones too, nested as the form nests them', () => {
+  const never = { kind: 'static', value: false } as const
+  const document = makeDocument()
+  const [heading, stack] = document.root.children ?? []
+  heading!.renderWhen = {
+    kind: 'condition',
+    condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'footer' } },
+  }
+  stack!.renderWhen = never
+  stack!.children!.push({
+    key: 'deep',
+    type: 'Stack',
+    props: {},
+    children: [{ key: 'deepest', type: 'Field', props: {}, renderWhen: never }],
+  })
+  render(<Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+
+  const rows = within(screen.getByRole('tree')).getAllByRole('treeitem')
+  expect(
+    rows.map((row) => ({
+      key: row.dataset['fsTreeRow'],
+      level: Number(row.ariaLevel ?? row.getAttribute('aria-level')),
+      under: row
+        .closest('[role="group"]')
+        ?.previousElementSibling?.getAttribute('data-fs-tree-row'),
+    })),
+  ).toEqual([
+    { key: 'root', level: 1, under: undefined },
+    { key: 'heading', level: 2, under: 'root' },
+    { key: 'stack', level: 2, under: 'root' },
+    { key: 'first', level: 3, under: 'stack' },
+    { key: 'deep', level: 3, under: 'stack' },
+    { key: 'deepest', level: 4, under: 'deep' },
+    { key: 'footer', level: 2, under: 'root' },
+  ])
+})
+
 describe('tree keyboard navigation', () => {
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('BUILD-TREE-06: %s selects the component whose row has focus', async (_name, key) => {
+    const { user, row, focused } = setup()
+    const chosen = (): (string | undefined)[] =>
+      screen.queryAllByRole('treeitem', { selected: true }).map((each) => each.dataset['fsTreeRow'])
+
+    await user.click(row('footer'))
+    // Focus alone, so that the row with focus and the selected one differ.
+    act(() => row('first').focus())
+    expect(focused()).toBe('first')
+    expect(chosen()).toEqual(['footer'])
+    await user.keyboard(key)
+
+    expect(chosen()).toEqual(['first'])
+    expect(screen.getByLabelText('Key')).toHaveProperty('value', 'first')
+  })
+
+  it.each([
+    ['Ctrl', '{Control>}d{/Control}'],
+    ['Cmd', '{Meta>}d{/Meta}'],
+  ])(
+    'BUILD-TREE-13: %s with D duplicates the focused component after itself',
+    async (_name, keys) => {
+      const { user, row, latest } = setup()
+      await user.click(row('footer'))
+      act(() => row('heading').focus())
+
+      await user.keyboard(keys)
+
+      expect(childrenOf(latest(), 'root')).toEqual(['heading', 'heading2', 'stack', 'footer'])
+      expect(childrenOf(latest(), 'stack')).toEqual(['first'])
+    },
+  )
+
   it('exposes exactly one tab stop for the whole tree', () => {
     const { view } = setup()
     const rows = Array.from(view.container.querySelectorAll('[data-fs-tree-row]'))
@@ -724,6 +798,43 @@ describe('a right-press on a tree row', () => {
  * deletes only where nothing else can be meant.
  */
 describe('Backspace and where it is aimed', () => {
+  it('BUILD-SEL-14: edits the text and removes nothing when it is pressed in a text field', async () => {
+    const harness = setup()
+    const before = harness.keys()
+    await harness.user.click(harness.row('first'))
+
+    for (const [tab, name] of [
+      ['Properties', 'Label'],
+      ['Properties', 'Key'],
+      ['Settings', 'Form name'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('tab', { name: tab }))
+      const field = screen.getByLabelText<HTMLInputElement>(name)
+      await harness.user.type(field, 'ab{Backspace}')
+      expect(field.value, name).toMatch(/a$/)
+    }
+    fireEvent.click(screen.getByRole('tab', { name: 'Components' }))
+    await harness.user.type(screen.getByRole('searchbox'), '{Backspace}')
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+
+    expect(harness.keys()).toHaveLength(before.length)
+  })
+
+  it('BUILD-SEL-14: removes nothing when it is pressed on a designer button', () => {
+    const harness = setup()
+    const before = harness.keys()
+    fireEvent.click(harness.row('first'))
+
+    const buttons = screen.getAllByRole('button')
+    expect(buttons.length).toBeGreaterThan(5)
+    for (const button of buttons) {
+      act(() => button.focus())
+      fireEvent.keyDown(button, { key: 'Backspace', bubbles: true })
+    }
+
+    expect(harness.keys()).toEqual(before)
+  })
+
   it('does not delete when focus is on a toolbar button', () => {
     const harness = setup()
     const before = harness.keys()

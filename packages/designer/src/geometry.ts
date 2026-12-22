@@ -81,6 +81,33 @@ export function toLocal(origin: Origin, clientX: number, clientY: number): [numb
   return [clientX - origin.x, clientY - origin.y]
 }
 
+/**
+ * Tells which client points are over what shows of `element`: not past the edge of anything that
+ * clips it, and not under a drawer. Nothing outside a fixed element, such as a modal dialog, clips it.
+ */
+export function visiblePart(element: HTMLElement): (clientX: number, clientY: number) => boolean {
+  const clips: DOMRect[] = []
+  for (
+    let each: HTMLElement | null = element;
+    each && each !== document.body;
+    each = each.parentElement
+  ) {
+    const { overflowX, overflowY, position } = getComputedStyle(each)
+    if (overflowX !== 'visible' || overflowY !== 'visible') clips.push(each.getBoundingClientRect())
+    if (position === 'fixed') break
+  }
+  const drawers = element.closest('.fs-shell')?.querySelectorAll('dialog[open]') ?? []
+  const covers = [...drawers]
+    .filter((drawer) => !drawer.contains(element))
+    .map((drawer) => drawer.getBoundingClientRect())
+
+  return (clientX, clientY) => {
+    const holds = (box: DOMRect): boolean =>
+      clientX >= box.left && clientX < box.right && clientY >= box.top && clientY < box.bottom
+    return clips.every(holds) && !covers.some(holds)
+  }
+}
+
 export function measureTree(
   surface: HTMLElement,
   root: ComponentNode,
