@@ -859,6 +859,7 @@ describe('a keyboard move the tree refuses', () => {
         root={makeDocument().root}
         kit={kit}
         textOf={() => ''}
+        language="en"
         selectedKey={undefined}
         onSelect={() => undefined}
         onRemove={() => false}

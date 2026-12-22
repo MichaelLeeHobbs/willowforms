@@ -37,6 +37,7 @@ import {
 } from './Binding.js'
 import { ListLabelTranslations, hasLabels } from './ListLabelTranslations.js'
 import { ConditionEditor } from './ConditionEditor.js'
+import { InLanguage } from './InLanguage.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, freshKey, keysInUse, textFor } from './translations.js'
 import type { DesignerApi, RenameResult } from '../store.js'
@@ -66,7 +67,9 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
   return (
     <section className="fs-properties">
-      <h2 className="fs-panel__heading">{def?.label ?? node.type}</h2>
+      <h2 className="fs-panel__heading" lang={def && kit.language}>
+        {def?.label ?? node.type}
+      </h2>
 
       <KeyField value={node.key} onRename={(next) => api.renameKey(node.key, next)} />
 
@@ -95,7 +98,14 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
       {!def && <p className="fs-empty">Type {node.type} is not in the active kit.</p>}
 
-      <PropRows api={api} node={node} schemas={main} scopes={scopes} defaults={def?.defaultProps} />
+      <PropRows
+        api={api}
+        node={node}
+        schemas={main}
+        scopes={scopes}
+        defaults={def?.defaultProps}
+        nameLanguage={kit.language}
+      />
 
       {advanced.length > 0 && (
         <details className="fs-advanced">
@@ -106,6 +116,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
             schemas={advanced}
             scopes={scopes}
             defaults={def?.defaultProps}
+            nameLanguage={kit.language}
           />
         </details>
       )}
@@ -179,12 +190,14 @@ export function PropRows({
   schemas,
   scopes,
   defaults,
+  nameLanguage,
 }: {
   api: DesignerApi
   node: ComponentNode
   schemas: PropSchema[]
   scopes: KeyScopes
   defaults?: Record<string, JsonValue> | undefined
+  nameLanguage: string | undefined
 }): ReactNode {
   // Not `withoutOwn`: disabling a component on its own value is a real need.
   const dataKeys = scopes.form
@@ -198,6 +211,7 @@ export function PropRows({
           // component's value onto another of the same type.
           key={node.key + ':' + schema.name}
           schema={schema}
+          nameLanguage={nameLanguage}
           node={node}
           value={node.props[schema.name]}
           defaultValue={defaults?.[schema.name]}
@@ -294,6 +308,8 @@ interface PropRowProps {
   batch: (run: () => void) => void
   missing?: string | undefined
   placeholder?: string | undefined
+  /** The language of the schema's own label, hint and options, when that is not English. */
+  nameLanguage?: string | undefined
 }
 
 export function PropRow({
@@ -314,6 +330,7 @@ export function PropRow({
   batch,
   missing,
   placeholder,
+  nameLanguage,
 }: PropRowProps): ReactNode {
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
@@ -329,6 +346,8 @@ export function PropRow({
     value?.kind === 'static' ? value.value : value?.kind === undefined ? defaultValue : undefined
   // Only the author can say that the text is still what the translation should read (CONF-PROP-12).
   const [offer, setOffer] = useState({ key: '', text: '' })
+  // A placeholder takes the box's language, and the one an empty box shows is the designer's.
+  const ownWords = schema.localizable && !(placeholder && !raw) ? { lang: defaultLanguage } : {}
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
   const json = schema.editor === 'json'
   const rawEditing = useContext(RawEditing)
@@ -365,7 +384,7 @@ export function PropRow({
 
   const name = (
     <>
-      {schema.label}
+      <InLanguage language={nameLanguage}>{schema.label}</InLanguage>
       {isSet && (
         <>
           {/* ARIA prohibits aria-label on a span with no role, so the word is hidden text. */}
@@ -455,6 +474,7 @@ export function PropRow({
           <textarea
             id={id}
             rows={3}
+            {...ownWords}
             {...flagged}
             value={typeof raw === 'string' ? raw : ''}
             onChange={(e) => set(e.target.value)}
@@ -494,7 +514,7 @@ export function PropRow({
           >
             <option value="">(default)</option>
             {schema.options?.map((o) => (
-              <option key={jsonToString(o.value)} value={jsonToString(o.value)}>
+              <option key={jsonToString(o.value)} value={jsonToString(o.value)} lang={nameLanguage}>
                 {o.label}
               </option>
             ))}
@@ -513,6 +533,7 @@ export function PropRow({
             hintId={described}
             value={raw}
             {...(node ? { node } : {})}
+            language={defaultLanguage}
             onChange={set}
           />
         ) : noEditor ? null : json ? (
@@ -552,6 +573,7 @@ export function PropRow({
           <input
             id={id}
             type="text"
+            {...ownWords}
             value={typeof raw === 'string' ? raw : ''}
             placeholder={placeholder}
             {...flagged}
@@ -581,7 +603,7 @@ export function PropRow({
         </p>
       )}
       {schema.hint && (
-        <p id={hintId} className="fs-prop-row__hint">
+        <p id={hintId} className="fs-prop-row__hint" lang={nameLanguage}>
           {schema.hint}
         </p>
       )}

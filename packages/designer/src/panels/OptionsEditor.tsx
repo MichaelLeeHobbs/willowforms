@@ -19,6 +19,7 @@ export function OptionsEditor({
   hintId,
   value,
   node,
+  language,
   onChange,
 }: {
   id: string
@@ -27,6 +28,8 @@ export function OptionsEditor({
   hintId?: string | undefined
   value: JsonValue | undefined
   node?: ComponentNode
+  /** The language the labels are written in. */
+  language?: string
   onChange: (value: JsonValue) => void
 }): ReactNode {
   const [order, setOrder] = useState('fixed')
@@ -91,6 +94,7 @@ export function OptionsEditor({
           <label>
             Label
             <input
+              lang={language}
               value={entry.label}
               onChange={(event) =>
                 save(

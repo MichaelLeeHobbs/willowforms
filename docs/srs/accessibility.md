@@ -74,6 +74,8 @@ What each keyboard operation does to the form belongs to `BUILD` (`BUILD-TREE`, 
 | A11Y-SR-23 | The system shall report whether each pane is open on that pane's collapse control.                                                                                                | P2  | Test   | Accepted                 |
 | A11Y-SR-24 | The system shall present each rule in the Rules tab to assistive technology as a group named by the rule's name, holding every control of that rule.                              | P1  | Test   | Accepted                 |
 | A11Y-SR-25 | The system shall present each action of an event, each code action and each nested condition to assistive technology as a group with a name no other such group in the panel has. | P1  | Test   | Proposed                 |
+| A11Y-SR-26 | The system shall declare the designer's own interface text as English, whatever language the host page declares.                                                                  | P1  | Test   | Proposed                 |
+| A11Y-SR-27 | The system shall declare the language of the form's own words in the toolbar, in the structure tree and in every field, other than JSON, the author writes them in.               | P2  | Test   | Proposed                 |
 
 - A11Y-SR-01: source: docs/accessibility.md "Enforced by tests" ("Landmarks carry accessible names"); packages/designer/src/panels/Tree.test.tsx "gives every region an accessible name" (Components and structure, Form canvas, Component properties, and the tree named Structure tree).
 - A11Y-SR-02, A11Y-SR-03: source: docs/accessibility.md "Enforced by tests"; packages/designer/src/panels/Tree.test.tsx "names every button in the shell, %s" and "labels every form control in the shell, %s", each in seven states. The test counts a name only from a label attribute or the button's text.
@@ -99,6 +101,8 @@ What each keyboard operation does to the form belongs to `BUILD` (`BUILD-TREE`, 
 - A11Y-SR-23: source: independent review of PR 273 on 2026-12-07. The other half of A11Y-SR-08; see A11Y-SR-22.
 - A11Y-SR-24: source: issue 450, found in the review of the fix for issue 317, which numbers rules of one kind in their names. Every rule labels its controls alike (Value, Expression, Message, Apply when), so without the group two rules give identically named controls (WCAG 2.4.6, 1.3.1). docs/spec/06-inspector.md "Rules"; packages/designer/src/panels/Rules.test.tsx "A11Y-SR-24".
 - A11Y-SR-25: source: issue 641, found in the beta release review. The same defect as A11Y-SR-24 in the Actions tab, Settings and the condition editor (WCAG 2.4.6, 1.3.1). docs/spec/06-inspector.md "Actions"; packages/designer/src/panels/Actions.test.tsx, FormSettings.test.tsx and Properties.test.tsx "A11Y-SR-25".
+- A11Y-SR-26: source: issue 753 (WCAG 2.2 success criterion 3.1.2, Language of Parts); docs/spec/12-api.md "Embedding the designer" (the interface is in English only, issue 673); docs/accessibility.md "Screen readers"; test/designer-embedding.test.tsx "A11Y-SR-26". The form on the canvas and in Preview declares its own language under `LOC-LANG-18`. The language of the names a kit gives its components and properties is `KIT-CUST-16`.
+- A11Y-SR-27: source: issue 753; docs/accessibility.md "Screen readers"; test/designer-embedding.test.tsx "A11Y-SR-27". The other half of A11Y-SR-26: without it, a German form's name would be read as English. Form text quoted inside an English sentence, an announcement or a list to choose from is not marked.
 
 ## Vision and motion (VIS)
 

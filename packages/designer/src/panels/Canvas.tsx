@@ -197,11 +197,8 @@ export function Canvas({
   ])
 
   const selectedType = api.selectedNode?.type
-  const selectedLabel = useMemo(
-    () =>
-      selectedType === undefined
-        ? undefined
-        : (indexKit(kit).get(selectedType)?.label ?? selectedType),
+  const selectedDef = useMemo(
+    () => (selectedType === undefined ? undefined : indexKit(kit).get(selectedType)),
     [kit, selectedType],
   )
 
@@ -635,6 +632,8 @@ export function Canvas({
       >
         <div
           className="fs-canvas__frame"
+          // For a form that cannot declare its own, when its default language is not one it lists.
+          lang={api.document.defaultLanguage}
           data-fs-viewport={fixedSize ? 'fixed' : viewport}
           style={
             frameWidth === undefined
@@ -659,7 +658,8 @@ export function Canvas({
             rendererKit={rendererKit}
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
-            selectedLabel={selectedLabel}
+            selectedLabel={selectedDef?.label ?? selectedType}
+            labelLanguage={selectedDef && kit.language}
             hoverKey={dragState ? undefined : hoverKey}
             moves={moves}
             {...(dragState || hover.row === undefined ? {} : { hoverRow: hover.row })}
