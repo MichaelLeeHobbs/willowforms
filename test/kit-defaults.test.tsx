@@ -44,6 +44,42 @@ for (const [kit, renderer] of [
       expect(definition?.defaultProps['level']).toBe('h2')
     })
 
+    const EMPTIED = kit.components.flatMap(({ type, dataBound }) =>
+      type === 'Heading' || type === 'Text' ? [[type, 'text']] : dataBound ? [[type, 'label']] : [],
+    ) as [string, string][]
+
+    it('KIT-OBL-27: has a heading, a text and questions to empty', () => {
+      expect(EMPTIED.map(([type]) => type)).toEqual(
+        expect.arrayContaining(['Heading', 'Text', 'TextField', 'Checkbox', 'RadioGroup']),
+      )
+    })
+
+    it.each(EMPTIED)(
+      'KIT-OBL-27: draws a %s whose %s is empty without its default',
+      (type, name) => {
+        const definition = kit.components.find((def) => def.type === type)!
+        const words = definition.defaultProps[name] as string
+        const drawn = (value: string): string => {
+          const document = createDocument('Defaults', 'defaults')
+          const node = instantiate(definition, document.root)!
+          node.props[name] = prop(value)
+          document.root.children = [node]
+          const { container } = render(
+            <FormRenderer
+              document={document}
+              rendererKit={renderer}
+              data={{}}
+              onChange={() => undefined}
+            />,
+          )
+          return container.querySelector(`[data-fs-type="${type}"]`)!.textContent
+        }
+
+        expect(drawn(words)).toContain(words)
+        expect(drawn('')).not.toContain(words)
+      },
+    )
+
     it.each(['', null])('preserves an explicit %j text override', (value) => {
       const document = createDocument('Defaults', 'defaults')
       document.root.children = [{ key: 'heading', type: 'Heading', props: { text: prop(value) } }]

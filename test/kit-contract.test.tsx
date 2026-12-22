@@ -228,12 +228,6 @@ function BranchingSteps({ renderers }: { renderers: RendererKit }): ReactElement
  * not ask that of a third-party kit.
  */
 /**
- * Known gaps in that agreement, named so the comparison stays strict everywhere
- * else.
- */
-const DIVERGENT_VOCABULARY = new Set(['Button.variant'])
-
-/**
  * Components this suite drives, and the props it drives them through. A renamed
  * type or prop would turn a rule off rather than fail it, so both are asserted.
  */
@@ -419,22 +413,6 @@ describe('the two kits in this repository agree', () => {
     ).toEqual([])
   })
 
-  it.each([...DIVERGENT_VOCABULARY])(
-    '%s still diverges, so the exemption still earns its place',
-    (entry) => {
-      const [type, name] = entry.split('.')
-      const a = html.get(type ?? '')?.props.find((prop) => prop.name === name)
-      const b = mui.get(type ?? '')?.props.find((prop) => prop.name === name)
-
-      expect(a, entry + ' is not a property either kit has').toBeDefined()
-      expect(b, entry + ' is not a property either kit has').toBeDefined()
-      expect(
-        a?.options,
-        entry + ' agrees now: delete the exemption rather than keeping a hole open',
-      ).not.toEqual(b?.options)
-    },
-  )
-
   const raising = [...html].filter(([, def]) => def.events.some((event) => EVENTS.includes(event)))
 
   it.each(raising)('ACT-EVT-07: %s raises the same events in both kits', (type, def) => {
@@ -462,7 +440,7 @@ describe('the two kits in this repository agree', () => {
   })
 
   it.each([...new Set([...html.keys(), ...mui.keys()])].sort())(
-    '%s is described identically by both',
+    'KIT-SWAP-03: %s is described identically by both',
     (type) => {
       const a = html.get(type)
       const b = mui.get(type)
@@ -486,9 +464,7 @@ describe('the two kits in this repository agree', () => {
           name: prop.name,
           label: prop.label,
           editor: prop.editor,
-          options: DIVERGENT_VOCABULARY.has(type + '.' + prop.name)
-            ? 'a divergence named below'
-            : (prop.options ?? null),
+          options: prop.options ?? null,
           hint: prop.hint ?? null,
           computable: prop.computable ?? true,
           localizable: prop.localizable ?? false,
