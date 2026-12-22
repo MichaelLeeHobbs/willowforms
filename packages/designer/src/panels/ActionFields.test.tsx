@@ -2,9 +2,19 @@
 
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { prop } from '@willowforms/core'
-import type { ActionRef, ComponentDef, ComponentNode, FormDocument, Kit } from '@willowforms/core'
+import type {
+  ActionRef,
+  ComponentDef,
+  ComponentNode,
+  FieldSchema,
+  FormDocument,
+  JsonValue,
+  Kit,
+} from '@willowforms/core'
 
 import { ActionFields } from './ActionFields.js'
 
@@ -55,8 +65,9 @@ const field = (key: string, label?: ComponentNode['props'][string]): ComponentNo
 
 function draw(
   children: ComponentNode[],
-  params: { name: 'setValue' | 'focus'; address?: string },
+  params: { name: 'setValue' | 'clearValue' | 'focus'; address?: string; value?: JsonValue },
   definition: Partial<ComponentDef> = {},
+  onChange: (next: ActionRef) => void = () => {},
 ): void {
   const base = document()
   const { name, ...rest } = params
@@ -82,7 +93,7 @@ function draw(
           },
         ],
       }}
-      onChange={() => {}}
+      onChange={onChange}
     />,
   )
 }
@@ -94,12 +105,20 @@ const offered = (label: string): (string | null)[] =>
     .map((option) => option.textContent)
 
 describe('what the pickers call a field', () => {
-  it('names a target by its label, translated ones included, beside its address', () => {
-    draw([field('textField', { kind: 'i18n', key: 'name_label' }), field('textField2')], {
-      name: 'setValue',
-    })
-    expect(offered('Target field')).toEqual(['Full name — textField', 'textField2'])
-  })
+  it.each(['setValue', 'clearValue'] as const)(
+    'ACT-AUTH-06: names a %s target by its label, translated ones included, beside its address',
+    (name) => {
+      draw(
+        [
+          { ...field('textField', { kind: 'i18n', key: 'name_label' }), dataKey: 'fullName' },
+          field('textField2'),
+          { key: 'heading', type: 'LongText', props: { label: prop('No answer') } },
+        ],
+        { name },
+      )
+      expect(offered('Target field')).toEqual(['Full name — fullName', 'textField2'])
+    },
+  )
 
   it('shows only the address when two fields write it under different labels', () => {
     draw(
@@ -122,7 +141,89 @@ describe('what the pickers call a field', () => {
   })
 })
 
-describe('the value box for a text answer', () => {
+describe('the inputs of an action', () => {
+  it('ACT-AUTH-09: starts with no value when another target is picked', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    draw(
+      [field('first'), field('second')],
+      { name: 'setValue', address: 'first', value: 'kept?' },
+      {},
+      onChange,
+    )
+    expect(screen.getByLabelText('Value')).toHaveProperty('value', 'kept?')
+    await user.selectOptions(screen.getByLabelText('Target field'), 'second')
+
+    expect(onChange.mock.calls).toEqual([
+      [{ type: 'builtin', name: 'setValue', params: { address: 'second', value: null } }],
+    ])
+  })
+
+  function edit(name: string, params: Record<string, JsonValue> = {}): () => ActionRef {
+    let latest: ActionRef = { type: 'builtin', name, params }
+    const Editor = (): ReactNode => {
+      const [action, setAction] = useState(latest)
+      latest = action
+      return <ActionFields action={action} document={document()} kit={kit} onChange={setAction} />
+    }
+    render(<Editor />)
+    return () => latest
+  }
+
+  it.each([
+    ['announce', 'Message', 'message'],
+    ['setContext', 'Website value name', 'path'],
+    ['validate', 'Validation scope (optional)', 'scope'],
+    ['emit', 'Event name', 'event'],
+    ['halt', 'Reason (optional)', 'reason'],
+  ])('ACT-AUTH-12: %s has one named %s', async (name, label, param) => {
+    const user = userEvent.setup()
+    const latest = edit(name)
+    await user.type(screen.getByRole('textbox', { name: label }), 'saved{Enter}')
+    expect(latest().params).toEqual({ [param]: 'saved' })
+  })
+
+  it.each([
+    ['setContext', 'Value type', 'value'],
+    ['emit', 'Payload type', 'payload'],
+  ])(
+    'ACT-AUTH-13: %s offers a %s, which starts a value of that type',
+    async (name, label, param) => {
+      const user = userEvent.setup()
+      const latest = edit(name)
+      const starts: [string, JsonValue][] = [
+        ['Number', 0],
+        ['Yes / No', false],
+        ['List (JSON)', []],
+        ['Group (JSON)', {}],
+        ['Text', ''],
+      ]
+      for (const [type, value] of starts) {
+        await user.selectOptions(screen.getByLabelText(label), type)
+        expect(latest().params).toEqual({ [param]: value })
+      }
+    },
+  )
+})
+
+describe('the value box', () => {
+  it.each<[string, FieldSchema['type'], string]>([
+    ['text', 'string', 'text'],
+    ['a number', 'number', 'number'],
+    ['a date', 'date', 'date'],
+  ])('ACT-AUTH-07: for %s is an input of that type', (_what, type, input) => {
+    draw([{ ...field('answer'), schema: { type } }], { name: 'setValue', address: 'answer' })
+    expect(screen.getByLabelText('Value')).toHaveProperty('type', input)
+  })
+
+  it('ACT-AUTH-07: for true or false is Yes or No', () => {
+    draw([{ ...field('answer'), schema: { type: 'boolean' } }], {
+      name: 'setValue',
+      address: 'answer',
+    })
+    expect(offered('Value')).toEqual(['Yes', 'No'])
+  })
+
   it.each([
     [true, 'TEXTAREA'],
     [undefined, 'INPUT'],
@@ -161,7 +262,7 @@ describe('the values offered for a field', () => {
     props: { label: prop(value.toUpperCase()), value: prop(value) },
   }))
 
-  it('offers the choices of a group, whatever the kit calls its type', () => {
+  it('ACT-AUTH-07: offers the choices of a group, whatever the kit calls its type', () => {
     draw([{ ...field('colour'), type: 'ChoiceList', children: items }], {
       name: 'setValue',
       address: 'colour',
