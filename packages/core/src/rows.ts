@@ -86,23 +86,33 @@ export interface KeyScopes {
   row?: string[]
 }
 
-function gatherKeys(node: ComponentNode, dataKeys: Set<string>, depth: number): void {
+function gatherFields(node: ComponentNode, fields: ComponentNode[], depth: number): void {
   if (!node || typeof node !== 'object' || depth > MAX_TREE_DEPTH) return
-  if (node.schema) dataKeys.add(dataKeyOf(node))
+  if (node.schema) fields.push(node)
   if (isRowScope(node)) return
-  for (const child of childNodesOf(node)) gatherKeys(child, dataKeys, depth + 1)
+  for (const child of childNodesOf(node)) gatherFields(child, fields, depth + 1)
+}
+
+/** The fields a `form` ref can name: a repeater among them, but nothing inside one. */
+export function formFieldsOf(root: ComponentNode): ComponentNode[] {
+  const fields: ComponentNode[] = []
+  gatherFields(root, fields, 0)
+  return fields
+}
+
+/** The fields a `row` ref inside `repeater` can name, stopping at a nested one. */
+export function rowFieldsOf(repeater: ComponentNode): ComponentNode[] {
+  const fields: ComponentNode[] = []
+  for (const child of childNodesOf(repeater)) gatherFields(child, fields, 1)
+  return fields
 }
 
 function formKeysOf(root: ComponentNode): Set<string> {
-  const dataKeys = new Set<string>()
-  gatherKeys(root, dataKeys, 0)
-  return dataKeys
+  return new Set(formFieldsOf(root).map(dataKeyOf))
 }
 
 function rowKeysOf(repeater: ComponentNode): Set<string> {
-  const dataKeys = new Set<string>()
-  for (const child of childNodesOf(repeater)) gatherKeys(child, dataKeys, 1)
-  return dataKeys
+  return new Set(rowFieldsOf(repeater).map(dataKeyOf))
 }
 
 /**

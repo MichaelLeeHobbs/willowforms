@@ -73,18 +73,20 @@ Limits that bound the work a submission can cause belong to `SEC`.
 
 ## Messages (MSG)
 
-| ID         | Requirement                                                                                             | Pri | Verify | Status   |
-| ---------- | ------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| VAL-MSG-01 | The system shall report the first failing rule of each question.                                        | P1  | Test   | Accepted |
-| VAL-MSG-02 | The system shall give each rule a default message.                                                      | P1  | Test   | Accepted |
-| VAL-MSG-03 | The system shall report the author's message in place of the default when the rule has one.             | P1  | Test   | Accepted |
-| VAL-MSG-04 | The system shall report a translated message in the language the host selected.                         | P1  | Test   | Accepted |
-| VAL-MSG-05 | The system shall show the translation key when the selected language has no such message.               | P2  | Test   | Accepted |
-| VAL-MSG-06 | The system shall report the default message when the author's message is empty or unreadable.           | P1  | Test   | Accepted |
-| VAL-MSG-07 | The system shall report the default message for a computed message when the host supplies no evaluator. | P2  | Test   | Accepted |
+| ID         | Requirement                                                                                                     | Pri | Verify | Status   |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
+| VAL-MSG-01 | The system shall report the first failing rule of each question.                                                | P1  | Test   | Accepted |
+| VAL-MSG-02 | The system shall give each rule a default message.                                                              | P1  | Test   | Accepted |
+| VAL-MSG-03 | The system shall report the author's message in place of the default when the rule has one.                     | P1  | Test   | Accepted |
+| VAL-MSG-04 | The system shall report a translated message in the language the host selected.                                 | P1  | Test   | Accepted |
+| VAL-MSG-05 | The system shall show the translation key when the selected language has no such message.                       | P2  | Test   | Accepted |
+| VAL-MSG-06 | The system shall report the default message when the author's message is empty or unreadable.                   | P1  | Test   | Accepted |
+| VAL-MSG-07 | The system shall report the default message for a computed message when the host supplies no evaluator.         | P2  | Test   | Accepted |
+| VAL-MSG-08 | The system shall name the question a rule compares an answer with, by its label, in the rule's default message. | P2  | Test   | Proposed |
 
 - VAL-MSG-01: source: docs/spec/08-validation.md "The API".
 - VAL-MSG-02, VAL-MSG-03, VAL-MSG-04, VAL-MSG-05, VAL-MSG-06, VAL-MSG-07: source: docs/spec/08-validation.md "Messages".
+- VAL-MSG-08: source: issue 763; docs/spec/08-validation.md "Messages". A question with no label is not named.
 
 ## Server parity (SRV)
 

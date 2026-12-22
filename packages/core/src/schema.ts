@@ -3,7 +3,7 @@
  * [the document model](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/ARCHITECTURE.md#the-document-model).
  */
 
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, rulesOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, labelOf, rulesOf } from './nodes.js'
 import { FIELD_TYPES, flatten, walk } from './tree.js'
 import { isRecord } from './guards.js'
 import {
@@ -488,15 +488,7 @@ function acceptingEmpty(property: JsonSchemaProperty, rows: boolean): JsonSchema
 }
 
 function titleOf(node: ComponentNode): string | undefined {
-  const props: unknown = node.props
-  if (!isRecord(props)) return undefined
-
-  // Own properties only, as `valueOf` and `readPath` read: a polluted or
-  // non-null prototype must not supply a `label`.
-  const held = props as Record<string, PropValue | undefined>
-  const own = (name: string): PropValue | undefined =>
-    Object.hasOwn(held, name) ? held[name] : undefined
-  const label = own('label') ?? own('text')
+  const label = labelOf(node)
   if (label?.kind === 'static' && typeof label.value === 'string' && label.value) return label.value
   return undefined
 }
