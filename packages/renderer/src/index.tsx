@@ -14,6 +14,7 @@ import {
   MAX_ROWS,
   NO_ROWS,
   addressOf,
+  applyChange,
   childNodesOf,
   contextValues,
   dataKeyOf,
@@ -49,7 +50,6 @@ import type {
   FormContext,
   FormData,
   FormDocument,
-  FormError,
   Device,
   Effect,
   EventName,
@@ -59,8 +59,12 @@ import type {
 } from '@willowforms/core'
 
 import { sha256Hex } from './digest.js'
+import { errorAt } from './errors.js'
+import type { ShownErrors } from './errors.js'
 
 export { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './kit-props.js'
+export type { ShownErrors } from './errors.js'
+export { focusFirstError } from './focus-error.js'
 export { headingLevel } from './heading-level.js'
 export type { HeadingLevel } from './heading-level.js'
 
@@ -266,19 +270,22 @@ function resolveProps(
 }
 
 /**
- * Shows the node's error: `validateForm` still validates a node of unknown
- * type, so a required one can block the submit.
+ * Shows the node's error and its children: `validateForm` still validates both, so a required
+ * question here can block the submit. The children stay outside the alert, or every change in them
+ * would be read out.
  */
-function MissingType({ node, nodeProps, error }: NodeRendererProps): ReactNode {
+function MissingType({ node, nodeProps, error, children }: NodeRendererProps): ReactNode {
   return (
-    <div
-      {...nodeProps}
-      {...NOTICE_LANGUAGE}
-      role="alert"
-      style={{ padding: 8, border: '1px dashed currentColor', opacity: 0.7 }}
-    >
-      No renderer for component type <code>{node.type}</code> (key <code>{node.key}</code>).
-      {error ? <div>{error}</div> : null}
+    <div {...nodeProps}>
+      <div
+        {...NOTICE_LANGUAGE}
+        role="alert"
+        style={{ padding: 8, border: '1px dashed currentColor', opacity: 0.7 }}
+      >
+        No renderer for component type <code>{node.type}</code> (key <code>{node.key}</code>).
+        {error ? <div>{error}</div> : null}
+      </div>
+      {children}
     </div>
   )
 }
@@ -421,12 +428,6 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
       </div>
     )
   }
-}
-
-function errorAt(errors: ShownErrors, address: string): string | undefined {
-  const error: unknown = Object.hasOwn(errors, address) ? errors[address] : undefined
-  const text = isRecord(error) ? error['message'] : error
-  return typeof text === 'string' ? text : undefined
 }
 
 function Row({
@@ -721,9 +722,6 @@ function navigationFor(
   )
 }
 
-/** `FormErrors`, whose entries a host may also give as plain text. */
-export type ShownErrors = Readonly<Record<string, string | Pick<FormError, 'message'>>>
-
 export interface FormRendererProps {
   document: FormDocument
   kit: RendererKit
@@ -855,7 +853,10 @@ export function FormRenderer({
         address,
         ...(value === undefined ? {} : { value }),
       }
-      const result = runActions(refs, actions, data, invocation, {
+      // The host's own copy of a change arrives with its next render, after this has run.
+      const answers =
+        event === 'onChange' && value !== undefined ? applyChange(data, address, value) : data
+      const result = runActions(refs, actions, answers, invocation, {
         context,
         evaluate: evaluateAction,
       })
@@ -921,7 +922,15 @@ export function FormRenderer({
   return (
     <Ctx.Provider value={ctx}>
       {/* No default nonce: one this library made up would not match the host's CSP header. */}
-      {sheet && <style {...(nonce === undefined ? {} : { nonce })}>{sheet}</style>}
+      {sheet && (
+        // Not a text child: React 18 writes one into server HTML with its quotes escaped, which a
+        // browser does not read back inside `<style>`. `styleSheetFor` lets no `<` through.
+        <style
+          {...(nonce === undefined ? {} : { nonce })}
+          // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- core's own CSS, which cannot hold markup
+          dangerouslySetInnerHTML={{ __html: sheet }}
+        />
+      )}
       <DensityCtx.Provider value={undefined}>
         <HiddenCtx.Provider value={false}>
           <RenderNode node={document.root} />

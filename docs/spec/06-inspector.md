@@ -267,11 +267,22 @@ as Show when reads `renderWhen`: a static falsy reads as Never, and a static tru
 key, which the rule always applies under, is named "Always (unrecognised guard)" so choosing Always
 clears it.
 
+## Naming a component
+
+**Status: built.** A new component's key comes from its type, so a form fills with `textField2` and `textField3`. Wherever the designer lists components or answers, it shows the component's own words beside the key: its label, text or title, in the form's default language, cut to 60 characters.
+
+- A Show when or Apply when condition, Compare with, and an action's Target field read `Full name — textField`. Where fields share an answer name but show different words, only the name is shown.
+- A tree row reads the key, then `Full name · Text field`. Component to focus reads `Full name — textField · Text field`.
+
+A component is called what the palette calls it, `ComponentDef.label`, in the tree and on the canvas selection frame too. Its type is shown only when the kit doesn't declare it.
+
+The words never become the key. A key changes only when the author edits the Key field, because expressions, action parameters and code actions can hold it and would not follow.
+
 ## Additional properties
 
 **Status: built.** Visibility is authored here. Accessibility uses the component's ordinary properties and the [kit contract](02-kit-contract.md#accessibility-from-ordinary-properties).
 
-- **`renderWhen`.** **Built.** A Show when row offering Always, Never, a condition, or an expression.
+- **`renderWhen`.** **Built.** A Show when row offering Always, Never, a condition, or an expression. A condition tests a field, a value or a website value, which is what the designer calls a value the host supplies as context.
   `renderWhen` is a `PropValue`, so a document can hold any of its kinds: a static falsy reads as
   Never, and a static truthy or a translation key renders as Always, which is what `isVisible` does with
   them. The select names such a value "Always (unrecognised rule)", apart from Always, so choosing

@@ -1,7 +1,7 @@
 import { flatten, isRecord } from '@willowforms/core'
 import type { FormDocument } from '@willowforms/core'
 
-function i18nKey(value: unknown): string | undefined {
+export function i18nKey(value: unknown): string | undefined {
   return isRecord(value) && value['kind'] === 'i18n' && typeof value['key'] === 'string'
     ? value['key']
     : undefined

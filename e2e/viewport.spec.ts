@@ -189,15 +189,21 @@ test('PREV-VIEW-06: Preview opens at the simulated size chosen while editing', a
   const { page } = designer
   const preview = page.getByRole('button', { name: 'Preview', exact: true })
 
-  for (const [name, width] of [
-    ['Mobile', 390],
-    ['Tablet', 768],
-    ['Fixed size', 816],
+  for (const [name, width, height] of [
+    ['Mobile', 390, undefined],
+    ['Tablet', 768, undefined],
+    ['Fixed size', 816, 1056],
   ] as const) {
     await page.getByRole('button', { name, exact: true }).click()
     await preview.click()
     await expect(page.locator('.fs-canvas__surface')).toHaveClass(/is-preview/)
-    expect(Math.round((await page.locator(frame).boundingBox())!.width), name).toBe(width)
+    const drawn = (await page.locator(frame).boundingBox())!
+    expect(Math.round(drawn.width), name).toBe(width)
+    if (height !== undefined) {
+      expect(Math.round(drawn.height), name).toBeGreaterThanOrEqual(height)
+      const outline = (await page.locator('.fs-canvas__page-guide').boundingBox())!
+      expect(Math.round(outline.height), name).toBe(height)
+    }
     await page.getByRole('button', { name: 'Back to editing' }).click()
   }
 })

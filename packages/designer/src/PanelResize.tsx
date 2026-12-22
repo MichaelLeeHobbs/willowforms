@@ -197,14 +197,12 @@ export function PanelResize({
       onPointerCancel={cancel}
       onLostPointerCapture={cancel}
       onKeyDownCapture={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          event.stopPropagation()
-          cancel()
-          return
-        }
         if (drag.current) {
           event.stopPropagation()
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            cancel()
+          }
           return
         }
         const delta = (event.shiftKey ? 40 : 10) * rightward(side, event.currentTarget)

@@ -20,6 +20,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
+- `focusFirstError` in the renderer moves focus to the first question with an error after a failed check, whatever kit draws it.
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
 - Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
 - JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
@@ -39,6 +40,10 @@ These affect anyone who built from the repository before this release.
 - `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
 - Clicking a component in the palette adds it directly after the selected component, where it went to the end of that component's container. With a container or nothing selected it still goes to the end, but ahead of a last part that only submits the form.
 - Clicking a checkbox, switch or radio button on the editing canvas no longer ticks it.
+- The structure tree and the pickers for conditions, rules and actions show a component's label beside its key. The tree and the canvas selection frame name a component as the palette does, `Text field` where they said `TextField`, and the Data type list reads Text, Number, Yes / No, Date, List, Group and File.
+- `ComponentDef` has an optional `multiline`, for a component whose answer can hold line breaks. It is `true`, or the name of the boolean property that turns it on. Set field value offered a box of several lines only for a type named `TextArea`, so not for a Text field with Multiline on.
+- The designer calls a value the website supplies as context a website value. The Update context action is Set website value, its Context path is Website value name, and a condition's Context source is Website value. Preview's note on an action it does not apply uses the same names, where it said `setContext`. Documents are unchanged.
+- In a designer laid out right to left, the left arrow key goes to the next tab and the right arrow to the previous one.
 - A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
 - `insertNode`, `moveNode` and `duplicateNode` refuse a result nested more than 500 components deep, which `loadDocument` would refuse.
 - A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.
@@ -46,6 +51,10 @@ These affect anyone who built from the repository before this release.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
 - `loadDocument` and code-action effects refuse a `Map`, `Date`, typed array or other object that is not a plain one, because its data would be lost as JSON.
 - `decodeAddress` and `applyChange` refuse an address that starts with a dot, such as `.email`.
+- A form rendered on a server under React 18 is styled before the page hydrates, where every rule used to be lost to escaping.
+- A container whose type the kit does not have draws the questions inside it below the missing-component notice, instead of dropping them.
+- A code action raised by a field's `onChange` gets the answers with that change in them, not the ones from before it.
+- The designer's shortcuts work when the host shows it inside its own open `<dialog>`.
 - JSON Schema export writes a question that may be left empty as `anyOf` its empty answers (`null`, blank text, an empty list or object; `null` alone for a repeater) and its typed property, with the title beside them, so a server validating against it accepts a field the respondent cleared. Such a property no longer has a top-level `type`.
 - JSON Schema export writes an `email` rule as the form's own check, a `pattern`, instead of `format: email`, and no longer writes `format: uri` for a `url` rule, which it reports as a loss instead: those formats refused addresses and URLs the form accepts.
 - JSON Schema export refuses blank text, an empty list and an object with no fields for a required question, as the form does, where `required` alone accepted any answer that was present.
@@ -86,6 +95,9 @@ These affect anyone who built from the repository before this release.
 - No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
 - Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
 - `initialDocument` is read once at mount; there is no controlled document prop.
-- [docs/BETA_REVIEW.md](docs/BETA_REVIEW.md#explicit-beta-limits) lists the rest of the beta's scope.
+- The designer's own interface is in English only. The labels, help text and messages of the forms it makes can be translated.
+- Renaming a component's key or answer name does not update expressions or action parameters that read it.
+- JSON Schema export is one-way and lossy: it cannot carry conditional rules, rules that compare fields, or custom code. `validateForm` is the authority on whether an answer is valid.
+- WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview use none.
 
 [0.1.0-beta.0]: https://github.com/MichaelLeeHobbs/willowforms/releases/tag/v0.1.0-beta.0

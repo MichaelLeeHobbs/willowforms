@@ -166,7 +166,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                 )
             }}
           >
-            <option value="inherit">Host default</option>
+            <option value="inherit">Set by the website</option>
             <option value="comfortable">Comfortable</option>
             <option value="compact">Compact</option>
           </select>
@@ -288,8 +288,8 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         Code actions <span className="fs-rules__count">{Object.keys(actions).length}</span>
       </h3>
       <p className="fs-rules__note">
-        WillowForms stores this source but never executes it directly. The host must provide a
-        sandboxed action evaluator.
+        WillowForms stores this source but never runs it. The website that shows the form must
+        supply a sandboxed evaluator to run it.
       </p>
       {Object.keys(actions).length > 0 && (
         <ul className="fs-actions__list">

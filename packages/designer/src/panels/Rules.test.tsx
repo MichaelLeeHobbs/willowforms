@@ -507,6 +507,33 @@ describe('rules editor', () => {
     expect(rulesAt(latest(), 'email')).toEqual([{ key: 'matches', field: 'password' }])
   })
 
+  it('CONF-RULE-26: names the data types in words', async () => {
+    const { selectRow, openRules } = setup()
+    await selectRow('email')
+    await openRules()
+    const names = within(screen.getByLabelText('Data type'))
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+    expect(names).toEqual(['Text', 'Number', 'Yes / No', 'Date', 'List', 'Group', 'File'])
+  })
+
+  it('CONF-COND-17: shows a label beside the answer name in Compare with', async () => {
+    const document = makeDocument()
+    document.root.children?.unshift({
+      key: 'textField2',
+      type: 'Field',
+      props: { label: { kind: 'static', value: 'Repeat your email' } },
+      schema: { type: 'string' },
+    })
+    const { user, selectRow, openRules } = setup([], document)
+    await selectRow('email')
+    await openRules()
+    await user.selectOptions(screen.getByLabelText('Add a rule'), 'matches')
+    expect(
+      screen.getByLabelText<HTMLSelectElement>('Compare with').selectedOptions[0]?.textContent,
+    ).toBe('Form: Repeat your email — textField2')
+  })
+
   describe('the field a comparison names', () => {
     const date = (key: string): ComponentNode => ({
       key,

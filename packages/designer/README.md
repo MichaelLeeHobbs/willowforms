@@ -10,34 +10,32 @@ npm install @willowforms/designer@beta @willowforms/core@beta @willowforms/rende
 ```
 
 ```tsx
+import { createDocument } from '@willowforms/core'
+import type { FormDocument } from '@willowforms/core'
 import { Designer } from '@willowforms/designer'
 import '@willowforms/designer/styles.css'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
-import type { FormDocument } from '@willowforms/core'
 
-declare const saved: FormDocument
-declare const store: (next: FormDocument) => void
+declare const save: (next: FormDocument) => void
 
-/*
- * `initialDocument` is read once, at mount, and ignored afterwards. `onChange`
- * is how the document leaves the designer; there is no way to drive it back in.
- */
+const newForm = createDocument('Untitled form', crypto.randomUUID())
+
 export const designer = (
-  <Designer initialDocument={saved} kit={muiKit} rendererKit={muiRendererKit} onChange={store} />
+  <Designer initialDocument={newForm} kit={muiKit} rendererKit={muiRendererKit} onChange={save} />
 )
 ```
 
-`initialDocument` is **not** a controlled prop. It is read once in a `useState` initializer and every
-later value is ignored, which `docs/spec/12-api.md` states as the contract.
+`createDocument(name, id)` makes an empty form. For a stored form, call `loadDocument(stored)`: it returns `{ ok: true, document }` at the current version, or `{ ok: false, errors }`.
 
-This example used to be written as a controlled component -- `initialDocument={form}` with
-`onChange={setForm}`, where `form` is the state `onChange` sets. That reads as a two-way binding and is
-not one: the document a host holds and the document the designer holds diverge on the first edit that
-does not come from the host, and a reader concludes the designer can be driven from outside when it
-cannot. `apps/playground/src/App.tsx` keeps its live document in a ref and changes the designer's `key`
-to load another.
+`initialDocument` is **not** a controlled prop. It is read once, at mount, and every later value is ignored. [The public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#embedding-the-designer) states the contract.
+
+`onChange` is how the document leaves the designer. It is called once at mount with the document you passed in, before the author has changed anything, and then on every change. React's StrictMode makes that first call twice in development. To decide whether there is anything to save, compare what it gives you with the document you last saved: it is the same object until the author edits.
 
 To replace the document a designer is editing, change its React `key` so a new one mounts.
+
+## English only
+
+The designer's own interface, its labels, messages and announcements, is in English, and there is no prop to replace them. The names of components and of their properties come from the kit, so a kit of your own can give them in another language. The forms it makes are not limited to English: an author can translate their labels, help text and messages.
 
 ## No component library
 

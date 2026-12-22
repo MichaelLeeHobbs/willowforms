@@ -282,9 +282,9 @@ describe('a designer with raw editing turned off', () => {
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Payload type' }).disabled).toBe(
       true,
     )
-    expect(optionsOf('Value type')).toEqual(['Text', 'Number', 'True / false'])
+    expect(optionsOf('Value type')).toEqual(['Text', 'Number', 'Yes / No'])
 
-    const context = within(screen.getByRole('group', { name: 'Update context on onChange' }))
+    const context = within(screen.getByRole('group', { name: 'Set website value on onChange' }))
     const value = context.getByRole<HTMLTextAreaElement>('textbox', { name: 'Value' })
     await user.clear(value)
     await user.type(value, 'light{Enter}')
@@ -381,7 +381,7 @@ describe('a designer with raw editing turned off', () => {
     const required = within(screen.getByRole('group', { name: 'Required' }))
     await user.type(required.getByRole('textbox', { name: /^Message/ }), 'Needed')
     await inspect('email', 'Actions')
-    await user.type(box('Context path'), 's{Enter}')
+    await user.type(box('Website value name'), 's{Enter}')
     await inspect('email', 'Style')
     await user.click(screen.getByRole('button', { name: 'Center' }))
     openSettings()

@@ -1,6 +1,7 @@
 /**
  * Rows never mint keys: a row exists in the DOM, `FormData` and `FormErrors`,
- * never in the tree. See docs/spec/03-components.md, "Rows never mint keys".
+ * never in the tree. See
+ * [Rows never mint keys](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/03-components.md#rows-never-mint-keys).
  *
  * The coordinate grammar parses unambiguously only because `KEY_PATTERN`
  * excludes `.`, `[` and `]`.

@@ -112,8 +112,13 @@ test('PREV-VIEW-12: content past the page outline can be seen, selected and edit
     outline.y + outline.height,
   )
 
-  // The click scrolls to it and fails if anything clips or covers it.
-  await submit.click()
+  // Scrolled and clicked by hand: Playwright's own click would scroll a clipped box an author cannot.
+  await page.locator('.fs-canvas__surface').evaluate((surface) => {
+    surface.scrollTop = surface.scrollHeight
+  })
+  await expect(submit).toBeInViewport({ ratio: 1 })
+  const target = (await submit.boundingBox())!
+  await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2)
   await expect(page.locator('.fs-selection--active')).toBeVisible()
   await designer.openTab('Properties')
   await page.getByRole('textbox', { name: /^Text/ }).fill('Send it')

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { jsonToString } from '@willowforms/core'
 import type { Condition, JsonValue, Operand, PropValue } from '@willowforms/core'
 
-import { YesNoAnswers, encodeRef } from './answers.js'
+import { YesNoAnswers, encodeRef, useAnswerName } from './answers.js'
 import type { AnswerScope } from './answers.js'
 import { DraftInput } from './DraftInput.js'
 import { RemoveButton } from './RemoveButton.js'
@@ -170,6 +170,7 @@ function OperandField({
   rowDataKeys,
   onChange,
 }: OperandFieldProps): ReactNode {
+  const answerName = useAnswerName()
   const value = asOperand(raw)
   const isRef = value.kind === 'ref'
   const isContext = value.kind === 'context'
@@ -179,7 +180,7 @@ function OperandField({
 
   const option = (key: string, of: AnswerScope): ReactNode => (
     <option key={encodeRef(of, key)} value={encodeRef(of, key)}>
-      {key}
+      {answerName(of, key)}
     </option>
   )
 
@@ -195,7 +196,7 @@ function OperandField({
       >
         <option value="ref">Field</option>
         <option value="literal">Value</option>
-        <option value="context">Context</option>
+        <option value="context">Website value</option>
       </select>
 
       <label className="fs-visually-hidden" htmlFor={id}>

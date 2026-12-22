@@ -81,6 +81,7 @@ export function ImageSource({
             commit()
           }
           if (event.key === 'Escape') {
+            if (draft !== value) event.preventDefault()
             setDraft(value)
             setError('')
           }

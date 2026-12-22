@@ -262,6 +262,76 @@ describe('beta authoring regressions', () => {
     expect(canvas.getByRole('status').textContent).toBe('Check 3 fields before submitting.')
   })
 
+  const act = (event: 'onClick' | 'onChange', action: ActionRef): ComponentNode =>
+    event === 'onClick'
+      ? { key: 'act', type: 'Button', props: { text: prop('Act') }, events: { onClick: [action] } }
+      : { ...required('Act'), events: { onChange: [action] } }
+  const submit: ActionRef = { type: 'builtin', name: 'emit', params: { event: 'submit' } }
+  const validate: ActionRef = { type: 'builtin', name: 'validate', params: {} }
+
+  it.each<[string, ActionRef]>([
+    ['validate', validate],
+    ['submit', submit],
+  ])(
+    'PREV-RUN-35: a %s button that finds an error focuses the first question with one',
+    (_, action) => {
+      open([required('Name'), required('City'), act('onClick', action)])
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+      const canvas = within(screen.getByRole('main'))
+      fireEvent.change(canvas.getByRole('textbox', { name: 'Name' }), { target: { value: 'Ada' } })
+      const button = canvas.getByRole('button', { name: 'Act' })
+
+      // Twice, because the second check finds nothing new.
+      for (const _press of [1, 2]) {
+        button.focus()
+        fireEvent.click(button)
+        expect(document.activeElement).toBe(canvas.getByRole('textbox', { name: 'City' }))
+      }
+
+      fireEvent.change(canvas.getByRole('textbox', { name: 'City' }), { target: { value: 'York' } })
+      button.focus()
+      fireEvent.click(button)
+      expect(document.activeElement).toBe(button)
+    },
+  )
+
+  it('PREV-RUN-35: focuses the question on the step already showing, in a form with steps', () => {
+    open([page(1, [required('Name'), act('onClick', submit)]), page(2, [required('City')])])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
+
+    expect(canvas.getByLabelText<HTMLSelectElement>('Step').value).toBe('1')
+    expect(document.activeElement).toBe(canvas.getByRole('textbox', { name: 'Name' }))
+  })
+
+  it('PREV-RUN-35: leaves focus on the step switcher when the error is on another step', () => {
+    open([page(1, [required('Name')]), page(2, [act('onClick', submit)])])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+    const step = canvas.getByLabelText<HTMLSelectElement>('Step')
+    fireEvent.change(step, { target: { value: '2' } })
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
+
+    expect(step.value).toBe('1')
+    expect(document.activeElement).toBe(step)
+  })
+
+  it('PREV-RUN-35: does not take an author out of a field whose own change checks the form', () => {
+    open([required('Name'), act('onChange', validate)])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+    const typing = canvas.getByRole('textbox', { name: 'Act' })
+    typing.focus()
+
+    fireEvent.change(typing, { target: { value: 'a' } })
+
+    expect(canvas.getByRole('status').textContent).toBe('Check 1 field before submitting.')
+    expect(document.activeElement).toBe(typing)
+  })
+
   it('PREV-RUN-34: simulates no submission of a form naming more steps than Preview checks', () => {
     const count = MAX_CONTEXT_VALUES + 1
     const send: ComponentNode = {
@@ -321,6 +391,15 @@ const invalid = (label: string): boolean =>
 const note = (): string | null => canvas().getAllByRole('status')[0]!.textContent
 
 describe('what Preview shows and keeps', () => {
+  const eager = (label: string): ComponentNode => ({
+    ...required(label),
+    schema: {
+      type: 'string',
+      autoValidate: true,
+      validations: [{ key: 'required' }, { key: 'email' }],
+    },
+  })
+
   it('PREV-DATA-09: viewing and copying the answers checks, submits and changes nothing', async () => {
     const written = stubClipboardWrites()
     const onChange = vi.fn()
@@ -457,14 +536,6 @@ describe('what Preview shows and keeps', () => {
   )
 
   it('PREV-RUN-16: before Validate, shows an error only where the author asked for one and the answer changed', () => {
-    const eager = (label: string): ComponentNode => ({
-      ...required(label),
-      schema: {
-        type: 'string',
-        autoValidate: true,
-        validations: [{ key: 'required' }, { key: 'email' }],
-      },
-    })
     const patient = (label: string): ComponentNode => ({
       ...required(label),
       schema: { type: 'string', validations: [{ key: 'email' }] },
@@ -472,7 +543,7 @@ describe('what Preview shows and keeps', () => {
     open([eager('Changed'), eager('Untouched'), patient('Quiet'), required('Name')])
     press('Preview')
 
-    // Shares a wrong answer with "Changed", which its author did not ask to be checked while typing.
+    // Holds the same wrong answer as "Changed", but its author asked for no check while typing.
     answer('Quiet', 'wrong')
     expect(invalid('Quiet')).toBe(false)
     answer('Changed', 'wrong')
@@ -498,9 +569,10 @@ describe('what Preview shows and keeps', () => {
   })
 
   it('PREV-RUN-33: Clear data hides revealed errors and the last result', () => {
-    open([required('Name'), required('City')])
+    open([required('Name'), required('City'), eager('Email')])
     press('Preview')
     answer('Name', 'Mira')
+    answer('Email', 'mira@example.com')
     press('Validate')
     expect(invalid('City')).toBe(true)
     expect(note()).toBe('Check 1 field before submitting.')
@@ -509,6 +581,7 @@ describe('what Preview shows and keeps', () => {
     expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('')
     expect(invalid('City')).toBe(false)
     expect(invalid('Name'), 'its answer is missing now').toBe(false)
+    expect(invalid('Email'), 'the same, in a question checked while typing').toBe(false)
     expect(note()).toBe('')
   })
 })
@@ -609,13 +682,20 @@ describe('steps and actions in Preview', () => {
     expect(note()).toBe('Form is valid. Submission simulated; no data was sent.')
   })
 
-  it.each([
-    ['setValue', { address: 'name', value: 'Changed' }],
-    ['clearValue', { address: 'name' }],
-    ['focus', { nodeKey: 'nameField' }],
-    ['setContext', { path: 'step', value: 2 }],
-  ])('PREV-RUN-28: says a %s action needs a host, and does not apply it', (name, params) => {
-    open([page(1, [required('Name'), button('Act', builtin(name, params))]), page(2, [])])
+  it('PREV-RUN-28: names each action it does not apply as the Actions tab does, and applies none', () => {
+    open([
+      page(1, [
+        required('Name'),
+        button(
+          'Act',
+          builtin('setValue', { address: 'name', value: 'Changed' }),
+          builtin('clearValue', { address: 'name' }),
+          builtin('focus', { nodeKey: 'nameField' }),
+          builtin('setContext', { path: 'step', value: 2 }),
+        ),
+      ]),
+      page(2, []),
+    ])
     press('Preview')
     answer('Name', 'Mira')
     const act = canvas().getByRole('button', { name: 'Act' })
@@ -623,7 +703,13 @@ describe('steps and actions in Preview', () => {
 
     fireEvent.click(act)
 
-    expect(note()).toBe(`Action “${name}” requires a host handler; Preview did not apply it.`)
+    expect(note()).toBe(
+      ['Set field value', 'Clear field value', 'Focus component', 'Set website value']
+        .map(
+          (name) => `Action “${name}” is for the website to carry out; Preview did not apply it.`,
+        )
+        .join(' '),
+    )
     expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Mira')
     expect(document.activeElement).toBe(act)
     expect(step()).toBe('1')
@@ -686,6 +772,10 @@ describe('the simulated size', () => {
     onChange.mockClear()
 
     for (const name of ['Tablet', 'Mobile', 'Fixed size', 'Desktop', 'Fixed size']) size(name)
+    const papers = [...screen.getByLabelText<HTMLSelectElement>('Size').options]
+    expect(papers.length).toBeGreaterThan(4)
+    for (const { value } of papers)
+      fireEvent.change(screen.getByLabelText('Size'), { target: { value } })
     fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'a4' } })
     fireEvent.change(screen.getByLabelText('Orientation'), { target: { value: 'landscape' } })
     fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'custom' } })

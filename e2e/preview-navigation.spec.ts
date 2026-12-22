@@ -4,7 +4,7 @@ import type { ComponentNode } from '../packages/core/src/index.js'
 import { previewForm } from './harness.js'
 
 test('turning Preview on keeps focus on its button, on a form with steps', async ({ page }) => {
-  await page.goto('/?example=dnd-character-sheet')
+  await page.goto('/?example=fantasy-character-sheet')
   const step = page.getByRole('combobox', { name: 'Step', exact: true })
   await expect(step).toBeVisible()
 
@@ -24,7 +24,7 @@ for (const kit of ['mui', 'html']) {
   test(`${kit} starts each preview page at the top and restores keyboard navigation`, async ({
     page,
   }) => {
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
     const surface = page.locator('.fs-canvas__surface')

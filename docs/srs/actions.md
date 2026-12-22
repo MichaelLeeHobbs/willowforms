@@ -23,20 +23,20 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-EVT-13 | The system shall report an answer change to the host before it runs the actions bound to that change.                                                                         | P2  | Test   | Accepted |
 | ACT-EVT-14 | The system shall not raise a component's events when the host changes that component's answer.                                                                                | P1  | Test   | Accepted |
 
-- ACT-EVT-01: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "raises a field event once alongside its ordinary data change". Reporting the answer itself is FILL-ANS-01.
+- ACT-EVT-01: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "raises a field event once alongside its ordinary data change" for a TextField, and the test named for it for all eight. Reporting the answer itself is FILL-ANS-01.
 - ACT-EVT-02: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "dispatches a button click as a validated effect batch". That a Button never submits a page form is CAT-INP-14.
 - ACT-EVT-03: source: docs/spec/03-components.md "Events" ("Focus and blur support is intentionally limited to the listed components"); test/kit-contract.test.tsx "ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares".
 - ACT-EVT-04: source: docs/spec/03-components.md "Events"; test/kit-contract.test.tsx "ACT-EVT-03, ACT-EVT-04: %s raises each focus or blur event it declares", which drives every component a kit declares a focus or blur event on.
 - ACT-EVT-05: source: docs/spec/03-components.md "Events" ("lifecycle events belong to `Screen`"); packages/renderer/src/renderer.test.tsx "dispatches onMount after the node is mounted".
 - ACT-EVT-06: source: docs/spec/03-components.md "Events"; packages/renderer/src/renderer.test.tsx "dispatches onUnmount with the latest configured handler", which also shows the actions bound at removal time are the ones that run.
-- ACT-EVT-07: source: docs/spec/03-components.md "Events" ("Both shipped kits declare the lists below"); test/docs.test.ts "the two kits declare the same events for the same component". It may overlap `KIT` switching rows.
+- ACT-EVT-07: source: docs/spec/03-components.md "Events" ("Both shipped kits declare the lists below"); test/docs.test.ts "the two kits declare the same events for the same component"; test/kit-contract.test.tsx "ACT-EVT-07: %s raises the same events in both kits". It may overlap `KIT` switching rows.
 - ACT-EVT-08: source: docs/spec/09-actions.md "Model" ("`validateDocument` rejects unknown event names"); packages/core/src/tree.test.ts "rejects an event this library does not raise". The event names are the document's, onChange, onClick, onBlur, onFocus, onMount and onUnmount.
 - ACT-EVT-09: source: docs/spec/09-actions.md "Model" ("an ordered list of references"); docs/spec/06-inspector.md "Actions" ("in order"); packages/core/src/actions.test.ts "turns built-in references into a validated effect batch".
 - ACT-EVT-10: source: docs/spec/09-actions.md "Effects" ("The host receives the checked batch once"); docs/spec/12-api.md "Rendering a form" (`onEffects`); test/kit-contract.test.tsx "dispatches a button click as a validated effect batch".
 - ACT-EVT-11: source: docs/spec/12-api.md "Rendering a form" (`ActionDispatch`); test/kit-contract.test.tsx "dispatches a button click as a validated effect batch". For a component with no answer, such as a Button, the address is its own name.
-- ACT-EVT-12: source: docs/spec/09-actions.md "Security boundary" ("The address includes a repeater coordinate such as `addresses[1].line1`"). No test raises an event inside a row. The address shape is FLOW-REP-06.
+- ACT-EVT-12: source: docs/spec/09-actions.md "Security boundary" ("The address includes a repeater coordinate such as `addresses[1].line1`"). The address shape is FLOW-REP-06.
 - ACT-EVT-13: source: packages/renderer/src/kit-props.test.ts "reports the value to onChange, then to the onChange event". A test is the only source.
-- ACT-EVT-14: source: docs/spec/09-actions.md "Effects" ("Programmatic writes do not synthesize component events, which prevents action loops inside the renderer"). No test asserts it.
+- ACT-EVT-14: source: docs/spec/09-actions.md "Effects" ("Programmatic writes do not synthesize component events, which prevents action loops inside the renderer").
 
 ## Effects (EFF)
 
@@ -54,6 +54,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-EFF-10 | The system shall produce the effects of built-in actions without a host evaluator.                                                                       | P1  | Test   | Accepted |
 | ACT-EFF-11 | The system shall not change answers, host context, focus or validation results itself in response to an effect.                                          | P1  | Test   | Accepted |
 | ACT-EFF-12 | The system shall reject a document whose built-in action reference names no built-in action.                                                             | P1  | Test   | Accepted |
+| ACT-EFF-13 | The system shall offer a Set website value action whose effect asks the host to set the host context value at a given path to a given value.             | P1  | Test   | Proposed |
 
 - ACT-EFF-01, ACT-EFF-02: source: docs/spec/09-actions.md "Effects" ("form data uses an address"); docs/spec/09-actions.md "Host responsibilities" (the host writes addressed values with its change helper, FLOW-REP-07).
 - ACT-EFF-03: source: docs/spec/09-actions.md "Effects" ("interface effects use a unique node key").
@@ -66,6 +67,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-EFF-10: source: docs/spec/09-actions.md "Security boundary" ("Built-in actions need no evaluator"); docs/spec/06-inspector.md "Actions" ("Built-ins remain available without one").
 - ACT-EFF-11: source: docs/spec/09-actions.md "Effects" ("The host receives the checked batch once and decides how to apply it") and "Submission and Preview" ("it does not submit an HTML form, validate automatically, or make a network request"). That an action gets no capability beyond returning effects is SEC-CODE-05.
 - ACT-EFF-12: source: docs/spec/09-actions.md "Model" ("`validateDocument` rejects unknown ... built-in names"); packages/core/src/tree.test.ts "rejects an unknown builtin reference".
+- ACT-EFF-13: source: issue 746. It would replace ACT-EFF-05, which calls the action Update context, a word a form author has no way to know; what the action does is unchanged. docs/spec/09-actions.md "Inspector"; packages/designer/src/panels/Actions.test.tsx and packages/core/src/actions.test.ts, the tests named for it.
 
 ## Code actions (CODE)
 
@@ -84,13 +86,14 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-CODE-11 | The system shall pass the host's expression evaluator the expression, the current answers and the host context.                                                                        | P1  | Test   | Accepted |
 | ACT-CODE-12 | The system shall draw a component whose computed property has no evaluator, with that property empty.                                                                                  | P1  | Test   | Accepted |
 | ACT-CODE-13 | The system shall keep drawing a component when the evaluator fails on one of its computed properties.                                                                                  | P2  | Test   | Accepted |
+| ACT-CODE-14 | The system shall include the new value of the answer among the answers it passes to a code action raised by a change.                                                                  | P1  | Test   | Proposed |
 
 - ACT-CODE-01: source: docs/spec/09-actions.md "Model" ("Code actions live in `FormDocument.actions` so they can be shared"). Including them in an exported file is DOC-JSON-02.
 - ACT-CODE-02: source: docs/spec/09-actions.md "Security boundary" (`ActionEvaluator`, "`invocation` identifies the event, node, current value when there is one, and the field address"); packages/core/src/actions.test.ts "runs code only through the injected action evaluator"; test/kit-contract.test.tsx "runs code actions only through the supplied action evaluator".
-- ACT-CODE-03: source: docs/spec/09-actions.md "Security boundary" ("current value when there is one"); packages/renderer/src/index.tsx (the change handler passes the new value with the event). The answers passed alongside are the host's answers before it applies the change, so the new value reaches the action only this way.
+- ACT-CODE-03: source: docs/spec/09-actions.md "Security boundary" ("current value when there is one"); packages/renderer/src/index.tsx (the change handler passes the new value with the event). ACT-CODE-14 would put it among the answers too.
 - ACT-CODE-04: source: docs/spec/09-actions.md "Model" ("Reference parameters override the action's default parameters for that invocation"); packages/core/src/actions.test.ts "runs code only through the injected action evaluator".
 - ACT-CODE-05: source: docs/spec/09-actions.md "Renderer API" ("invalid evaluator output"); packages/core/src/actions.ts (`Code action did not return an effect list`). An unknown or malformed effect inside a list is SEC-CODE-04.
-- ACT-CODE-06: source: docs/spec/09-actions.md "Security boundary" ("Code actions are skipped when no evaluator is supplied, without throwing or preventing the rest of the form from rendering"); packages/core/src/actions.test.ts "skips code actions when no evaluator is supplied". Not running the code is SEC-CODE-02; this row is that the other actions still run.
+- ACT-CODE-06: source: docs/spec/09-actions.md "Security boundary" ("Code actions are skipped when no evaluator is supplied, without throwing or preventing the rest of the form from rendering"); packages/core/src/actions.test.ts, the test named for it. Not running the code is SEC-CODE-02; this row is that the other actions still run.
 - ACT-CODE-07: source: docs/spec/09-actions.md "Renderer API" ("`onActionError` reports bad references, evaluator failures, and invalid evaluator output without throwing through the form"); docs/spec/12-api.md "Rendering a form" (`onActionError`).
 - ACT-CODE-08: source: packages/core/src/actions.test.ts "rejects the whole batch when any effect is unreadable"; packages/renderer/src/index.tsx (a failed run reports the error and hands over no effects). SEC-CODE-04 covers a malformed effect; this row extends it to a bad reference or a failing evaluator, for which the code is the only source.
 - ACT-CODE-09: source: docs/spec/09-actions.md "Renderer API" ("without throwing through the form") and "Security boundary".
@@ -98,6 +101,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-CODE-11: source: docs/spec/12-api.md "Context" ("The evaluator gets it too, as a third argument: `(expression, data, context)`"); docs/spec/07-bindings.md "Computed". What a row adds to the answers is FLOW-REP-29.
 - ACT-CODE-12: source: docs/spec/07-bindings.md "Computed" ("With none injected the property resolves to `null` and the component still renders"); e2e/authoring.spec.ts "a computed property renders nothing rather than throwing". Telling the author so is CONF-PROP-13.
 - ACT-CODE-13: source: packages/renderer/src/renderer.test.tsx "an evaluator that throws while resolving a prop". A test is the only source.
+- ACT-CODE-14: source: issue #663, 2026-12-21, where a field's own action read the answers from before its change. It says what ACT-CODE-02's "current answers" are during a change; docs/spec/09-actions.md "Security boundary".
 
 ## Authoring them (AUTH)
 
@@ -133,13 +137,14 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-AUTH-28 | The system shall let an author edit any action's parameters as a JSON object unless the host has turned raw editing off.                                           | P2  | Test   | Accepted                  |
 | ACT-AUTH-29 | The system shall let an author edit a code action's source unless the host has turned raw editing off.                                                             | P1  | Test   | Accepted                  |
 | ACT-AUTH-30 | The system shall let an author edit a code action's default parameters unless the host has turned raw editing off.                                                 | P1  | Test   | Accepted                  |
+| ACT-AUTH-31 | The system shall show, beside each target field and component to focus, the words on that component.                                                               | P2  | Test   | Proposed                  |
 
 - ACT-AUTH-01: source: docs/spec/09-actions.md "Inspector" ("lists only events declared by the selected kit component"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event". The tab also says when a component raises no events (packages/designer/src/panels/Actions.tsx); no separate row is written.
 - ACT-AUTH-02: source: docs/spec/09-actions.md "Inspector" ("an ordered list with add, remove, and move controls"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event".
 - ACT-AUTH-03, ACT-AUTH-04: source: docs/spec/09-actions.md "Inspector"; e2e/action-fields.spec.ts "message and focus editors retain the correct parameters when actions are reordered or removed".
 - ACT-AUTH-05: source: e2e/action-fields.spec.ts "message and focus editors retain the correct parameters when actions are reordered or removed". A test is the only source.
 - ACT-AUTH-06: source: docs/spec/09-actions.md "Inspector" ("Set value and Clear value offer existing field labels and data addresses"); e2e/action-fields.spec.ts "action field selection uses data addresses and typed values without JSON".
-- ACT-AUTH-07: source: docs/spec/09-actions.md "Inspector" ("a text, multiline, number, date, boolean, or static-choice input"); e2e/action-fields.spec.ts "action field selection uses data addresses and typed values without JSON". The e2e test covers number, true or false, choice and text; no test covers multiline or date.
+- ACT-AUTH-07: source: docs/spec/09-actions.md "Inspector" ("a text, multiline, number, date, boolean, or static-choice input"); e2e/action-fields.spec.ts "action field selection uses data addresses and typed values without JSON". The e2e test covers number, true or false, choice and text; packages/designer/src/panels/ActionFields.test.tsx, the tests named for it, cover every kind.
 - ACT-AUTH-08: source: docs/spec/09-actions.md "Inspector" ("Option values retain their JSON types"); e2e/action-fields.spec.ts "action field selection uses data addresses and typed values without JSON" (choosing Zero stores the number 0).
 - ACT-AUTH-09: source: docs/spec/09-actions.md "Inspector" ("Selecting a different target starts with no value").
 - ACT-AUTH-10: source: docs/spec/09-actions.md "Inspector" ("Array and object values use a JSON value editor"); e2e/action-fields.spec.ts "host context values offer types and preserve unfinished JSON until commit".
@@ -161,3 +166,4 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-AUTH-28: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-18, which contradicts HOST-DSGN-15.
 - ACT-AUTH-29: source: independent review of PR 273 on 2026-12-07. Replaces ACT-AUTH-23 with ACT-AUTH-30, splitting source from default parameters; ACT-AUTH-23 contradicts HOST-DSGN-16.
 - ACT-AUTH-30: source: independent review of PR 273 on 2026-12-07. The other half of ACT-AUTH-23; see ACT-AUTH-29. The default parameters are JSON, so HOST-DSGN-15 covers them.
+- ACT-AUTH-31: source: issue 705, where every picker listed only keys; docs/spec/06-inspector.md "Naming a component"; packages/designer/src/panels/ActionFields.test.tsx "what the pickers call a field". Where fields that share an address show different words, only the address is shown.

@@ -194,6 +194,10 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | Step navigation draws the position, Back and Next the renderer passes         | A kit that worked out its own position would count the branches the renderer skipped      |
 | A `Button` click dispatches its actions once, as one batch                    | The host acts on the batch; a second dispatch runs every effect twice                     |
 | A field event fires once, beside the ordinary data change                     | An event in place of the change loses the answer; one fired twice runs its effects twice  |
+| Every data-bound control raises one `onChange` for one answer                 | An author's action on that control silently does nothing, or runs twice                   |
+| A new answer from the host raises nothing                                     | An action that sets a value would raise the event that runs it again                      |
+| A `Button` or `Link` raises `onClick` for a click and for Enter               | A `Link` that only navigates drops the action the author put on it                        |
+| An event in a `Repeater` row names that row in its address                    | An action that writes back would change another person's row                              |
 | A control that declares `onFocus` or `onBlur` raises it                       | A declared event that never fires is an author's action that silently does nothing        |
 | A `Button` click reaches the host's action evaluator                          | A click that stops short leaves a code action the author wrote doing nothing              |
 
@@ -291,14 +295,18 @@ definitions and CSS, with no dependencies beyond React.
 
 1. Export a `Kit` from `@willowforms/core` and a `RendererKit` from `@willowforms/renderer`, sharing an `id`.
 2. Spread `nodeProps` in every renderer.
-3. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
+3. Give the root component the type `Screen`. `createDocument` and `emptyRoot` always make a `Screen` node, so a kit whose root has another name draws every new form as its `fallback` or, without one, as a "No renderer" notice with none of the form's fields.
+4. Pass every address a document supplies through `safeHref` before it reaches an `href`, and every image address through `safeImageSource` before it reaches a `src`. Both are exported by `@willowforms/core` and return `undefined` for an address they refuse. The renderer hands a kit its props unfiltered, and a form author is not always the person deploying the form, so a kit that skips this can let a document run a `javascript:` address in the host's page. See the [threat model](../THREAT_MODEL.md).
+5. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
 
 `@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `numberInputValue` (the `value` for a number input: a finite number as a number, anything else as text), `requiredProps` (`aria-required` for a required field), `changed` (report a value to `onChange`, then to the node's `onChange` event), `fillText` (core's: replace `{name}` placeholders in a document's text, leaving unknown ones as written) and `headingLevel` (a Heading's `level` as `h1` to `h6`, and `h2` for anything else). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
+
+Palette icons and property editors are fixed lists: `ComponentDef.icon` takes an `IconName` and `PropSchema.editor` a `PropEditor`, both from `@willowforms/core`. A kit cannot add its own to either. A component without an `icon` shows its label alone in the palette.
 
 Matching another kit's component `type` strings is optional. This repository does it so a document
 authored against one kit renders against the other, and the playground can switch between them at
 runtime on the same document. Nothing in the contract requires it; a kit with entirely its own component
-vocabulary is legitimate, it just will not be a drop-in replacement.
+vocabulary is legitimate, it just will not be a drop-in replacement. The root's `Screen` is the one exception.
 
 ## What a kit does not do
 

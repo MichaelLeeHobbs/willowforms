@@ -33,10 +33,14 @@ export interface DesignerProps {
   kit: Kit
   /** Canvas renderers for the same kit. */
   rendererKit: RendererKit
+  /**
+   * Called once at mount with `initialDocument` itself (twice under StrictMode in development), then
+   * on every change.
+   */
   onChange?: (document: FormDocument) => void
   /**
    * The toolbar shows a Save button only when this is passed: WillowForms does not persist. See
-   * [04-shell.md](../../../docs/spec/04-shell.md#toolbar).
+   * [the shell contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/04-shell.md#toolbar).
    */
   onSave?: (document: FormDocument) => void
   /**
@@ -53,14 +57,14 @@ export interface DesignerProps {
   /**
    * False turns off editing raw CSS, expressions, JSON and code action source. What a document
    * already holds is kept. Not a security control: an imported file can still carry any of them. See
-   * [12-api.md](../../../docs/spec/12-api.md#embedding-the-designer).
+   * [the public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#embedding-the-designer).
    */
   rawEditing?: boolean
 }
 
 /**
  * `system` is the absence of the attribute, not a third palette: the stylesheet already answers
- * `prefers-color-scheme`. See [11-theming.md](../../../docs/spec/11-theming.md).
+ * `prefers-color-scheme`. See [the theming contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/11-theming.md).
  */
 export type DesignerTheme = 'system' | 'light' | 'dark'
 
@@ -635,7 +639,8 @@ function useKeyboardShortcuts(
       const target = event.target instanceof Element ? event.target : null
       if (!target || editsText(target)) return
 
-      if (target.closest('dialog[open]:not(.fs-drawer)')) return
+      // Only the shell's own: a dialog around it is the host's, open for the designer itself.
+      if (target.closest('.fs-shell dialog[open]:not(.fs-drawer)')) return
       if (target.closest('.fs-shell[data-fs-preview="true"]')) return
 
       const mod = event.ctrlKey || event.metaKey
