@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyChange, createDocument } from '@willowforms/core'
 import type { ComponentNode, FormData, FormDocument, JsonValue } from '@willowforms/core'
@@ -208,4 +209,44 @@ describe('focus after Back or Next', () => {
     expect(first).toBeTruthy()
     expect(document.activeElement).toBe(second)
   })
+
+  it('goes to the step that opened in a frame the host draws the form in', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    const page = frame.contentDocument!
+    render(createPortal(<Host />, page.body))
+    const next = within(page.body).getByRole('button', { name: 'Next' })
+    act(() => next.focus())
+    fireEvent.click(next)
+
+    expect(page.activeElement).toBe(within(page.body).getByTestId('second'))
+    cleanup()
+    frame.remove()
+  })
+
+  it.each(['shadow root', 'frame'])(
+    'stays with a control outside the %s the form is in',
+    (kind) => {
+      const host = document.body.appendChild(
+        document.createElement(kind === 'frame' ? 'iframe' : 'div'),
+      )
+      const outside = document.body.appendChild(document.createElement('input'))
+      const inside =
+        host instanceof HTMLIFrameElement
+          ? host.contentDocument!.body
+          : host.attachShadow({ mode: 'closed' }).appendChild(document.createElement('div'))
+      render(createPortal(<Host slow />, inside))
+      const form = within(inside)
+      act(() => form.getByRole('button', { name: 'Next' }).focus())
+      fireEvent.click(form.getByRole('button', { name: 'Next' }))
+      act(() => outside.focus())
+      fireEvent.click(form.getByTestId('commit'))
+
+      const second = form.getByTestId('second')
+      expect(document.activeElement).toBe(outside)
+      expect(second.ownerDocument.activeElement).not.toBe(second)
+      cleanup()
+      host.remove()
+      outside.remove()
+    },
+  )
 })

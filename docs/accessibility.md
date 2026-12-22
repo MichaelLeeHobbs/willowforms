@@ -148,7 +148,6 @@ These are gaps in what has been verified, plus a few in the product. [The WCAG 2
 - **No screen reader has actually been used.** Everything above is verified from the DOM and from the
   spec, which catches wiring mistakes but not awkward phrasing or a confusing reading order.
 - **A required Repeater is marked for the eye only.** Its label carries the asterisk, but `aria-required` is not allowed on a `group`, so a screen reader learns that the list is required from the error, not before.
-- **Moved focus does not reach into a shadow root (#778).** After Back, Next or removing a Repeater row, a form inside a shadow root still loses focus. After Back and Next so does one a host portals into a frame or another window, because the renderer looks for the new step in the page's own document.
 - **Reduced motion is only partly handled.** Both kits stop an indeterminate Progress, the MUI kit the pulse on a focused button, checkbox, radio or switch, and the HTML kit its Switch's transitions (`e2e/reduced-motion.spec.ts`). Material UI's own short transitions, such as a label moving up, still run unless the host's theme stops them. The designer chrome has none, because nothing in it animates; the moment something does, that
   is the first thing to write.
 - **No skip link** past the palette to the canvas.

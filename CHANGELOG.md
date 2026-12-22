@@ -98,6 +98,8 @@ These affect anyone who built from the repository before this release.
 - The Material UI kit draws a field's label above the field, on as many lines as it needs, when it is too long to float inside, where it was cut with an ellipsis. Both kits break a word that is wider than its field. In the designer, rows of the structure tree and the form's name in the toolbar wrap too.
 - After Back or Next, `FormRenderer` moves focus to the step that opens, unless something else has taken it. Focus was lost to the page. Both kits make a Step with navigation a group named by its position. A third-party kit gets the focus move if its step component's type is `Step`, and otherwise the first component of the new page gets focus. It needs to name its own Step.
 - Removing a Repeater row keeps keyboard focus in the list, in both kits. It was lost to the page. A kit of your own can do the same with `useRowFocus` from `@willowforms/renderer`.
+- Both focus moves also work for a form drawn in a shadow root or, after Back and Next, in a frame.
+- Both kits make each row of a Repeater a group with an accessible name, such as "Guest 2", so a screen reader tells the same question in two rows apart. Nothing new is drawn. The Repeater's new Item name property (`rowName`) changes or translates it. A test that finds the list with `getByRole('group')` alone now also finds its rows.
 - A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.

@@ -29,7 +29,7 @@ const FIELDS: ComponentNode[] = [
   { key: 'short', type: 'TextField', props: { label: prop(SHORT) } },
 ]
 
-test('A11Y-FORM-32: a Material UI label too long for its field is drawn whole above it', async ({
+test('A11Y-FORM-33: a Material UI label too long for its field is drawn whole above it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 })
@@ -53,7 +53,7 @@ test('A11Y-FORM-32: a Material UI label too long for its field is drawn whole ab
   expect(await hidden(label('text'))).toEqual([0])
 })
 
-test('A11Y-FORM-32: a Material UI label that only just fits is not cut', async ({ page }) => {
+test('A11Y-FORM-33: a Material UI label that only just fits is not cut', async ({ page }) => {
   await previewForm(
     page,
     'mui',
@@ -81,7 +81,7 @@ test('A11Y-FORM-32: a Material UI label that only just fits is not cut', async (
 })
 
 for (const kit of ['mui', 'html']) {
-  test(`A11Y-FORM-32: ${kit} breaks a word too long for its field`, async ({ page }) => {
+  test(`A11Y-FORM-33: ${kit} breaks a word too long for its field`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     const label = prop(LONG_WORD)
     const options = prop([LONG_WORD])

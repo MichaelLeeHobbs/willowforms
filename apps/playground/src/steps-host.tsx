@@ -1,5 +1,6 @@
 import { StrictMode, useState } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { applyChange, contextValues, createDocument, prop } from '@willowforms/core'
 import type { ComponentNode, FormData, JsonValue } from '@willowforms/core'
@@ -12,6 +13,8 @@ import '@willowforms/kit-html/styles.css'
 /*
  * A host page that owns the current step and nothing else, drawn by `?kit=html` or `?kit=mui`. The
  * designer's Preview cannot stand in for it: Preview moves focus to its own step switcher.
+ * `?root=shadow` draws it in an open shadow root, as a web component does, and `?root=frame` in a
+ * frame. The page's stylesheets do not reach in there, so only its focus is worth looking at.
  */
 
 const STEPS = ['about', 'address', 'review']
@@ -39,12 +42,24 @@ const step = (name: string): ComponentNode => ({
 
 const form = createDocument('Steps', 'steps')
 form.root.children = STEPS.map(step)
+form.root.children[2]?.children?.push({
+  key: 'guests',
+  type: 'Repeater',
+  props: { label: prop('Guest') },
+  schema: { type: 'array', validations: [] },
+  children: [
+    {
+      key: 'guestName',
+      type: 'TextField',
+      props: { label: prop('Name') },
+      schema: { type: 'string', validations: [] },
+    },
+  ],
+})
 const values = contextValues(form.root, 'step')
 
-const kit =
-  new URLSearchParams(window.location.search).get('kit') === 'mui'
-    ? muiRendererKit
-    : htmlRendererKit
+const search = new URLSearchParams(window.location.search)
+const kit = search.get('kit') === 'mui' ? muiRendererKit : htmlRendererKit
 
 function Host(): ReactNode {
   const [data, setData] = useState<FormData>({})
@@ -63,8 +78,11 @@ function Host(): ReactNode {
 
 const container = window.document.getElementById('host')
 if (!container) throw new Error('Missing #host')
-createRoot(container).render(
-  <StrictMode>
-    <Host />
-  </StrictMode>,
+const root = search.get('root')
+const page =
+  root === 'frame'
+    ? window.document.body.appendChild(window.document.createElement('iframe')).contentDocument
+    : null
+createRoot(root === 'shadow' ? container.attachShadow({ mode: 'open' }) : container).render(
+  <StrictMode>{page ? createPortal(<Host />, page.body) : <Host />}</StrictMode>,
 )

@@ -33,7 +33,7 @@ function french(document: FormDocument, strings: Record<string, string>): void {
 describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
   '$id',
   ({ kit, renderers }) => {
-    it(`LOC-TRN-01: ${kit.id} translates a Repeater's buttons`, () => {
+    it(`LOC-TRN-01: ${kit.id} translates a Repeater's buttons and the name of each row`, () => {
       const document = createDocument('Guests', 'guests')
       const repeater = made(kit, 'Repeater', 'guests', document)
       repeater.dataKey = 'guests'
@@ -41,12 +41,14 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       repeater.props['addText'] = { kind: 'i18n', key: 'guests_add' }
       repeater.props['removeText'] = { kind: 'i18n', key: 'guests_remove' }
       repeater.props['removeName'] = { kind: 'i18n', key: 'guests_remove_name' }
+      repeater.props['rowName'] = { kind: 'i18n', key: 'guests_row_name' }
       document.root.children = [repeater]
       french(document, {
         guests_label: 'invité',
         guests_add: 'Ajouter un {label}',
         guests_remove: 'Retirer',
         guests_remove_name: 'Retirer le {label} numéro {number}',
+        guests_row_name: '{label} numéro {number}',
       })
 
       const { container } = render(
@@ -63,6 +65,7 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       expect(form.getByRole('button', { name: 'Ajouter un invité' })).toBeTruthy()
       const second = form.getByRole('button', { name: 'Retirer le invité numéro 2' })
       expect(second.textContent).toBe('Retirer')
+      expect(form.getByRole('group', { name: 'invité numéro 2' }).contains(second)).toBe(true)
       expect(form.queryByRole('button', { name: /Add|Remove/ })).toBeNull()
     })
 
@@ -126,7 +129,8 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       const document = createDocument('Defaults', 'defaults')
       const repeater = made(kit, 'Repeater', 'guests', document)
       repeater.dataKey = 'guests'
-      for (const name of ['addText', 'removeText', 'removeName']) delete repeater.props[name]
+      for (const name of ['addText', 'removeText', 'removeName', 'rowName'])
+        delete repeater.props[name]
       const step = made(kit, 'Step', 'first', document)
       for (const name of ['backText', 'nextText', 'positionText']) delete step.props[name]
       step.children = [repeater]
@@ -145,6 +149,7 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
 
       expect(screen.getByRole('button', { name: 'Add Items' })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Remove Items item 1' }).textContent).toBe('Remove')
+      expect(screen.getByRole('group', { name: 'Items 1' })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy()
       expect(screen.getByText('Step 1')).toBeTruthy()

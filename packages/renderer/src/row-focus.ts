@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import type { Ref } from 'react'
 
 import { focusContainer } from './focus-container.js'
+import { focusIsLost } from './focus-lost.js'
+import type { FocusRoot } from './focus-lost.js'
 
 export interface RowFocus {
   /** For the group round the rows, named by the list's label. */
@@ -23,15 +25,16 @@ export interface RowFocus {
 export function useRowFocus(rows: number): RowFocus {
   const list = useRef<HTMLDivElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
-  const pressed = useRef<HTMLButtonElement | null>(null)
+  // With its root, which a button that has left the page can no longer tell.
+  const pressed = useRef<{ button: HTMLButtonElement; root: FocusRoot } | null>(null)
 
   useEffect(() => {
-    const button = pressed.current
+    if (!pressed.current) return
+    const { button, root } = pressed.current
     pressed.current = null
-    if (!button || (button.isConnected && !button.disabled)) return
-    const { activeElement, body } = button.ownerDocument
+    if (button.isConnected && !button.disabled) return
     // A respondent who has moved on while a host saved the list stays where they are.
-    if (activeElement !== button && activeElement !== body && activeElement !== null) return
+    if (!focusIsLost(root, button)) return
     if (addButton.current && !addButton.current.disabled) addButton.current.focus()
     else if (list.current) focusContainer(list.current)
   }, [rows])
@@ -41,7 +44,8 @@ export function useRowFocus(rows: number): RowFocus {
     addButton,
     removing: (button) => {
       // Safari does not focus a button that is clicked, so there is no focus to keep.
-      pressed.current = button.ownerDocument.activeElement === button ? button : null
+      const root = button.getRootNode() as FocusRoot
+      pressed.current = root.activeElement === button ? { button, root } : null
     },
   }
 }

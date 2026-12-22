@@ -236,6 +236,13 @@ function RepeaterNode({
         {renderedRows.map((row, index) => (
           <Stack
             key={index}
+            {...(index < rows.length && {
+              role: 'group',
+              'aria-label': fillText(str(props['rowName'], REPEATER_TEXT.rowName), {
+                label: name,
+                number: String(index + 1),
+              }),
+            })}
             sx={{ gap: 1, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}
           >
             {row}
