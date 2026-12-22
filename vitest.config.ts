@@ -31,7 +31,9 @@ export default defineConfig({
     // Node by default, because core must keep proving it runs without a DOM.
     // Component tests opt in per file with an `@vitest-environment jsdom` docblock.
     environment: 'node',
-    testTimeout: 10_000,
+    // A busy machine can stop a test that does almost nothing for over 10 seconds (#783).
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     setupFiles: ['./test/setup.ts'],
     reporters: process.env['CI']
       ? ['default', ['json', { outputFile: 'test-reports/vitest.json' }]]
