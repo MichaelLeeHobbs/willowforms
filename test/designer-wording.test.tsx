@@ -1693,7 +1693,7 @@ const UNREACHED: Partial<Record<WordKey, string>> = {
 }
 
 // Reads what the tests above drew, so it fails when run alone.
-it('draws every entry of the table somewhere', () => {
+it('HOST-DSGN-20: draws every entry of the table somewhere', () => {
   expect(KEYS.filter((key) => !seen.has(key)).sort()).toEqual(Object.keys(UNREACHED).sort())
 })
 
@@ -1732,7 +1732,7 @@ function tour({ shell, treeRow }: Harness, tabs: () => HTMLElement[], look: () =
   look()
 }
 
-it('marks each word the host left out as English, and nothing else', () => {
+it('HOST-DSGN-21: marks each word the host left out as English, and nothing else', () => {
   for (const kept of [0, 1]) {
     const words = Object.fromEntries(
       Object.entries(PRETEND.words).filter((_entry, at) => at % 2 === kept),
@@ -1782,7 +1782,7 @@ it('draws the English table, given as a wording, exactly as it draws no wording'
   expect(drawn({ language: 'en-GB', words: ENGLISH })).toEqual(plain)
 })
 
-it('keeps the form, the selection and the undo history when the words change', () => {
+it('HOST-DSGN-22: keeps the form, the selection and the undo history when the words change', () => {
   const { shell, treeRow, latest, rerender } = open()
   openTab('leftPane.tree')
   fireEvent.click(treeRow('email'))
