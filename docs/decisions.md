@@ -68,10 +68,23 @@ A host can give the designer its interface in another language: menus, buttons, 
 - An entry that counts something takes plural forms by their `Intl.PluralRules` names, because a language can need up to six. A plain string is accepted too, for a language that needs one.
 - A word the host left out shows in English, marked `lang="en"` where the mark covers nothing else, so a screen reader pronounces it as English. A missing word is not an error: the next release adds words, and a host must be able to upgrade before its translator is done.
 - Interface text stays data until it is drawn. A message already on screen is therefore reworded when the language changes, and the language of each part is known where it is drawn.
-- Names from the kit, the author's own text, validation messages, CSS, JSON, event and rule keys are not the designer's words. The kit names its components in its own language, which it declares.
+- Names from the kit, the author's own text, validation messages, CSS, JSON, event and rule keys are not the designer's words. The kit names its components in its own language, which it declares, or a host replaces them ([below](#a-kits-names)).
 - The keys of the table are promised to hosts. The English sentences are not: they improve between releases.
 
 Revisit the shape when a host needs a word that depends on more than one count, or asks for a check of a table it loads from JSON.
+
+## A kit's names
+
+A host shows a kit's component names, property labels, hints and choices in another language with `withKitNames(kit, { language, names })`, a table of the same shape as `wording`. [The kit contract](spec/02-kit-contract.md#a-kits-names-from-a-table) states the keys.
+
+- It is a function in core, not a prop of the designer or a table in each kit. A kit is data, so a renamed one works wherever a kit does, and a host's own kit gets the same as the shipped ones.
+- The English table is read from the definitions by `kitNames`. A second list in each kit would drift from the first.
+- A key is made from a component's type, a property's name and a choice's value. Those are in saved forms already, so they cannot change. Keys made from the English would change with it.
+- A property most components share has one key, so Label is translated once. A shared key never covers a component whose own text differs: it would show a wrong name, in the right language, where English marked as English is only untranslated.
+- A name left out keeps its language as a mark on its definition that only the designer reads. A public field was rejected for now: a property would need two, for its label and its hint, and the type of a choice is the author's choices too. A field can be added later, and could not be taken away.
+- The text a new component starts with is in the author's language, as the designer's own starter text is. It goes in `initialProps`. Translating `defaultProps` would change what a saved form that omits a property shows: in the form, for a kit that draws from them, and in the Inspector alone for the shipped kits, which would then disagree with the canvas.
+
+Revisit it when a host needs a new component's text in the form's language, or asks for a check of a table it loads from JSON.
 
 ## Compatibility
 

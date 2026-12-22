@@ -4,7 +4,7 @@ import type { ComponentDef, Kit, PaletteGroup } from '@willowforms/core'
 import { groupKit } from '@willowforms/core/internal'
 
 import { Icon } from '../Icon.js'
-import { kitLanguage } from '../language.js'
+import { markNames } from '../language.js'
 import { availablePresets } from '../presets.js'
 import type { AuthoringPreset } from '../presets.js'
 import { Say, useWording } from '../words/Say.js'
@@ -44,6 +44,7 @@ export function Palette({
   consumeClick,
 }: PaletteProps): ReactNode {
   const { attrs, say, language } = useWording()
+  const markName = markNames(kit, language)
   const idBase = useId()
   const [presetsOpen, setPresetsOpen] = useState(false)
   const groups = useMemo(() => groupKit(kit), [kit])
@@ -169,7 +170,7 @@ export function Palette({
                   title={say(word('palette.add', { component: def.label }))}
                 >
                   {def.icon ? <Icon name={def.icon} /> : null}
-                  <span lang={kitLanguage(kit, language)}>{def.label}</span>
+                  <span lang={markName(def, def.label)}>{def.label}</span>
                 </button>
               ))}
             </div>

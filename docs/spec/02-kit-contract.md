@@ -37,7 +37,54 @@ The designer's interface is in English, or in the language a host's [`wording`](
 const kit: Kit = { id: 'acme', label: 'Acme', language: 'fr', components }
 ```
 
-The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language. A name inside one of the designer's own sentences, such as an announcement, is read as part of the sentence, in the interface's language. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
+The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language, or names each kit [from a table](#a-kits-names-from-a-table) first. A name inside one of the designer's own sentences, such as an announcement, is read as part of the sentence, in the interface's language. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
+
+### A kit's names from a table
+
+**Status: built.** `test/designer-wording.test.tsx` draws the designer with each shipped kit in a language that does not exist, and finds no English left and no entry of the table unused.
+
+`withKitNames` gives a kit's names in another language without changing the kit's package. It takes any kit, shipped or your own, and answers a new one:
+
+```ts
+import { withKitNames } from '@willowforms/core'
+import { htmlKit } from '@willowforms/kit-html'
+
+const germanKit = withKitNames(htmlKit, {
+  language: 'de',
+  names: {
+    'component.TextField': 'Textfeld',
+    'property.label': 'Beschriftung',
+    'hint.helperText': 'Steht unter dem Feld, solange es keinen Fehler gibt.',
+    'option.direction.row': 'Zeile',
+    'Breadcrumbs.property.label': 'Name der Navigation',
+    'TextField.text.label': 'Beschriftung',
+  },
+})
+```
+
+`kitNames(kit)` answers the whole table of a kit as it stands, for a translator to start from: for a shipped kit, the English one. It is read from the definitions, so the two cannot differ.
+
+| Key                     | Names                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `component.<type>`      | A component                                                                                      |
+| `property.<name>`       | A property, in every component that has it                                                       |
+| `hint.<name>`           | A property's hint                                                                                |
+| `option.<name>.<value>` | A choice of a property. A value that is not text is written as JSON, and an empty one as nothing |
+| `<type>.` before a key  | The same for one component, as in `Breadcrumbs.property.label`                                   |
+| `<type>.text.<name>`    | The text a new component starts with in a property an author can translate, such as Label        |
+
+- A component's own key wins over the shared one, whether or not `kitNames` lists it: `Progress.property.value` tells Progress's Value from a Radio item's.
+- `kitNames` lists an own key where a component's text differs from the one most components have, the first of them where two are as common. A property without a hint counts as differing from one that has it.
+- A name in braces, as in `Repeater.text.addText`, stands for a value the kit fills in. Keep it as it is, anywhere in the text. A hint that mentions one means it literally.
+- A component type spelled `component`, `property`, `hint` or `option` makes keys that read as shared ones, and two choices of a property whose values are spelled alike, such as `1` and `'1'`, share a key. Avoid both in a kit of your own.
+- A shared key is not used for a component whose own text differs, because it would say something else. That name stays as it was until its own key is in the table.
+- A name that is missing or blank stays as the kit wrote it, and the designer marks it with the language the kit was in. The mark goes with the definition when a host moves it to another kit. A definition written anew has none, and is taken to be in its kit's `language`.
+- To combine kits, name each from its own table, then add the components of one to the other: `{ ...germanKit, components: [...germanKit.components, ...own] }`. Naming the combined kit at once can change which text a shared key stands for.
+- Starting text has only a component's own key, because components start one property with different words: a Heading's Text with Heading, a Button's with Submit. `withKitNames` puts it in `initialProps`, where a kit's own text for that property is read first. It is written into the form once, when the component is added, and belongs to the author from then on. One that is left out starts as the kit wrote it.
+- `defaultProps` stay as they are, because a saved form falls back to them: a component that omits a property draws the kit's default, in the kit's language, and so does one whose property an author resets. Types, property names and the values of choices stay too, and so does the kit's own `label`, which the designer does not show.
+- Each call answers a new kit, so call it once for each language, outside the component that draws the designer. The language can change while the designer is open: the form, the selection and the undo history stay.
+
+Compatibility: the keys of the shipped kits are kept, and adding one is not a breaking change. The English is not promised. A key is made from identifiers, so a name whose meaning changes keeps its key, and the changelog says so. `test/kit-names.json` lists every key with its English.
 
 ## The one obligation
 

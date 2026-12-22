@@ -52,6 +52,8 @@ export function Editor() {
 
 A kit has two halves. `htmlRendererKit` draws the components, and is what `FormRenderer` takes as `rendererKit`. `htmlKit` is the metadata the designer builds its palette and properties panel from; the designer takes both.
 
+`htmlKit` names its components, properties and choices in English. To show them in another language, pass the designer `withKitNames(htmlKit, { language, names })` from `@willowforms/core`, and start from `kitNames(htmlKit)`, the English table. [The designer's README](https://github.com/MichaelLeeHobbs/willowforms/blob/main/packages/designer/README.md#in-another-language) has an example.
+
 ## Why this exists
 
 WillowForms claims that adding a kit is a new package rather than a rewrite of the designer. This package

@@ -48,7 +48,7 @@ export function answersOf(): { errors: FormErrors } | { answers: Record<string, 
   new tree that shares structure with the old one
 - `renameNode` and `setNodeDataKey`, which change a component's key or answer name and move what reads the answer
 - `validateForm` and `validateField`, plus the rule set, and `prepareDocument` for a server
-- The `Kit` metadata contract that palettes and property panels are built from
+- The `Kit` metadata contract that palettes and property panels are built from, and `withKitNames`, which gives a kit's names in another language
 
 ## Three behaviours worth knowing
 

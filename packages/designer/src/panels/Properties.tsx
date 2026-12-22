@@ -42,7 +42,8 @@ import { InLanguage } from './InLanguage.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, freshKey, keysInUse, textFor } from './translations.js'
 import type { DesignerApi } from '../store.js'
-import { kitLanguage } from '../language.js'
+import { markNames } from '../language.js'
+import type { MarkName } from '../language.js'
 import { Say, WordOption, useWording } from '../words/Say.js'
 import { isEnglish, word, wordOf } from '../words/words.js'
 import type { Message, Word } from '../words/words.js'
@@ -67,7 +68,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
   }
 
   const def = indexKit(kit).get(node.type)
-  const nameLanguage = kitLanguage(kit, interfaceLanguage)
+  const markName = markNames(kit, interfaceLanguage)
   const props = def?.props ?? []
   const main = props.filter((prop) => (prop.section ?? 'main') === 'main')
   const advanced = props.filter((prop) => prop.section === 'advanced')
@@ -76,7 +77,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
   return (
     <section className="fs-properties">
-      <h2 className="fs-panel__heading" lang={def && nameLanguage}>
+      <h2 className="fs-panel__heading" lang={def && markName(def, def.label)}>
         {def?.label ?? node.type}
       </h2>
 
@@ -126,7 +127,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
         schemas={main}
         scopes={scopes}
         defaults={def?.defaultProps}
-        nameLanguage={nameLanguage}
+        markName={markName}
       />
 
       {advanced.length > 0 && (
@@ -140,7 +141,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
             schemas={advanced}
             scopes={scopes}
             defaults={def?.defaultProps}
-            nameLanguage={nameLanguage}
+            markName={markName}
           />
         </details>
       )}
@@ -222,14 +223,14 @@ export function PropRows({
   schemas,
   scopes,
   defaults,
-  nameLanguage,
+  markName,
 }: {
   api: DesignerApi
   node: ComponentNode
   schemas: PropSchema[]
   scopes: KeyScopes
   defaults?: Record<string, JsonValue> | undefined
-  nameLanguage: string | undefined
+  markName: MarkName
 }): ReactNode {
   // Not `withoutOwn`: disabling a component on its own value is a real need.
   const dataKeys = scopes.form
@@ -243,7 +244,7 @@ export function PropRows({
           // component's value onto another of the same type.
           key={node.key + ':' + schema.name}
           schema={schema}
-          nameLanguage={nameLanguage}
+          markName={markName}
           node={node}
           value={node.props[schema.name]}
           defaultValue={defaults?.[schema.name]}
@@ -343,8 +344,8 @@ interface PropRowProps {
   missing?: Message | undefined
   /** In English, as core's default messages are. */
   placeholder?: string | undefined
-  /** The language of the schema's own label, hint and options, when that is not the interface's. */
-  nameLanguage?: string | undefined
+  /** For the schema's own label, hint and options. Left out where the designer names the row. */
+  markName?: MarkName | undefined
 }
 
 export function PropRow({
@@ -366,7 +367,7 @@ export function PropRow({
   batch,
   missing,
   placeholder,
-  nameLanguage,
+  markName,
 }: PropRowProps): ReactNode {
   const { say, language: interfaceLanguage } = useWording()
   const label = ownLabel ?? schema.label
@@ -426,7 +427,7 @@ export function PropRow({
   const name = (
     <>
       {typeof label === 'string' ? (
-        <InLanguage language={nameLanguage}>{label}</InLanguage>
+        <InLanguage language={markName?.(schema, label)}>{label}</InLanguage>
       ) : (
         <Say word={label} />
       )}
@@ -562,7 +563,11 @@ export function PropRow({
           >
             <WordOption value="" word={word('property.default')} />
             {schema.options?.map((o) => (
-              <option key={jsonToString(o.value)} value={jsonToString(o.value)} lang={nameLanguage}>
+              <option
+                key={jsonToString(o.value)}
+                value={jsonToString(o.value)}
+                lang={markName?.(o, o.label)}
+              >
                 {o.label}
               </option>
             ))}
@@ -651,7 +656,7 @@ export function PropRow({
         </p>
       )}
       {schema.hint && (
-        <p id={hintId} className="fs-prop-row__hint" lang={nameLanguage}>
+        <p id={hintId} className="fs-prop-row__hint" lang={markName?.(schema, schema.hint)}>
           {schema.hint}
         </p>
       )}

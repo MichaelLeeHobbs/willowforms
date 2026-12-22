@@ -1,14 +1,20 @@
 import { languageTag } from '@willowforms/core'
-import type { Kit, Language } from '@willowforms/core'
+import type { ComponentDef, Kit, Language, PropOption, PropSchema } from '@willowforms/core'
+import { nameLanguage } from '@willowforms/core/internal'
 
 import { numbered, ordinals } from './panels/text.js'
 import { isEnglish } from './words/words.js'
 
-/** What to mark a kit's names with inside the interface; `undefined` where they are in its language. */
-export function kitLanguage(kit: Kit, interfaceLanguage: string): string | undefined {
-  if (kit.language === undefined) return isEnglish(interfaceLanguage) ? undefined : 'en'
-  return kit.language
-}
+/** The `lang` of a definition's label or hint; `undefined` where it needs none inside the interface. */
+export type MarkName = (
+  named: ComponentDef | PropSchema | PropOption,
+  text: string,
+) => string | undefined
+
+export const markNames =
+  (kit: Kit, interfaceLanguage: string): MarkName =>
+  (named, text) =>
+    nameLanguage(kit, named, text) ?? (isEnglish(interfaceLanguage) ? undefined : 'en')
 
 /** What each language's controls call it. No two are alike, even where a document repeats a tag. */
 // eslint-disable-next-line no-restricted-syntax -- the one definition; the rule refuses copies.
