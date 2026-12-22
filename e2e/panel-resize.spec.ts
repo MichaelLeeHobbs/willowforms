@@ -108,6 +108,48 @@ test('keyboard resizing, canceled drags, and default reset keep selection and ac
   }
 })
 
+test('A11Y-SR-07: each divider is a vertical separator reporting its pane width and limits in pixels', async ({
+  page,
+}) => {
+  // Too narrow for a pane to reach the designer's own limit, so the widest is what is left.
+  await page.setViewportSize({ width: 1100, height: 900 })
+  await page.goto('/')
+  for (const { name, side, wider } of [
+    { name: leftName, side: 'left', wider: 'ArrowRight' },
+    { name: rightName, side: 'right', wider: 'ArrowLeft' },
+  ]) {
+    const divider = page.getByRole('separator', { name, exact: true })
+    const pane = page.locator('aside.fs-panel--' + side)
+    const reports = async (): Promise<void> => {
+      const now = String(await width(pane))
+      await expect(divider).toHaveAttribute('aria-valuenow', now)
+      await expect(divider).toHaveAttribute('aria-valuetext', now + ' pixels')
+    }
+
+    await expect(divider).toHaveAttribute('aria-orientation', 'vertical')
+    await expect(pane).toHaveCSS('width', '288px')
+    await reports()
+    await divider.press(wider)
+    await expect(pane).toHaveCSS('width', '298px')
+    await reports()
+
+    await divider.press('Home')
+    await expect(pane).toHaveCSS('width', '240px')
+    await expect(divider).toHaveAttribute('aria-valuemin', '240')
+    await reports()
+    await divider.press('End')
+    await expect.poll(() => width(pane)).toBeGreaterThan(298)
+    const widest = await width(pane)
+    expect(widest).toBeLessThan(560)
+    await expect(divider).toHaveAttribute('aria-valuemax', String(widest))
+    await reports()
+    await divider.press(wider)
+    await expect(pane).toHaveCSS('width', String(widest) + 'px')
+    await divider.press('Enter')
+    await expect(pane).toHaveCSS('width', '288px')
+  }
+})
+
 test('WORK-PANE-28: clicks alone change a pane by 40px, within its limits, and the width is kept', async ({
   page,
 }) => {
