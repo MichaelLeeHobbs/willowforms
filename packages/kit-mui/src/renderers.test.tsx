@@ -413,7 +413,7 @@ it('draws a labelled field where there is no ResizeObserver, as in jsdom', () =>
     const view = render(
       <FormRenderer
         document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [field] })}
-        kit={muiRendererKit}
+        rendererKit={muiRendererKit}
         data={{}}
         onChange={() => undefined}
       />,
