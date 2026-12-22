@@ -500,7 +500,9 @@ describe('the undo and redo shortcuts', () => {
 describe('collapsing a pane', () => {
   const handle = (side: 'left' | 'right'): HTMLElement =>
     screen.getByRole('button', {
-      name: new RegExp(side === 'left' ? 'Components and structure' : 'Component properties'),
+      name: new RegExp(
+        '^(Hide|Show) ' + (side === 'left' ? 'Components and structure' : 'Component properties'),
+      ),
     })
 
   it('shows both panes to begin with', () => {

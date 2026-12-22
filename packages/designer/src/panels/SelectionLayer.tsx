@@ -48,14 +48,22 @@ export interface SelectionLayerProps {
   hoverRow?: string
   selectedLabel: string | undefined
   hoverKey: string | undefined
+  /** How often the toolbar has moved a component, which can carry it out of view. */
+  moves: number
   /** Omitted for the root, which cannot be duplicated, removed, or given a sibling. */
   actions?: SelectionActions
 }
+
+/** How far the toolbar reaches past the frame's end, by its rule in designer.css. */
+const EDGE = 2
 
 /** The room the toolbar and name label take above a frame, by their rules in designer.css. */
 const CHROME = 36
 
 interface SelectionActions {
+  canMoveUp: boolean
+  canMoveDown: boolean
+  onMove: (direction: 'up' | 'down') => void
   onDuplicate: () => void
   onAddSibling: () => void
   onRemove: () => void
@@ -70,9 +78,11 @@ export function SelectionLayer({
   hoverRow,
   selectedLabel,
   hoverKey,
+  moves,
   actions,
 }: SelectionLayerProps): ReactNode {
   const [selected, setSelected] = useState<Rect | undefined>(undefined)
+  const [shift, setShift] = useState('none')
   const [selectedHidden, setSelectedHidden] = useState(false)
   const [hover, setHover] = useState<Rect | undefined>(undefined)
 
@@ -97,6 +107,15 @@ export function SelectionLayer({
     const nextHover = measure(surface, sameCopy ? undefined : hovered, hoveredRow)
 
     setSelected((current) => keepIfSame(current, nextSelected))
+    if (nextSelected) {
+      const { left, width } = nextSelected
+      // On a component narrower than the toolbar, it moves so that its start stays on the canvas.
+      setShift(
+        getComputedStyle(surface).direction === 'rtl'
+          ? `translateX(min(0px, ${surface.clientWidth - left + EDGE}px - 100%))`
+          : `translateX(max(0px, 100% - ${left + width + EDGE}px))`,
+      )
+    }
     setHover((current) => keepIfSame(current, nextHover))
   }, [surfaceRef])
 
@@ -147,7 +166,7 @@ export function SelectionLayer({
 
     if (box.left < view.left) surface.scrollLeft -= view.left - box.left
     else if (box.right > view.right) surface.scrollLeft += box.right - view.right
-  }, [surfaceRef, selectedKey, selectedRow])
+  }, [surfaceRef, selectedKey, selectedRow, moves])
 
   return (
     <>
@@ -160,7 +179,25 @@ export function SelectionLayer({
           </span>
 
           {actions && (
-            <div className="fs-selection__toolbar">
+            <div className="fs-selection__toolbar" style={{ transform: shift }}>
+              {(
+                [
+                  ['up', '↑', actions.canMoveUp],
+                  ['down', '↓', actions.canMoveDown],
+                ] as const
+              ).map(([direction, arrow, possible]) => (
+                <button
+                  key={direction}
+                  type="button"
+                  aria-label={'Move ' + direction + ' ' + (selectedKey ?? 'component')}
+                  title={'Move ' + direction}
+                  // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
+                  aria-disabled={!possible}
+                  onClick={() => actions.onMove(direction)}
+                >
+                  {arrow}
+                </button>
+              ))}
               <button
                 type="button"
                 aria-label={'Duplicate ' + (selectedKey ?? 'component')}

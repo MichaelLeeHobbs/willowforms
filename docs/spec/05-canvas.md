@@ -61,9 +61,9 @@ in [11-theming.md](11-theming.md#scrollbars).
 
 ### Selection toolbar
 
-**Status: built.** A small toolbar on the selection frame: duplicate, add a sibling, and remove. It is
-omitted on the root, which has no siblings to sit among and cannot be removed; three buttons that refused
-would be worse than no toolbar.
+**Status: built.** A small toolbar on the selection frame: move up, move down, duplicate, add a sibling, and remove. It is omitted on the root, which has no siblings to sit among and cannot be removed; buttons that all refused would be worse than no toolbar.
+
+**Moving needs no drag.** Move up and Move down make the same moves, and the same announcements, as Alt and an arrow in the tree. Move in and Move out are below the tree only, because five buttons already pass the width of a narrow component. There the toolbar is moved along so that all of it stays on the canvas. A button at the end of its range is dimmed but keeps focus, so that the next key press still reaches the designer.
 
 **Duplicate and add-a-sibling are different actions**, which is why both are there. Duplicate copies the
 component's configuration, so it means "another one set up like this". Add-a-sibling instantiates the

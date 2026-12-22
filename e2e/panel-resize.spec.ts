@@ -108,6 +108,56 @@ test('keyboard resizing, canceled drags, and default reset keep selection and ac
   }
 })
 
+test('WORK-PANE-28: clicks alone change a pane by 40px, within its limits, and the width is kept', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.goto('/')
+  for (const [side, name] of [
+    ['left', 'Components and structure'],
+    ['right', 'Component properties'],
+  ] as const) {
+    const panel = page.locator('aside.fs-panel--' + side)
+    const wider = page.getByRole('button', { name: 'Make ' + name + ' wider' })
+    const narrower = page.getByRole('button', { name: 'Make ' + name + ' narrower' })
+    await wider.click()
+    await expect(panel).toHaveCSS('width', '328px')
+    await expect(page.locator('.fs-shell > [role="status"]')).toContainText(
+      name + ' is 328 pixels wide.',
+    )
+    await narrower.click()
+    await expect(panel).toHaveCSS('width', '288px')
+    await narrower.click()
+    await narrower.click()
+    await expect(panel).toHaveCSS('width', '240px')
+    await expect(narrower).toHaveAttribute('aria-disabled', 'true')
+    await narrower.click({ force: true })
+    await expect(panel).toHaveCSS('width', '240px')
+    await expect(narrower).toBeFocused()
+  }
+
+  const left = page.locator('aside.fs-panel--left')
+  const wider = page.getByRole('button', { name: 'Make Components and structure wider' })
+  for (let clicks = 0; clicks < 8; clicks += 1) await wider.click()
+  await expect(wider).toHaveAttribute('aria-disabled', 'true')
+  await expect(left).toHaveCSS('width', '560px')
+  await page.reload()
+  await expect(left).toHaveCSS('width', '560px')
+  expect(await width(page.locator('.fs-canvas'))).toBeGreaterThanOrEqual(320)
+  expect(await audit(page.locator('.fs-body'))).toEqual([])
+})
+
+test('A11Y-VIS-02: each divider draws its grip', async ({ page }) => {
+  await page.goto('/')
+  for (const name of [leftName, rightName]) {
+    const grip = await page.getByRole('separator', { name }).evaluate((divider) => {
+      const { width, height, backgroundColor } = getComputedStyle(divider, '::before')
+      return { width, height, plain: backgroundColor === getComputedStyle(divider).backgroundColor }
+    })
+    expect(grip).toEqual({ width: '4px', height: '48px', plain: false })
+  }
+})
+
 test('resizes that arrive within one frame each start from the width on screen', async ({
   page,
 }) => {

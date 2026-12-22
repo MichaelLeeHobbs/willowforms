@@ -123,6 +123,28 @@ test('Alt with the arrows moves a component in and out of a container', async ({
   expect(await designer.rootChildren()).toContain('email')
 })
 
+test('BUILD-TREE-18: the move buttons stay in view and never cover the row that has focus', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 1280, height: 420 })
+  await designer.row('root').click()
+  const moves = page.getByRole('group', { name: 'Move the selected component' })
+  const panel = page.locator('aside.fs-panel--left [role="tabpanel"]')
+  const rows = await page.getByRole('treeitem').count()
+  const overflow = await panel.evaluate((pane) => pane.scrollHeight - pane.clientHeight)
+  expect(overflow, 'the tree is taller than its pane').toBeGreaterThan(100)
+
+  for (let row = 1; row < rows; row += 1) {
+    await page.keyboard.press('ArrowDown')
+    const focused = await stableBox(page.locator('.fs-tree__row:focus'))
+    const bar = await stableBox(moves)
+    const pane = await stableBox(panel)
+    expect(focused.y + focused.height, 'row ' + String(row)).toBeLessThanOrEqual(bar.y)
+    expect(bar.y + bar.height).toBeLessThanOrEqual(pane.y + pane.height)
+  }
+})
+
 test('a move that cannot happen is announced rather than ignored', async ({ designer }) => {
   const before = await designer.rootChildren()
   await designer.row('heading').focus()

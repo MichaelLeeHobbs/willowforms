@@ -30,7 +30,7 @@ Both side panes start at `--fs-panel-width` (288px). Each desktop pane can be re
 
 Widths are browser view preferences, stored under `willowforms.designer.panel-widths.v1` in local storage and shared across forms and kits on the same origin. They never enter form JSON or document undo history. Invalid preferences are ignored, and unavailable storage leaves resizing functional for the session. Drag completion and keyboard changes save the preference; canceled drags do not.
 
-The dividers are focusable vertical separators with names, panel references, and current/minimum/maximum widths announced in pixels. Left/Right moves the divider by 10px, or 40px with Shift, the way the arrow points in a right-to-left host too. Home/End selects the available minimum/maximum. Escape cancels an active drag without clearing the selected component. Enter or double-click restores the host's default width for that panel. The existing collapse buttons remain separate; collapse and Preview preserve saved widths, and hidden panels have no resize handle.
+Each divider carries a grip drawn at 3:1 or more against it, which shows that it can be moved. The dividers are focusable vertical separators with names, panel references, and current/minimum/maximum widths announced in pixels. Left/Right moves the divider by 10px, or 40px with Shift, the way the arrow points in a right-to-left host too. Home/End selects the available minimum/maximum. Escape cancels an active drag without clearing the selected component. Enter or double-click restores the host's default width for that panel. Narrower and Wider at the end of each pane change it by 40px a click, within the same limits, for whoever cannot drag. The existing collapse buttons remain separate; collapse and Preview preserve saved widths, and hidden panels have no resize handle.
 
 **Short windows.** The panes and canvas are never shorter than 320px, or than the shell when that is less. When the toolbar leaves them less, as at 400% zoom, the shell scrolls as a whole, so the toolbar moves out of the way of the canvas.
 
@@ -208,7 +208,7 @@ contributor following the old wording would have bound to `window` and put it ba
 
 **Status: built.** A polite `role="status"` region announces what changed when focus did not move:
 canvas selections, keyboard moves, refused moves, additions, duplicates and removals, whichever of the
-tree, the palette and the selection toolbar made them. A Remove button goes with its component, so focus
+tree, the buttons below it, the palette and the selection toolbar made them. A Remove button goes with its component, so focus
 moves too: from a tree row to the next row, and from the selection toolbar to the shell, where the
 shortcuts still work.
 

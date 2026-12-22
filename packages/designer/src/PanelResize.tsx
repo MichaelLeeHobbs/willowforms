@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { isRecord } from '@willowforms/core'
 
 type Side = 'left' | 'right'
@@ -8,6 +8,8 @@ const STORAGE_KEY = 'willowforms.designer.panel-widths.v1'
 const MIN_WIDTH = 240
 const MAX_WIDTH = 560
 const CANVAS_MIN = 320
+const STEP = 10
+const BIG_STEP = 40
 const clamp = (width: number, max = MAX_WIDTH): number =>
   Math.round(Math.max(MIN_WIDTH, Math.min(max, width)))
 
@@ -64,9 +66,9 @@ interface ResizeParts {
   canvas: Element
 }
 
-function resizeParts(handle: HTMLElement | null, controls: string): ResizeParts | undefined {
-  const panel = handle?.ownerDocument.getElementById(controls)
-  const canvas = handle?.parentElement?.querySelector('.fs-canvas')
+function resizeParts(within: HTMLElement | null, controls: string): ResizeParts | undefined {
+  const panel = within?.ownerDocument.getElementById(controls)
+  const canvas = within?.closest('.fs-body')?.querySelector('.fs-canvas')
   return panel && canvas ? { panel, canvas } : undefined
 }
 
@@ -85,6 +87,76 @@ function rightward(side: Side, handle: HTMLElement): 1 | -1 {
   return (side === 'left') === mirrored ? -1 : 1
 }
 
+const paneName = (side: Side): string =>
+  side === 'left' ? 'Components and structure' : 'Component properties'
+
+/** A pane's width and the widest it can be: as last observed, and measured now. */
+function usePaneSize(ref: RefObject<HTMLElement | null>, controls: string): [Size, () => Size] {
+  const [size, setSize] = useState<Size>({ width: 288, max: MAX_WIDTH })
+  useEffect(() => {
+    const parts = resizeParts(ref.current, controls)
+    if (!parts) return
+    const update = (): void => {
+      const next = measure(parts)
+      if (next) setSize(next)
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(parts.panel)
+    observer.observe(parts.canvas)
+    return () => observer.disconnect()
+  }, [ref, controls])
+  const currentSize = (): Size => {
+    const parts = resizeParts(ref.current, controls)
+    return (parts && measure(parts)) ?? size
+  }
+  return [size, currentSize]
+}
+
+/** Steps a pane's width with a click, for whoever cannot drag its divider. */
+export function PaneWidth({
+  side,
+  controls,
+  onResize,
+  announce,
+}: {
+  side: Side
+  controls: string
+  onResize: (width: number, save: boolean) => void
+  announce: (message: string) => void
+}): ReactNode {
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, currentSize] = usePaneSize(ref, controls)
+  const step = (by: number): void => {
+    const { width, max } = currentSize()
+    const next = clamp(width + by, max)
+    if (next !== width) onResize(next, true)
+    announce(paneName(side) + ' is ' + String(next) + ' pixels wide.')
+  }
+  return (
+    <div ref={ref} className="fs-pane-width" role="group" aria-label={'Width of ' + paneName(side)}>
+      <button
+        type="button"
+        // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
+        aria-label={'Make ' + paneName(side) + ' narrower'}
+        aria-disabled={size.width <= MIN_WIDTH}
+        onClick={() => step(-BIG_STEP)}
+      >
+        Narrower
+      </button>
+      <button
+        type="button"
+        aria-label={'Make ' + paneName(side) + ' wider'}
+        aria-disabled={size.width >= size.max}
+        onClick={() => step(BIG_STEP)}
+      >
+        Wider
+      </button>
+    </div>
+  )
+}
+
 export function PanelResize({
   side,
   controls,
@@ -97,7 +169,7 @@ export function PanelResize({
   onResize: (width: number | undefined, save: boolean) => void
 }): ReactNode {
   const ref = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState<Size>({ width: 288, max: MAX_WIDTH })
+  const [size, currentSize] = usePaneSize(ref, controls)
   const drag = useRef<
     | {
         id: number
@@ -113,24 +185,6 @@ export function PanelResize({
   useEffect(() => {
     resize.current = onResize
   }, [onResize])
-  useEffect(() => {
-    const parts = resizeParts(ref.current, controls)
-    if (!parts) return
-    const update = (): void => {
-      const next = measure(parts)
-      if (next) setSize(next)
-    }
-    update()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(update)
-    observer.observe(parts.panel)
-    observer.observe(parts.canvas)
-    return () => observer.disconnect()
-  }, [controls])
-  const currentSize = (): Size => {
-    const parts = resizeParts(ref.current, controls)
-    return (parts && measure(parts)) ?? size
-  }
   useEffect(
     () => () => {
       if (drag.current) resize.current(drag.current.original, false)
@@ -150,9 +204,7 @@ export function PanelResize({
       className="fs-panel-resize"
       role="separator"
       tabIndex={0}
-      aria-label={
-        'Resize ' + (side === 'left' ? 'Components and structure' : 'Component properties')
-      }
+      aria-label={'Resize ' + paneName(side)}
       aria-orientation="vertical"
       aria-controls={controls}
       aria-valuemin={MIN_WIDTH}
@@ -205,7 +257,7 @@ export function PanelResize({
           }
           return
         }
-        const delta = (event.shiftKey ? 40 : 10) * rightward(side, event.currentTarget)
+        const delta = (event.shiftKey ? BIG_STEP : STEP) * rightward(side, event.currentTarget)
         const { width, max } = currentSize()
         const next =
           event.key === 'ArrowLeft'

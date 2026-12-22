@@ -92,6 +92,8 @@ Drag and drop is a pointer gesture with no standard keyboard equivalent, and WAI
 one. The Alt-plus-arrow moves are the outliner convention from editors and file trees, chosen because
 people already know it, and the Tree tab names the keys above its rows. Without them, every rearrangement in this designer would need a mouse.
 
+Nothing needs a drag either (WCAG 2.5.7). Buttons below the tree make the same four moves for the selected component, the canvas toolbar offers Move up and Move down, and each pane ends in Narrower and Wider buttons.
+
 ## Screen readers
 
 - The structure tree is a real `role="tree"` with `aria-level`, `aria-selected`, and `aria-expanded`.

@@ -1,6 +1,6 @@
 import { useId, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
+import { findLanguage, flatten, indexKit, languageTag, languagesOf } from '@willowforms/core'
 import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
 
@@ -8,7 +8,8 @@ import { useAnnouncement } from './announce.js'
 import { dragLabel, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
-import { describeDuplicate } from './keyboard.js'
+import { describeDuplicate, nudge } from './keyboard.js'
+import type { Direction } from './keyboard.js'
 import { spokenNames } from './language.js'
 import { NESTING_LIMIT, whyNotAdded, wouldNestTooDeep } from './nesting.js'
 import {
@@ -19,7 +20,7 @@ import {
 } from './FixedCanvas.js'
 import type { FixedCanvasSize } from './FixedCanvas.js'
 import { ResponsivePanel, useNarrowShell } from './ResponsivePanel.js'
-import { PanelResize, usePanelWidths } from './PanelResize.js'
+import { PanelResize, PaneWidth, usePanelWidths } from './PanelResize.js'
 import { Canvas, canvasSwallowsFocus } from './panels/Canvas.js'
 import type { Viewport } from './panels/Canvas.js'
 import { DocumentDialog } from './panels/DocumentDialog.js'
@@ -203,6 +204,21 @@ export function Designer({
     [added, announce, api, selectFromCanvas],
   )
 
+  const nudgeFromCanvas = useCallback(
+    (key: string, direction: Direction) => {
+      const defs = indexKit(kit)
+      const { said } = nudge(
+        flatten(api.document.root),
+        key,
+        direction,
+        (type) => defs.get(type)?.container === true,
+        api.moveComponent,
+      )
+      announce(said)
+    },
+    [announce, api, kit],
+  )
+
   const drag = useDrag(commitDrop)
 
   useKeyboardShortcuts(api, shellRef, announce, drag.state !== undefined)
@@ -370,6 +386,14 @@ export function Designer({
               if (!narrow) drag.begin({ kind: 'new', def }, event)
             }}
           />
+          {!narrow && (
+            <PaneWidth
+              side="left"
+              controls={idBase + '-left'}
+              onResize={(width, save) => resize('left', width, save)}
+              announce={announce}
+            />
+          )}
         </ResponsivePanel>
 
         {!preview && !narrow && !collapsed.left && (
@@ -387,6 +411,7 @@ export function Designer({
             kit={kit}
             rendererKit={rendererKit}
             drag={drag}
+            onNudge={nudgeFromCanvas}
             viewport={fixed ? deviceAtWidth(dimensions.width) : viewport}
             {...(fixed ? { fixedSize: dimensions } : {})}
             preview={preview}
@@ -426,6 +451,14 @@ export function Designer({
               setStyleDevice(next)
             }}
           />
+          {!narrow && (
+            <PaneWidth
+              side="right"
+              controls={idBase + '-right'}
+              onResize={(width, save) => resize('right', width, save)}
+              announce={announce}
+            />
+          )}
         </ResponsivePanel>
 
         {!preview && !narrow && (

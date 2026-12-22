@@ -197,6 +197,7 @@
 }
 
 .fs-panel-resize {
+  position: relative;
   flex: 0 0 6px;
   cursor: col-resize;
   touch-action: none;
@@ -205,13 +206,45 @@
   border-inline: 1px solid var(--fs-border);
 }
 
+/* The grip is what says the divider can be moved; the lines beside it are decoration. */
+.fs-panel-resize::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 24px);
+  height: 48px;
+  background: var(--fs-control-border);
+}
+
 .fs-panel-resize:hover,
 .fs-panel-resize:focus-visible {
   background: var(--fs-primary);
 }
 
+.fs-panel-resize:hover::before,
+.fs-panel-resize:focus-visible::before {
+  background: var(--fs-primary-text);
+}
+
 .fs-panel-resize:focus-visible {
   outline-offset: -2px;
+}
+
+/* At the end of the pane: always in reach without covering a control that has focus. */
+.fs-pane-width,
+.fs-tree__moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fs-pane-width {
+  margin-block-start: auto;
+}
+
+:where(.fs-pane-width, .fs-tree__moves, .fs-selection__toolbar) button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .fs-panel[hidden],
@@ -446,6 +479,15 @@
   color: var(--fs-text-muted);
 }
 
+/* Stays in reach in a long tree, where the selected row can be far from the end. */
+.fs-tree__moves {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  padding: 8px;
+  background: var(--fs-bg-panel);
+}
+
 .fs-tree__list {
   margin: 0;
   padding: 0;
@@ -463,6 +505,8 @@
   cursor: pointer;
 
   position: relative;
+  /* Clear of the move buttons, which stay at the bottom of the pane. */
+  scroll-margin-block-end: 56px;
   touch-action: none;
   /* A row is a drag handle; pressing it would otherwise start a text selection across the page. */
   -webkit-user-select: none;

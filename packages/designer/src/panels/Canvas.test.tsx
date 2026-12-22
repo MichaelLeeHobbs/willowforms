@@ -146,8 +146,7 @@ describe('canvas selection', () => {
 
     await user.click(node('second'))
 
-    expect(frame()).not.toBeNull()
-    expect(frame()?.textContent).toBe('Field')
+    expect(frame()?.querySelector('.fs-selection__label')?.textContent).toBe('Field')
     expect(screen.getByDisplayValue('Second')).toBeTruthy()
   })
 
@@ -699,8 +698,8 @@ describe('the selection layer and the elements it watches', () => {
     setup()
     const after = observerCount()
 
-    expect(after.made - before.made, 'observers built on mount').toBe(4)
-    expect(after.observing - before.observing, 'elements watched on mount').toBe(7)
+    expect(after.made - before.made, 'observers built on mount').toBe(6)
+    expect(after.observing - before.observing, 'elements watched on mount').toBe(11)
   })
 
   it('does not rebuild the observer while the pointer sweeps across components', async () => {
@@ -721,7 +720,7 @@ describe('the selection layer and the elements it watches', () => {
     view.unmount()
     const after = observerCount()
 
-    expect(after.disconnects - before.disconnects, 'observers disconnected').toBe(4)
+    expect(after.disconnects - before.disconnects, 'observers disconnected').toBe(6)
     expect(after.observing - before.observing, 'elements still watched after unmount').toBe(0)
   })
 })
