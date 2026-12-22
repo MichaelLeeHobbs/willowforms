@@ -28,9 +28,9 @@ import { Inspector } from './panels/Inspector.js'
 import { LeftPane } from './panels/LeftPane.js'
 import { useDesigner } from './store.js'
 import type { DesignerApi } from './store.js'
-import { Say, WordOption, useWording } from './words/Say.js'
+import { Say, WordOption, WordingProvider, useWording } from './words/Say.js'
 import { word } from './words/words.js'
-import type { Message, Word } from './words/words.js'
+import type { DesignerWording, Message, Word } from './words/words.js'
 
 export interface DesignerProps {
   /** Read once at mount. To load another form, remount with a different React key. */
@@ -65,6 +65,12 @@ export interface DesignerProps {
    * [the public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#embedding-the-designer).
    */
   rawEditing?: boolean | undefined
+  /**
+   * The designer's own words in another language; English without it. A word left out shows in
+   * English. It may change while the designer is open. See
+   * [the public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#the-designers-own-words).
+   */
+  wording?: DesignerWording | undefined
 }
 
 /**
@@ -73,7 +79,15 @@ export interface DesignerProps {
  */
 export type DesignerTheme = 'system' | 'light' | 'dark'
 
-export function Designer({
+export function Designer({ wording, ...shell }: DesignerProps): ReactElement {
+  return (
+    <WordingProvider wording={wording}>
+      <Shell {...shell} />
+    </WordingProvider>
+  )
+}
+
+function Shell({
   initialDocument,
   kit,
   rendererKit,
@@ -83,7 +97,7 @@ export function Designer({
   onThemeChange,
   nonce,
   rawEditing = true,
-}: DesignerProps): ReactElement {
+}: Omit<DesignerProps, 'wording'>): ReactElement {
   const wording = useWording()
   const { say } = wording
   const idBase = useId()

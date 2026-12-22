@@ -1,0 +1,658 @@
+action.add
+action.advanced
+action.builtIn
+action.choose {event}
+action.code
+action.hint
+action.moveDown {action}
+action.moveUp {action}
+action.noEvents
+action.noSelection
+action.none
+action.onEvent {action} {event}
+action.parameters
+action.remove {action}
+actionName.announce
+actionName.clearValue
+actionName.emit
+actionName.focus
+actionName.halt
+actionName.setContext
+actionName.setValue
+actionName.validate
+actionProblem.builtIn
+actionProblem.effect
+actionProblem.failed
+actionProblem.notList
+actionProblem.parameters
+actionProblem.type
+actionProblem.unknownCode
+actionProblem.unreadable
+actionProblem.unreadableCode
+actionValue.asJson {value}
+actionValue.clearPayload
+actionValue.clearValue
+actionValue.current {value}
+actionValue.jsonOff
+actionValue.jsonOffWithValue {value}
+actionValue.none
+actionValue.notJsonList
+actionValue.notJsonObject
+actionValue.notList
+actionValue.notNumber
+actionValue.notObject
+actionValue.notWhole
+actionValue.payload
+actionValue.payloadType
+actionValue.tooLarge {limit}
+actionValue.tooSmall {limit}
+actionValue.value
+actionValue.valueType
+announcement.message
+answer.no
+answer.yes
+applyWhen.expression
+applyWhen.label
+applyWhen.unrecognised
+binding.choose {property}
+binding.condition
+binding.expression
+binding.other {kind}
+binding.translation
+binding.value
+border.bottom
+border.bottomLeft
+border.bottomRight
+border.color
+border.left
+border.right
+border.rounding
+border.sideValue {side} {value}
+border.style
+border.styleDashed
+border.styleDotted
+border.styleDouble
+border.styleNone
+border.styleSolid
+border.thickness
+border.top
+border.topLeft
+border.topRight
+canvas.clearData
+canvas.data
+canvas.diagnostics
+canvas.edit
+canvas.emptyHint
+canvas.emptyTitle
+canvas.errors
+canvas.noRenderer {component} {type}
+canvas.preview
+canvas.step
+canvas.validate
+choice.add
+choice.ascending
+choice.descending
+choice.fixed
+choice.label
+choice.moveDown {number}
+choice.moveUp {number}
+choice.none
+choice.notJson
+choice.notNumber
+choice.number {number}
+choice.order
+choice.remove {number}
+choice.translate {property}
+choice.translateHint
+choice.value
+choice.valueType
+code.lines {count}
+codeAction.add
+codeAction.body
+codeAction.exists {action}
+codeAction.heading
+codeAction.hint
+codeAction.namePlaceholder
+codeAction.newName
+codeAction.parameters
+comparison.and
+comparison.empty
+comparison.eq
+comparison.falsy
+comparison.gt
+comparison.gte
+comparison.in
+comparison.lt
+comparison.lte
+comparison.ne
+comparison.not
+comparison.notEmpty
+comparison.notIn
+comparison.or
+comparison.truthy
+component.addSibling {component}
+component.added {component}
+component.addedTo {component} {container}
+component.duplicate {component}
+component.duplicated {component} {copy}
+component.moveDown {component}
+component.moveUp {component}
+component.movedDown {component}
+component.movedIn {component}
+component.movedOut {component}
+component.movedTo {component} {container}
+component.movedUp {component}
+component.notAdded {component} {error}
+component.notAddedNoContainer {component}
+component.notAddedTooDeep {component} {count}
+component.notDuplicated {component}
+component.notMoved {component}
+component.notMovedTooDeep {component} {count}
+component.remove {component}
+component.removed {component}
+component.rootNotDuplicated
+component.selected {component}
+componentKey.label
+condition.add
+condition.combine
+condition.comparison
+condition.left
+condition.leftSource
+condition.negated {condition}
+condition.numbered {number} {subject}
+condition.options
+condition.optionsPlaceholder
+condition.outer {subject}
+condition.remove {number} {subject}
+condition.right
+condition.rightSource
+condition.subject
+condition.subjectSource
+condition.thisForm
+condition.thisRow
+css.align
+css.background
+css.border
+css.heading
+css.hint
+css.margin
+css.marginExample
+css.notApplied
+css.notAppliedBecause {names}
+css.padding
+css.paddingExample
+css.radius
+css.text
+css.textRefused
+css.unclosed
+css.unclosedBelow
+css.unclosedInAdvanced
+css.valueRefused
+css.width
+customEvent.name
+customEvent.payloadHeading
+customStyle.another {value}
+customStyle.anotherAdvanced {value}
+customStyle.color {value}
+customStyle.colorAdvanced {value}
+customStyle.size {value}
+customStyle.sizeAdvanced {value}
+customStyle.value {value}
+customStyle.valueAdvanced {value}
+dataKey.hint
+dataKey.label
+dataKey.submittedAs {component} {dataKey}
+dataType.choicesMixed {kinds}
+dataType.date
+dataType.file
+dataType.group
+dataType.label
+dataType.list
+dataType.mixJson
+dataType.mixNumber
+dataType.mixText
+dataType.mixYesNo
+dataType.moreChoices {count}
+dataType.none
+dataType.number
+dataType.other {type}
+dataType.refusesOne {choice} {type}
+dataType.refusesSeveral {choices} {type}
+dataType.repeats
+dataType.text
+dataType.yesNo
+dialog.close
+documentProblem.actionParams {place}
+documentProblem.css {place}
+documentProblem.dataKey {component} {problem}
+documentProblem.dataKeyEmpty {component}
+documentProblem.dataKeyNotText {component} {value}
+documentProblem.defaultLanguage {language}
+documentProblem.dialect {language}
+documentProblem.dialectNoCode
+documentProblem.direction {language} {value}
+documentProblem.directionNoCode {value}
+documentProblem.duplicateKey {key}
+documentProblem.emptyKey {type}
+documentProblem.emptyKeyNoType
+documentProblem.eventsNotLists {place}
+documentProblem.key {component} {problem}
+documentProblem.languageCodes
+documentProblem.languageNames
+documentProblem.needsArray {place}
+documentProblem.needsBody {place}
+documentProblem.needsConditions {place}
+documentProblem.needsKey {place}
+documentProblem.needsName {place}
+documentProblem.needsNumber {place}
+documentProblem.needsObject {place}
+documentProblem.needsOptions {place}
+documentProblem.needsPath {place}
+documentProblem.needsString {place}
+documentProblem.needsText {place}
+documentProblem.needsType {place}
+documentProblem.needsYesNo {place}
+documentProblem.noValue {place}
+documentProblem.notAction {place}
+documentProblem.notJson
+documentProblem.notNode {place}
+documentProblem.notObject
+documentProblem.notReference {place}
+documentProblem.notRule {place}
+documentProblem.referenceNoName {place}
+documentProblem.referenceParams {place}
+documentProblem.referenceType {action} {component} {value}
+documentProblem.rootChildren
+documentProblem.settings
+documentProblem.tooDeep {place}
+documentProblem.tooLarge {count}
+documentProblem.translations
+documentProblem.unknownAction {action} {component}
+documentProblem.unknownBuiltIn {action} {component}
+documentProblem.unknownEvent {component} {event}
+documentProblem.unlisted {allowed} {place} {value}
+documentProblem.unsafe
+documentProblem.version {version}
+evaluator.applyWhen
+evaluator.property
+evaluator.rule
+evaluator.showWhen
+expression.name {subject}
+fixedSize.a3
+fixedSize.a4
+fixedSize.custom
+fixedSize.dimensions {height} {width}
+fixedSize.group
+fixedSize.height
+fixedSize.hint
+fixedSize.landscape
+fixedSize.legal
+fixedSize.letter
+fixedSize.orientation
+fixedSize.outOfRange {max} {min}
+fixedSize.paper
+fixedSize.portrait
+fixedSize.width
+font.custom {font}
+font.default
+font.label
+font.monospace
+font.sansSerif
+font.serif
+font.system
+form.density
+form.densityComfortable
+form.densityCompact
+form.densityInherited
+form.name
+formData.clipboardRefused
+formData.copied
+formData.copy
+formData.hint
+formData.json
+formData.noClipboard
+formData.selectAll
+formData.title
+guard.always
+guard.condition
+guard.expression
+guard.never
+guard.nothingToTest
+icon.alert
+icon.box
+icon.button
+icon.card
+icon.checkbox
+icon.chevron
+icon.copy
+icon.date
+icon.divider
+icon.file
+icon.grid
+icon.heading
+icon.image
+icon.link
+icon.mobile
+icon.none
+icon.number
+icon.paragraph
+icon.plus
+icon.progress
+icon.radio
+icon.repeat
+icon.screen
+icon.select
+icon.stack
+icon.switch
+icon.tablet
+icon.tabs
+icon.text
+icon.textarea
+icon.trash
+image.badAddress
+image.badFile
+image.embed
+image.embedded
+image.hint
+image.notAllowed
+image.notLoaded
+image.placeholder
+image.preview
+image.remove
+image.unreadable
+image.unsupported
+inspector.actions
+inspector.properties
+inspector.rules
+inspector.style
+inspector.tabs
+json.apply
+json.clipboardRefused
+json.copy
+json.document
+json.documentCopied
+json.download
+json.fileLoaded {file}
+json.fileReading {file}
+json.fileTooLarge
+json.fileUnreadable
+json.import
+json.importHint
+json.invalid
+json.noClipboard
+json.revert
+json.schema
+json.schemaCopied
+json.schemaHint
+json.schemaLoss {component} {rule}
+json.schemaLosses {losses}
+json.text
+json.title
+json.views
+keyProblem.characters
+keyProblem.empty
+keyProblem.notText
+keyProblem.reserved {key}
+keyProblem.tooLong {count}
+language.add
+language.code
+language.codeNeeded
+language.default
+language.defaultNamed {language}
+language.exists {language}
+language.heading
+language.name
+language.namePlaceholder
+language.remove {language}
+language.rightToLeft
+language.rightToLeftNamed {language}
+language.scriptUnsupported
+leftPane.components
+leftPane.settings
+leftPane.tabs
+leftPane.tree
+message.dismiss
+name.numbered {name} {number}
+operand.field
+operand.none
+operand.value
+operand.websiteValue
+palette.add {component}
+palette.custom
+palette.display
+palette.empty
+palette.feedback
+palette.inputs
+palette.layout
+palette.navigation
+palette.noMatch {search}
+palette.search
+palette.selection
+pane.close {pane}
+pane.hide {pane}
+pane.makeNarrower {pane}
+pane.makeWider {pane}
+pane.narrower
+pane.pixels {count}
+pane.properties
+pane.resize {pane}
+pane.resizeHint
+pane.resized {count} {pane}
+pane.show {pane}
+pane.structure
+pane.wider
+pane.width {pane}
+parameters.notJson
+parameters.notObject
+patternProblem.invalid
+patternProblem.tooComplex
+patternProblem.tooLong {count}
+preview.action {action}
+preview.actionFailed {problem}
+preview.codeAction {action}
+preview.codeActionUnnamed
+preview.event {event}
+preview.invalid {count}
+preview.submitted
+preview.tooManySteps {count}
+preview.valid
+properties.advanced
+properties.noSelection
+properties.notInKit {type}
+property.default
+property.missing {alternative} {property}
+property.modified
+property.reset
+property.resetNamed {property}
+quote.text {text}
+readOnly.code
+readOnly.expressions
+readOnly.json
+region.canvas
+region.panes
+renameProblem.gone {component}
+renameProblem.taken {key}
+rowProblem.comparesFormAsRow {component} {field}
+rowProblem.comparesNoRow {component} {field}
+rowProblem.comparesOuterRow {component} {field}
+rowProblem.comparesRowAsForm {component} {field}
+rowProblem.testsFormAsRow {component} {field}
+rowProblem.testsNoRow {component} {field}
+rowProblem.testsOuterRow {component} {field}
+rowProblem.testsRowAsForm {component} {field}
+rowProblem.tooDeep {component}
+rule.chooseField
+rule.compareWith
+rule.expression
+rule.expressionHint
+rule.fieldInForm {field}
+rule.fieldInRow {field}
+rule.message
+rule.pattern
+rule.patternNotExported {portable}
+rule.remove {rule}
+rule.unreadable
+rule.unreadableCorrectable
+rule.unreadableGuarded
+rule.unreadableGuardedCorrectable
+rule.value
+rule.valueUnreadable
+rule.valueUnreadableGuarded
+ruleName.after
+ruleName.custom
+ruleName.email
+ruleName.matches
+ruleName.max
+ruleName.maxItems
+ruleName.maxLength
+ruleName.min
+ruleName.minItems
+ruleName.minLength
+ruleName.pattern
+ruleName.required
+ruleName.unrecognised
+ruleName.unrecognisedNamed {rule}
+ruleName.url
+ruleName.uuid
+rules.add
+rules.choose
+rules.heading
+rules.mayBeEmpty {rule}
+rules.needsField {rule}
+rules.noData {component}
+rules.noSelection
+rules.none
+rules.otherTypes
+rules.whileTyping
+schemaLoss.earliest {component}
+schemaLoss.latest {component}
+schemaLoss.replaced {component} {dataKey}
+schemaLoss.rule {component}
+schemaLoss.type {component}
+selection.addSibling
+selection.cleared
+selection.duplicate
+selection.hidden
+selection.moveDown
+selection.moveUp
+selection.remove
+selection.unnamed
+showWhen.label
+showWhen.unrecognised
+spacing.bottom
+spacing.heading
+spacing.inside
+spacing.insideBottom
+spacing.insideLeft
+spacing.insideRight
+spacing.insideTop
+spacing.left
+spacing.outside
+spacing.outsideBottom
+spacing.outsideLeft
+spacing.outsideRight
+spacing.outsideTop
+spacing.right
+spacing.top
+starterText.choice {number}
+starterText.entry
+starterText.item
+starterText.quantity
+starterText.response
+starterText.sectionTitle
+starterText.statistic {number}
+startingLayout.entry
+startingLayout.entryHint
+startingLayout.group
+startingLayout.section
+startingLayout.sectionHint
+startingLayout.statistics
+startingLayout.statisticsHint
+stop.reason
+style.alignmentHint
+style.appearance
+style.appliesTo
+style.backgroundAndBorder
+style.backgroundColor
+style.backgroundImage
+style.chooseColor {property}
+style.custom
+style.default
+style.desktopOnly
+style.deviceHint
+style.either {first} {second}
+style.everyWidth
+style.everyWidthHint
+style.fromComponent
+style.mobileOnly
+style.noSelection
+style.notColor
+style.notSize
+style.other {value}
+style.tabletOnly
+style.textColor
+style.textSize
+style.unit {property}
+style.width
+targetComponent.label
+targetComponent.none
+targetComponent.unavailable {component}
+targetField.label
+targetField.locked
+targetField.noFields
+targetField.none
+targetField.row
+targetField.rowAtLevel {number}
+targetField.rowHint
+targetField.unavailable {field}
+textAlign.center
+textAlign.label
+textAlign.left
+textAlign.right
+textFormat.bold
+textFormat.italic
+textFormat.label
+textFormat.strikethrough
+textFormat.underline
+theme.dark
+theme.light
+theme.system
+toolbar.defaultLanguage
+toolbar.json
+toolbar.language
+toolbar.redo
+toolbar.save
+toolbar.theme
+toolbar.undo
+translation.default
+translation.hint
+translation.key
+translation.use {text}
+tree.down
+tree.hint
+tree.in
+tree.moveDownNothing
+tree.moveIn {component}
+tree.moveInNothing
+tree.moveOut {component}
+tree.moveOutNothing
+tree.moveUpNothing
+tree.moves
+tree.name
+tree.out
+tree.up
+validation.scope
+valueType.empty
+valueType.group
+valueType.json
+valueType.list
+valueType.number
+valueType.text
+valueType.yesNo
+viewport.choose
+viewport.desktop
+viewport.fixed
+viewport.mobile
+viewport.tablet
+websiteValue.hint
+websiteValue.name

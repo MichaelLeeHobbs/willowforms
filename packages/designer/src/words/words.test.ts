@@ -90,6 +90,15 @@ describe('a counted entry', () => {
     expect(say('pl', { 'pane.pixels': { other: '{count} px' } }, pixels(1))).toBe('1 px')
   })
 
+  it.each([
+    ['en', 1000, '1000 px'],
+    ['en', 1_000_000, '1,000,000 px'],
+    ['de', 1_000_000, '1.000.000 px'],
+    ['de_DE', 1_000_000, '1,000,000 px'],
+  ])('groups the digits of a large count as %s does: %d', (language, count, text) => {
+    expect(say(language, { 'pane.pixels': '{count} px' }, pixels(count))).toBe(text)
+  })
+
   it('takes one string for every count', () => {
     expect(say('ja', { 'pane.pixels': '{count}ピクセル' }, pixels(1))).toBe('1ピクセル')
   })
@@ -148,6 +157,37 @@ describe('the attributes of one element', () => {
   it('are all in English, and marked, when it lacks one, because an element has one `lang`', () => {
     const { attrs } = wordingOf({ language: 'de', words: { 'toolbar.undo': 'Zurück' } })
     expect(attrs(given)).toEqual({ 'aria-label': 'Undo', title: 'Redo', lang: 'en' })
+  })
+})
+
+describe('the attributes of one element that name another word', () => {
+  const { attrs } = wordingOf({
+    language: 'de',
+    words: { 'rules.needsField': '{rule} (braucht ein Feld)' },
+  })
+
+  it('are in English when the host lacks only the word inside', () => {
+    const rule = word('ruleName.matches')
+    expect(attrs({ title: word('rules.needsField', { rule }) })).toEqual({
+      title: 'Matches field (needs another field)',
+      lang: 'en',
+    })
+  })
+
+  it('are in the host language when its sentence leaves the missing word out', () => {
+    const short = wordingOf({ language: 'de', words: { 'rules.needsField': 'braucht ein Feld' } })
+    const rule = word('ruleName.matches')
+    expect(short.attrs({ title: word('rules.needsField', { rule }) })).toEqual({
+      title: 'braucht ein Feld',
+    })
+  })
+
+  it('are in English when the word is one of a list', () => {
+    const allOf = ['width', word('ruleName.matches')]
+    expect(attrs({ title: word('rules.needsField', { rule: { allOf } }) })).toEqual({
+      title: 'width and Matches field (needs another field)',
+      lang: 'en',
+    })
   })
 })
 

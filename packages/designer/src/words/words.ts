@@ -1,4 +1,5 @@
 import { isRecord } from '@willowforms/core'
+import { countText } from '@willowforms/core/internal'
 import type { Place, PlaceholdersIn, Problem } from '@willowforms/core/internal'
 
 import { ENGLISH } from './english.js'
@@ -11,14 +12,14 @@ export type CountedWords = { readonly other: string } & {
 export type WordKey = keyof typeof ENGLISH
 
 /** Every word of the designer's own interface. An entry that holds a `{count}` can give plural forms. */
-type DesignerWords = {
+export type DesignerWords = {
   readonly [K in WordKey]: 'count' extends PlaceholdersOf<K> ? string | CountedWords : string
 }
 
 export interface DesignerWording {
   /** The BCP 47 language tag of `words`. */
   language: string
-  /** A key left out, or left blank, shows in English and is marked as English. */
+  /** A key left out, or left blank, shows in English, marked as English where the mark covers nothing else. */
   words: { readonly [K in WordKey]?: DesignerWords[K] | undefined }
 }
 
@@ -137,7 +138,9 @@ function listFormatOf(language: string, plain = false): Intl.ListFormat {
   return new Intl.ListFormat('en-GB', { type: 'unit' })
 }
 
-export function wordingOf({ language, words }: DesignerWording): Wording {
+export function wordingOf({ language, words: given }: DesignerWording): Wording {
+  // A table a host loads can fail to arrive.
+  const words: DesignerWording['words'] = isRecord(given) ? given : {}
   const plurals = pluralsOf(language)
   const fallback = isEnglish(language) ? language : 'en'
   const rightToLeft = Object.values(words)
@@ -162,6 +165,8 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
     value: Fill | boolean | null | undefined,
     used: string,
   ): Part[] => {
+    if (name === 'count' && typeof value === 'number')
+      return [{ name, value: countText(value, used) }]
     const asItIs = [{ name, value: textOf(value) }]
     if (typeof value === 'string') return asItIs
     if (typeof value !== 'object' || value === null) return asItIs
@@ -214,9 +219,14 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
     return message.map((each) => sayIn(each, inEnglish)).join('')
   }
 
-  const wordsIn = (message: Message | undefined): Word[] => {
-    if (message === undefined || typeof message === 'string') return []
-    return isWord(message) ? [message] : message.flatMap(wordsIn)
+  /** Every word drawn for a message, those inside the values its sentence uses too. */
+  const wordsIn = (said: unknown): Word[] => {
+    if (Array.isArray(said)) return said.flatMap(wordsIn)
+    if (!isRecord(said)) return []
+    if (!isWord(said)) return wordsIn(said['allOf'])
+    const { template } = read(said)
+    const used = Object.entries(said.values).filter(([name]) => template.includes('{' + name + '}'))
+    return [said, ...used.flatMap(([, value]) => wordsIn(value))]
   }
 
   return {

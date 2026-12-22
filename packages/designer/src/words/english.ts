@@ -672,8 +672,10 @@ export const ENGLISH = {
     one: 'Check {count} field before submitting.',
     other: 'Check {count} fields before submitting.',
   },
-  'preview.tooManySteps':
-    'Preview checks at most {limit} steps and this form names at least that many, so it cannot say every answer is valid.',
+  'preview.tooManySteps': {
+    other:
+      'Preview checks at most {count} steps and this form names at least that many, so it cannot say every answer is valid.',
+  },
   'preview.valid': 'All answers are valid.',
   'preview.submitted': 'Form is valid. Submission simulated; no data was sent.',
   'preview.event': 'Event “{event}” requested. Preview only; no data was sent.',

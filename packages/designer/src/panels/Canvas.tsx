@@ -319,7 +319,7 @@ export function Canvas({
     const unchecked = steps.length >= MAX_CONTEXT_VALUES
     const notes: Word[] = []
     if (count > 0) notes.push(word('preview.invalid', { count }))
-    if (unchecked) notes.push(word('preview.tooManySteps', { limit: MAX_CONTEXT_VALUES }))
+    if (unchecked) notes.push(word('preview.tooManySteps', { count: MAX_CONTEXT_VALUES }))
     if (notes.length === 0) notes.push(word('preview.valid'))
     setValidated(true)
     return {
