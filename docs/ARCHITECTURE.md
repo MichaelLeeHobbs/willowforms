@@ -151,6 +151,7 @@ without somebody saying so:
   pointer-events: auto;
 }
 
+.fs-canvas__surface [data-fs-form],
 .fs-canvas__surface [data-fs-key] {
   scrollbar-color: ...;
   scrollbar-width: ...;

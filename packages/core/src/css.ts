@@ -50,6 +50,9 @@ function closesWhatItOpens(text: string): boolean {
   return quote === undefined && closers.length === 0
 }
 
+/** A named element is drawn above the page while the host runs a view transition, outside the form. */
+const LIFTED = /(?<![\w-])view-transition-name\s*:/i
+
 /** Refuses rather than cleans up: a partly kept rule means something its author did not write. */
 export function safeDeclarations(text: string | undefined): string | undefined {
   // Documents are external data; a non-string style is simply unusable.
@@ -59,6 +62,7 @@ export function safeDeclarations(text: string | undefined): string | undefined {
   if (FORBIDDEN.test(trimmed)) return undefined
   if (!closesWhatItOpens(trimmed)) return undefined
   if (FETCHING.test(trimmed)) return undefined
+  if (LIFTED.test(trimmed)) return undefined
   return trimmed
 }
 
