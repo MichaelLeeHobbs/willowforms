@@ -17,6 +17,7 @@ import {
 } from '@willowforms/core'
 import type { JsonValue } from '@willowforms/core'
 import {
+  autofillProps,
   bool,
   changed,
   fillText,
@@ -25,6 +26,7 @@ import {
   numberInputValue,
   requiredProps,
   str,
+  useRowFocus,
 } from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
@@ -81,12 +83,14 @@ function Repeater({
   const messageId = id + '-message'
   const rows = Array.isArray(value) ? value : []
   const renderedRows = Children.toArray(children)
+  const { list, addButton, removing } = useRowFocus(rows.length)
   const title = str(props['label'])
   const label = str(props['label'], node.dataKey ?? node.key)
   const column = { flexDirection: 'column', gap: num(props['gap'], 16) } as const
   return (
     <div {...nodeProps} className="fsh-stack" style={{ ...backgroundImageStyle(props), ...column }}>
       <div
+        ref={list}
         role="group"
         className="fsh-stack"
         style={column}
@@ -110,7 +114,10 @@ function Repeater({
                   label,
                   number: String(index + 1),
                 })}
-                onClick={() => onChange(rows.filter((_, other) => other !== index))}
+                onClick={(event) => {
+                  removing(event.currentTarget)
+                  onChange(rows.filter((_, other) => other !== index))
+                }}
               >
                 {str(props['removeText'], REPEATER_TEXT.removeText)}
               </button>
@@ -119,6 +126,7 @@ function Repeater({
         ))}
       </div>
       <button
+        ref={addButton}
         type="button"
         className="fsh-button fsh-button--outline fsh-repeater__add"
         disabled={rows.length >= limits.max}
@@ -269,6 +277,7 @@ function TextFieldNode({
     id,
     className: 'fsh-input',
     placeholder: str(props['placeholder']),
+    ...autofillProps(props['autocomplete']),
     disabled: bool(props['disabled']),
     value: jsonToString(value),
     'aria-invalid': error ? true : undefined,
@@ -413,6 +422,7 @@ function SelectNode({
       <select
         id={id}
         className="fsh-input"
+        {...autofillProps(props['autocomplete'])}
         disabled={bool(props['disabled'])}
         value={selectedOption(options, value)}
         aria-invalid={error ? true : undefined}
@@ -600,6 +610,7 @@ function TextAreaNode({
         className="fsh-input"
         rows={num(props['rows'], 4)}
         placeholder={str(props['placeholder'])}
+        {...autofillProps(props['autocomplete'])}
         disabled={bool(props['disabled'])}
         value={jsonToString(value)}
         aria-invalid={error ? true : undefined}
@@ -801,6 +812,7 @@ function DatePickerNode({
       <input
         id={id}
         type="date"
+        {...autofillProps(props['autocomplete'])}
         className="fsh-input"
         min={str(props['min']) || undefined}
         max={str(props['max']) || undefined}

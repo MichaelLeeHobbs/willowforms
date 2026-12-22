@@ -429,7 +429,7 @@ const CONTRACT_RULES = 27
  * matches neither half of the pattern below, so it would be an obligation this count
  * never sees.
  */
-const CONTRACT_RULES_PER_KIT = 60
+const CONTRACT_RULES_PER_KIT = 62
 
 /** Courtesies these two kits keep, not obligations on a third-party kit. */
 const NOT_OBLIGATIONS = ['the two kits in this repository agree', 'a default copied between kits']
@@ -509,6 +509,15 @@ describe('the kit contract table', () => {
 
     // The fixed counts catch a test and an unrelated table row deleted
     // together, which leaves the table and the suite equal to each other.
+  })
+
+  it('KIT-OBL-26: says of every rule whether it binds every kit or only these two', () => {
+    const rows = [
+      ...read('docs/spec/02-kit-contract.md').matchAll(/^\| Rule .*(?:\n\|.*)+/gm),
+    ].flatMap(([table]) => table.split('\n').slice(2))
+
+    expect(rows).toHaveLength(CONTRACT_RULES + CONTRACT_RULES_PER_KIT)
+    expect(rows.filter((row) => !/\| (?:Every kit|These two) +\|$/.test(row))).toEqual([])
   })
 })
 

@@ -22,7 +22,19 @@ A kit brings its own theming or inherits its component library's. `@willowforms/
 its own because MUI's `ThemeProvider` already owns that; `@willowforms/kit-html` has a full set because
 nothing else does.
 
-One exception in `@willowforms/kit-mui`: its TextField and TextArea draw a placeholder in the theme's `text.secondary` at full opacity, because MUI's default, the text colour at 0.42 opacity, measures about 2.6:1 on a light field (issue 521). A host restyles it through `palette.text.secondary`; a placeholder rule in the host theme's component overrides loses to the kit's.
+Two exceptions in `@willowforms/kit-mui`. Its TextField and TextArea draw a placeholder in the theme's `text.secondary` at full opacity, because MUI's default, the text colour at 0.42 opacity, measures about 2.6:1 on a light field (issue 521). A host restyles it through `palette.text.secondary`; a placeholder rule in the host theme's component overrides loses to the kit's.
+
+The other is what a control or a notice shows at rest. Material UI draws a field's outline at 1.74:1 on its own light page, an off Switch's track at 2.68:1 and a light warning Alert's icon at 2.6:1, under the 3:1 WCAG 2.2 asks for. The kit draws that outline and that track in Material UI's own line colour at 0.45 opacity, in place of 0.23 and 0.38 (0.3 in the dark), and that icon in the theme's `warning.dark`. Each gives way to a host's theme: a component override or variant that colours it, a palette or CSS variable set in the theme, and, for the track, any override of Material UI's Switch. Hover, focus, error, disabled and on keep Material UI's colours and the kit's focus ring. A theme with `modularCssLayers` keeps Material UI's own resting colours, because that option puts every override above the states Material UI draws. Hosts that want Material UI's own faint outline set it as a component override:
+
+```ts
+createTheme({
+  components: {
+    MuiOutlinedInput: {
+      styleOverrides: { notchedOutline: { borderColor: 'rgba(0, 0, 0, 0.23)' } },
+    },
+  },
+})
+```
 
 That ownership boundary does not make the toolbar a dead end. `Designer` accepts a controlled `theme`
 and reports toolbar choices through `onThemeChange`; an embedding host uses that event to update its kit

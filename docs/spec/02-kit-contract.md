@@ -107,6 +107,8 @@ anything else.
 
 `required` is supplied by `FormRenderer` using the same guard evaluation as validation, including conditional rules in repeated rows. Kits apply it to the actual control or radiogroup. It is optional for compatibility with hosts that invoke kit components directly; without it, kits can only establish unconditional required rules from the node.
 
+A component is drawn again only when something in this list changes, so a keystroke in one field of a long form does not redraw the others. `props` and `itemLimits` are compared by content and the rest by identity. `onChange` and the handlers in `events` stay the same functions from one render to the next, and always act on the latest answers. `navigation` stays the same object until the position or a neighbouring step changes. A component that reads anything else while it draws, such as the page or a variable of its own, has to subscribe to it, as React asks of any component.
+
 ## Rules every kit must satisfy
 
 Every kit must pair compatible metadata and renderers, render the components it offers, preserve node identity and container structure, report answers correctly, and satisfy the accessibility requirements below. The kit implements the components and properties it declares; it need not reproduce this repository's full catalogue.
@@ -117,108 +119,112 @@ Icons are optional for third-party kits. A renderer used internally or by existi
 
 The two tables below record the checks in `test/kit-contract.test.tsx` for this repository's HTML and MUI kits. They include reference-kit choices, such as full catalogue correspondence and palette icons, as well as universal integration obligations. A third-party kit should adapt the applicable fixtures to its declared vocabulary; this suite is not a published generic kit-certification runner.
 
+The Binds column says which is which. **Every kit** marks an obligation on any kit that has the component or property the rule names. **These two** marks what only the shipped kits answer to: a choice of presentation or catalogue, or a check that this suite drives what it claims to.
+
 There are two tables. This one is the obligations checked inside the per-kit block; the one after it is
 the rules that are driven per kit from outside that block, which for a long time were written down
 nowhere -- so a third-party kit author budgeted against this table, added their kit as instructed, and
 met a suite naming rules that did not exist on paper. Both counts are checked against the suite by
 `test/docs.test.ts`.
 
-| Rule                                                             | Why                                                                          |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Both halves declare the same `id`                                | A mismatched pairing is otherwise impossible to spot                         |
-| Every palette entry has a renderer                               | A component that cannot render should not be offered                         |
-| Every reference-kit renderer has matching metadata               | Keeps this repository's authoring and rendering catalogues aligned           |
-| At least one component is a container                            | Nothing can be composed otherwise                                            |
-| Component types are unique                                       | The type is the lookup key                                                   |
-| Every data-bound component declares a `dataType`                 | The Rules tab has nothing to validate against otherwise                      |
-| Every prop schema has a name and a label                         | An unlabelled row in the panel is unusable                                   |
-| Every `select` editor supplies options                           | An empty picker is a dead end                                                |
-| Every renderer puts `data-fs-key` in the DOM                     | The designer cannot select it otherwise                                      |
-| Every renderer puts `data-fs-scope` in the DOM                   | Two forms on one page otherwise share a key namespace, and each other's CSS  |
-| Containers render children inside themselves                     | Rendering them outside breaks drop targeting                                 |
-| Data-bound components survive an absent value                    | A freshly dropped field has no data yet                                      |
-| Every data-bound component displays its error                    | A failed submit that says nothing is the worst outcome                       |
-| The message carries `role="alert"` when it errors                | A silent failure is announced to nobody                                      |
-| Every control describes itself by an element that already exists | A description added with the error is announced late or not at all           |
-| Exactly one component is the root, and it is not in the palette  | The root exists already; a second one nests a screen in a screen             |
-| Every reference-kit palette entry declares an icon               | Keeps the shipped palette presentation consistent                            |
-| A RadioItem child can be selected in its group                   | A child that looks like an option and answers nothing is worse than no child |
-| The palette index has no colliding types                         | The type is how a node finds its renderer                                    |
-| A length-valued prop is CSS pixels                               | A number that means two things is a document that renders two ways           |
-| Two different lengths render differently                         | A kit hard-coding the tested value would satisfy the rule above              |
-| Every length-valued prop the kit declares is driven              | The rows were hand-written, so a prop escaped by not being listed            |
-| There are lengths to drive at all                                | A derived list that came back empty would report a clean sweep of nothing    |
-| A radio group carries `role="radiogroup"`                        | A `<fieldset>` maps to `group`, which has no invalid or required state       |
-| A required control is marked where a screen reader reads it      | A marking inside `aria-hidden` reaches nobody                                |
-| A progress value that is not a number is not reported            | `NaN` is a number, and `aria-valuenow="NaN"` is worse than none              |
-| A progress value that is one still is                            | A bar that reported nothing would satisfy the rule above                     |
+| Rule                                                             | Why                                                                          | Binds     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------- |
+| Both halves declare the same `id`                                | A mismatched pairing is otherwise impossible to spot                         | Every kit |
+| Every palette entry has a renderer                               | A component that cannot render should not be offered                         | Every kit |
+| Every reference-kit renderer has matching metadata               | Keeps this repository's authoring and rendering catalogues aligned           | These two |
+| At least one component is a container                            | Nothing can be composed otherwise                                            | Every kit |
+| Component types are unique                                       | The type is the lookup key                                                   | Every kit |
+| Every data-bound component declares a `dataType`                 | The Rules tab has nothing to validate against otherwise                      | Every kit |
+| Every prop schema has a name and a label                         | An unlabelled row in the panel is unusable                                   | Every kit |
+| Every `select` editor supplies options                           | An empty picker is a dead end                                                | Every kit |
+| Every renderer puts `data-fs-key` in the DOM                     | The designer cannot select it otherwise                                      | Every kit |
+| Every renderer puts `data-fs-scope` in the DOM                   | Two forms on one page otherwise share a key namespace, and each other's CSS  | Every kit |
+| Containers render children inside themselves                     | Rendering them outside breaks drop targeting                                 | Every kit |
+| Data-bound components survive an absent value                    | A freshly dropped field has no data yet                                      | Every kit |
+| Every data-bound component displays its error                    | A failed submit that says nothing is the worst outcome                       | Every kit |
+| The message carries `role="alert"` when it errors                | A silent failure is announced to nobody                                      | Every kit |
+| Every control describes itself by an element that already exists | A description added with the error is announced late or not at all           | Every kit |
+| Exactly one component is the root, and it is not in the palette  | The root exists already; a second one nests a screen in a screen             | Every kit |
+| Every reference-kit palette entry declares an icon               | Keeps the shipped palette presentation consistent                            | These two |
+| A RadioItem child can be selected in its group                   | A child that looks like an option and answers nothing is worse than no child | Every kit |
+| The palette index has no colliding types                         | The type is how a node finds its renderer                                    | Every kit |
+| A length-valued prop is CSS pixels                               | A number that means two things is a document that renders two ways           | Every kit |
+| Two different lengths render differently                         | A kit hard-coding the tested value would satisfy the rule above              | Every kit |
+| Every length-valued prop the kit declares is driven              | The rows were hand-written, so a prop escaped by not being listed            | These two |
+| There are lengths to drive at all                                | A derived list that came back empty would report a clean sweep of nothing    | These two |
+| A radio group carries `role="radiogroup"`                        | A `<fieldset>` maps to `group`, which has no invalid or required state       | Every kit |
+| A required control is marked where a screen reader reads it      | A marking inside `aria-hidden` reaches nobody                                | Every kit |
+| A progress value that is not a number is not reported            | `NaN` is a number, and `aria-valuenow="NaN"` is worse than none              | Every kit |
+| A progress value that is one still is                            | A bar that reported nothing would satisfy the rule above                     | Every kit |
 
 ### And the rules driven per kit from outside that block
 
 The same reference-kit suite drives these fixtures outside the per-kit block, some through tables of cases built from the kits and some in further blocks that run every case against each kit (editable repeaters, step navigation and action events). Component-specific cases apply when a kit implements the named component or equivalent behavior.
 
-| Rule                                                                          | Why                                                                                       |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A failing control is marked invalid                                           | A control that looks wrong and does not say so is announced as fine                       |
-| A required control is marked required                                         | WCAG 3.3.2, and the first anybody heard of it was a rejected submit                       |
-| An unrequired control is left unmarked                                        | Marking everything required would satisfy the rule above                                  |
-| A required question carries a visible mark, and an optional one does not      | A sighted person learned which answers were needed from a rejected submit                 |
-| A control leaves the native `required` attribute off                          | The browser would block a submit with its own message, beside the form's                  |
-| A data-bound control hands back what the person entered                       | A kit that drew every control and dropped every keystroke passed everything else          |
-| Every data-bound control has a driver in the rule above                       | A control with no driver is one that rule skips in silence                                |
-| A `Text` variant adds no classes of its own                                   | A document's string interpolated into a class name is a document styling the app          |
-| Two declared variants still render differently                                | Narrowing to nothing would satisfy the rule above                                         |
-| An unrecognised `Alert` severity still carries a role                         | A typo in a severity drew the banner and announced nothing                                |
-| An `Alert` that really is an error still announces itself                     | A kit that announced nothing would satisfy the rule above                                 |
-| Each `Alert` severity draws its own glyph, the reference kits' signal         | Stripe colour alone told a warning from a notice; visible text would do too               |
-| An `Alert` names its severity in the text a screen reader reads               | Its icon is decorative and its role names only an error, so a warning read like a notice  |
-| An `Alert` names its severity in the words the document sets                  | A fixed English word on a translated form is one no translator can change                 |
-| A `Link` and a crumb link to every address a document may use                 | Refusing every address would satisfy the rule below                                       |
-| A `Link` or a crumb with any other address is drawn as text                   | `javascript:` in a document is a document that runs code                                  |
-| An `Image` src carries no arbitrary scheme                                    | `javascript:` in a document is a document that runs code                                  |
-| An image with an ordinary address still renders                               | Refusing every address would satisfy the rule above                                       |
-| An `Image` with no alt text is still hidden from assistive technology         | Announcing it as an unlabelled image reads out nothing a person can use                   |
-| `Image` declares Decorative, off, and alt text that it waives                 | Without the switch a forgotten description and a deliberate one are the same empty string |
-| A Button or Link cleared to empty text still draws a built-in name            | A control with no text has no name                                                        |
-| A component whose options a document got wrong still renders                  | An option list is a document's list, and a document is data                               |
-| Every icon the kit declares draws a glyph                                     | A palette entry with a blank square reads as a broken build                               |
-| A heading whose document names no rank renders at the same rank in both kits  | The rank is the outline a screen reader navigates by, not a size                          |
-| A control holding a value that is not a string still shows it                 | `String(value)` answered `''` for a number, so a stored answer rendered as blank          |
-| A select still shows an option it can read                                    | Dropping every entry would satisfy the rule above                                         |
-| A select holding a number shows the option the data names                     | `str` answers `''` for a number, so a stored answer rendered as nothing                   |
-| A select shows nothing when the data names no option                          | Showing the first option would satisfy the rule above                                     |
-| A number field keeps every digit of a decimal typed one key at a time         | A value handed back as text rewrote the box, so `1.05` became `15`                        |
-| An option holding `null` or blank text shows as chosen only once chosen       | It rendered as `''`, an unanswered control's value, so it looked answered                 |
-| Two options of different types spelled alike submit and show their own values | Choosing `"1"` beside `1` submitted the number                                            |
-| A choice whose value is an object or array submits and shows that choice      | Every such option rendered as `''`, so each submitted the first one's value               |
-| A select's placeholder submits nothing beside object or array options         | It resolved to the first object option, so a required select passed unanswered            |
-| A `RadioItem` spelled like an option's position is the only one checked       | The option at that position answered alike, so picking one checked both                   |
-| A `RadioItem` spelled like an object option's position submits its own value  | It submitted the object option at that position                                           |
-| A `RadioItem` spelled like an option's declared value submits that value      | Reserving every item spelling would turn the item's answer into text                      |
-| A text answer saved beside an option holding the number it spells is shown    | An item's spelling took a position nothing renders, so the group looked unanswered        |
-| A field puts the seam on one element, not on a wrapper around it              | Two DOM shapes in one kit is two shapes for anything keyed off `data-fs-key`              |
-| `Breadcrumbs` declares the landmark name its renderer reads                   | A property no kit declares has no editor and no translation                               |
-| A breadcrumb landmark is named from the document                              | The English word on a component whose every other string is translatable                  |
-| A breadcrumb landmark still falls back when the document says nothing         | Reading the property must not cost the default                                            |
-| A `RadioItem` outside a `RadioGroup` is disabled                              | Alone it has no question to answer, and a checked one submits nothing                     |
-| A `RadioItem` inside a `RadioGroup` stays enabled                             | Disabling every item would satisfy the rule above                                         |
-| A `RadioItem` inside a disabled `RadioGroup` is disabled                      | An item that sets its own state can drop the one its group passes down                    |
-| Its own Disabled switch, off, does not enable an item in a disabled group     | Turning the switch on and off again left one live choice in a disabled question           |
-| A `RadioGroup` option valued empty text is unchosen before an answer          | An unanswered group reads as empty text, so that option looked chosen and was stuck       |
-| A `Repeater` adds and removes rows without crossing its authored bounds       | A row past `maxItems` is an answer validation refuses after the person typed it           |
-| Step navigation draws the position, Back and Next the renderer passes         | A kit that worked out its own position would count the branches the renderer skipped      |
-| A `Button` click dispatches its actions once, as one batch                    | The host acts on the batch; a second dispatch runs every effect twice                     |
-| A field event fires once, beside the ordinary data change                     | An event in place of the change loses the answer; one fired twice runs its effects twice  |
-| Every data-bound control raises one `onChange` for one answer                 | An author's action on that control silently does nothing, or runs twice                   |
-| A new answer from the host raises nothing                                     | An action that sets a value would raise the event that runs it again                      |
-| A `Button` or `Link` raises `onClick` for a click and for Enter               | A `Link` that only navigates drops the action the author put on it                        |
-| An event in a `Repeater` row names that row in its address                    | An action that writes back would change another person's row                              |
-| A control that declares `onFocus` or `onBlur` raises it                       | A declared event that never fires is an author's action that silently does nothing        |
-| A `Button` click reaches the host's action evaluator                          | A click that stops short leaves a code action the author wrote doing nothing              |
-| A `Repeater` draws its label once, above its rows, and names its group by it  | Without it a respondent sees an Add button and no word of what the list is for            |
-| A required `Repeater` is marked beside its label, outside the group's name    | The person is told the list is needed only once validation refuses the form               |
-| A `Repeater` with no label still names its group                              | An unnamed group is announced as nothing but a group                                      |
-| A `Step` with navigation is a group named by its position                     | The renderer moves focus to it, and the name is what a screen reader then says            |
+| Rule                                                                          | Why                                                                                       | Binds     |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------- |
+| A failing control is marked invalid                                           | A control that looks wrong and does not say so is announced as fine                       | Every kit |
+| A required control is marked required                                         | WCAG 3.3.2, and the first anybody heard of it was a rejected submit                       | Every kit |
+| An unrequired control is left unmarked                                        | Marking everything required would satisfy the rule above                                  | Every kit |
+| A required question carries a visible mark, and an optional one does not      | A sighted person learned which answers were needed from a rejected submit                 | Every kit |
+| A control leaves the native `required` attribute off                          | The browser would block a submit with its own message, beside the form's                  | Every kit |
+| A data-bound control hands back what the person entered                       | A kit that drew every control and dropped every keystroke passed everything else          | Every kit |
+| Every data-bound control has a driver in the rule above                       | A control with no driver is one that rule skips in silence                                | These two |
+| A `Text` variant adds no classes of its own                                   | A document's string interpolated into a class name is a document styling the app          | Every kit |
+| Two declared variants still render differently                                | Narrowing to nothing would satisfy the rule above                                         | Every kit |
+| An unrecognised `Alert` severity still carries a role                         | A typo in a severity drew the banner and announced nothing                                | Every kit |
+| An `Alert` that really is an error still announces itself                     | A kit that announced nothing would satisfy the rule above                                 | Every kit |
+| Each `Alert` severity draws its own glyph, the reference kits' signal         | Stripe colour alone told a warning from a notice; visible text would do too               | These two |
+| An `Alert` names its severity in the text a screen reader reads               | Its icon is decorative and its role names only an error, so a warning read like a notice  | Every kit |
+| An `Alert` names its severity in the words the document sets                  | A fixed English word on a translated form is one no translator can change                 | Every kit |
+| A `Link` and a crumb link to every address a document may use                 | Refusing every address would satisfy the rule below                                       | Every kit |
+| A `Link` or a crumb with any other address is drawn as text                   | `javascript:` in a document is a document that runs code                                  | Every kit |
+| An `Image` src carries no arbitrary scheme                                    | `javascript:` in a document is a document that runs code                                  | Every kit |
+| An image with an ordinary address still renders                               | Refusing every address would satisfy the rule above                                       | Every kit |
+| An `Image` with no alt text is still hidden from assistive technology         | Announcing it as an unlabelled image reads out nothing a person can use                   | Every kit |
+| `Image` declares Decorative, off, and alt text that it waives                 | Without the switch a forgotten description and a deliberate one are the same empty string | Every kit |
+| A Button or Link cleared to empty text still draws a built-in name            | A control with no text has no name                                                        | Every kit |
+| A component whose options a document got wrong still renders                  | An option list is a document's list, and a document is data                               | Every kit |
+| Every icon the kit declares draws a glyph                                     | A palette entry with a blank square reads as a broken build                               | Every kit |
+| A heading whose document names no rank renders at the same rank in both kits  | The rank is the outline a screen reader navigates by, not a size                          | These two |
+| A control holding a value that is not a string still shows it                 | `String(value)` answered `''` for a number, so a stored answer rendered as blank          | Every kit |
+| A select still shows an option it can read                                    | Dropping every entry would satisfy the rule above                                         | Every kit |
+| A select holding a number shows the option the data names                     | `str` answers `''` for a number, so a stored answer rendered as nothing                   | Every kit |
+| A select shows nothing when the data names no option                          | Showing the first option would satisfy the rule above                                     | Every kit |
+| A number field keeps every digit of a decimal typed one key at a time         | A value handed back as text rewrote the box, so `1.05` became `15`                        | Every kit |
+| An option holding `null` or blank text shows as chosen only once chosen       | It rendered as `''`, an unanswered control's value, so it looked answered                 | Every kit |
+| Two options of different types spelled alike submit and show their own values | Choosing `"1"` beside `1` submitted the number                                            | Every kit |
+| A choice whose value is an object or array submits and shows that choice      | Every such option rendered as `''`, so each submitted the first one's value               | Every kit |
+| A select's placeholder submits nothing beside object or array options         | It resolved to the first object option, so a required select passed unanswered            | Every kit |
+| A `RadioItem` spelled like an option's position is the only one checked       | The option at that position answered alike, so picking one checked both                   | Every kit |
+| A `RadioItem` spelled like an object option's position submits its own value  | It submitted the object option at that position                                           | Every kit |
+| A `RadioItem` spelled like an option's declared value submits that value      | Reserving every item spelling would turn the item's answer into text                      | Every kit |
+| A text answer saved beside an option holding the number it spells is shown    | An item's spelling took a position nothing renders, so the group looked unanswered        | Every kit |
+| A field puts the seam on one element, not on a wrapper around it              | Two DOM shapes in one kit is two shapes for anything keyed off `data-fs-key`              | Every kit |
+| `Breadcrumbs` declares the landmark name its renderer reads                   | A property no kit declares has no editor and no translation                               | Every kit |
+| A breadcrumb landmark is named from the document                              | The English word on a component whose every other string is translatable                  | Every kit |
+| A breadcrumb landmark still falls back when the document says nothing         | Reading the property must not cost the default                                            | Every kit |
+| A `RadioItem` outside a `RadioGroup` is disabled                              | Alone it has no question to answer, and a checked one submits nothing                     | Every kit |
+| A `RadioItem` inside a `RadioGroup` stays enabled                             | Disabling every item would satisfy the rule above                                         | Every kit |
+| A `RadioItem` inside a disabled `RadioGroup` is disabled                      | An item that sets its own state can drop the one its group passes down                    | Every kit |
+| Its own Disabled switch, off, does not enable an item in a disabled group     | Turning the switch on and off again left one live choice in a disabled question           | Every kit |
+| A `RadioGroup` option valued empty text is unchosen before an answer          | An unanswered group reads as empty text, so that option looked chosen and was stuck       | Every kit |
+| A `Repeater` adds and removes rows without crossing its authored bounds       | A row past `maxItems` is an answer validation refuses after the person typed it           | Every kit |
+| Removing a `Repeater` row leaves focus on or in the list                      | The pressed button leaves with its row, and the browser drops focus to the page           | Every kit |
+| A `Repeater` takes focus itself while it has too many rows for Add            | Focusing a disabled Add button does nothing, and focus drops to the page                  | Every kit |
+| Step navigation draws the position, Back and Next the renderer passes         | A kit that worked out its own position would count the branches the renderer skipped      | Every kit |
+| A `Button` click dispatches its actions once, as one batch                    | The host acts on the batch; a second dispatch runs every effect twice                     | Every kit |
+| A field event fires once, beside the ordinary data change                     | An event in place of the change loses the answer; one fired twice runs its effects twice  | Every kit |
+| Every data-bound control raises one `onChange` for one answer                 | An author's action on that control silently does nothing, or runs twice                   | Every kit |
+| A new answer from the host raises nothing                                     | An action that sets a value would raise the event that runs it again                      | Every kit |
+| A `Button` or `Link` raises `onClick` for a click and for Enter               | A `Link` that only navigates drops the action the author put on it                        | Every kit |
+| An event in a `Repeater` row names that row in its address                    | An action that writes back would change another person's row                              | Every kit |
+| A control that declares `onFocus` or `onBlur` raises it                       | A declared event that never fires is an author's action that silently does nothing        | Every kit |
+| A `Button` click reaches the host's action evaluator                          | A click that stops short leaves a code action the author wrote doing nothing              | Every kit |
+| A `Repeater` draws its label once, above its rows, and names its group by it  | Without it a respondent sees an Add button and no word of what the list is for            | Every kit |
+| A required `Repeater` is marked beside its label, outside the group's name    | The person is told the list is needed only once validation refuses the form               | Every kit |
+| A `Repeater` with no label still names its group                              | An unnamed group is announced as nothing but a group                                      | Every kit |
+| A `Step` with navigation is a group named by its position                     | The renderer moves focus to it, and the name is what a screen reader then says            | Every kit |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two
@@ -316,9 +322,9 @@ definitions and CSS, with no dependencies beyond React.
 2. Spread `nodeProps` in every renderer.
 3. Give the root component the type `Screen`. `createDocument` and `emptyRoot` always make a `Screen` node, so a kit whose root has another name draws every new form as its `fallback` or, without one, as a "No renderer" notice above the form's fields.
 4. Pass every address a document supplies through `safeHref` before it reaches an `href`, and every image address through `safeImageSource` before it reaches a `src`. Both are exported by `@willowforms/core` and return `undefined` for an address they refuse. The renderer hands a kit its props unfiltered, and a form author is not always the person deploying the form, so a kit that skips this can let a document run a `javascript:` address in the host's page. See the [threat model](../THREAT_MODEL.md).
-5. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
+5. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; the ones the Binds column marks **These two** are specific to the shipped kits.
 
-`@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `numberInputValue` (the `value` for a number input: a finite number as a number, anything else as text), `requiredProps` (`aria-required` for a required field), `changed` (report a value to `onChange`, then to the node's `onChange` event), `fillText` (core's: replace `{name}` placeholders in a document's text, leaving unknown ones as written) and `headingLevel` (a Heading's `level` as `h1` to `h6`, and `h2` for anything else). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
+`@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `numberInputValue` (the `value` for a number input: a finite number as a number, anything else as text), `requiredProps` (`aria-required` for a required field), `autofillProps` (a field's `autocomplete` property as the control's attribute, and nothing for a purpose no standard kit offers), `changed` (report a value to `onChange`, then to the node's `onChange` event), `fillText` (core's: replace `{name}` placeholders in a document's text, leaving unknown ones as written) `headingLevel` (a Heading's `level` as `h1` to `h6`, and `h2` for anything else) and `useRowFocus` (keeps focus in a list when a row is removed). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
 
 `@willowforms/core` exports the rest of what both shipped kits share:
 

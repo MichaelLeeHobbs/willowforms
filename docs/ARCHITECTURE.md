@@ -106,7 +106,7 @@ Three behavioural rules, all learned from the prior-art study in `docs/prior-art
 
 ## Immutability and undo
 
-Every operation in `packages/core/src/tree.ts` returns a new tree and shares structure with the old one. Editing a leaf allocates only that node's ancestors; untouched subtrees keep referential identity. An operation that changes nothing returns the very same tree. `packages/core/src/tree.test.ts` asserts the identities directly. Identity is what would let `React.memo` skip an untouched subtree, but no component is memoised: the renderer's `RenderNode` is a plain function component, so every render of a form re-renders every node it draws.
+Every operation in `packages/core/src/tree.ts` returns a new tree and shares structure with the old one. Editing a leaf allocates only that node's ancestors; untouched subtrees keep referential identity. An operation that changes nothing returns the very same tree. `packages/core/src/tree.test.ts` asserts the identities directly. The renderer relies on that identity. On every change it checks each node's conditions again, but it draws a kit's component only when something handed to that component changed, so a keystroke in one field of a long form redraws that field and the containers whose own values hold it.
 
 The designer's history is a past/present/future triple over whole documents. Snapshots are cheap for the
 reason above. The stack is capped at `MAX_HISTORY` (100), because an uncapped undo history is a slow leak
