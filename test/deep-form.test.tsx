@@ -1,3 +1,4 @@
+import type { ElementType } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { MAX_TREE_DEPTH, flatten, loadDocument } from '@willowforms/core'
@@ -11,8 +12,10 @@ import { deepForm } from './deep-form.js'
 vi.hoisted(() => vi.stubEnv('NODE_ENV', 'production'))
 // Vitest compiles JSX to the development call, which React's production build does not have.
 vi.mock('react/jsx-dev-runtime', async () => {
-  const { Fragment, jsx } = await import('react/jsx-runtime')
-  return { Fragment, jsxDEV: jsx }
+  const { Fragment, createElement } = await import('react')
+  const jsxDEV = (type: ElementType, props: object, key?: string): unknown =>
+    createElement(type, { ...props, key })
+  return { Fragment, jsxDEV }
 })
 
 describe.each([htmlRendererKit, muiRendererKit])('a form nested to the limit, in $id', (kit) => {
