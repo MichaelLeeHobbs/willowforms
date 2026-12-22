@@ -12,17 +12,17 @@ This is what a consumer imports. The other files in this specification describe 
 | `@willowforms/renderer` | anyone rendering a form            | `FormRenderer`, kit types, prop helpers |
 | `@willowforms/designer` | only a host embedding the designer | `Designer`                              |
 
-A kit package brings its own two halves and depends on the first two. Most consumers never install the
+A kit package brings its own two halves, `Kit` and `RendererKit`, and depends on the first two. Most consumers never install the
 designer, which is the point of the split.
 
-`@willowforms/designer` also exports `DesignerProps`, `DesignerTheme`, `useDesigner`, `DesignerApi`,
+Every name these packages export is listed under [What is public](#what-is-public). `@willowforms/designer` also exports `DesignerProps`, `DesignerTheme`, `useDesigner`, `DesignerApi`,
 `RenameResult`, `MAX_HISTORY`, `PresetId`, `Icon` and `IconProps`. `DesignerProps` is the type of the props table below, for a TypeScript host writing a wrapper component.
 `Designer` is the supported surface and the rest of this section is about it; the hook is what `Designer`
 is built on, and it is exported so a host that wants its own chrome around the same document model can
 have one. Two things follow from that and are worth saying rather than discovering: the hook's
 `replaceDocument` applies a document with no gate, so a host calling it owns the `loadDocument` call
 that `Designer` makes on its behalf, and the hook's shape is not covered by the stability this table
-implies for `Designer`.
+implies for `Designer`: `useDesigner`, `DesignerApi` and `RenameResult` carry no compatibility promise.
 
 `validateDocument` alone is for a document the host already holds at the current version. A stored or
 imported value goes through `loadDocument` first, which migrates it, fills its defaults and then calls
@@ -39,17 +39,17 @@ import { Designer } from '@willowforms/designer'
 import '@willowforms/designer/styles.css'
 ```
 
-| Prop              | Type                               | Required | Meaning                                 |
-| ----------------- | ---------------------------------- | -------- | --------------------------------------- |
-| `initialDocument` | `FormDocument`                     | yes      | Starting document                       |
-| `kit`             | `Kit`                              | yes      | Palette metadata                        |
-| `rendererKit`     | `RendererKit`                      | yes      | Canvas renderers for the same kit       |
-| `onChange`        | `(document: FormDocument) => void` | no       | Fires at mount, then on every change    |
-| `onSave`          | `(document: FormDocument) => void` | no       | Shows a Save button when passed         |
-| `theme`           | `'system' \| 'light' \| 'dark'`    | no       | Controlled designer colour mode         |
-| `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection |
-| `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`    |
-| `rawEditing`      | `boolean`                          | no       | `false` turns off raw editing           |
+| Prop              | Type                               | Required | Meaning                                            |
+| ----------------- | ---------------------------------- | -------- | -------------------------------------------------- |
+| `initialDocument` | `FormDocument`                     | yes      | Starting document                                  |
+| `kit`             | `Kit`                              | yes      | The kit's metadata half                            |
+| `rendererKit`     | `RendererKit`                      | yes      | The same kit's rendering half, drawn on the canvas |
+| `onChange`        | `(document: FormDocument) => void` | no       | Fires at mount, then on every change               |
+| `onSave`          | `(document: FormDocument) => void` | no       | Shows a Save button when passed                    |
+| `theme`           | `'system' \| 'light' \| 'dark'`    | no       | Controlled designer colour mode                    |
+| `onThemeChange`   | `(theme: DesignerTheme) => void`   | no       | Reports a toolbar colour-mode selection            |
+| `nonce`           | `string`                           | no       | CSP nonce for the canvas's `<style>`               |
+| `rawEditing`      | `boolean`                          | no       | `false` turns off raw editing                      |
 
 `createDocument(name, id)` from `@willowforms/core` makes the empty document a new form starts from; `id` is the host's own identifier for the form. A stored document goes through `loadDocument`.
 
@@ -88,7 +88,7 @@ import { FormRenderer } from '@willowforms/renderer'
 | Prop             | Type                                          | Required | Meaning                                                         |
 | ---------------- | --------------------------------------------- | -------- | --------------------------------------------------------------- |
 | `document`       | `FormDocument`                                | yes      | The form                                                        |
-| `kit`            | `RendererKit`                                 | yes      | Renderers                                                       |
+| `rendererKit`    | `RendererKit`                                 | yes      | The kit's rendering half                                        |
 | `data`           | `FormData`                                    | yes      | Current values, keyed by data key; rows nest under the repeater |
 | `onChange`       | `(address: string, value: JsonValue) => void` | yes      | One field changed, at an address                                |
 | `errors`         | `ShownErrors`                                 | no       | What `validateForm` returned, or text, keyed by address         |
@@ -113,6 +113,10 @@ nonce the page's policy names.
 
 The renderer writes that element's text through `innerHTML`, because React 18 escapes a text child in server HTML. A page that enforces Trusted Types with `require-trusted-types-for 'script'` therefore needs a default policy that allows it.
 
+The form is one `<div data-fs-form>` holding the root component. When the document carries `css`, that element
+keeps the form's drawing inside its own box and scrolls content wider than it (see
+[06-inspector.md](06-inspector.md#it-applies-to-the-components-own-element-only)).
+
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`
 receives the previous or next reachable context value. The renderer evaluates branches from the current
 answers and the kits display position without a potentially false total. After Back or Next it also moves focus to the step the host opens ([03-components.md](03-components.md#controlled-navigation)).
@@ -134,7 +138,7 @@ const [errors, setErrors] = useState<FormErrors>({})
 
 <FormRenderer
   document={formDocument}
-  kit={renderers}
+  rendererKit={rendererKit}
   data={data}
   errors={errors}
   onChange={(address, value) => setData((d) => applyChange(d, address, value))}
@@ -194,9 +198,13 @@ at all.
 `FieldSchema.autoValidate` is the per-field hint that a field wants validating while it is typed into.
 The host decides whether to honour it, and `autoValidateKeys(root)` names the fields that asked.
 
+### Checking a submission on a server
+
+**Status: built.** `prepareDocument(value, options)` from `@willowforms/core` is the one call a server makes before it trusts an answer: it loads the document, refuses one the server cannot check in full, and its `submit(answers)` returns the errors of every step or the answers to store. [08-validation.md](08-validation.md#one-call) has the example and the refusals. The four functions below are what it is built from, for a host that needs to compose them differently.
+
 ### Four core functions a host has to call
 
-**Status: built.** All are exported from `@willowforms/core`, and the reference server uses all four functions.
+**Status: built.** All are exported from `@willowforms/core`, and `prepareDocument` calls all four.
 
 ```ts
 export declare function validateAcross(
@@ -217,7 +225,7 @@ export declare function evaluatorKeys(root: ComponentNode): string[]
 The first two are what a wizard needs, and they come as a pair for a reason. A step is a container behind
 a `renderWhen`, so validating the document in one environment checks the step the user is on and skips
 every other — correct for a hidden field, wrong for a step already completed. `validateAcross` runs the
-existing walk once per scope and merges. `submittedAcross` does the same for the payload, and a host that
+existing walk once per scope and merges. `submittedAcross` keeps every answer any of the scopes asks for, inside a row too, and a host that
 takes only the first drops every answer given from step two onwards: the demo server validated across all
 scopes and then projected under `scopes[0]`, which is a form that validates a required field and then
 submits without it. Both throw a `RangeError` when `scopes` is empty, which would otherwise report an unchecked form as valid; a form with no steps passes one scope. See [03-components.md](03-components.md#steps).
@@ -478,16 +486,61 @@ than thirteen. See [06-inspector.md](06-inspector.md#editing-granularity).
 **Status: built**, in the sense that the code already assumes all of it. None of it had been written
 down.
 
-| Requirement            | Because                                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| React 18 or 19         | The peer range on every package except core, which has no React                                                                          |
-| Node 24+               | `engines` on every published package                                                                                                     |
-| `URL.canParse`         | The `url` validation rule, in core                                                                                                       |
-| `<dialog>.showModal()` | The JSON and form-data dialogs and the narrow-layout drawers                                                                             |
-| `CSS.escape`           | Selecting a node by key                                                                                                                  |
-| `ResizeObserver`       | The selection frame, pane resizing and the narrow-layout switch; the Material UI kit's long field labels, which stay floating without it |
+| Requirement                 | Because                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React 18 or 19              | The peer range on every package except core, which has no React                                                                                      |
+| Node 24+                    | `engines` on every published package                                                                                                                 |
+| Any `@types/react` 18 or 19 | `FormRenderer`, `Designer` and `Icon` return an element, not `ReactNode`, which TypeScript before 5.1 and `@types/react` before 18.2.8 refuse in JSX |
+| `URL.canParse`              | The `url` validation rule, in core                                                                                                                   |
+| `<dialog>.showModal()`      | The JSON and form-data dialogs and the narrow-layout drawers                                                                                         |
+| `CSS.escape`                | Selecting a node by key                                                                                                                              |
+| `ResizeObserver`            | The selection frame, pane resizing and the narrow-layout switch; the Material UI kit's long field labels, which stay floating without it                                                                                      |
 
 `URL.canParse` sets the browser floor: Chrome 120, Safari 17. The other browser APIs listed are older, and every supported Node has `URL.canParse`. In practice the baseline is the browsers shipping at the end of 2023, and a consumer who needs to go further back needs a polyfill for one function.
+
+## What is public
+
+**Status: built.** These are all the names the packages export. `test/public-api.test.ts` compares the tables with the entry files, so a new export needs a row and a decision.
+
+### `@willowforms/core`
+
+| For                    | Names                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents              | `FormDocument`, `ComponentNode`, `FieldSchema`, `FormSettings`, `Device`, `PropValue`, `JsonValue`, `createDocument`, `emptyRoot`, `instantiate`, `prop`, `loadDocument`, `DocumentLoadResult`, `validateDocument`, `StructuralError`, `CURRENT_DOCUMENT_VERSION`, `MAX_TREE_DEPTH`                                                                                 |
+| A server's gate        | `prepareDocument`, `PrepareOptions`, `PreparedDocument`, `DocumentRefusal`, `SubmitResult`                                                                                                                                                                                                                                                                          |
+| Validating answers     | `FormData`, `FormErrors`, `FormError`, `FormErrorCode`, `EvalOptions`, `Evaluator`, `validateForm`, `validateAcross`, `validateField`, `applyRule`, `submittedData`, `submittedAcross`, `autoValidateKeys`, `isVisible`, `isRequired`, `itemLimits`, `isEmpty`                                                                                                      |
+| Rules and their limits | `ValidationRule`, `ValidationKey`, `DEFAULT_MESSAGES`, `INVALID_TYPE`, `NOT_A_LIST`, `TOO_DEEP`, `TOO_MANY_ROWS`, `UNREADABLE_RULE`, `MAX_ROWS`, `matchesFieldType`, `patternProblem`, `rulesOf`                                                                                                                                                                    |
+| Context and conditions | `FormContext`, `Condition`, `Operand`, `contextKeys`, `contextValues`, `missingContext`, `evaluatorKeys`, `evaluateCondition`, `same`, `MAX_CONTEXT_VALUES`, `MAX_CONDITION_DEPTH`                                                                                                                                                                                  |
+| Answers and addresses  | `applyChange`, `decodeAddress`, `decodeRow`, `innermost`, `valueOf`, `ParsedAddress`, `RowContext`, `RowFrame`, `RowPath`                                                                                                                                                                                                                                           |
+| Editing the tree       | `insertNode`, `moveNode`, `removeNode`, `updateNode`, `duplicateNode`, `renameNode`, `RenameNodeResult`, `setNodeDataKey`, `pruneActionRefs`, `findNode`, `flatten`, `FlatNode`, `walk`                                                                                                                                                                             |
+| Keys                   | `dataKeyOf`, `generateKey`, `keyProblem`, `KEY_PATTERN`, `MAX_KEY_LENGTH`, `RESERVED_KEYS`                                                                                                                                                                                                                                                                          |
+| Actions                | `ActionRef`, `CodeAction`, `Effect`, `EventName`, `ActionEvaluator`, `ActionInvocation`                                                                                                                                                                                                                                                                             |
+| Languages              | `Language`, `findLanguage`, `languageTag`, `languagesOf`                                                                                                                                                                                                                                                                                                            |
+| JSON Schema            | `JsonSchema`, `JsonSchemaProperty`, `toJsonSchema`, `schemaPattern`, `unexportableRules`                                                                                                                                                                                                                                                                            |
+| Writing a kit          | `Kit`, `ComponentDef`, `PropSchema`, `PropEditor`, `PropOption`, `PaletteGroup`, `IconName`, `indexKit`, `safeHref`, `safeImageSource`, `safeDeclarations`, `safeStyleValue`, `fillText`, `jsonToString`, `isRecord`, `optionEntry`, `optionValue`, `selectedOption`, `optionsWithItems`, `backgroundImageProps`, `backgroundImageDefaults`, `backgroundImageStyle` |
+
+`@willowforms/core/internal` holds what the renderer and the designer share with core. It is published because they import it, it carries no compatibility promise, and a host, server or kit never needs it.
+
+### `@willowforms/renderer`
+
+| For              | Names                                                                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rendering a form | `FormRenderer`, `FormRendererProps`, `FormNavigation`, `ActionDispatch`, `ShownErrors`, `focusFirstError`                                                                                                                                    |
+| Writing a kit    | `RendererKit`, `NodeRenderer`, `NodeRendererProps`, `NodeAttributes`, `NodeEventHandlers`, `NodeNavigation`, `FormDensity`, `HeadingLevel`, `bool`, `changed`, `fillText`, `headingLevel`, `num`, `numberInputValue`, `requiredProps`, `str` |
+
+### `@willowforms/designer`
+
+| For                                            | Names                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Embedding the designer                         | `Designer`, `DesignerProps`, `DesignerTheme`, `MAX_HISTORY`, `PresetId`, `Icon`, `IconProps` |
+| Your own chrome, outside the stability promise | `useDesigner`, `DesignerApi`, `RenameResult`                                                 |
+
+### The kits
+
+| For                     | Names                        |
+| ----------------------- | ---------------------------- |
+| `@willowforms/kit-mui`  | `muiKit`, `muiRendererKit`   |
+| `@willowforms/kit-html` | `htmlKit`, `htmlRendererKit` |
 
 ## Stability
 

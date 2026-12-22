@@ -73,18 +73,22 @@ Limits that bound the work a submission can cause belong to `SEC`.
 
 ## Messages (MSG)
 
-| ID         | Requirement                                                                                             | Pri | Verify | Status   |
-| ---------- | ------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| VAL-MSG-01 | The system shall report the first failing rule of each question.                                        | P1  | Test   | Accepted |
-| VAL-MSG-02 | The system shall give each rule a default message.                                                      | P1  | Test   | Accepted |
-| VAL-MSG-03 | The system shall report the author's message in place of the default when the rule has one.             | P1  | Test   | Accepted |
-| VAL-MSG-04 | The system shall report a translated message in the language the host selected.                         | P1  | Test   | Accepted |
-| VAL-MSG-05 | The system shall show the translation key when the selected language has no such message.               | P2  | Test   | Accepted |
-| VAL-MSG-06 | The system shall report the default message when the author's message is empty or unreadable.           | P1  | Test   | Accepted |
-| VAL-MSG-07 | The system shall report the default message for a computed message when the host supplies no evaluator. | P2  | Test   | Accepted |
+| ID         | Requirement                                                                                                     | Pri | Verify | Status   |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
+| VAL-MSG-01 | The system shall report the first failing rule of each question.                                                | P1  | Test   | Accepted |
+| VAL-MSG-02 | The system shall give each rule a default message.                                                              | P1  | Test   | Accepted |
+| VAL-MSG-03 | The system shall report the author's message in place of the default when the rule has one.                     | P1  | Test   | Accepted |
+| VAL-MSG-04 | The system shall report a translated message in the language the host selected.                                 | P1  | Test   | Accepted |
+| VAL-MSG-05 | The system shall show the translation key when the selected language has no such message.                       | P2  | Test   | Accepted |
+| VAL-MSG-06 | The system shall report the default message when the author's message is empty or unreadable.                   | P1  | Test   | Accepted |
+| VAL-MSG-07 | The system shall report the default message for a computed message when the host supplies no evaluator.         | P2  | Test   | Accepted |
+| VAL-MSG-08 | The system shall name the question a rule compares an answer with, by its label, in the rule's default message. | P2  | Test   | Proposed |
+| VAL-MSG-09 | The system shall report the default message when the author's message holds only spaces.                        | P2  | Test   | Proposed |
 
 - VAL-MSG-01: source: docs/spec/08-validation.md "The API".
 - VAL-MSG-02, VAL-MSG-03, VAL-MSG-04, VAL-MSG-05, VAL-MSG-06, VAL-MSG-07: source: docs/spec/08-validation.md "Messages".
+- VAL-MSG-08: source: issue 763; docs/spec/08-validation.md "Messages". A question with no label is not named.
+- VAL-MSG-09: source: issue 773; docs/spec/08-validation.md "Messages". VAL-MSG-06 does not say whether spaces count as empty.
 
 ## Server parity (SRV)
 
@@ -99,6 +103,8 @@ Limits that bound the work a submission can cause belong to `SEC`.
 | VAL-SRV-07 | The system shall count context holding false or zero as supplied.                                                                          | P1  | Test   | Accepted |
 | VAL-SRV-08 | The system shall name the components that cannot be evaluated without an evaluator.                                                        | P1  | Test   | Accepted |
 | VAL-SRV-09 | The system shall not require a browser or a user-interface library to validate a form.                                                     | P1  | Test   | Accepted |
+| VAL-SRV-10 | The system shall check a submission on every step of a form, and give back only the answers the form asked for, in one call.               | P1  | Test   | Proposed |
+| VAL-SRV-11 | The system shall refuse, before it checks any answer, a document it cannot check in full with the context and evaluator the host supplies. | P1  | Test   | Proposed |
 
 - VAL-SRV-01: source: docs/spec/08-validation.md "Server parity"; docs/spec/00-product.md "Who uses it".
 - VAL-SRV-02, VAL-SRV-03: source: docs/spec/08-validation.md "The wizard case, which is not the same call".
@@ -107,3 +113,4 @@ Limits that bound the work a submission can cause belong to `SEC`.
 - VAL-SRV-06, VAL-SRV-07: source: docs/spec/12-api.md "The quiet failure, and where it is caught".
 - VAL-SRV-08: source: docs/spec/12-api.md "Four core functions a host has to call" (`evaluatorKeys`).
 - VAL-SRV-09: source: docs/spec/08-validation.md (opening); CLAUDE.md invariant 1.
+- VAL-SRV-10, VAL-SRV-11: source: issue #668; docs/spec/08-validation.md "One call"; packages/core/src/prepare.test.ts. VAL-SRV-02 to VAL-SRV-08 state the pieces a host had to put together itself.

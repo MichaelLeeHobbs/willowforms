@@ -22,7 +22,7 @@ export function Form({ document }: { document: FormDocument }) {
   return (
     <FormRenderer
       document={document}
-      kit={htmlRendererKit}
+      rendererKit={htmlRendererKit}
       data={data}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
     />
@@ -50,7 +50,7 @@ export function Editor() {
 }
 ```
 
-A kit has two halves. `htmlRendererKit` draws the components, and is what `FormRenderer` takes as `kit`. `htmlKit` is the metadata the designer builds its palette and properties panel from; the designer takes both.
+A kit has two halves. `htmlRendererKit` draws the components, and is what `FormRenderer` takes as `rendererKit`. `htmlKit` is the metadata the designer builds its palette and properties panel from; the designer takes both.
 
 ## Why this exists
 

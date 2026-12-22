@@ -157,7 +157,7 @@ export type FormErrorCode =
 
 export interface FormError {
   code: FormErrorCode
-  /** Ready to show, with the limit written in. */
+  /** Ready to show, with the limit or the compared field's label written in. */
   message: string
   /** The bound a length, item, number or date check compared with, for a host's own wording. */
   limit?: number | string
