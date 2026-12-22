@@ -172,9 +172,9 @@ the literal text `addresses[1].line1` rather than updating the row, and the form
 discarding every keystroke inside a repeater. `applyChange` also refuses a reserved name and returns
 the input unchanged when the address cannot be placed, so a hostile index cannot mint a sparse array.
 
-Submitting is `setErrors(validateForm(formDocument.root, data))` and checking whether the result is empty. That is
-the same call a server makes on the same document, which is the whole reason validation lives in core.
-See [08-validation.md](08-validation.md#server-parity).
+On submit, a host calls `setErrors(validateForm(formDocument.root, data, { context }))` and goes on only if the result is empty. In a form with steps that checks the step on the page; [03-components.md](03-components.md#validation-and-submission-across-steps) covers the rest. What it sends is [what the form asks for](#what-a-form-actually-submits), not `data` as it stands.
+
+This check is for the respondent, and a server cannot rely on it. A server runs the same rules from core, but through [`prepareDocument`](#checking-a-submission-on-a-server), which also refuses a form it cannot check in full. `validateForm` alone passes a question hidden behind a condition the server cannot evaluate.
 
 ### What a form actually submits
 
@@ -193,9 +193,7 @@ closing must not destroy what someone typed. Visibility comes from the same `isV
 It builds its result on a null prototype and copies it into a plain object at the end. `out[key] = value`
 for a key of `__proto__` sets the prototype instead of adding a property, so the answer would vanish from
 the payload and the payload would inherit whatever it pointed at. The [grammar](#keys) refuses that name
-now, and this still builds on a null prototype: the grammar is enforced by `validateDocument`, which
-nothing on the render or submit path calls, so a document reaching here has been gated by the host or not
-at all.
+now, and this still builds on a null prototype: the grammar is enforced by `validateDocument`, which `loadDocument` and `prepareDocument` run but `FormRenderer`, `validateForm` and `submittedData` do not, so a document a host passes straight to them may never have been checked.
 
 `FieldSchema.autoValidate` is the per-field hint that a field wants validating while it is typed into.
 The host decides whether to honour it, and `autoValidateKeys(root)` names the fields that asked.
