@@ -34,6 +34,8 @@ for (const kit of ['html', 'mui']) {
       await expect(answers.nth(0)).toHaveAccessibleDescription('Instructions for this row')
       await expect(answers.nth(1)).toHaveAccessibleDescription('Instructions for this row')
       await expect(form.getByRole('radiogroup', { name: 'RadioGroup question' })).toBeVisible()
+      await expect(form.getByRole('radio', { name: 'First item' })).toBeVisible()
+      await expect(form.getByRole('group', { name: 'Step 1', exact: true })).toBeVisible()
       await expect(form.getByRole('img', { name: 'Example illustration' })).toBeVisible()
       await expect(form.getByRole('navigation', { name: 'Breadcrumbs question' })).toBeVisible()
       // A placeholder alone would satisfy axe's label rule, so the label is checked by name.
@@ -164,13 +166,24 @@ for (const kit of ['html', 'mui']) {
         'Checkbox question',
         'Remove Repeater question item 1',
         'Switch question',
-        // The catalogue's last control, so a walk that stops early fails here.
-        'Forms',
+        'First item',
+        'Next',
       ])
         expect(
           names.some((name) => name.includes(control)),
           'Tab never reached ' + control,
         ).toBe(true)
+      await form.evaluate((root) => {
+        const controls = root.querySelectorAll<HTMLElement>(
+          'a[href], button, input, select, textarea',
+        )
+        const enabled = [...controls].filter(
+          (each) => !each.matches(':disabled') && each.tabIndex >= 0,
+        )
+        enabled.at(-1)?.focus()
+      })
+      const last = await page.evaluate(focusStop)
+      expect(names.at(-1), 'Tab stopped before the last control').toBe(last?.name)
       expect(faint).toEqual([])
     })
   }

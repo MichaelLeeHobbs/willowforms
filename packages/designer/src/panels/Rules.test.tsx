@@ -559,6 +559,35 @@ describe('rules editor', () => {
       expect(offered()).toEqual(['form:', 'form:end'])
     })
 
+    it.each([
+      ['the form has no other field', (email: ComponentNode) => [email]],
+      [
+        'only the list around it is left',
+        (email: ComponentNode) => [
+          { key: 'people', type: 'Box', props: {}, schema: { type: 'array' }, children: [email] },
+        ],
+      ],
+    ] satisfies [string, (email: ComponentNode) => ComponentNode[]][])(
+      'cannot be asked for while %s',
+      async (_when, childrenWith) => {
+        const document = makeDocument()
+        document.root.children = childrenWith(document.root.children![0]!)
+        const { selectRow, openRules } = setup([], document)
+
+        await selectRow('email')
+        await openRules()
+
+        const disabled = within(screen.getByLabelText('Add a rule'))
+          .getAllByRole<HTMLOptionElement>('option')
+          .filter((option) => option.disabled)
+          .map((option) => option.textContent)
+        expect(disabled).toEqual([
+          'Matches field (needs another field)',
+          'After field (needs another field)',
+        ])
+      },
+    )
+
     it('is shown when a stored rule names the field itself', async () => {
       const { selectRow, openRules } = setup([{ key: 'after', field: 'email' }])
 
@@ -620,7 +649,14 @@ describe('rules editor', () => {
   })
 
   it('CONF-RULE-04: offers all fourteen rules, those for other data types apart', async () => {
-    const { user, selectRow, openRules } = setup()
+    const document = makeDocument()
+    document.root.children?.push({
+      key: 'password',
+      type: 'Field',
+      props: {},
+      schema: { type: 'string' },
+    })
+    const { user, selectRow, openRules } = setup([], document)
     await selectRow('email')
     await openRules()
     const names = (type: string): string[] => {
@@ -738,6 +774,35 @@ describe('rules editor', () => {
     ])
     expect(latest().translations['en-US']).toEqual({
       email_required_message: 'Email is required',
+    })
+  })
+
+  it('LOC-TRN-03: translates a message beside its rule in every language of the form', async () => {
+    const start = makeDocument([{ key: 'required' }, { key: 'email' }])
+    start.languages.push(
+      { code: 'fr', name: 'French', bidi: 'ltr' },
+      { code: 'ar', name: 'Arabic', bidi: 'rtl' },
+    )
+    const { user, view, selectRow, openRules, latest } = setup([], start)
+    await selectRow('email')
+    await openRules()
+    const [, second] = ruleRows(view.container)
+    await user.selectOptions(within(second).getByLabelText('Message binding'), 'i18n')
+    for (const [language, text] of [
+      ['English', 'Not an email'],
+      ['French', 'Adresse invalide'],
+      ['Arabic', 'بريد غير صالح'],
+    ] as const)
+      await user.type(within(second).getByLabelText(language), text)
+
+    expect(rulesAt(latest(), 'email')).toEqual([
+      { key: 'required' },
+      { key: 'email', message: { kind: 'i18n', key: 'email_email_message' } },
+    ])
+    expect(latest().translations).toEqual({
+      'en-US': { email_email_message: 'Not an email' },
+      fr: { email_email_message: 'Adresse invalide' },
+      ar: { email_email_message: 'بريد غير صالح' },
     })
   })
 

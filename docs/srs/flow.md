@@ -38,6 +38,7 @@ Dragging into a Repeater or a Step on the canvas belongs to `BUILD`. Step naviga
 | FLOW-REP-28 | The system shall treat a Repeater's list as an answer of the scope that holds the Repeater, not as an answer of its own rows.                                               | P2  | Test   | Accepted |
 | FLOW-REP-29 | The system shall let an expression inside a row read that row's answers, with a row answer taking precedence over a form answer of the same name.                           | P2  | Test   | Accepted |
 | FLOW-REP-30 | The system should warn an author that changing a Repeater's data type stops its rows repeating.                                                                             | P3  | Test   | Accepted |
+| FLOW-REP-31 | The system shall show the respondent a Repeater's label above its rows, when it has one.                                                                                    | P1  | Test   | Proposed |
 
 - FLOW-REP-01: source: docs/spec/03-components.md "Repeated scope"; packages/renderer/src/renderer.test.tsx "draws its children once per row, with each row holding its own answer".
 - FLOW-REP-02: source: docs/spec/12-api.md "Rendering a form" (`data`: "rows nest under the repeater"); packages/core/src/rows.test.ts "collects the answer under the answer name". DOC-SCH-03 describes the same shape in the schema.
@@ -69,6 +70,7 @@ Dragging into a Repeater or a Step on the canvas belongs to `BUILD`. Step naviga
 - FLOW-REP-28: source: docs/spec/03-components.md "A condition says which scope it means" ("A repeater's own data key is an answer in the scope that holds the repeater"); packages/core/src/rows.test.ts "the picker and validation agree that a top-level repeater is a form answer".
 - FLOW-REP-29: source: docs/spec/07-bindings.md "Computed"; packages/renderer/src/renderer.test.tsx "lets the row shadow a form answer of the same name".
 - FLOW-REP-30: source: packages/designer/src/panels/Rules.test.tsx "warns that changing it stops the rows repeating". A test is the only source.
+- FLOW-REP-31: source: issue 704, where a respondent saw an Add button and nothing that said what the list was for; docs/spec/03-components.md "Editing rows"; test/kit-contract.test.tsx "draws the label above the rows, once, and names the group by it"; e2e/repeater-title.spec.ts "${kit} draws a repeater's label above its rows and a box round each row". Naming the group for assistive technology is `A11Y-FORM-21`.
 
 ## Steps (STEP)
 
