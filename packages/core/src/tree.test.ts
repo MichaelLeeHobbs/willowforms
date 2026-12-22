@@ -1624,8 +1624,9 @@ describe('validateDocument and a document nested too deep', () => {
     expect(validateDocument(deep(20_000)).map((e) => e.code)).toContain('malformed')
   })
 
-  it('still walks a document anybody would build', () => {
-    expect(validateDocument(deep(30))).toEqual([])
+  it('DOC-LOAD-19: accepts a document nested to the limit, and refuses the next level', () => {
+    expect(validateDocument(deep(MAX_TREE_DEPTH))).toEqual([])
+    expect(validateDocument(deep(MAX_TREE_DEPTH + 1)).map((e) => e.code)).toEqual(['malformed'])
   })
 })
 
@@ -1866,11 +1867,14 @@ describe('tree edits at the depth bound', () => {
   })
 
   it('updates the node a lookup finds when a deeper one, out of reach, holds its key', () => {
-    const buried = insertNode(chain('n', 0, 300), 'n300', leaf('spare'))
+    const buried = insertNode(chain('n', 0, 10), 'n10', leaf('spare'))
     const root = container('top', [
-      updateNode(buried, 'spare', () => chain('m', 301, MAX_TREE_DEPTH + 1)),
+      updateNode(buried, 'spare', () => chain('m', 11, MAX_TREE_DEPTH + 1)),
       leaf('m' + String(MAX_TREE_DEPTH)),
     ])
+
+    // The control: the document holds the key twice.
+    expect(JSON.stringify(root).split('"m' + String(MAX_TREE_DEPTH) + '"')).toHaveLength(3)
 
     const next = updateNode(root, 'm' + String(MAX_TREE_DEPTH), (node) => ({ ...node, type: 'X' }))
 
@@ -1879,13 +1883,14 @@ describe('tree edits at the depth bound', () => {
   })
 
   it('BUILD-TREE-16: moves a subtree as deep as a document may nest, and keeps it when the move goes deeper', () => {
-    const root = container('top', [chain('n', 1, 300), chain('m', 0, 200)])
+    const last = MAX_TREE_DEPTH - 10
+    const root = container('top', [chain('n', 1, 10), chain('m', 0, last)])
 
-    const moved = moveNode(root, 'm0', 'n299')
-    expect(pathTo(moved, 'm200')).toHaveLength(MAX_TREE_DEPTH + 1)
+    const moved = moveNode(root, 'm0', 'n9')
+    expect(pathTo(moved, 'm' + String(last))).toHaveLength(MAX_TREE_DEPTH + 1)
     expect(validateDocument({ ...createDocument('Deep', 'deep'), root: moved })).toEqual([])
 
-    expect(moveNode(root, 'm0', 'n300')).toBe(root)
+    expect(moveNode(root, 'm0', 'n10')).toBe(root)
   })
 
   it('BUILD-SEL-20: mints no key that a node past the bound already holds', () => {
