@@ -292,7 +292,7 @@ const textMatching = (regex) =>
   `:matches(Literal[value=${regex}], TemplateElement[value.raw=${regex}])`
 
 const NAMING_ATTRIBUTES =
-  '/^(aria-label|aria-description|aria-roledescription|aria-valuetext|title|placeholder|alt|label)$/'
+  '/^(aria-label|aria-description|aria-roledescription|aria-valuetext|aria-placeholder|data-label|title|placeholder|alt|label)$/'
 
 const WORD_KEY = ['', 'ConditionalExpression > ', 'TemplateLiteral > ']
   .map((path) => `CallExpression[callee.name='word'] > ${path}*`)

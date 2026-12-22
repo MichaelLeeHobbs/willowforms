@@ -8,7 +8,7 @@ import { Say, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
 
 export function PreviewData({ data }: { data: FormData }): ReactNode {
-  const { attrs, say } = useWording()
+  const { say } = useWording()
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
@@ -63,7 +63,7 @@ export function PreviewData({ data }: { data: FormData }): ReactNode {
             <textarea
               ref={editor}
               className="fs-dialog__editor"
-              {...attrs({ 'aria-label': word('formData.json') })}
+              aria-label={say(word('formData.json'))}
               readOnly
               spellCheck={false}
               value={JSON.stringify(data, null, 2)}

@@ -39,7 +39,7 @@ describe('a sentence in the words a host gave', () => {
   })
 
   it('says what a broken document holds where a name should be', () => {
-    const said = [undefined, null, false, 5].map((type) =>
+    const said = [undefined, null, false, 5, ['a'], { key: 'b' }].map((type) =>
       say('en', {}, word('properties.notInKit', { type: type as unknown as string })),
     )
     expect(said).toEqual([
@@ -47,6 +47,8 @@ describe('a sentence in the words a host gave', () => {
       'Type null is not in the active kit.',
       'Type false is not in the active kit.',
       'Type 5 is not in the active kit.',
+      'Type a is not in the active kit.',
+      'Type [object Object] is not in the active kit.',
     ])
   })
 

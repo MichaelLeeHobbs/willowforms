@@ -28,6 +28,7 @@ import type {
   PropValue,
 } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
+import type { RendererKit } from '@willowforms/renderer'
 import { Designer } from '../packages/designer/src/Designer.js'
 import type { DesignerProps } from '../packages/designer/src/Designer.js'
 import { ENGLISH } from '../packages/designer/src/words/english.js'
@@ -828,6 +829,10 @@ describe('the JSON window in a language that does not exist', () => {
     apply('1')
     expect(reasons()).toEqual([sentence('documentProblem.notObject')])
     expectNoEnglish(shell)
+    // JSON.parse reads a number too large to hold as Infinity.
+    apply('[1e999]')
+    expect(reasons()).toEqual([sentence('documentProblem.notJson')])
+    expectNoEnglish(shell)
   })
 
   it('names the place of each problem by its path, not by an English phrase', () => {
@@ -1412,6 +1417,48 @@ describe('the canvas in a language that does not exist', () => {
     expect(notice.firstElementChild?.getAttribute('lang')).toBe('qaa')
   })
 
+  it('draws the fields in a component the kit does not draw, and says what is wrong with it', () => {
+    open(
+      formWith([
+        {
+          ...node('Nonesuch'),
+          key: 'two',
+          schema: { type: 'string', validations: [{ key: 'required', message: '要' }] },
+          children: [leaf('one')],
+        },
+      ]),
+    )
+    press('canvas.preview')
+    press('canvas.validate')
+    const notice = onCanvas().getByRole('alert')
+    expect(notice.textContent).toBe(
+      sentence('canvas.noRenderer', { type: 'Nonesuch', component: 'two' }) + '要',
+    )
+    expect(onCanvas().getByRole('textbox', { name: '電' })).toBeTruthy()
+  })
+
+  it('leaves a kit its own notice for a component it does not draw', () => {
+    open(formWith([{ ...node('Nonesuch'), key: 'two' }]), {
+      rendererKit: { ...htmlRendererKit, fallback: () => <p>代</p> },
+    })
+    expect(onCanvas().getByText('代')).toBeTruthy()
+    expect(onCanvas().queryByRole('alert')).toBeNull()
+  })
+
+  it('stays open when reading the kit throws', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { shell } = open(twoFields(), {
+      rendererKit: {
+        id: 'broken',
+        get renderers(): RendererKit['renderers'] {
+          throw new Error('broken')
+        },
+      },
+    })
+    expect(shell.querySelector('.fs-canvas [data-fs-failed]')).not.toBeNull()
+    expectNoEnglish(shell)
+  })
+
   it('names a component that has no type', () => {
     const harness = open(formWith([{ key: 'one', props: {} } as unknown as ComponentNode]))
     authored.add('undefined')
@@ -1572,6 +1619,30 @@ describe('Preview in a language that does not exist', () => {
     )
   })
 
+  it('says that a code action failed, where the list that holds it cannot be read', () => {
+    const actions = { price: { name: 'price', body: '', params: {} } }
+    expect(act([{ type: 'code', name: 'price' }, null], actions)).toBe(
+      sentence('preview.actionFailed', { problem: sentence('actionProblem.failed') }),
+    )
+  })
+
+  it('marks as English the note on a code action, where the host left its words out', () => {
+    const { 'preview.codeAction': _, ...words } = PRETEND.words
+    const { shell } = open(
+      {
+        ...formWith([acting([{ type: 'code', name: 'price' }])]),
+        actions: { price: { name: 'price', body: '', params: {} } },
+      },
+      {},
+      { ...PRETEND, words },
+    )
+    press('canvas.preview')
+    fireEvent.click(onCanvas().getByRole('button', { name: '押' }))
+    expect(shell.querySelector('.fs-canvas__notice [lang="en"]')?.textContent).toBe(
+      'Code action “price” is for the website to run; Preview did not run it.',
+    )
+  })
+
   it('says that a code action was not run, without its name where two components share a key', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const shell = preview({
@@ -1611,11 +1682,9 @@ describe('Preview in a language that does not exist', () => {
 
 /** Entries no test above can draw, each with what stands in the way. */
 const UNREACHED: Partial<Record<WordKey, string>> = {
-  'documentProblem.notJson': 'text that JSON.parse read holds only JSON values',
   'documentProblem.unsafe': 'nothing JSON.parse returns throws when it is read',
   'keyProblem.notText': 'a key typed into a box is text',
   'renameProblem.gone': 'the panel names the selected component, which is in the form',
-  'actionProblem.failed': 'Preview runs no code, so none can fail',
   'actionProblem.notList': 'Preview answers for a code action with a list',
   'actionProblem.effect': 'Preview answers for a code action with an effect it can read',
 }
