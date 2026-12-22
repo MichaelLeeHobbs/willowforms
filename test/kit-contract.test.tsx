@@ -22,7 +22,8 @@ import type {
   Kit,
   PropValue,
 } from '@willowforms/core'
-import { emptyRoot, groupKit, indexKit, instantiate } from '@willowforms/core'
+import { emptyRoot, indexKit, instantiate } from '@willowforms/core'
+import { groupKit } from '@willowforms/core/internal'
 import { FormRenderer } from '@willowforms/renderer'
 import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
@@ -130,7 +131,7 @@ function EditableRepeater({ renderers }: { renderers: RendererKit }): ReactEleme
   return (
     <FormUnderTest
       document={documentOf(repeater)}
-      kit={renderers}
+      rendererKit={renderers}
       data={data}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
     />
@@ -208,7 +209,7 @@ function BranchingSteps({ renderers }: { renderers: RendererKit }): ReactElement
   return (
     <FormUnderTest
       document={documentOf(root)}
-      kit={renderers}
+      rendererKit={renderers}
       data={{ country: 'US' }}
       context={{ step }}
       navigation={{
@@ -374,7 +375,7 @@ function drawn(renderers: RendererKit, def: ComponentDef, props: Answer['props']
   const form = (data: FormData): ReactElement => (
     <FormUnderTest
       document={documentOf(node)}
-      kit={renderers}
+      rendererKit={renderers}
       data={data}
       onChange={(address, value) => {
         if (address === 'target') answers.push(value)
@@ -517,7 +518,7 @@ describe('a length means the same thing in both kits', () => {
     return (
       <FormUnderTest
         document={documentOf(box())}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -588,7 +589,7 @@ describe('a Box that gains and loses a background image', () => {
     return (
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -666,7 +667,7 @@ describe('what a data-bound control has to say about itself', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         errors={extra.schema ? { target: 'Something is wrong.' } : {}}
@@ -894,7 +895,7 @@ describe('a number typed one key at a time', () => {
             props: { label: prop('Amount') },
             schema: { type: 'number', validations: [] },
           })}
-          kit={renderers}
+          rendererKit={renderers}
           data={data}
           onChange={(address, value) => setData((current) => applyChange(current, address, value))}
         />
@@ -947,7 +948,7 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
     return (
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={data}
         onChange={(address, value) => {
           if (address === 'target') seen.push(value)
@@ -1098,7 +1099,7 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
     return (
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={data}
         onChange={(address, value) => {
           if (address === 'target') seen.push(value)
@@ -1227,7 +1228,7 @@ describe('a control holding a value that is not a string', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(holding(type, 'string'))}
-        kit={renderers}
+        rendererKit={renderers}
         data={{ target: 30 }}
         revealHidden
         onChange={() => undefined}
@@ -1253,7 +1254,7 @@ describe('a document value a kit puts somewhere structural', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1525,7 +1526,7 @@ describe('a component whose options a document got wrong', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(listNode(type, propName))}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onError={onError}
@@ -1546,7 +1547,7 @@ describe('a component whose options a document got wrong', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(listNode('Select', 'options'))}
-        kit={renderers}
+        rendererKit={renderers}
         data={{ target: 7 }}
         revealHidden
         onChange={() => undefined}
@@ -1595,7 +1596,7 @@ describe('a select holding a number', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(numeric())}
-        kit={renderers}
+        rendererKit={renderers}
         data={{ target: 2 }}
         revealHidden
         onChange={() => undefined}
@@ -1611,7 +1612,7 @@ describe('a select holding a number', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(numeric())}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1627,7 +1628,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1719,7 +1720,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1864,7 +1865,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(node)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             revealHidden
             onChange={() => undefined}
@@ -1896,7 +1897,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(node)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             revealHidden
             onChange={() => undefined}
@@ -1932,7 +1933,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(parent)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             onChange={() => undefined}
           />,
@@ -1956,7 +1957,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(node)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             revealHidden
             onChange={() => undefined}
@@ -1983,7 +1984,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(node)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             errors={{ field: 'Something is wrong.' }}
             onChange={() => undefined}
@@ -2005,7 +2006,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(node)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             errors={{ field: 'Something is wrong.' }}
             onChange={() => undefined}
@@ -2030,7 +2031,7 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
         const { container: dom } = render(
           <FormUnderTest
             document={documentOf(node)}
-            kit={renderers}
+            rendererKit={renderers}
             data={{}}
             onChange={() => undefined}
           />,
@@ -2115,7 +2116,12 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
 
     const onChange = vi.fn()
     render(
-      <FormUnderTest document={documentOf(node)} kit={renderers} data={{}} onChange={onChange} />,
+      <FormUnderTest
+        document={documentOf(node)}
+        rendererKit={renderers}
+        data={{}}
+        onChange={onChange}
+      />,
     )
 
     fireEvent.click(screen.getByLabelText('The custom one'))
@@ -2150,7 +2156,7 @@ describe('a heading whose document names no rank', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(node)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -2281,7 +2287,7 @@ describe('the seam a document is addressed through', () => {
       const { container } = render(
         <FormRenderer
           document={documentOf({ ...root, children: [node] })}
-          kit={renderers}
+          rendererKit={renderers}
           data={{}}
           onChange={() => undefined}
         />,
@@ -2336,7 +2342,7 @@ describe.each(KITS)('$name editable repeaters', ({ kit, renderers }) => {
           schema: { type: 'array', validations: required ? [{ key: 'required' }] : [] },
           children: [],
         })}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2430,7 +2436,7 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
     render(
       <FormUnderTest
         document={documentOf(button)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={() => undefined}
         onEffects={onEffects}
@@ -2462,7 +2468,7 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
     render(
       <FormUnderTest
         document={documentOf(field)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={onChange}
         onEffects={onEffects}
@@ -2517,7 +2523,7 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
     render(
       <FormUnderTest
         document={documentOf(repeater)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{ guests: [{ name: 'Ada' }, { name: 'Grace' }] }}
         onChange={() => undefined}
         onEffects={(_effects, dispatch) => raised.push(dispatch)}
@@ -2556,7 +2562,7 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
       const { container } = render(
         <FormUnderTest
           document={documentOf(node)}
-          kit={renderers}
+          rendererKit={renderers}
           data={{}}
           onChange={() => undefined}
           onEffects={onEffects}
@@ -2597,7 +2603,7 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
     render(
       <FormUnderTest
         document={document}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={() => undefined}
         evaluateAction={evaluateAction}
@@ -2629,7 +2635,7 @@ describe('a breadcrumb landmark in the form language', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf({ ...root, children: [node] })}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2671,7 +2677,7 @@ describe('a Radio item', () => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(root)}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2746,7 +2752,7 @@ describe('a radio group with an option valued empty text', () => {
           },
           schema: { type: 'string', validations: [] },
         })}
-        kit={renderers}
+        rendererKit={renderers}
         data={{}}
         onChange={onChange}
       />,

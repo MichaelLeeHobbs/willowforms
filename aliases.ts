@@ -13,6 +13,7 @@ export const willowformsAliases = [
     replacement: at('./packages/designer/src/designer.css'),
   },
   { find: /^@willowforms\/core$/, replacement: at('./packages/core/src/index.ts') },
+  { find: /^@willowforms\/core\/internal$/, replacement: at('./packages/core/src/internal.ts') },
   { find: /^@willowforms\/renderer$/, replacement: at('./packages/renderer/src/index.tsx') },
   { find: /^@willowforms\/kit-mui$/, replacement: at('./packages/kit-mui/src/index.ts') },
   {

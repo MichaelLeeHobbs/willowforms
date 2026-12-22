@@ -204,6 +204,7 @@ describe('the examples in every README', () => {
 
     const paths: Record<string, string[]> = {
       '@willowforms/core': [at('packages/core/src/index.ts')],
+      '@willowforms/core/internal': [at('packages/core/src/internal.ts')],
       '@willowforms/renderer': [at('packages/renderer/src/index.tsx')],
       '@willowforms/designer': [at('packages/designer/src/index.ts')],
       '@willowforms/kit-mui': [at('packages/kit-mui/src/index.ts')],

@@ -5,21 +5,21 @@ import type {
   FormDocument,
   IconName,
   JsonValue,
-  KeyScopes,
   Kit,
   Language,
   PropSchema,
   PropValue,
 } from '@willowforms/core'
+import type { KeyScopes } from '@willowforms/core/internal'
 import {
   dataKeyOf,
   indexKit,
   isRecord,
   jsonToString,
-  keyScopesFor,
   languagesOf,
   optionValue,
 } from '@willowforms/core'
+import { keyScopesFor } from '@willowforms/core/internal'
 
 import { DraftInput } from './DraftInput.js'
 import { ColorInput } from './FriendlyStyle.js'

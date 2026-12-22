@@ -11,6 +11,7 @@ export default {
     'packages/core/src/css.ts',
     'packages/core/src/image.ts',
     'packages/core/src/background.ts',
+    'packages/core/src/prepare.ts',
     'apps/demo-server/src/index.ts',
     'packages/renderer/src/heading-level.ts',
   ],

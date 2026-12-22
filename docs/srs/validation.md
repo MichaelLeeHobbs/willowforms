@@ -99,6 +99,8 @@ Limits that bound the work a submission can cause belong to `SEC`.
 | VAL-SRV-07 | The system shall count context holding false or zero as supplied.                                                                          | P1  | Test   | Accepted |
 | VAL-SRV-08 | The system shall name the components that cannot be evaluated without an evaluator.                                                        | P1  | Test   | Accepted |
 | VAL-SRV-09 | The system shall not require a browser or a user-interface library to validate a form.                                                     | P1  | Test   | Accepted |
+| VAL-SRV-10 | The system shall check a submission on every step of a form, and give back only the answers the form asked for, in one call.               | P1  | Test   | Proposed |
+| VAL-SRV-11 | The system shall refuse, before it checks any answer, a document it cannot check in full with the context and evaluator the host supplies. | P1  | Test   | Proposed |
 
 - VAL-SRV-01: source: docs/spec/08-validation.md "Server parity"; docs/spec/00-product.md "Who uses it".
 - VAL-SRV-02, VAL-SRV-03: source: docs/spec/08-validation.md "The wizard case, which is not the same call".
@@ -107,3 +109,4 @@ Limits that bound the work a submission can cause belong to `SEC`.
 - VAL-SRV-06, VAL-SRV-07: source: docs/spec/12-api.md "The quiet failure, and where it is caught".
 - VAL-SRV-08: source: docs/spec/12-api.md "Four core functions a host has to call" (`evaluatorKeys`).
 - VAL-SRV-09: source: docs/spec/08-validation.md (opening); CLAUDE.md invariant 1.
+- VAL-SRV-10, VAL-SRV-11: source: issue #668; docs/spec/08-validation.md "One call"; packages/core/src/prepare.test.ts. VAL-SRV-02 to VAL-SRV-08 state the pieces a host had to put together itself.
