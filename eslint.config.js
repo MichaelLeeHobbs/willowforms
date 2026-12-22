@@ -345,11 +345,6 @@ const INTERFACE_TEXT = {
     "The designer's own words can be replaced by a host's: write the sentence in packages/designer/src/words/english.ts and draw it with <Say word={word('…')} />, or with say() or attrs() from useWording() in an attribute. For a string nobody sees, disable this line and say what the string is.",
 }
 
-/** Panels whose words have not moved to the table yet (issue 801). Only ever remove a line. */
-const WORDS_NOT_MOVED = ['Canvas', 'PreviewData', 'SelectionLayer'].map(
-  (name) => `packages/designer/src/panels/${name}.{ts,tsx}`,
-)
-
 const KIT_PROP_HELPERS = {
   selector: declaresAtModuleScope([
     'str',
@@ -580,12 +575,7 @@ export default tseslint.config(
 
   {
     files: ['packages/designer/src/**/*.{ts,tsx}'],
-    ignores: [
-      '**/*.test.ts',
-      '**/*.test.tsx',
-      'packages/designer/src/words/english.ts',
-      ...WORDS_NOT_MOVED,
-    ],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', 'packages/designer/src/words/english.ts'],
     // A name of its own, because a later block replaces an earlier one's options for a rule.
     plugins: { words: { rules: { 'no-restricted-syntax': NO_RESTRICTED_SYNTAX } } },
     rules: { 'words/no-restricted-syntax': ['error', INTERFACE_TEXT] },

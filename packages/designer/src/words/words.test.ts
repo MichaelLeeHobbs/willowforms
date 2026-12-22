@@ -38,6 +38,18 @@ describe('a sentence in the words a host gave', () => {
     expect(say('de', {}, needsText)).toBe("property label's kind on email must be text.")
   })
 
+  it('says what a broken document holds where a name should be', () => {
+    const said = [undefined, null, false, 5].map((type) =>
+      say('en', {}, word('properties.notInKit', { type: type as unknown as string })),
+    )
+    expect(said).toEqual([
+      'Type undefined is not in the active kit.',
+      'Type null is not in the active kit.',
+      'Type false is not in the active kit.',
+      'Type 5 is not in the active kit.',
+    ])
+  })
+
   it('leaves a name it has no value for as the translator wrote it', () => {
     expect(
       say(

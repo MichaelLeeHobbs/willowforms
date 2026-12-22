@@ -154,7 +154,14 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
       : { template: own, language }
   }
 
-  const valueParts = (name: string, value: Fill, used: string): Part[] => {
+  const valueParts = (
+    name: string,
+    value: Fill | boolean | null | undefined,
+    used: string,
+  ): Part[] => {
+    // A host's document can lack a name, or hold any value in its place.
+    if (value === null || value === undefined || typeof value === 'boolean')
+      return [{ name, value: String(value) }]
     if (typeof value === 'number') return [{ name, value: String(value) }]
     if (typeof value === 'string' || isWord(value)) return [{ name, value }]
     // A phrase inside a sentence is a clause in any language but the one it was written for.
@@ -171,8 +178,9 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
     // A name with no value stays as written, as in `fillText`, so a translator's typo shows.
     template.split(/\{(\w+)\}/).flatMap((piece, at): Part[] => {
       if (at % 2 === 0) return [piece]
-      const value = Object.hasOwn(values, piece) ? values[piece] : undefined
-      return value === undefined ? ['{' + piece + '}'] : valueParts(piece, value, used)
+      return Object.hasOwn(values, piece)
+        ? valueParts(piece, values[piece], used)
+        : ['{' + piece + '}']
     })
 
   const isolate = (parts: Part[]): Part[] =>
