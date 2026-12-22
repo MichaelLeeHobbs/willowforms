@@ -88,6 +88,7 @@ Search for an existing helper by what it does before writing one. These each had
 - `childNodesOf` (`@willowforms/core/internal`, `src/nodes.ts`): a node's children that are objects, never arrays. The renderer narrows it to keyed children rather than copying it.
 - `str`, `num`, `bool`, `changed`, `requiredProps`, `autofillProps` (`@willowforms/renderer`): kit prop readers.
 - `numberInputValue` (`@willowforms/renderer`): the `value` for a number input; a number stays a number, because React rewrites a string-valued one mid-typing.
+- `inputType`, `numberAnswer` (`@willowforms/renderer`): a number or date input's `type`, which is `text` for an answer the browser would blank, and the answer in a number field's text.
 - `headingLevel` (`@willowforms/renderer`, `src/heading-level.ts`): a Heading's `level` as `h1` to `h6`, `h2` for anything else, so a document cannot draw a `script` or `iframe` tag.
 - `useRowFocus` (`@willowforms/renderer`, `src/row-focus.ts`): where focus goes when a Repeater row is removed, for a kit's Remove and Add buttons.
 - `fillText` (`@willowforms/core`, `src/fill-text.ts`; the renderer re-exports it for kits): replaces `{name}` placeholders in a document's text; unknown ones stay as written.

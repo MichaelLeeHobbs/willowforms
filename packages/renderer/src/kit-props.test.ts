@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { JsonValue } from '@willowforms/core'
 // Through the public entry: these are exported for third-party kits.
-import { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './index.js'
+import {
+  bool,
+  changed,
+  fillText,
+  inputType,
+  num,
+  numberAnswer,
+  numberInputValue,
+  requiredProps,
+  str,
+} from './index.js'
 import type { NodeEventHandlers } from './index.js'
 
 describe('fillText', () => {
@@ -99,6 +109,53 @@ describe('numberInputValue', () => {
     expect(numberInputValue(null)).toBe('')
     expect(numberInputValue({ a: 1 })).toBe('')
     expect(numberInputValue(Number.NaN)).toBe('NaN')
+  })
+})
+
+describe('inputType', () => {
+  it.each<[JsonValue | undefined]>([
+    [undefined],
+    [null],
+    [''],
+    [{ a: 1 }],
+    [0],
+    [-1.5],
+    [1e21],
+    ['12'],
+    ['.5'],
+  ])('keeps the number input for %j, which it can show or which has no text', (held) => {
+    expect(inputType('number', held)).toBe('number')
+  })
+
+  it.each<[JsonValue]>([[true], ['twelve'], ['5.'], [' 5'], ['0x10'], ['1e999']])(
+    'draws a text box for %j, which a number input blanks',
+    (held) => {
+      expect(inputType('number', held)).toBe('text')
+    },
+  )
+
+  it.each<[JsonValue | undefined]>([[undefined], [''], ['2026-03-04'], ['20261-03-04'], ['0001-01-01'], ['275760-09-13']])(
+    'keeps the date input for %j',
+    (held) => {
+      expect(inputType('date', held)).toBe('date')
+    },
+  )
+
+  it.each<[JsonValue]>([[20260304], [false], ['4 March 2026'], ['2026-02-30'], ['20261-02-30'], ['0000-01-01'], ['275760-09-14']])(
+    'draws a text box for %j, which a date input blanks',
+    (held) => {
+      expect(inputType('date', held)).toBe('text')
+    },
+  )
+})
+
+describe('numberAnswer', () => {
+  it('is the number typed, nothing for an empty box, and the text while it is neither', () => {
+    expect(numberAnswer('12.5')).toBe(12.5)
+    expect(numberAnswer('')).toBeNull()
+    expect(numberAnswer('tru')).toBe('tru')
+    expect(numberAnswer(' ')).toBe(' ')
+    expect(numberAnswer('1e999')).toBe('1e999')
   })
 })
 

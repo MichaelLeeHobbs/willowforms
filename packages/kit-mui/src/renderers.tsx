@@ -52,7 +52,9 @@ import {
   changed,
   fillText,
   headingLevel,
+  inputType,
   num,
+  numberAnswer,
   numberInputValue,
   requiredProps,
   str,
@@ -407,7 +409,7 @@ function NumberFieldNode({
       {...nodeProps}
       id={id}
       fullWidth
-      type="number"
+      type={inputType('number', value)}
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
       value={numberInputValue(value)}
@@ -419,9 +421,7 @@ function NumberFieldNode({
         htmlInput: { ...requiredInput(required), step: 'any' },
       }}
       onBlur={() => events?.onBlur?.()}
-      onChange={(e) =>
-        changed(onChange, events, e.target.value === '' ? null : Number(e.target.value))
-      }
+      onChange={(e) => changed(onChange, events, numberAnswer(e.target.value))}
     />
   )
 }
@@ -878,7 +878,7 @@ function DatePickerNode({
       id={id}
       fullWidth
       sx={FIELD_RING}
-      type="date"
+      type={inputType('date', value)}
       {...autofillProps(props['autocomplete'])}
       required={required}
       label={str(props['label'])}
