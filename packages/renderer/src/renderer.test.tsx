@@ -13,6 +13,7 @@ import type {
   ActionEvaluator,
   ActionRef,
   ComponentNode,
+  Effect,
   FormContext,
   FormData,
   FormDocument,
@@ -223,6 +224,145 @@ describe('what a code action reads', () => {
 
     expect(seen).toEqual([{ name: 'Ada' }])
   })
+})
+
+describe('what a dispatched action does to the form', () => {
+  const Press = ({ nodeProps, events }: NodeRendererProps): ReactNode => (
+    <button {...nodeProps} type="button" onClick={() => events?.onClick?.()}>
+      {nodeProps['data-fs-key']}
+    </button>
+  )
+  const pressKit: RendererKit = { ...kit, renderers: { ...kit.renderers, Press } }
+  const press = (key: string, refs: ActionRef[]): ComponentNode => ({
+    key,
+    type: 'Press',
+    props: {},
+    events: { onClick: refs },
+  })
+
+  it('ACT-EFF-11: hands effects to the host and applies none of them itself', () => {
+    const effects: Effect[] = [
+      { kind: 'setValue', address: 'name', value: 'Grace' },
+      { kind: 'clearValue', address: 'name' },
+      { kind: 'setContext', path: 'member', value: true },
+      { kind: 'focus', nodeKey: 'name' },
+      { kind: 'validate' },
+    ]
+    const refs = effects.map(({ kind, ...params }): ActionRef => ({
+      type: 'builtin',
+      name: kind,
+      params,
+    }))
+    const members: ComponentNode = {
+      ...field('memberNumber'),
+      renderWhen: {
+        kind: 'condition',
+        condition: {
+          op: 'eq',
+          left: { kind: 'context', path: 'member' },
+          right: { kind: 'literal', value: true },
+        },
+      },
+    }
+    const missing: ComponentNode = {
+      ...field('email'),
+      schema: { type: 'string', validations: [{ key: 'required' }] },
+    }
+    const onChange = vi.fn()
+    const onEffects = vi.fn()
+    const form = (data: FormData, context: FormContext, errors = {}): ReactNode => (
+      <FormRenderer
+        document={documentOf([field('name'), missing, members, press('go', refs)])}
+        kit={pressKit}
+        data={data}
+        context={context}
+        errors={errors}
+        onChange={onChange}
+        onEffects={onEffects}
+      />
+    )
+    const view = render(form({ name: 'Ada' }, { member: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'go' }))
+
+    expect(onEffects.mock.calls.map(([batch]) => batch as Effect[])).toEqual([effects])
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('name')).toHaveProperty('value', 'Ada')
+    expect(screen.queryByLabelText('memberNumber')).toBeNull()
+    expect(document.activeElement).toBe(document.body)
+    expect(screen.getByTestId('email-error').textContent).toBe('')
+
+    view.rerender(form({ name: 'Grace' }, { member: true }, { email: 'Enter an email.' }))
+    expect(screen.getByLabelText('name')).toHaveProperty('value', 'Grace')
+    expect(screen.queryByLabelText('memberNumber')).not.toBeNull()
+    expect(screen.getByTestId('email-error').textContent).toBe('Enter an email.')
+  })
+
+  it.each<[string, ActionRef, string]>([
+    ['throws', { type: 'code', name: 'throws' }, 'Code action failed.'],
+    [
+      'returns no list',
+      { type: 'code', name: 'returnsText' },
+      'Code action did not return an effect list.',
+    ],
+    ['is not defined', { type: 'code', name: 'absent' }, 'Unknown code action.'],
+    ['is an unknown built-in', { type: 'builtin', name: 'absent' }, 'Invalid built-in action.'],
+  ])(
+    'ACT-CODE-07, ACT-CODE-09: reports an action that %s, and keeps the form usable',
+    (_what, failing, message) => {
+      const source = documentOf([
+        {
+          key: 'guestList',
+          dataKey: 'guests',
+          type: 'Repeater',
+          props: {},
+          schema: { type: 'array', validations: [] },
+          children: [field('guestName', 'name'), press('greet', [failing])],
+        },
+        press('other', [failing]),
+      ])
+      source.actions = {
+        throws: { name: 'throws', body: 'throws', params: {} },
+        returnsText: { name: 'returnsText', body: 'returnsText', params: {} },
+      }
+      const onActionError = vi.fn()
+      const onEffects = vi.fn()
+      const onError = vi.fn()
+      function Host(): ReactNode {
+        const [data, setData] = useState<FormData>({ guests: [{ name: 'Ada' }, { name: 'Grace' }] })
+        return (
+          <FormRenderer
+            document={source}
+            kit={{ ...pressKit, renderers: { ...pressKit.renderers, Repeater: Screen_ } }}
+            data={data}
+            evaluateAction={(body) => {
+              if (body === 'throws') throw new Error('the script broke')
+              return 'not a list'
+            }}
+            onChange={(address, value) =>
+              setData((current) => applyChange(current, address, value))
+            }
+            onEffects={onEffects}
+            onActionError={onActionError}
+            onError={onError}
+          />
+        )
+      }
+      render(<Host />)
+      fireEvent.click(screen.getAllByRole('button', { name: 'greet' })[1]!)
+      fireEvent.click(screen.getByRole('button', { name: 'other' }))
+
+      expect(onActionError.mock.calls).toEqual([
+        [message, { nodeKey: 'greet', event: 'onClick', address: 'guests[1].greet' }],
+        [message, { nodeKey: 'other', event: 'onClick', address: 'other' }],
+      ])
+      expect(onEffects).not.toHaveBeenCalled()
+      expect(onError).not.toHaveBeenCalled()
+
+      const names = screen.getAllByLabelText('guestName')
+      fireEvent.change(names[1]!, { target: { value: 'Hopper' } })
+      expect(names.map((input) => (input as HTMLInputElement).value)).toEqual(['Ada', 'Hopper'])
+    },
+  )
 })
 
 describe('data keys in the renderer', () => {
