@@ -16,7 +16,7 @@ The contracts below apply these principles. [00-product.md](00-product.md) defin
 
 ## How to read this
 
-Each contract carries a status. The specification owns behavioral commitments, except that an Accepted row in [the SRS](../srs/README.md) wins where they disagree; the [roadmap](../ROADMAP.md) records execution priorities and the [beta review](../BETA_REVIEW.md) of 2026-09-05 records the release scope and the verification evidence of that date.
+Each contract carries a status. The specification owns behavioral commitments, except that an Accepted row in [the SRS](../srs/README.md) wins where they disagree; the [roadmap](../ROADMAP.md) records execution priorities and the [changelog](../../CHANGELOG.md#known-limits) lists the beta's known limits.
 
 | Status        | Means                                                                              |
 | ------------- | ---------------------------------------------------------------------------------- |

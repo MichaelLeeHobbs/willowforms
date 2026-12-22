@@ -150,7 +150,7 @@ export function form(
     'volunteer-signup': 'Sign up',
     'equipment-inspection': 'Complete inspection',
     'workshop-enrollment': 'Enroll',
-    'dnd-character-sheet': 'Save character',
+    'fantasy-character-sheet': 'Save character',
   }
   const checkAnswers = node('Button', 'checkAnswers', { text: 'Check answers', variant: 'outline' })
   checkAnswers.events = { onClick: [{ type: 'builtin', name: 'validate' }] }
@@ -162,7 +162,8 @@ export function form(
   ])
   actions.css = { any: 'flex-wrap: wrap;' }
   const lastStep = children.filter((child) => child.type === 'Step').at(-1)
-  if (lastStep?.renderWhen && id !== 'dnd-character-sheet') actions.renderWhen = lastStep.renderWhen
+  if (lastStep?.renderWhen && id !== 'fantasy-character-sheet')
+    actions.renderWhen = lastStep.renderWhen
   document.root.props = { maxWidth: prop(880), gap: prop(24) }
   document.root.children = [
     node('Heading', 'heading', { text: name, level: 'h1' }),
