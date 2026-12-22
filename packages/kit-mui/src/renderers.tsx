@@ -264,7 +264,7 @@ function RepeaterNode({
         ref={addButton}
         type="button"
         size="small"
-        sx={RING_ON_FOCUS}
+        sx={[LONG_WORDS, RING_ON_FOCUS]}
         disabled={rows.length >= limits.max}
         onClick={() => onChange([...rows, {}])}
       >

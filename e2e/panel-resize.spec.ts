@@ -108,6 +108,59 @@ test('keyboard resizing, canceled drags, and default reset keep selection and ac
   }
 })
 
+test('WORK-PANE-28: clicks alone change a pane by 40px, within its limits, and the width is kept', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.goto('/')
+  // A host page need not reset `box-sizing`, as the playground does.
+  await page.addStyleTag({ content: '* { box-sizing: content-box }' })
+  expect(await width(page.locator('aside.fs-panel--left'))).toBe(288)
+  for (const [side, name] of [
+    ['left', 'Components and structure'],
+    ['right', 'Component properties'],
+  ] as const) {
+    const panel = page.locator('aside.fs-panel--' + side)
+    const wider = page.getByRole('button', { name: 'Make ' + name + ' wider' })
+    const narrower = page.getByRole('button', { name: 'Make ' + name + ' narrower' })
+    await wider.click()
+    await expect(panel).toHaveCSS('width', '328px')
+    await expect(page.locator('.fs-shell > [role="status"]')).toContainText(
+      name + ' is 328 pixels wide.',
+    )
+    await narrower.click()
+    await expect(panel).toHaveCSS('width', '288px')
+    await narrower.click()
+    await narrower.click()
+    await expect(panel).toHaveCSS('width', '240px')
+    await expect(narrower).toHaveAttribute('aria-disabled', 'true')
+    await narrower.click({ force: true })
+    await expect(panel).toHaveCSS('width', '240px')
+    await expect(narrower).toBeFocused()
+  }
+
+  const left = page.locator('aside.fs-panel--left')
+  const wider = page.getByRole('button', { name: 'Make Components and structure wider' })
+  for (let clicks = 0; clicks < 8; clicks += 1) await wider.click()
+  await expect(wider).toHaveAttribute('aria-disabled', 'true')
+  await expect(left).toHaveCSS('width', '560px')
+  await page.reload()
+  await expect(left).toHaveCSS('width', '560px')
+  expect(await width(page.locator('.fs-canvas'))).toBeGreaterThanOrEqual(320)
+  expect(await audit(page.locator('.fs-body'))).toEqual([])
+})
+
+test('A11Y-VIS-02: each divider draws its grip', async ({ page }) => {
+  await page.goto('/')
+  for (const name of [leftName, rightName]) {
+    const grip = await page.getByRole('separator', { name }).evaluate((divider) => {
+      const { width, height, backgroundColor } = getComputedStyle(divider, '::before')
+      return { width, height, plain: backgroundColor === getComputedStyle(divider).backgroundColor }
+    })
+    expect(grip).toEqual({ width: '4px', height: '48px', plain: false })
+  }
+})
+
 test('resizes that arrive within one frame each start from the width on screen', async ({
   page,
 }) => {
@@ -268,4 +321,32 @@ test('BUILD-UNDO-03: undo and redo work while a pane divider has focus', async (
   await expect(redo).toBeEnabled()
   await handle.press('Control+y')
   await expect(undo).toBeEnabled()
+})
+
+test('WORK-PANE-12: both panes start at 288 pixels, or at the default width the host sets', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  for (const side of ['left', 'right'])
+    await expect(page.locator('aside.fs-panel--' + side)).toHaveCSS('width', '288px')
+
+  await page.addInitScript(() => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('.pg-designer .fs-shell { --fs-panel-width: 340px }')
+    document.adoptedStyleSheets = [sheet]
+  })
+  await page.goto('/')
+  for (const [name, side] of [
+    [leftName, 'left'],
+    [rightName, 'right'],
+  ] as const) {
+    const pane = page.locator('aside.fs-panel--' + side)
+    await expect(pane).toHaveCSS('width', '340px')
+    const handle = page.getByRole('separator', { name })
+    await handle.press('Home')
+    await expect(pane).toHaveCSS('width', '240px')
+    await handle.press('Enter')
+    await expect(pane).toHaveCSS('width', '340px')
+  }
 })

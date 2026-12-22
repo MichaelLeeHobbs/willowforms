@@ -146,8 +146,7 @@ describe('canvas selection', () => {
 
     await user.click(node('second'))
 
-    expect(frame()).not.toBeNull()
-    expect(frame()?.textContent).toBe('Field')
+    expect(frame()?.querySelector('.fs-selection__label')?.textContent).toBe('Field')
     expect(screen.getByDisplayValue('Second')).toBeTruthy()
   })
 
@@ -190,7 +189,8 @@ describe('canvas selection', () => {
 
     expect(view.container.querySelector('[data-fs-key="quiet"]')).toBeNull()
 
-    await user.click(screen.getByText('Quiet'))
+    const drawn = view.container.querySelector<HTMLElement>('.fs-canvas__frame')!
+    await user.click(within(drawn).getByText('Quiet'))
 
     expect(frame()?.textContent).toBe('Screen')
     expect(node('root')).toBeTruthy()
@@ -490,6 +490,17 @@ describe('a document with steps', () => {
     expect(screen.queryByLabelText('Step')).toBeNull()
   })
 
+  it.each([
+    [1, false],
+    [2, true],
+  ])('FLOW-STEP-24: with %i named, offers a switcher: %s', (count, offered) => {
+    const document = stepped()
+    document.root.children = document.root.children!.slice(0, count)
+    render(<Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />)
+
+    expect(screen.queryByLabelText('Step') !== null).toBe(offered)
+  })
+
   it('previews the chosen step, which needs the canvas to supply the context', async () => {
     const user = userEvent.setup()
     const view = open()
@@ -606,22 +617,28 @@ describe('a drag over the canvas', () => {
     fireEvent.pointerUp(window, { clientX: 80, clientY: 80, pointerId: 1 })
   })
 
-  it('still re-renders them when the document changes', async () => {
-    const { user, renders } = setup()
+  it('still re-renders the one the document changes', async () => {
+    const { user, node, renders } = setup()
+    await user.click(node('first'))
+    const label = screen.getByDisplayValue('First')
     const before = renders()
 
-    await user.click(screen.getByRole('button', { name: 'Remove quiet' }))
+    await user.type(label, '!')
 
-    expect(renders()).toBeGreaterThan(before)
+    expect(node('first').textContent).toBe('First!')
+    expect(renders()).toBe(before + 1)
   })
 
-  it('still re-renders them when a canvas prop changes', async () => {
-    const { user, renders } = setup()
+  it('still re-renders the one an answer in Preview changes', async () => {
+    const { user, node, renders } = setup()
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    const input = node('first').querySelector('input') as HTMLInputElement
     const before = renders()
 
-    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    await user.type(input, 'A')
 
-    expect(renders()).toBeGreaterThan(before)
+    expect(input.value).toBe('A')
+    expect(renders()).toBe(before + 1)
   })
 })
 
@@ -699,8 +716,8 @@ describe('the selection layer and the elements it watches', () => {
     setup()
     const after = observerCount()
 
-    expect(after.made - before.made, 'observers built on mount').toBe(4)
-    expect(after.observing - before.observing, 'elements watched on mount').toBe(7)
+    expect(after.made - before.made, 'observers built on mount').toBe(6)
+    expect(after.observing - before.observing, 'elements watched on mount').toBe(11)
   })
 
   it('does not rebuild the observer while the pointer sweeps across components', async () => {
@@ -721,7 +738,7 @@ describe('the selection layer and the elements it watches', () => {
     view.unmount()
     const after = observerCount()
 
-    expect(after.disconnects - before.disconnects, 'observers disconnected').toBe(4)
+    expect(after.disconnects - before.disconnects, 'observers disconnected').toBe(6)
     expect(after.observing - before.observing, 'elements still watched after unmount').toBe(0)
   })
 })

@@ -23,7 +23,7 @@ These fail the build, not a review.
 | A field's autofill purpose, stated by both kits and accepted by axe                                                               | `test/autofill.test.tsx`                                                             |
 | Long field labels in both kits, tree rows and the form's name wrap rather than being cut, the last two with WCAG text spacing too | `e2e/cut-text.spec.ts`                                                               |
 | The designer's focus ring on every control Tab reaches: wide, phone, JSON dialog and Preview                                      | `e2e/designer-focus.spec.ts`                                                         |
-| Selected, pressed, current-tab and drop states under forced colours                                                               | `e2e/forced-colors.spec.ts`                                                          |
+| Selected, pressed, current-tab and drop states, and the divider's grip, under forced colours                                      | `e2e/forced-colors.spec.ts`                                                          |
 | A drop line's end caps, which tell it from a border without colour                                                                | `e2e/tree-drag.spec.ts`                                                              |
 | Every button in the designer shell has an accessible name                                                                         | `packages/designer/src/panels/Tree.test.tsx`                                         |
 | Every form control in the shell has a label                                                                                       | same                                                                                 |
@@ -95,6 +95,8 @@ Drag and drop is a pointer gesture with no standard keyboard equivalent, and WAI
 one. The Alt-plus-arrow moves are the outliner convention from editors and file trees, chosen because
 people already know it, and the Tree tab names the keys above its rows. Without them, every rearrangement in this designer would need a mouse.
 
+Nothing needs a drag either (WCAG 2.5.7). Buttons below the tree make the same four moves for the selected component, the canvas toolbar offers Move up and Move down, and each pane ends in Narrower and Wider buttons.
+
 ## Screen readers
 
 - The structure tree is a real `role="tree"` with `aria-level`, `aria-selected`, and `aria-expanded`.
@@ -104,13 +106,14 @@ people already know it, and the Tree tab names the keys above its rows. Without 
 - The JSON editor is a native `<dialog>` opened with `showModal()`, so focus trapping, Escape, the inert
   background, and the backdrop come from the browser rather than from code that has to be maintained.
 - A polite live region announces canvas selections, keyboard moves, refused moves, additions,
-  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
+  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike, and a pane's width after Narrower or Wider. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
   reader reads on arrival, and a second announcement would say everything twice.
 - Identical consecutive announcements get a zero-width space appended, because an unchanged live region
   is never read out and a second identical move would otherwise be silent. The clipboard notes in the
   JSON dialogs, Preview's action note, and a refused language, code action name or image do the same.
   The JSON dialog inserts its list of errors again instead. Leaving an invalid field without editing it
   repeats nothing.
+- The designer's own text is marked `lang="en"`, so a page in another language does not have it read out with the wrong pronunciation. The form on the canvas and in Preview declares its own language, and so do the form's own words in its name, in the tree and in the fields an author writes them in, other than JSON: text properties, choice labels, rule and action messages, and translation boxes. Names from a kit are marked with the [language the kit states](spec/02-kit-contract.md#the-language-of-a-kits-names), or as English when it states none. The form's words, or a kit's, inside an English sentence, an announcement or a list to choose from are read as English.
 
 ## Kits own their own accessibility
 

@@ -34,6 +34,7 @@ import { FormRenderer, focusFirstError } from '@willowforms/renderer'
 import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 
 import { useAnnouncement } from '../announce.js'
+import type { Direction } from '../keyboard.js'
 import { resolveDrop } from '../dnd.js'
 import type { DropTarget } from '../dnd.js'
 import type { DragController } from '../drag.js'
@@ -64,6 +65,8 @@ export interface CanvasProps {
   kit: Kit
   rendererKit: RendererKit
   drag: DragController
+  /** Moves a component one step, as Alt and an arrow do in the tree. */
+  onNudge: (key: string, direction: Direction) => void
   /** A view preference, never stored in the document. */
   viewport: Viewport
   fixedSize: { width: number; height: number } | undefined
@@ -107,6 +110,7 @@ export function Canvas({
   kit,
   rendererKit,
   drag,
+  onNudge,
   viewport,
   fixedSize,
   language,
@@ -161,12 +165,19 @@ export function Canvas({
   )
 
   const { addComponent, duplicateComponent, removeComponent } = api
+  const [moves, setMoves] = useState(0)
   const selectionActions = useMemo(() => {
     if (!selected || !selectedKey || !parent) return undefined
     const index = parent.children?.findIndex((child) => child.key === selectedKey) ?? -1
     if (index === -1) return undefined
 
     return {
+      canMoveUp: index > 0,
+      canMoveDown: index < (parent.children?.length ?? 0) - 1,
+      onMove: (direction: 'up' | 'down') => {
+        onNudge(selectedKey, direction)
+        setMoves((count) => count + 1)
+      },
       onDuplicate: () => duplicateComponent(selectedKey),
       onAddSibling: () => {
         const def = indexKit(kit).get(selected.type)
@@ -174,14 +185,20 @@ export function Canvas({
       },
       onRemove: () => removeComponent(selectedKey),
     }
-  }, [selected, selectedKey, parent, kit, addComponent, duplicateComponent, removeComponent])
+  }, [
+    selected,
+    selectedKey,
+    parent,
+    kit,
+    addComponent,
+    duplicateComponent,
+    onNudge,
+    removeComponent,
+  ])
 
   const selectedType = api.selectedNode?.type
-  const selectedLabel = useMemo(
-    () =>
-      selectedType === undefined
-        ? undefined
-        : (indexKit(kit).get(selectedType)?.label ?? selectedType),
+  const selectedDef = useMemo(
+    () => (selectedType === undefined ? undefined : indexKit(kit).get(selectedType)),
     [kit, selectedType],
   )
 
@@ -615,6 +632,8 @@ export function Canvas({
       >
         <div
           className="fs-canvas__frame"
+          // For a form that cannot declare its own, when its default language is not one it lists.
+          lang={api.document.defaultLanguage}
           data-fs-viewport={fixedSize ? 'fixed' : viewport}
           style={
             frameWidth === undefined
@@ -639,8 +658,10 @@ export function Canvas({
             rendererKit={rendererKit}
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
-            selectedLabel={selectedLabel}
+            selectedLabel={selectedDef?.label ?? selectedType}
+            labelLanguage={selectedDef && kit.language}
             hoverKey={dragState ? undefined : hoverKey}
+            moves={moves}
             {...(dragState || hover.row === undefined ? {} : { hoverRow: hover.row })}
             {...(selectionActions ? { actions: selectionActions } : {})}
           />

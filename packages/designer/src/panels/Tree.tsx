@@ -12,15 +12,25 @@ import type { TreeDropTarget, TreeRow } from '../dnd.js'
 import type { DragController } from '../drag.js'
 import { originOf } from '../geometry.js'
 import type { Origin } from '../geometry.js'
-import { describeDuplicate, describeMove, focusTarget, moveTarget } from '../keyboard.js'
+import { describeDuplicate, focusTarget, moveTarget, nudge } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
 import { useDragSnapshot } from '../snapshot.js'
+import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
+
+const MOVES: { direction: Direction; label: string }[] = [
+  { direction: 'up', label: 'Up' },
+  { direction: 'down', label: 'Down' },
+  { direction: 'right', label: 'In' },
+  { direction: 'left', label: 'Out' },
+]
 
 export interface TreeProps {
   root: ComponentNode
   kit: Kit
   textOf: (node: ComponentNode) => string
+  /** The language that text is in. */
+  language: string
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (key: string) => boolean
@@ -41,6 +51,7 @@ export function Tree({
   root,
   kit,
   textOf,
+  language,
   selectedKey,
   onSelect,
   onRemove,
@@ -140,13 +151,31 @@ export function Tree({
   const treeRows = useMemo(() => flatten(root), [root])
   const defs = useMemo(() => indexKit(kit), [kit])
 
-  const describe = useCallback(
-    (node: ComponentNode): string => {
-      const type = defs.get(node.type)?.label ?? node.type
-      const text = textOf(node)
-      return text ? text + ' · ' + type : type
+  const isContainer = useCallback(
+    (type: string): boolean => defs.get(type)?.container === true,
+    [defs],
+  )
+
+  const step = useCallback(
+    (key: string, direction: Direction): boolean => {
+      const { moved, said } = nudge(treeRows, key, direction, isContainer, onMove)
+      announce(said)
+      return moved
     },
-    [defs, textOf],
+    [announce, isContainer, onMove, treeRows],
+  )
+
+  const describe = useCallback(
+    (node: ComponentNode): Description => {
+      const def = defs.get(node.type)
+      return {
+        type: def?.label ?? node.type,
+        typeLanguage: def && kit.language,
+        text: textOf(node),
+        language,
+      }
+    },
+    [defs, kit.language, textOf, language],
   )
 
   const removeTreeRow = useCallback(
@@ -177,20 +206,7 @@ export function Tree({
         event.preventDefault()
 
         if (event.altKey) {
-          const target = moveTarget(treeRows, node.key, direction, (type) => {
-            return defs.get(type)?.container === true
-          })
-          if (!target) {
-            announce(node.key + ' cannot move that way.')
-            return
-          }
-          if (!onMove(node.key, target.parentKey, target.index)) {
-            announce(node.key + ' cannot move that way.')
-            return
-          }
-
-          announce(describeMove(node.key, direction))
-          focusTreeRowSoon(node.key)
+          if (step(node.key, direction)) focusTreeRowSoon(node.key)
           return
         }
 
@@ -235,14 +251,13 @@ export function Tree({
     },
     [
       announce,
-      defs,
       focusTreeRow,
       focusTreeRowSoon,
       onDuplicate,
-      onMove,
       onSelect,
       removeTreeRow,
       root,
+      step,
       treeRows,
     ],
   )
@@ -283,11 +298,13 @@ export function Tree({
 
   const tabStop =
     selectedKey && treeRows.some((r) => r.node.key === selectedKey) ? selectedKey : root.key
+  const movable = tabStop === root.key ? undefined : tabStop
 
   return (
     <section className="fs-tree">
       <p id={hintId} className="fs-tree__hint">
-        Select a row here, then press Alt (Option on a Mac) and an arrow key to move it.
+        Select a row here, then press Alt (Option on a Mac) and an arrow key to move it, or use the
+        buttons below.
       </p>
       <ul
         role="tree"
@@ -316,14 +333,37 @@ export function Tree({
           isRoot
         />
       </ul>
+      {/* After the tree, so that Tab from the tab strip still lands on the selected row. */}
+      <div className="fs-tree__moves" role="group" aria-label="Move the selected component">
+        {MOVES.map(({ direction, label }) => (
+          <button
+            key={direction}
+            type="button"
+            aria-label={'Move ' + label.toLowerCase() + (movable ? ' ' + movable : '')}
+            // Not `disabled`, which would drop focus, and the shortcuts, at the last step or
+            // when Delete takes the component away.
+            aria-disabled={!movable || !moveTarget(treeRows, movable, direction, isContainer)}
+            onClick={() => movable && step(movable, direction)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </section>
   )
+}
+
+interface Description {
+  type: string
+  typeLanguage: string | undefined
+  text: string
+  language: string
 }
 
 interface TreeItemProps {
   node: ComponentNode
   depth: number
-  describe: (node: ComponentNode) => string
+  describe: (node: ComponentNode) => Description
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (node: ComponentNode) => void
@@ -350,6 +390,7 @@ function TreeItem({
   isRoot = false,
 }: TreeItemProps): ReactNode {
   const selected = node.key === selectedKey
+  const { type, typeLanguage, text, language } = describe(node)
   const children = node.children ?? []
   const drop = target?.rowKey === node.key ? target.mode : undefined
 
@@ -375,7 +416,15 @@ function TreeItem({
       >
         <span className="fs-tree__text">
           <span className="fs-tree__key">{node.key}</span>{' '}
-          <span className="fs-tree__type">{describe(node)}</span>
+          <span className="fs-tree__type">
+            {text && (
+              <>
+                <InLanguage language={language}>{text}</InLanguage>
+                {' · '}
+              </>
+            )}
+            <InLanguage language={typeLanguage}>{type}</InLanguage>
+          </span>
         </span>
         {!isRoot && (
           <RemoveButton

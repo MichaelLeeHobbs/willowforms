@@ -11,6 +11,7 @@ import type { RendererKit } from '@willowforms/renderer'
 import { Icon } from '../Icon.js'
 import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
+import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
 /** The room the toolbar and name label take above a frame, by their rules in designer.css. */
@@ -65,12 +66,21 @@ export interface SelectionLayerProps {
   selectedRow?: string
   hoverRow?: string
   selectedLabel: string | undefined
+  labelLanguage: string | undefined
   hoverKey: string | undefined
+  /** How often the toolbar has moved a component, which can carry it out of view. */
+  moves: number
   /** Omitted for the root, which cannot be duplicated, removed, or given a sibling. */
   actions?: SelectionActions
 }
 
+/** How far the toolbar reaches past the frame's end, by its rule in designer.css. */
+const EDGE = 2
+
 interface SelectionActions {
+  canMoveUp: boolean
+  canMoveDown: boolean
+  onMove: (direction: 'up' | 'down') => void
   onDuplicate: () => void
   onAddSibling: () => void
   onRemove: () => void
@@ -84,10 +94,13 @@ export function SelectionLayer({
   selectedRow,
   hoverRow,
   selectedLabel,
+  labelLanguage,
   hoverKey,
+  moves,
   actions,
 }: SelectionLayerProps): ReactNode {
   const [selected, setSelected] = useState<Rect | undefined>(undefined)
+  const [shift, setShift] = useState('none')
   const [selectedHidden, setSelectedHidden] = useState(false)
   const [hover, setHover] = useState<Rect | undefined>(undefined)
 
@@ -112,6 +125,15 @@ export function SelectionLayer({
     const nextHover = measure(surface, sameCopy ? undefined : hovered, hoveredRow)
 
     setSelected((current) => keepIfSame(current, nextSelected))
+    if (nextSelected) {
+      const { left, width } = nextSelected
+      // On a component narrower than the toolbar, it moves so that its start stays on the canvas.
+      setShift(
+        getComputedStyle(surface).direction === 'rtl'
+          ? `translateX(min(0px, ${surface.clientWidth - left + EDGE}px - 100%))`
+          : `translateX(max(0px, 100% - ${left + width + EDGE}px))`,
+      )
+    }
     setHover((current) => keepIfSame(current, nextHover))
   }, [surfaceRef])
 
@@ -155,7 +177,7 @@ export function SelectionLayer({
     const form = element.closest<HTMLElement>('[data-fs-contained]')
     if (form) reveal(form, element)
     reveal(surface, element)
-  }, [surfaceRef, selectedKey, selectedRow])
+  }, [surfaceRef, selectedKey, selectedRow, moves])
 
   return (
     <>
@@ -163,12 +185,35 @@ export function SelectionLayer({
       {selected && (
         <div className="fs-selection fs-selection--active" style={frameStyle(selected)}>
           <span className="fs-selection__label">
-            {selectedLabel ?? 'Component'}
+            {selectedLabel === undefined ? (
+              'Component'
+            ) : (
+              <InLanguage language={labelLanguage}>{selectedLabel}</InLanguage>
+            )}
             {selectedHidden ? ' · Hidden in preview' : ''}
           </span>
 
           {actions && (
-            <div className="fs-selection__toolbar">
+            <div className="fs-selection__toolbar" style={{ transform: shift }}>
+              {(
+                [
+                  ['up', actions.canMoveUp],
+                  ['down', actions.canMoveDown],
+                ] as const
+              ).map(([direction, possible]) => (
+                <button
+                  key={direction}
+                  type="button"
+                  className={'fs-selection__move is-' + direction}
+                  aria-label={'Move ' + direction + ' ' + (selectedKey ?? 'component')}
+                  title={'Move ' + direction}
+                  // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
+                  aria-disabled={!possible}
+                  onClick={() => actions.onMove(direction)}
+                >
+                  <Icon name="chevron" size={13} />
+                </button>
+              ))}
               <button
                 type="button"
                 aria-label={'Duplicate ' + (selectedKey ?? 'component')}

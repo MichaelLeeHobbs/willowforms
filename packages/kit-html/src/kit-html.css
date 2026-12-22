@@ -163,7 +163,8 @@
 /* Breaks a word wider than its field, which would otherwise run past the field's edge. */
 .fsh-field,
 .fsh-field__label,
-.fsh-radio {
+.fsh-radio,
+.fsh-repeater__add {
   overflow-wrap: anywhere;
 }
 

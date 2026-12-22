@@ -35,12 +35,7 @@ const isBeside = async (second: Locator, first: Locator): Promise<boolean> => {
   return b.left >= a.right && b.top < a.bottom && a.top < b.bottom
 }
 
-const EMPHASES = {
-  html: { filled: 'solid', outlined: 'outline', bare: 'plain' },
-  mui: { filled: 'contained', outlined: 'outlined', bare: 'text' },
-}
-
-for (const kit of ['html', 'mui'] as const) {
+for (const kit of ['html', 'mui']) {
   test(`CAT-LAY-05, CAT-INP-15: ${kit} sets a Stack and a Button group in a column or a row`, async ({
     page,
   }) => {
@@ -113,7 +108,7 @@ for (const kit of ['html', 'mui'] as const) {
   test(`CAT-INP-13, KIT-SWAP-07: ${kit} draws a Button filled, outlined or bare, and filled when it does not know the emphasis`, async ({
     page,
   }) => {
-    const names = { ...EMPHASES[kit], unknown: 'loud' }
+    const names = { filled: 'solid', outlined: 'outline', bare: 'plain', unknown: 'loud' }
     await previewForm(
       page,
       kit,

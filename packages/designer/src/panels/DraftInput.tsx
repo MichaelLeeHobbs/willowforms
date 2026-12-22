@@ -13,6 +13,7 @@ type Passed = Pick<
   | 'step'
   | 'spellCheck'
   | 'readOnly'
+  | 'lang'
   | 'aria-label'
 >
 

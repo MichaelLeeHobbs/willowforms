@@ -70,13 +70,14 @@ test('A11Y-FORM-32: a Material UI label that only just fits is not cut', async (
   await expect(label).toHaveCSS('position', 'absolute')
   const line = await label.evaluate((element) => element.scrollWidth)
 
-  // A shrunk label is drawn at three quarters, so this is about where it stops fitting.
+  // A shrunk label is drawn at three quarters, so this is about where it stops fitting. Narrowing
+  // starts each step from a floating label, which an unsettled layout would leave cut.
   const edge = Math.round((line + 32) * 0.75)
-  for (let width = edge - 3; width <= edge + 6; width++) {
+  for (let width = edge + 6; width >= edge - 3; width--) {
     await resize(width)
     await expect.poll(() => hidden(label), { message: String(width), timeout: 2000 }).toEqual([0])
   }
-  await expect(label).toHaveCSS('position', 'absolute')
+  await expect(label).toHaveCSS('position', 'static')
 })
 
 for (const kit of ['mui', 'html']) {
@@ -136,7 +137,7 @@ test('WORK-BAR-01: the toolbar shows the whole of a long form name, with wider t
   }
 })
 
-test('BUILD-TREE-18: a tree row shows all of its text, with wider text spacing too', async ({
+test('BUILD-TREE-19: a tree row shows all of its text, with wider text spacing too', async ({
   designer,
 }) => {
   const { page } = designer

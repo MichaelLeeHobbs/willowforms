@@ -264,6 +264,21 @@ describe('WORK-SHELL-15: an edit that would nest the form too deep', () => {
     expect(latest()).toBe(before)
   })
 
+  it('clears when the canvas toolbar moves a component', () => {
+    const { shell, latest } = openWith(atLimit())
+    const before = latest()
+    fireEvent.click(row(shell, 'next'))
+    fireEvent.keyDown(row(shell, 'next'), { key: 'ArrowRight', altKey: true })
+    expect(alertIn(shell)).not.toBeNull()
+
+    const toolbar = shell.querySelector<HTMLElement>('.fs-selection__toolbar')
+    if (!toolbar) throw new Error('no selection toolbar')
+    fireEvent.click(within(toolbar).getByRole('button', { name: 'Move up next' }))
+
+    expect(latest()).not.toBe(before)
+    expect(alertIn(shell)).toBeNull()
+  })
+
   it('is not the reason a form whose root holds no components takes none', () => {
     const document = createDocument('Bare', 'bare')
     delete document.root.children

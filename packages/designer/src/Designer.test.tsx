@@ -463,6 +463,63 @@ describe('the undo and redo shortcuts', () => {
     expect(latest().root.children).toEqual([])
   })
 
+  it('WORK-SHELL-01: keys pressed with focus on the host page leave the form alone', async () => {
+    const harness = await withAnEdit()
+    const { shell, user } = harness
+    fireEvent.keyDown(shell, { key: 'z', ctrlKey: true })
+    fireEvent.click(shell.querySelector('[data-fs-tree-row="email"]')!)
+    const redo = screen.getByRole('button', { name: 'Redo' })
+    const selected = (): string | null =>
+      shell.querySelector('[data-fs-tree-row="email"]')?.getAttribute('aria-selected') ?? null
+
+    const host = document.createElement('button')
+    document.body.append(host)
+    onTestFinished(() => host.remove())
+    const seen: boolean[] = []
+    const listen = (event: KeyboardEvent): void => void seen.push(event.defaultPrevented)
+    window.addEventListener('keydown', listen)
+    onTestFinished(() => window.removeEventListener('keydown', listen))
+
+    const keys = '{Control>}z{/Control}{Control>}y{/Control}{Delete}{Backspace}{Escape}'
+    for (const focused of [host, document.body]) {
+      act(() => (focused === host ? host.focus() : host.blur()))
+      expect(document.activeElement).toBe(focused)
+      await user.keyboard(keys)
+
+      expect(drawn(harness)).toEqual(['email'])
+      expect(selected()).toBe('true')
+      expect(redo.hasAttribute('disabled')).toBe(false)
+    }
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen, 'the host keeps its own shortcuts').not.toContain(true)
+
+    act(() => shell.focus())
+    await user.keyboard('{Delete}')
+    expect(drawn(harness), 'the same key inside the designer').toEqual([])
+  })
+
+  it('WORK-BAR-06: Redo is disabled unless an undone edit is there to redo', async () => {
+    const { user, shell } = setup()
+    const disabled = (): boolean =>
+      screen.getByRole('button', { name: 'Redo' }).hasAttribute('disabled')
+    const undo = (): Promise<void> => user.click(screen.getByRole('button', { name: 'Undo' }))
+    const remove = async (): Promise<void> => {
+      await user.click(shell.querySelector('.fs-canvas__frame [data-fs-key="email"]')!)
+      fireEvent.keyDown(shell, { key: 'Delete' })
+    }
+
+    expect(disabled(), 'a form just opened').toBe(true)
+    await remove()
+    expect(disabled(), 'an edit').toBe(true)
+    await undo()
+    expect(disabled(), 'an edit undone').toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Redo' }))
+    expect(disabled(), 'redone').toBe(true)
+    await undo()
+    await remove()
+    expect(disabled(), 'a new edit after an undo').toBe(true)
+  })
+
   it('answers to the meta key, for the half of the world on a Mac', async () => {
     const { shell, latest } = await withAnEdit()
 
@@ -500,7 +557,9 @@ describe('the undo and redo shortcuts', () => {
 describe('collapsing a pane', () => {
   const handle = (side: 'left' | 'right'): HTMLElement =>
     screen.getByRole('button', {
-      name: new RegExp(side === 'left' ? 'Components and structure' : 'Component properties'),
+      name: new RegExp(
+        '^(Hide|Show) ' + (side === 'left' ? 'Components and structure' : 'Component properties'),
+      ),
     })
 
   it('shows both panes to begin with', () => {
