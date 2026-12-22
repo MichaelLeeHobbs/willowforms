@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
-import type { RefObject } from 'react'
+import type { Ref } from 'react'
 
 import { focusContainer } from './focus-container.js'
 
 export interface RowFocus {
   /** For the group round the rows, named by the list's label. */
-  list: RefObject<HTMLDivElement | null>
+  list: Ref<HTMLDivElement>
   /** For the list's Add button. */
-  addButton: RefObject<HTMLButtonElement | null>
+  addButton: Ref<HTMLButtonElement>
   /** Call with the Remove button a respondent pressed, before reporting the shorter list. */
   removing: (pressed: HTMLButtonElement) => void
 }
@@ -21,8 +21,8 @@ export interface RowFocus {
  * @param rows How many rows the answer has.
  */
 export function useRowFocus(rows: number): RowFocus {
-  const list = useRef<HTMLDivElement | null>(null)
-  const addButton = useRef<HTMLButtonElement | null>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
   const pressed = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {

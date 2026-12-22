@@ -190,7 +190,9 @@ describe('A11Y-VIS-14: a host that sets its own colours keeps them', () => {
 
 describe('A11Y-VIS-14: themes the kit leaves alone', () => {
   it('writes nothing over the states of a theme that puts overrides in a layer of their own', () => {
-    const css = stylesFor({ modularCssLayers: true })
+    // Named first: Material UI 7.0's types do not know the option, and refuse it in a literal.
+    const layered = { cssVariables: false, modularCssLayers: true }
+    const css = stylesFor(layered)
     expect(css).toContain('border-color:rgba(0, 0, 0, 0.23)')
     expect(css).not.toContain(RESTING)
     expect(css).not.toContain('opacity:0.45')
