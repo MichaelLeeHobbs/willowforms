@@ -133,6 +133,18 @@ describe('the actions of one event', () => {
     expect(screen.queryByRole('group', { name: /on onBlur$/ })).toBeNull()
   })
 
+  it('lists an action whose name is not text, so that it can be removed', async () => {
+    const { user, latest } = await openActions((start) => {
+      const names = [undefined, 5, null]
+      start.root.children![0]!.events = {
+        onClick: names.map((name) => ({ type: 'builtin', name }) as unknown as ActionRef),
+      }
+    })
+    for (const name of ['undefined', '5', 'null'])
+      await user.click(screen.getByRole('button', { name: 'Remove ' + name + ' on onClick' }))
+    expect(latest().root.children?.[0]?.events?.onClick ?? []).toEqual([])
+  })
+
   it('ACT-AUTH-03: move up and down one place at a time', async () => {
     const builtin = (name: string): ActionRef => ({ type: 'builtin', name, params: {} })
     const { user, latest } = await openActions((start) => {

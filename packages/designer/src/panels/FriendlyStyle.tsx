@@ -483,7 +483,7 @@ function Length({
   negative?: boolean
   percent?: boolean
 }): ReactNode {
-  const { say } = useWording()
+  const { attrs, say } = useWording()
   const id = useId()
   const match = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em|%)?$/.exec(value)
   const unit = match?.[2] ?? 'px'
@@ -504,11 +504,13 @@ function Length({
         <DraftInput
           id={id}
           type="number"
-          aria-label={say(accessibleLabel)}
+          {...attrs({
+            'aria-label': accessibleLabel,
+            placeholder: word(custom ? 'style.custom' : 'style.default'),
+          })}
           min={negative ? undefined : 0}
           step="any"
           value={stored}
-          placeholder={say(word(custom ? 'style.custom' : 'style.default'))}
           hintId={custom ? id + '-custom' : undefined}
           keepRefused
           onCommit={(draft, { badInput }) => {
@@ -680,11 +682,11 @@ export function ColorInput({
         <input
           type="color"
           className="fs-color__swatch"
-          aria-label={say(
-            word('style.chooseColor', {
+          {...attrs({
+            'aria-label': word('style.chooseColor', {
               property: isEnglish(language) ? say(label).toLowerCase() : label,
             }),
-          )}
+          })}
           value={swatch}
           onChange={(e) => offer(e.target.value)}
         />

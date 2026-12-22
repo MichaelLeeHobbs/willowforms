@@ -43,7 +43,7 @@ export function Palette({
   onDragStart,
   consumeClick,
 }: PaletteProps): ReactNode {
-  const { say, language } = useWording()
+  const { attrs, say, language } = useWording()
   const idBase = useId()
   const [presetsOpen, setPresetsOpen] = useState(false)
   const groups = useMemo(() => groupKit(kit), [kit])
@@ -78,7 +78,7 @@ export function Palette({
         <input
           id={idBase + '-fs-palette-search'}
           type="search"
-          placeholder={say(word('palette.search'))}
+          {...(query === '' ? attrs({ placeholder: word('palette.search') }) : {})}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
         />

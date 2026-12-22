@@ -498,6 +498,7 @@ export const ENGLISH = {
   // The visible name of the choice below it, which must begin with the same words.
   'language.default': 'Default',
   'language.defaultNamed': 'Default language, {language}',
+  // The visible name of the choice below it, which must begin with the same words.
   'language.rightToLeft': 'Right to left',
   'language.rightToLeftNamed': 'Right to left, {language}',
   'language.remove': 'Remove {language}',
@@ -631,6 +632,7 @@ export const ENGLISH = {
   'css.unclosedBelow': 'Close the quotes and brackets in the CSS below first.',
   'css.unclosed':
     'This component’s styling has an unclosed quote or bracket, so nothing can be added to it.',
+  // This and the next three name everything that is refused: CONF-STYLE-14.
   'css.valueRefused':
     'That value cannot be written as CSS: one value may not contain ; or !, and styling may not contain braces, <, @, backslashes, the comment markers /* and */, a line break inside quotes, unclosed quotes or brackets, view-transition-name, or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().',
   'css.textRefused':

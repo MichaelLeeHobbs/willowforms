@@ -65,7 +65,7 @@ function CodeActionEditor({
 }
 
 export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
-  const { attrs, say } = useWording()
+  const { attrs } = useWording()
   const idBase = useId()
   const { document } = api
   const supportsDensity =
@@ -211,7 +211,9 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                   <input
                     type="radio"
                     name={idBase + '-fs-default-language'}
-                    aria-label={say(word('language.defaultNamed', { language: spoken }))}
+                    {...attrs({
+                      'aria-label': word('language.defaultNamed', { language: spoken }),
+                    })}
                     checked={isDefault}
                     onChange={() => api.setLanguages(languages, tag)}
                   />
@@ -221,7 +223,9 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                 <label>
                   <input
                     type="checkbox"
-                    aria-label={say(word('language.rightToLeftNamed', { language: spoken }))}
+                    {...attrs({
+                      'aria-label': word('language.rightToLeftNamed', { language: spoken }),
+                    })}
                     checked={language.bidi === 'rtl'}
 
                     onChange={(e) =>

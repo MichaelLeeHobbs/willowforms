@@ -29,7 +29,8 @@ const BUILTINS: ReadonlyArray<{ name: Effect['kind']; params: Record<string, Jso
 const labelOf = (action: ActionRef): string | Word =>
   action.type === 'builtin' && Object.hasOwn(BUILTIN_NAMES, action.name)
     ? BUILTIN_NAMES[action.name as Effect['kind']]
-    : action.name
+    : // A host's document can hold any value here, and this row is where it is removed.
+      String(action.name)
 
 interface ActionRowProps {
   action: ActionRef

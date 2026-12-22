@@ -319,7 +319,7 @@ function OptionsField({
   options: JsonValue[]
   onCommit: (next: JsonValue[]) => void
 }): ReactNode {
-  const { say } = useWording()
+  const { attrs } = useWording()
   // A typed null is text everywhere else; here it can be the stored option on that line.
   const holdsNull = options.includes(null)
   const spellLines = (values: JsonValue[]): string =>
@@ -333,7 +333,9 @@ function OptionsField({
       <DraftInput
         id={id}
         rows={3}
-        placeholder={say(word('condition.optionsPlaceholder'))}
+        {...(options.length === 0
+          ? attrs({ placeholder: word('condition.optionsPlaceholder') })
+          : {})}
         value={spellLines(options)}
         normalize={(draft) => spellLines(parseLines(draft, holdsNull))}
         onCommit={(draft) => {

@@ -202,7 +202,7 @@ function DeclarationField({
 
   onCommit: (draft: string) => DraftResult
 }): ReactNode {
-  const { say } = useWording()
+  const { attrs } = useWording()
   const idBase = useId()
 
   return (
@@ -212,7 +212,7 @@ function DeclarationField({
       </label>
       <DraftInput
         id={idBase + '-fs-style-' + control.name}
-        placeholder={say(control.example)}
+        {...(value === '' ? attrs({ placeholder: control.example }) : {})}
         value={value}
         keepRefused
         onCommit={onCommit}

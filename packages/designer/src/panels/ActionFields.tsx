@@ -537,7 +537,7 @@ function DraftValue({
   /** The language the value is written in, for the form's own words. */
   language?: string
 }): ReactNode {
-  const { say } = useWording()
+  const { attrs, say } = useWording()
   const id = useId()
   const json = isJsonKind(kind)
   const name = json ? word('actionValue.asJson', { value: label }) : label
@@ -570,11 +570,16 @@ function DraftValue({
     onChange(Number(draft))
     return { ok: true }
   }
+  // Text in the box is the author's, which the mark of a missing word would cover.
+  const named =
+    kind === 'number' || serialized === ''
+      ? attrs({ 'aria-label': name })
+      : { 'aria-label': say(name) }
   const shared = {
     id,
     value: serialized,
     // An `aria-label` is read in its element's own language, so a field with one is named by its label alone.
-    ...(language === undefined ? { 'aria-label': say(name) } : { lang: language }),
+    ...(language === undefined ? named : { lang: language }),
     keepRefused: true,
     readOnly,
     hintId: readOnly ? id + '-read-only' : undefined,

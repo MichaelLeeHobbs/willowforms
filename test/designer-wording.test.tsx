@@ -200,12 +200,16 @@ interface Harness {
   treeRow: (key: string) => HTMLElement
 }
 
-function open(document = twoFields(), props: Partial<DesignerProps> = {}): Harness {
+function open(
+  document = twoFields(),
+  props: Partial<DesignerProps> = {},
+  wording = PRETEND,
+): Harness {
   cleanup()
   let latest = document
   learnKeys(document.root)
   const { container } = render(
-    <WordingProvider wording={PRETEND}>
+    <WordingProvider wording={wording}>
       <Designer
         initialDocument={document}
         kit={pretendKit}
@@ -1380,6 +1384,69 @@ it('marks a word the host left out as English', () => {
     </WordingProvider>,
   )
   expect(screen.getByText('Save').lang).toBe('en')
+})
+
+it('marks a control that holds no text of its own, where the host left its words out', () => {
+  const { shell, treeRow } = open(
+    formWith([
+      {
+        ...node('Button', { text: fixed('押') }),
+        events: { onClick: [{ type: 'builtin', name: 'halt' }] },
+      },
+      { ...node('Select', { options: fixed([{ label: '択', value: 1 }]) }), key: 'two' },
+      {
+        ...node('TextField', { label: fixed('電') }),
+        key: 'three',
+        schema: { type: 'string', validations: [{ key: 'custom', expression: '' }] },
+      },
+    ]),
+    {},
+    { language: 'qaa', words: {} },
+  )
+  const checked = new Set<string>()
+  const unmarked = new Set<string>()
+  const look = (): void => {
+    for (const control of shell.querySelectorAll('input, textarea, button')) {
+      // Converted later: the frame round a selected component.
+      if (control.closest('.fs-selection')) continue
+      const holdsText =
+        /\p{L}/u.test(control.textContent) ||
+        (control.matches('[type="text"], [type="search"], input:not([type]), textarea') &&
+          (control as HTMLInputElement).value !== '')
+      if (holdsText) continue
+      for (const name of ['aria-label', 'title', 'placeholder']) {
+        const text = control.getAttribute(name)
+        if (!text || CODE.includes(text)) continue
+        checked.add(text)
+        if (control.getAttribute('lang') !== 'en') unmarked.add(name + ': ' + text)
+      }
+    }
+  }
+  const tabs = (): HTMLElement[] => within(shell).getAllByRole('tab')
+  look()
+  fireEvent.click(tabs()[2]!)
+  look()
+  fireEvent.click(tabs()[1]!)
+  for (const key of ['one', 'two', 'three']) {
+    fireEvent.click(treeRow(key))
+    // The left pane has three tabs, and the inspector the rest.
+    for (const at of tabs().keys()) {
+      if (at < 3) continue
+      fireEvent.click(tabs()[at]!)
+      look()
+    }
+  }
+  expect([...unmarked]).toEqual([])
+  expect([...checked]).toEqual(
+    expect.arrayContaining([
+      'Default language, 一',
+      'Right to left, 一',
+      'Choose Text color',
+      'Search components',
+      'Move option 1 down',
+      'Move up Stop actions on onClick',
+    ]),
+  )
 })
 
 it('marks the names of a kit that states no language as English', () => {

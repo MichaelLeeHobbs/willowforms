@@ -561,7 +561,7 @@ function RuleRow({
 }: RuleRowProps): ReactNode {
   const idBase = useId()
   const readOnly = !useContext(RawEditing)
-  const { say } = useWording()
+  const { attrs } = useWording()
   const id = idBase + '-fs-rule-' + String(index)
   const label = numberedWord(ruleName(rule), ordinal)
   const problem = rule.key === 'pattern' ? whyPatternRefused(rule.value) : undefined
@@ -633,7 +633,7 @@ function RuleRow({
               }
               readOnly={readOnly}
               rows={2}
-              placeholder={say(word('rule.expressionHint'))}
+              {...(rule.expression ? {} : attrs({ placeholder: word('rule.expressionHint') }))}
               value={rule.expression}
               onChange={(e) => onChange({ ...rule, expression: e.target.value })}
             />
