@@ -62,7 +62,7 @@ export const germanDesigner = <Designer {...props} wording={german} />
 export const missing = Object.keys(ENGLISH_WORDS).filter((key) => !(key in german.words))
 ```
 
-`ENGLISH_WORDS` is the whole table, for a translator to start from. A name in braces stands for a value and can move anywhere in the sentence. An entry that holds `{count}` takes one text, or one for each plural form of the language. A key you leave out shows in English and is marked as English for screen readers, so a new release that adds words does not break a table you already have.
+`ENGLISH_WORDS` is the whole table, for a translator to start from. Its source, `src/words/english.ts` in this package, has a comment beside each text the English leaves open. A name in braces stands for a value and can move anywhere in the sentence. An entry that holds `{count}` takes one text, or one for each plural form of the language. A key you leave out shows in English, so a new release that adds words does not break a table you already have. Screen readers are told that it is English, except where it names an element with other content. To have TypeScript list the keys you lack, type the table as `DesignerWords`, which must have every one.
 
 No translation ships with the package. The names of components and of their properties come from the kit, so a kit of your own gives them in the same language, and says which in its `language`. The forms the designer makes do not depend on it: an author translates their labels, help text and messages in the designer. [The public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#the-designers-own-words) lists what is not replaced.
 

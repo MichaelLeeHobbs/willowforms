@@ -15,8 +15,7 @@ This is what a consumer imports. The other files in this specification describe 
 A kit package brings its own two halves, `Kit` and `RendererKit`, and depends on the first two. Most consumers never install the
 designer, which is the point of the split.
 
-Every name these packages export is listed under [What is public](#what-is-public). `@willowforms/designer` also exports `DesignerProps`, `DesignerTheme`, `useDesigner`, `DesignerApi`,
-`RenameResult`, `MAX_HISTORY`, `PresetId`, `Icon` and `IconProps`. `DesignerProps` is the type of the props table below, for a TypeScript host writing a wrapper component.
+Every name these packages export is listed under [What is public](#what-is-public). `DesignerProps` is the type of the props table below, for a TypeScript host writing a wrapper component.
 `Designer` is the supported surface and the rest of this section is about it; the hook is what `Designer`
 is built on, and it is exported so a host that wants its own chrome around the same document model can
 have one. Two things follow from that and are worth saying rather than discovering: the hook's
@@ -100,8 +99,8 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 ```
 
 - `language` is the BCP 47 tag of the words. The designer's interface is marked with it. It also chooses the plural form. A tag the browser cannot read falls back to English plural forms and never throws.
-- `words` maps keys to text. `ENGLISH_WORDS` is the whole English table, for a translator to start from. A name in braces stands for a value and may move anywhere in the sentence, or be left out. A name the designer does not know stays as written.
-- An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required.
+- `words` maps keys to text. `ENGLISH_WORDS` is the whole English table, for a translator to start from. Its source, `src/words/english.ts` in the package, has a comment beside each text the English leaves open. A name in braces stands for a value and may move anywhere in the sentence, or be left out. A name the designer does not know stays as written.
+- An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required. A count of 10,000 or more has its digits grouped as the language groups them.
 - A key that is missing or blank shows in English. In running text, a list choice or a control with no text of its own, that English is marked `lang="en"`. An accessible name that falls back on an element with other content is not, because the mark would cover the content too.
 - `wording` may change while the designer is mounted. The document, selection and undo history stay, a refusal on screen is reworded, and the last announcement is cleared rather than read out again. Passing an equal table as a new object is not a change.
 - Starter text, such as a starting layout's section title or the label of a new option, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
@@ -109,7 +108,7 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 
 These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; errors a kit or a host's evaluator throws; and the renderer's own two notices, for a component whose code threw and for a form with no root, which are English and marked `lang="en"`. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).
 
-Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. A changed meaning gets a new key. The English sentences are not promised.
+Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. `DesignerWording` lets a table lack any key. A table typed as `DesignerWords` must have every one, so TypeScript names each key a new release adds: use it to learn of them, not for a build that must keep passing. A changed meaning gets a new key. The English sentences are not promised.
 
 ## Rendering a form
 

@@ -77,10 +77,8 @@ export function readDocument(value: unknown): DocumentReading {
   try {
     const candidate = normalize(migrate(value))
     const shape = jsonShape(candidate, DOCUMENT_VALUE_LIMIT)
-    if (shape === 'too-large') {
-      const limit = DOCUMENT_VALUE_LIMIT.toLocaleString('en-US')
-      return refused(wrong('documentProblem.tooLarge', { limit }))
-    }
+    if (shape === 'too-large')
+      return refused(wrong('documentProblem.tooLarge', { count: DOCUMENT_VALUE_LIMIT }))
     if (shape !== 'json') return refused(wrong('documentProblem.notJson'))
     const problems = documentProblems(candidate)
     if (problems.length > 0) return { ok: false, problems }

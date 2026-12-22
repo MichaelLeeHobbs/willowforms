@@ -85,7 +85,7 @@ canvas.edit
 canvas.emptyHint
 canvas.emptyTitle
 canvas.errors
-canvas.noRenderer {type} {component}
+canvas.noRenderer {component} {type}
 canvas.preview
 canvas.step
 canvas.validate
@@ -159,11 +159,11 @@ condition.comparison
 condition.left
 condition.leftSource
 condition.negated {condition}
-condition.numbered {subject} {number}
+condition.numbered {number} {subject}
 condition.options
 condition.optionsPlaceholder
 condition.outer {subject}
-condition.remove {subject} {number}
+condition.remove {number} {subject}
 condition.right
 condition.rightSource
 condition.subject
@@ -201,7 +201,7 @@ customStyle.value {value}
 customStyle.valueAdvanced {value}
 dataKey.hint
 dataKey.label
-dataKey.submittedAs {dataKey} {component}
+dataKey.submittedAs {component} {dataKey}
 dataType.choicesMixed {kinds}
 dataType.date
 dataType.file
@@ -216,8 +216,8 @@ dataType.moreChoices {count}
 dataType.none
 dataType.number
 dataType.other {type}
-dataType.refusesOne {type} {choice}
-dataType.refusesSeveral {type} {choices}
+dataType.refusesOne {choice} {type}
+dataType.refusesSeveral {choices} {type}
 dataType.repeats
 dataType.text
 dataType.yesNo
@@ -261,16 +261,16 @@ documentProblem.notReference {place}
 documentProblem.notRule {place}
 documentProblem.referenceNoName {place}
 documentProblem.referenceParams {place}
-documentProblem.referenceType {component} {action} {value}
+documentProblem.referenceType {action} {component} {value}
 documentProblem.rootChildren
 documentProblem.settings
 documentProblem.tooDeep {place}
-documentProblem.tooLarge {limit}
+documentProblem.tooLarge {count}
 documentProblem.translations
-documentProblem.unknownAction {component} {action}
-documentProblem.unknownBuiltIn {component} {action}
+documentProblem.unknownAction {action} {component}
+documentProblem.unknownBuiltIn {action} {component}
 documentProblem.unknownEvent {component} {event}
-documentProblem.unlisted {place} {value} {allowed}
+documentProblem.unlisted {allowed} {place} {value}
 documentProblem.unsafe
 documentProblem.version {version}
 evaluator.applyWhen
@@ -281,7 +281,7 @@ expression.name {subject}
 fixedSize.a3
 fixedSize.a4
 fixedSize.custom
-fixedSize.dimensions {width} {height}
+fixedSize.dimensions {height} {width}
 fixedSize.group
 fixedSize.height
 fixedSize.hint
@@ -289,7 +289,7 @@ fixedSize.landscape
 fixedSize.legal
 fixedSize.letter
 fixedSize.orientation
-fixedSize.outOfRange {min} {max}
+fixedSize.outOfRange {max} {min}
 fixedSize.paper
 fixedSize.portrait
 fixedSize.width
@@ -384,7 +384,7 @@ json.revert
 json.schema
 json.schemaCopied
 json.schemaHint
-json.schemaLoss {rule} {component}
+json.schemaLoss {component} {rule}
 json.schemaLosses {losses}
 json.text
 json.title
@@ -437,7 +437,7 @@ pane.pixels {count}
 pane.properties
 pane.resize {pane}
 pane.resizeHint
-pane.resized {pane} {count}
+pane.resized {count} {pane}
 pane.show {pane}
 pane.structure
 pane.wider
@@ -454,13 +454,13 @@ preview.codeActionUnnamed
 preview.event {event}
 preview.invalid {count}
 preview.submitted
-preview.tooManySteps {limit}
+preview.tooManySteps {count}
 preview.valid
 properties.advanced
 properties.noSelection
 properties.notInKit {type}
 property.default
-property.missing {property} {alternative}
+property.missing {alternative} {property}
 property.modified
 property.reset
 property.resetNamed {property}
@@ -526,7 +526,7 @@ rules.otherTypes
 rules.whileTyping
 schemaLoss.earliest {component}
 schemaLoss.latest {component}
-schemaLoss.replaced {dataKey} {component}
+schemaLoss.replaced {component} {dataKey}
 schemaLoss.rule {component}
 schemaLoss.type {component}
 selection.addSibling

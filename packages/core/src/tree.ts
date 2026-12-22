@@ -783,7 +783,7 @@ const ROW_SCOPES: ReadonlySet<string> = new Set(ROW_SCOPE_LIST)
 export const DOCUMENT_PROBLEMS = {
   'documentProblem.unsafe': 'The form document could not be read safely.',
   'documentProblem.notJson': 'A form document must contain only JSON values.',
-  'documentProblem.tooLarge': 'A form document cannot contain more than {limit} JSON values.',
+  'documentProblem.tooLarge': 'A form document cannot contain more than {count} JSON values.',
   'documentProblem.notObject': 'A form document must be an object.',
   'documentProblem.version': 'version is {version}, and this library writes version "1".',
   'documentProblem.settings': 'this library does not define document settings.',

@@ -828,7 +828,7 @@ describe('the JSON window in a language that does not exist', () => {
     expect(reasons()).toEqual([sentence('json.invalid')])
     expectNoEnglish(shell)
     apply('[' + '0,'.repeat(1_000_000) + '0]')
-    expect(reasons()).toEqual([sentence('documentProblem.tooLarge', { limit: '1,000,000' })])
+    expect(reasons()).toEqual([sentence('documentProblem.tooLarge', { count: '1,000,000' })])
     expectNoEnglish(shell)
     apply('1')
     expect(reasons()).toEqual([sentence('documentProblem.notObject')])
@@ -1585,7 +1585,7 @@ describe('Preview in a language that does not exist', () => {
       formWith(Array.from({ length: MAX_CONTEXT_VALUES + 1 }, (_unused, at) => page(at + 1, []))),
     )
     press('canvas.validate')
-    expect(note(shell)).toBe(sentence('preview.tooManySteps', { limit: MAX_CONTEXT_VALUES }))
+    expect(note(shell)).toBe(sentence('preview.tooManySteps', { count: MAX_CONTEXT_VALUES }))
     expectNoEnglish(shell)
   })
 
@@ -1807,7 +1807,10 @@ it('stays in English when the words a host loads did not arrive', () => {
  * translation: say so in the changelog. A new line only shows in English until they add it.
  */
 it('promises each key and the names in its sentence', () => {
-  const lines = KEYS.map((key) => [key, ...new Set(pretendText(key).match(/\{\w+\}/g))].join(' '))
+  // Sorted, because the English sentence, and so the order in it, is not promised.
+  const lines = KEYS.map((key) =>
+    [key, ...[...new Set(pretendText(key).match(/\{\w+\}/g))].sort()].join(' '),
+  )
   const promised = readFileSync(join(import.meta.dirname, 'designer-words.txt'), 'utf8')
   expect(lines.sort()).toEqual(promised.trim().split(/\r?\n/))
 })
