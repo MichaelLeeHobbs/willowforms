@@ -417,6 +417,8 @@ describe('the live region', () => {
     ['Remove heading', 'heading removed.'],
     ['Duplicate heading', 'heading duplicated as heading2.'],
     ['Add a sibling after heading', 'Field added.'],
+    ['Move down heading', 'heading moved down.'],
+    ['Move up heading', 'heading cannot move that way.'],
   ])('announces %s on the canvas toolbar', async (name, said) => {
     const { user, view, row, live } = setup()
 
@@ -787,6 +789,60 @@ describe('what a row promises the keyboard', () => {
     const leaf = view.container.querySelector('[data-fs-tree-row="heading"]')
     expect(leaf, 'the fixture has no heading row').not.toBeNull()
     expect(leaf?.getAttribute('aria-expanded')).toBeNull()
+  })
+})
+
+describe('moving with clicks alone', () => {
+  const moves = (): HTMLElement =>
+    screen.getByRole('group', { name: 'Move the selected component' })
+  const possible = (place: HTMLElement): string[] =>
+    within(place)
+      .getAllByRole('button', { name: /^Move / })
+      .filter(
+        (button) =>
+          !button.hasAttribute('disabled') && button.getAttribute('aria-disabled') === 'false',
+      )
+      .map((button) => button.getAttribute('aria-label') ?? '')
+
+  it('BUILD-TREE-18: buttons below the tree move the selected component as Alt and the arrows do', async () => {
+    const { user, row, latest, live } = setup()
+    expect(possible(moves()), 'the root cannot move').toEqual([])
+
+    await user.click(row('footer'))
+    expect(possible(moves())).toEqual(['Move up footer', 'Move in footer'])
+    for (const [label, said, root, stack] of [
+      ['In', 'footer moved into the component above it.', 'heading stack', 'first footer'],
+      ['Up', 'footer moved up.', 'heading stack', 'footer first'],
+      ['Down', 'footer moved down.', 'heading stack', 'first footer'],
+      ['Out', 'footer moved out one level.', 'heading stack footer', 'first'],
+      ['Down', 'footer cannot move that way.', 'heading stack footer', 'first'],
+    ] as const) {
+      const button = within(moves()).getByText(label)
+      await user.click(button)
+      expect(live()).toBe(said)
+      expect(childrenOf(latest(), 'root').join(' ')).toBe(root)
+      expect(childrenOf(latest(), 'stack').join(' ')).toBe(stack)
+      expect(document.activeElement, 'focus stays for the next step').toBe(button)
+    }
+  })
+
+  it('BUILD-SEL-24: the canvas toolbar moves the selected component up and down', async () => {
+    const { user, row, latest, view } = setup()
+    const toolbar = (): HTMLElement => {
+      const element = view.container.querySelector<HTMLElement>('.fs-selection__toolbar')
+      if (!element) throw new Error('no selection toolbar')
+      return element
+    }
+
+    await user.click(row('heading'))
+    expect(possible(toolbar())).toEqual(['Move down heading'])
+    await user.click(within(toolbar()).getByRole('button', { name: 'Move down heading' }))
+    expect(childrenOf(latest(), 'root')).toEqual(['stack', 'heading', 'footer'])
+    expect(possible(toolbar())).toEqual(['Move up heading', 'Move down heading'])
+    await user.click(within(toolbar()).getByRole('button', { name: 'Move down heading' }))
+    expect(possible(toolbar())).toEqual(['Move up heading'])
+    await user.click(within(toolbar()).getByRole('button', { name: 'Move up heading' }))
+    expect(childrenOf(latest(), 'root')).toEqual(['stack', 'heading', 'footer'])
   })
 })
 

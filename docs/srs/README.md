@@ -117,6 +117,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-21: Proposed BUILD-SEL-24, BUILD-TREE-18 and WORK-PANE-28 (issue 751).
 - 2026-12-21: Proposed HOST-REND-10 (issue 710).
 - 2026-12-21: Proposed VAL-MSG-08 (issue 763) and VAL-MSG-09 (issue 773).
 - 2026-12-21: Proposed VAL-SRV-10 and VAL-SRV-11 (issue 668), HOST-PKG-13 (issue 669) and HOST-PKG-14 (issue 675).

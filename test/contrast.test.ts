@@ -185,6 +185,26 @@ describe.each(
     expect(on('--fs-control-border', '--fs-bg-well')).toBeGreaterThanOrEqual(AA_LARGE)
   })
 
+  it('A11Y-VIS-02: the grip on a pane divider stands out from the divider, at rest and in use', () => {
+    const background = (wanted: string): string => {
+      // Not the forced-colours rules, whose system colours only a browser knows.
+      const token = styleRules(designerCss)
+        .filter(({ selector }) => selector.split(/,\s*/).includes(wanted))
+        .flatMap(({ declarations }) => declarations)
+        .filter(([property]) => property === 'background')
+        .flatMap(([, colour]) => /^var\((--fs-[a-z0-9-]+)\)$/.exec(colour)?.[1] ?? [])
+        .at(-1)
+      if (!token) throw new Error('designer.css gives ' + wanted + ' no background token')
+      return token
+    }
+    for (const state of ['', ':hover', ':focus-visible']) {
+      const divider = '.fs-panel-resize' + state
+      expect(on(background(divider + '::before'), background(divider))).toBeGreaterThanOrEqual(
+        AA_LARGE,
+      )
+    }
+  })
+
   it('the drop indicator is distinguishable from the panel it is drawn over', () => {
     expect(on('--fs-accent', '--fs-bg-panel')).toBeGreaterThanOrEqual(AA_LARGE)
   })
@@ -346,7 +366,8 @@ describe('the contrast instrument', () => {
 
 const UNMEASURED_BORDERS: Record<string, string> = {
   '--fs-border':
-    'A panel divider is decoration, and WCAG 1.4.11 asks nothing of decoration. ' +
+    'A line between panels is decoration, and WCAG 1.4.11 asks nothing of decoration. ' +
+    'What marks a pane divider as a control is its grip, measured above. ' +
     'The boundary of a control is --fs-control-border, which is measured on all three surfaces.',
 }
 

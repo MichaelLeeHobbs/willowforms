@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
+import { paneName } from './PanelResize.js'
+
 export function useNarrowShell(ref: RefObject<HTMLElement | null>): boolean {
   const [narrow, setNarrow] = useState(false)
   useEffect(() => {
@@ -39,7 +41,7 @@ export function ResponsivePanel({
   useEffect(() => {
     close.current = onClose
   }, [onClose])
-  const label = side === 'left' ? 'Components and structure' : 'Component properties'
+  const label = paneName(side)
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) {
