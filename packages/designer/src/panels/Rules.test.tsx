@@ -648,6 +648,21 @@ describe('rules editor', () => {
     expect(schemaOf(latest(), 'email')?.type).toBe('string')
   })
 
+  it('CONF-RULE-01: offers the seven data types, and stores the one chosen', async () => {
+    const { user, selectRow, openRules, latest } = setup()
+    await selectRow('email')
+    await openRules()
+    const types = ['string', 'number', 'boolean', 'date', 'array', 'object', 'file']
+    const picker = screen.getByLabelText<HTMLSelectElement>('Data type')
+    expect([...picker.options].map((option) => option.value)).toEqual(types)
+
+    // From the last to the first, so that every choice is a change.
+    for (const type of types.reverse()) {
+      await user.selectOptions(screen.getByLabelText('Data type'), type)
+      expect(schemaOf(latest(), 'email')?.type).toBe(type)
+    }
+  })
+
   it('CONF-RULE-04: offers all fourteen rules, those for other data types apart', async () => {
     const document = makeDocument()
     document.root.children?.push({

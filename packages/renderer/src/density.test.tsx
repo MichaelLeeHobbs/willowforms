@@ -38,8 +38,13 @@ it('inherits density through groups and repeated rows without leaking between fo
   const kit = { id: 'inspect', renderers: { Screen: Inspect, Stack: Inspect, Repeater: Inspect } }
   const { container } = render(
     <>
-      <FormRenderer document={document} kit={kit} data={{ rows: [{}, {}] }} onChange={() => {}} />
-      <FormRenderer document={other} kit={kit} data={{}} onChange={() => {}} />
+      <FormRenderer
+        document={document}
+        rendererKit={kit}
+        data={{ rows: [{}, {}] }}
+        onChange={() => {}}
+      />
+      <FormRenderer document={other} rendererKit={kit} data={{}} onChange={() => {}} />
     </>,
   )
   expect(container.querySelector('[data-fs-key="inner"]')?.getAttribute('data-density-value')).toBe(

@@ -21,7 +21,7 @@ export interface StyleSheetOptions {
   scope?: string | undefined
 }
 
-export const DEVICE_QUERY: Record<Exclude<Device, 'any'>, string> = {
+const DEVICE_QUERY: Record<Exclude<Device, 'any'>, string> = {
   mobile: '(max-width: 767px)',
   tablet: '(min-width: 768px) and (max-width: 1023px)',
   desktop: '(min-width: 1024px)',

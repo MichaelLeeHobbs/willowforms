@@ -1,15 +1,12 @@
 import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
+import { indexKit, backgroundImageProps, safeDeclarations, safeStyleValue } from '@willowforms/core'
 import {
-  indexKit,
-  backgroundImageProps,
   keyScopesFor,
   parseDeclarations,
   readDeclaration,
-  safeDeclarations,
-  safeStyleValue,
   setDeclaration,
-} from '@willowforms/core'
+} from '@willowforms/core/internal'
 import type { Device, Kit } from '@willowforms/core'
 
 import type { DesignerApi, RenameResult } from '../store.js'
