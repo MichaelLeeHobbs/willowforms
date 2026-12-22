@@ -490,6 +490,17 @@ describe('a document with steps', () => {
     expect(screen.queryByLabelText('Step')).toBeNull()
   })
 
+  it.each([
+    [1, false],
+    [2, true],
+  ])('FLOW-STEP-24: with %i named, offers a switcher: %s', (count, offered) => {
+    const document = stepped()
+    document.root.children = document.root.children!.slice(0, count)
+    render(<Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />)
+
+    expect(screen.queryByLabelText('Step') !== null).toBe(offered)
+  })
+
   it('previews the chosen step, which needs the canvas to supply the context', async () => {
     const user = userEvent.setup()
     const view = open()

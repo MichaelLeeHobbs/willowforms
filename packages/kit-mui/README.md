@@ -51,9 +51,7 @@ export function Editor() {
 A kit has two halves that live in different packages. `muiKit` is the metadata half, a `Kit` from `@willowforms/core`, and the designer builds its palette and properties panel from it. `muiRendererKit` is the rendering half, a `RendererKit` from `@willowforms/renderer`, and it is all the form renderer ever sees. The designer takes both, because its canvas draws the form with the renderer.
 
 It ships 26 component types, the same set as `@willowforms/kit-html`, so a document authored against one
-kit renders against the other. One property's values differ: `Button.variant` is `contained`, `outlined`
-or `text` here and `solid`, `outline` or `plain` there, and each kit accepts the other's names, so a
-button keeps its emphasis across kits. Every other property means the same thing in both.
+kit renders against the other. Every property has the same name, editor and choices in both. A Button's `variant` is `solid`, `outline` or `plain`, and a document that stores Material UI's own `contained`, `outlined` or `text` is still drawn that way.
 
 The kit follows your Material UI theme. It draws three things more strongly than Material UI's defaults, which fall under the 3:1 contrast WCAG asks for: a resting field's outline, an off Switch's track and a light warning Alert's icon. Your theme's own colours for them win. [Theming](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/11-theming.md) shows how to set them.
 

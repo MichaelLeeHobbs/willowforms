@@ -172,17 +172,6 @@ function BranchingSteps({ renderers }: { renderers: RendererKit }): ReactElement
   )
 }
 
-/*
- * The two kits here share component types so a document moves between them
- * (`03-components.md`: "Built means both kits implement it"). The contract does
- * not ask that of a third-party kit.
- */
-/**
- * Known gaps in that agreement, named so the comparison stays strict everywhere
- * else.
- */
-const DIVERGENT_VOCABULARY = new Set(['Button.variant'])
-
 /**
  * Components this suite drives, and the props it drives them through. A renamed
  * type or prop would turn a rule off rather than fail it, so both are asserted.
@@ -345,6 +334,11 @@ function drawn(renderers: RendererKit, def: ComponentDef, props: Answer['props']
   }
 }
 
+/*
+ * The two kits here share component types so a document moves between them
+ * (`03-components.md`: "Built means both kits implement it"). The contract does
+ * not ask that of a third-party kit.
+ */
 describe('the two kits in this repository agree', () => {
   const html = new Map(htmlKit.components.map((c) => [c.type, c]))
   const mui = new Map(muiKit.components.map((c) => [c.type, c]))
@@ -368,22 +362,6 @@ describe('the two kits in this repository agree', () => {
         'than failing it, because a node carries whatever props a fixture sets',
     ).toEqual([])
   })
-
-  it.each([...DIVERGENT_VOCABULARY])(
-    '%s still diverges, so the exemption still earns its place',
-    (entry) => {
-      const [type, name] = entry.split('.')
-      const a = html.get(type ?? '')?.props.find((prop) => prop.name === name)
-      const b = mui.get(type ?? '')?.props.find((prop) => prop.name === name)
-
-      expect(a, entry + ' is not a property either kit has').toBeDefined()
-      expect(b, entry + ' is not a property either kit has').toBeDefined()
-      expect(
-        a?.options,
-        entry + ' agrees now: delete the exemption rather than keeping a hole open',
-      ).not.toEqual(b?.options)
-    },
-  )
 
   const raising = [...html].filter(([, def]) => def.events.some((event) => EVENTS.includes(event)))
 
@@ -412,7 +390,7 @@ describe('the two kits in this repository agree', () => {
   })
 
   it.each([...new Set([...html.keys(), ...mui.keys()])].sort())(
-    '%s is described identically by both',
+    'KIT-SWAP-03: %s is described identically by both',
     (type) => {
       const a = html.get(type)
       const b = mui.get(type)
@@ -436,9 +414,7 @@ describe('the two kits in this repository agree', () => {
           name: prop.name,
           label: prop.label,
           editor: prop.editor,
-          options: DIVERGENT_VOCABULARY.has(type + '.' + prop.name)
-            ? 'a divergence named below'
-            : (prop.options ?? null),
+          options: prop.options ?? null,
           hint: prop.hint ?? null,
           computable: prop.computable ?? true,
           localizable: prop.localizable ?? false,
