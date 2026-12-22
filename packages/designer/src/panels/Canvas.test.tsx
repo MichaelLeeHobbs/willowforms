@@ -240,6 +240,34 @@ describe('canvas selection', () => {
   })
 })
 
+it('BUILD-SEL-02: leaves the text of a disabled group to its click, and selects by its control on release', () => {
+  const Group = ({ nodeProps }: NodeRendererProps): ReactNode => (
+    <fieldset {...nodeProps} disabled>
+      <legend>Size</legend>
+      <input type="radio" disabled aria-label="Small" />
+    </fieldset>
+  )
+  const { container } = render(
+    <Designer
+      initialDocument={makeDocument()}
+      kit={kit}
+      rendererKit={{ ...rendererKit, renderers: { ...rendererKit.renderers, Field: Group } }}
+    />,
+  )
+  const pressAndRelease = (target: HTMLElement): void => {
+    fireEvent.pointerDown(target, { button: 0, pointerId: 1 })
+    fireEvent.pointerUp(target, { button: 0, pointerId: 1 })
+  }
+  const selected = (): Element | null => container.querySelector('.fs-selection--active')
+
+  // The browser sends the text's click after this, so selecting here too would announce it twice.
+  pressAndRelease(screen.getAllByText('Size')[0]!)
+  expect(selected()).toBeNull()
+
+  pressAndRelease(screen.getAllByRole('radio', { name: 'Small' })[0]!)
+  expect(selected()).not.toBeNull()
+})
+
 it('BUILD-SEL-11: shows one selected component on the canvas, in the tree and in the Inspector', async () => {
   const { user, view, node } = setup()
   const selected = (): unknown => ({

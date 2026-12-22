@@ -59,6 +59,7 @@ describe('the part of a drop zone that shows', () => {
   ): HTMLElement => {
     const element = document.createElement(tag)
     element.style.overflowX = element.style.overflowY = overflow
+    element.style.position = 'static'
     element.getBoundingClientRect = () => new DOMRect(left, top, right - left, bottom - top)
     return element
   }
@@ -81,6 +82,38 @@ describe('the part of a drop zone that shows', () => {
     expect(shows(10, 60), 'clipped below').toBe(false)
     expect(shows(100, 30), 'past the far edge').toBe(false)
     expect(shows(-1, 30), 'before the near edge').toBe(false)
+  })
+
+  it('is not cut by a static element round an absolutely positioned one', () => {
+    const frame = box('div', [0, 0, 90, 100], 'hidden')
+    const outer = box('div', [0, 0, 100, 100], 'hidden')
+    const empty = box('div', [0, 0, 100, 0], 'hidden')
+    const page = box('div', [0, 0, 200, 200], 'hidden')
+    const zone = box('div', [0, 0, 200, 200])
+    outer.style.position = 'relative'
+    page.style.position = 'absolute'
+    document.body.append(frame)
+    frame.append(outer)
+    outer.append(empty)
+    empty.append(page)
+    page.append(zone)
+
+    expect(visiblePart(zone)(50, 50)).toBe(true)
+    expect(visiblePart(zone)(150, 50), 'past the element it is positioned in').toBe(false)
+    expect(visiblePart(zone)(95, 50), 'past what clips that element').toBe(false)
+  })
+
+  it('is not under the move buttons that stay in reach over a long tree', () => {
+    const shell = box('div', [0, 0, 300, 300])
+    shell.className = 'fs-shell'
+    const tree = box('ul', [0, 0, 100, 900])
+    const moves = box('div', [0, 250, 100, 300])
+    moves.className = 'fs-tree__moves'
+    document.body.append(shell)
+    shell.append(tree, moves)
+
+    expect(visiblePart(tree)(50, 249)).toBe(true)
+    expect(visiblePart(tree)(50, 250)).toBe(false)
   })
 
   it('is not under an open drawer, and a drawer is clipped by nothing outside it', () => {

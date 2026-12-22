@@ -3,6 +3,7 @@
 import { prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
 import {
+  TALL,
   applyDocument,
   dragFrom,
   dragOnto,
@@ -103,6 +104,23 @@ for (const kit of ['mui', 'html']) {
     await expect(page.locator('.fs-drag-label')).toBeVisible()
     await page.mouse.up()
     await expect(page.locator('.fs-drag-label')).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('send')
+
+    // Nor one that Escape abandoned, or a right press after a press that ended off the canvas.
+    await page.mouse.move(box.x + 40, box.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 60, box.y + 14, { steps: 4 })
+    await expect(page.locator('.fs-drag-label')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.fs-drag-label')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('send')
+
+    await page.mouse.move(box.x + 40, box.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(2, 2)
+    await page.mouse.up()
+    await page.mouse.click(box.x + 40, box.y + 8, { button: 'right' })
     await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('send')
   })
 }
@@ -273,7 +291,7 @@ test('clicking a select does not open its dropdown', async ({ designer }) => {
 test('BUILD-DND-05: dragging from the palette drops the component where the bar showed', async ({
   designer,
 }) => {
-  await designer.page.setViewportSize({ width: 1280, height: 1400 })
+  await designer.page.setViewportSize(TALL)
   await designer.openTab('Components')
   const before = await designer.rootChildren()
   expect(before).not.toContain('checkbox')
@@ -303,7 +321,7 @@ test('BUILD-DND-05: dragging from the palette drops the component where the bar 
 })
 
 test('dragging a component on the canvas moves it', async ({ designer }) => {
-  await designer.page.setViewportSize({ width: 1280, height: 1400 })
+  await designer.page.setViewportSize(TALL)
   await dragOnto(designer.page, designer.node('heading'), designer.node('submit'), 'bottom')
 
   await expect.poll(async () => (await designer.rootChildren()).at(-1)).toBe('heading')

@@ -114,13 +114,13 @@ for (const [where, prepare, over] of [
     }, point)
     expect(covered, 'no part of the form lies beneath the release').toBe(true)
 
-    const palette = await dragFrom(page.getByRole('button', { name: 'Text', exact: true }))
-    const drag = async (to: { x: number; y: number }): Promise<void> => {
+    const drag = async (name: string, to: { x: number; y: number }): Promise<void> => {
+      const palette = await dragFrom(page.getByRole('button', { name, exact: true }))
       await page.mouse.move(palette.x + 20, palette.y + 12)
       await page.mouse.down()
       await page.mouse.move(to.x, to.y, { steps: 12 })
     }
-    await drag(point)
+    await drag('Text', point)
     await expect(page.locator('.fs-drag-label')).toBeVisible()
     await expect(page.locator('.fs-drop')).toHaveCount(0)
     await page.mouse.up()
@@ -128,10 +128,13 @@ for (const [where, prepare, over] of [
 
     // A later, accepted drag, so the order is not read before a drop on release could be saved.
     const surface = await stableBox(page.locator('.fs-canvas__surface'))
-    await drag({ x: surface.x + surface.width / 2, y: surface.y + surface.height / 2 })
+    await drag('Checkbox', { x: surface.x + surface.width / 2, y: surface.y + surface.height / 2 })
     await expect(page.locator('.fs-drop--bar')).toBeVisible()
     await page.mouse.up()
-    await expect.poll(async () => (await designer.rootChildren()).length).toBe(31)
+    await expect.poll(() => designer.rootChildren()).toContain('checkbox')
+    expect((await designer.rootChildren()).filter((key) => key !== 'checkbox')).toEqual(
+      Array.from({ length: 30 }, (_, index) => `field${index}`),
+    )
   })
 }
 

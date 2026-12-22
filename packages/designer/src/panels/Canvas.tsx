@@ -38,6 +38,8 @@ import type { Direction } from '../keyboard.js'
 import { resolveDrop } from '../dnd.js'
 import type { DropTarget } from '../dnd.js'
 import type { DragController } from '../drag.js'
+import { useDropZone } from '../dropZone.js'
+import type { Locate } from '../dropZone.js'
 import {
   keyFromEventTarget,
   measureTree,
@@ -46,8 +48,6 @@ import {
   toLocal,
   visiblePart,
 } from '../geometry.js'
-import type { Candidate, Origin } from '../geometry.js'
-import { useDragSnapshot } from '../snapshot.js'
 import type { DesignerApi } from '../store.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { PreviewData } from './PreviewData.js'
@@ -88,26 +88,9 @@ const FRAME_WIDTH: Partial<Record<Viewport, number>> = {
   mobile: 390,
 }
 
+/** Not a disabled fieldset, whose own text still sends a click. */
 const disabledControl = (target: EventTarget): Element | null =>
-  target instanceof Element ? target.closest(':disabled') : null
-
-interface Snapshot {
-  candidates: Candidate[]
-  origin: Origin
-  shows: (clientX: number, clientY: number) => boolean
-}
-
-/** Both the indicator and the release ask this, so a drop lands where the indicator showed. */
-function dropAt(
-  { candidates, origin, shows }: Snapshot,
-  clientX: number,
-  clientY: number,
-  draggedKey: string | undefined,
-): DropTarget | undefined {
-  if (!shows(clientX, clientY)) return undefined
-  const [x, y] = toLocal(origin, clientX, clientY)
-  return resolveDrop(candidates, x, y, draggedKey)
-}
+  target instanceof Element ? target.closest(':is(button, input, select, textarea):disabled') : null
 
 /**
  * The selection toolbar sits inside the surface, so it is exempt from the
@@ -372,24 +355,27 @@ export function Canvas({
   )
 
   const { select } = api
-  const { state: dragState, begin, registerZone, consumeClick } = drag
+  const { state: dragState, begin, dragged, consumeClick } = drag
 
-  const measureNow = useCallback((): Snapshot | undefined => {
+  const measure = useCallback((): Locate<DropTarget> | undefined => {
     const surface = surfaceRef.current
-    if (!surface) return undefined
+    if (!surface || preview) return undefined
     const defs = indexKit(kit)
-    return {
-      candidates: measureTree(
-        surface,
-        api.document.root,
-        (type) => defs.get(type)?.container === true,
-      ),
-      origin: originOf(surface),
-      shows: visiblePart(surface),
+    const candidates = measureTree(
+      surface,
+      api.document.root,
+      (type) => defs.get(type)?.container === true,
+    )
+    const origin = originOf(surface)
+    const shows = visiblePart(surface)
+    return (clientX, clientY, draggedKey) => {
+      if (!shows(clientX, clientY)) return undefined
+      const [x, y] = toLocal(origin, clientX, clientY)
+      return resolveDrop(candidates, x, y, draggedKey)
     }
-  }, [api.document.root, kit])
+  }, [api.document.root, kit, preview])
 
-  const snapshot = useDragSnapshot(surfaceRef, preview ? undefined : dragState?.id, measureNow)
+  const dropTarget = useDropZone('canvas', surfaceRef, drag, measure)
 
   const onMouseDownCapture = useCallback((event: MouseEvent) => {
     if (isOwnChrome(event.target)) return
@@ -409,6 +395,7 @@ export function Canvas({
   const pressedDisabled = useRef<Element | null>(null)
   const onPointerDownCapture = useCallback(
     (event: ReactPointerEvent) => {
+      pressedDisabled.current = null
       if (isOwnChrome(event.target)) return
       // Primary button only: a drifting right-press would move the component
       // under its own context menu.
@@ -428,7 +415,7 @@ export function Canvas({
   const onPointerUpCapture = (event: ReactPointerEvent): void => {
     const pressed = pressedDisabled.current
     pressedDisabled.current = null
-    if (pressed && !dragState && disabledControl(event.target) === pressed) selectFrom(event.target)
+    if (pressed && !dragged() && disabledControl(event.target) === pressed) selectFrom(event.target)
   }
 
   const onKeyDownCapture = useCallback((event: ReactKeyboardEvent) => {
@@ -457,27 +444,6 @@ export function Canvas({
     },
     [consumeClick, selectFrom],
   )
-
-  const dropTarget = useMemo<DropTarget | undefined>(() => {
-    if (!dragState || !snapshot) return undefined
-    const dragged = dragState.source.kind === 'move' ? dragState.source.key : undefined
-    return dropAt(snapshot, dragState.x, dragState.y, dragged)
-  }, [dragState, snapshot])
-
-  /*
-   * Measures afresh on release: the indicator's snapshot can be one event behind, and a quick flick
-   * would lose the drop.
-   */
-  const resolveRelease = useCallback(
-    (clientX: number, clientY: number, draggedKey: string | undefined) => {
-      const snap = preview ? undefined : measureNow()
-      const resolved = snap && dropAt(snap, clientX, clientY, draggedKey)
-      return resolved ? { parentKey: resolved.parentKey, index: resolved.index } : undefined
-    },
-    [measureNow, preview],
-  )
-
-  useEffect(() => registerZone('canvas', resolveRelease), [registerZone, resolveRelease])
 
   const editing = !preview
 

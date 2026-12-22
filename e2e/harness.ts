@@ -9,6 +9,9 @@ import type {
   Language,
 } from '../packages/core/src/index.js'
 
+/** Room for a whole example form, so that a drop near its end is inside the window. */
+export const TALL = { width: 1280, height: 1400 }
+
 export const STORAGE_KEY = 'willowforms.playground.document'
 
 /** A 1x1 PNG. */

@@ -81,25 +81,31 @@ export function toLocal(origin: Origin, clientX: number, clientY: number): [numb
   return [clientX - origin.x, clientY - origin.y]
 }
 
+/** What the designer draws over a zone: a drawer over the canvas, the move buttons over the tree. */
+const COVERS = 'dialog[open], .fs-tree__moves'
+
 /**
  * Tells which client points are over what shows of `element`: not past the edge of anything that
- * clips it, and not under a drawer. Nothing outside a fixed element, such as a modal dialog, clips it.
+ * clips it, and not under anything of the designer's. As in CSS, nothing outside a fixed element,
+ * such as a modal dialog, clips it, nor does a static ancestor clip an absolutely positioned one.
  */
 export function visiblePart(element: HTMLElement): (clientX: number, clientY: number) => boolean {
   const clips: DOMRect[] = []
+  let absolute = false
   for (
     let each: HTMLElement | null = element;
     each && each !== document.body;
     each = each.parentElement
   ) {
     const { overflowX, overflowY, position } = getComputedStyle(each)
+    if (absolute && position === 'static') continue
     if (overflowX !== 'visible' || overflowY !== 'visible') clips.push(each.getBoundingClientRect())
     if (position === 'fixed') break
+    absolute = position === 'absolute'
   }
-  const drawers = element.closest('.fs-shell')?.querySelectorAll('dialog[open]') ?? []
-  const covers = [...drawers]
-    .filter((drawer) => !drawer.contains(element))
-    .map((drawer) => drawer.getBoundingClientRect())
+  const covers = [...(element.closest('.fs-shell')?.querySelectorAll(COVERS) ?? [])]
+    .filter((cover) => !cover.contains(element))
+    .map((cover) => cover.getBoundingClientRect())
 
   return (clientX, clientY) => {
     const holds = (box: DOMRect): boolean =>

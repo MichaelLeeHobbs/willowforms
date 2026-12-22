@@ -10,11 +10,11 @@ import { flatten, indexKit } from '@willowforms/core'
 import { resolveTreeDrop } from '../dnd.js'
 import type { TreeDropTarget, TreeRow } from '../dnd.js'
 import type { DragController } from '../drag.js'
-import { originOf, visiblePart } from '../geometry.js'
-import type { Origin } from '../geometry.js'
+import { useDropZone } from '../dropZone.js'
+import type { Locate } from '../dropZone.js'
+import { originOf, toLocal, visiblePart } from '../geometry.js'
 import { describeDuplicate, focusTarget, moveTarget, nudge } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
-import { useDragSnapshot } from '../snapshot.js'
 import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
@@ -41,25 +41,6 @@ export interface TreeProps {
   drag: DragController
 }
 
-interface Snapshot {
-  treeRows: TreeRow[]
-  origin: Origin
-  shows: (clientX: number, clientY: number) => boolean
-}
-
-/** Both the indicator and the release ask this, so a drop lands where the indicator showed. */
-function dropAt(
-  { treeRows, origin, shows }: Snapshot,
-  clientX: number,
-  clientY: number,
-  draggedKey: string | undefined,
-): TreeDropTarget | undefined {
-  const x = clientX - origin.x
-  const width = Math.max(0, ...treeRows.map((row) => row.rect.width))
-  if (width === 0 || x < 0 || x > width || !shows(clientX, clientY)) return undefined
-  return resolveTreeDrop(treeRows, clientY - origin.y, draggedKey)
-}
-
 export function Tree({
   root,
   kit,
@@ -76,13 +57,9 @@ export function Tree({
   const listRef = useRef<HTMLUListElement>(null)
   const hintId = useId()
 
-  const { state: dragState, begin, registerZone, consumeClick } = drag
+  const { begin, consumeClick } = drag
 
-  /**
-   * Call only from an event handler, never from render or an effect, so the
-   * drop indicator stays a pure function of state.
-   */
-  const measureNow = useCallback((): Snapshot | undefined => {
+  const measure = useCallback((): Locate<TreeDropTarget> | undefined => {
     const list = listRef.current
     if (!list) return undefined
 
@@ -117,10 +94,16 @@ export function Tree({
     }
 
     visit(root, undefined, 0)
-    return { treeRows, origin, shows: visiblePart(list) }
+    const width = Math.max(0, ...treeRows.map((row) => row.rect.width))
+    const shows = visiblePart(list)
+    return (clientX, clientY, draggedKey) => {
+      const [x, y] = toLocal(origin, clientX, clientY)
+      if (width === 0 || x < 0 || x > width || !shows(clientX, clientY)) return undefined
+      return resolveTreeDrop(treeRows, y, draggedKey)
+    }
   }, [kit, root])
 
-  const snapshot = useDragSnapshot(listRef, dragState?.id, measureNow)
+  const target = useDropZone('tree', listRef, drag, measure)
 
   const onTreeRowPointerDown = useCallback(
     (node: ComponentNode, event: ReactPointerEvent) => {
@@ -271,27 +254,6 @@ export function Tree({
       treeRows,
     ],
   )
-
-  const target = useMemo<TreeDropTarget | undefined>(() => {
-    if (!dragState || !snapshot) return undefined
-    const dragged = dragState.source.kind === 'move' ? dragState.source.key : undefined
-    return dropAt(snapshot, dragState.x, dragState.y, dragged)
-  }, [dragState, snapshot])
-
-  /*
-   * Measured afresh on release: the indicator's snapshot is one pointer event
-   * behind, and a quick release would otherwise be dropped.
-   */
-  const resolveRelease = useCallback(
-    (clientX: number, clientY: number, draggedKey: string | undefined) => {
-      const snap = measureNow()
-      const resolved = snap && dropAt(snap, clientX, clientY, draggedKey)
-      return resolved ? { parentKey: resolved.parentKey, index: resolved.index } : undefined
-    },
-    [measureNow],
-  )
-
-  useEffect(() => registerZone('tree', resolveRelease), [registerZone, resolveRelease])
 
   const tabStop =
     selectedKey && treeRows.some((r) => r.node.key === selectedKey) ? selectedKey : root.key

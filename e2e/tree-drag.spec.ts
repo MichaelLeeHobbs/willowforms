@@ -190,6 +190,33 @@ test('BUILD-DND-16: a row released above a tree that has scrolled changes nothin
     .toEqual([...keys.slice(0, 37), 'field39', 'field37', 'field38'])
 })
 
+test('BUILD-DND-16: a row released over the move buttons of a long tree changes nothing', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await applyDocument(page, longForm(40))
+  await designer.openTab('Tree')
+  const moves = await stableBox(page.getByRole('group', { name: 'Move the selected component' }))
+  const list = await stableBox(page.getByRole('tree'))
+  expect(list.y + list.height, 'no row lies beneath the buttons').toBeGreaterThan(
+    moves.y + moves.height,
+  )
+  const from = await dragFrom(designer.row('field0'))
+  await page.mouse.move(from.x + 40, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(moves.x + moves.width / 2, moves.y + moves.height / 2, { steps: 12 })
+  await expect(page.locator('.fs-drag-label')).toBeVisible()
+  await expect(page.locator(TREE_DROP)).toHaveCount(0)
+  await page.mouse.up()
+
+  // A later, accepted drag, so the order is not read before a drop on release could be saved.
+  await dragOnto(page, designer.row('field2'), designer.row('field1'), 'top')
+  const keys = Array.from({ length: 40 }, (_, index) => `field${index}`)
+  await expect
+    .poll(() => designer.rootChildren())
+    .toEqual(['field0', 'field2', 'field1', ...keys.slice(3)])
+})
+
 // Below 960px the tree is in a drawer, which lies over the canvas.
 test('BUILD-DND-05: a row dragged in the drawer lands where the tree shows, not on the form beneath', async ({
   designer,

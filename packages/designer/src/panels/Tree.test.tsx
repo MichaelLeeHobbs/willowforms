@@ -207,6 +207,8 @@ describe('tree keyboard navigation', () => {
       await user.keyboard(keys)
 
       expect(childrenOf(latest(), 'root')).toEqual(['heading', 'heading2', 'stack', 'footer'])
+      const [heading, copy] = latest().root.children ?? []
+      expect(copy).toEqual({ ...heading, key: 'heading2' })
       expect(childrenOf(latest(), 'stack')).toEqual(['first'])
     },
   )

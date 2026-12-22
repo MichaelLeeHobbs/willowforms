@@ -40,6 +40,8 @@ export interface DragController {
   begin: (source: DragSource, event: ReactPointerEvent) => void
 
   registerZone: (name: string, resolve: DropResolver) => () => void
+  /** True until the release of a press that became a drag, one since abandoned included. */
+  dragged: () => boolean
   /** True once after a drag, for a click handler to skip its work. Reading it clears it. */
   consumeClick: () => boolean
 }
@@ -89,6 +91,8 @@ export function useDrag(
       zones.current.delete(name)
     }
   }, [])
+
+  const dragged = useCallback(() => moved.current || abandoned.current, [])
 
   const consumeClick = useCallback(() => {
     const swallow = swallowClick.current
@@ -227,7 +231,7 @@ export function useDrag(
     }
   }, [])
 
-  return { state, begin, registerZone, consumeClick }
+  return { state, begin, registerZone, dragged, consumeClick }
 }
 
 export function dragLabel(source: DragSource): string {

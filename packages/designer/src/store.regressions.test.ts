@@ -501,7 +501,7 @@ it('BUILD-UNDO-14: leaves every document version it has handed out as it was', (
     act(() => write(result.current))
     hand()
     expect(handed.length, name + ' changed nothing').toBe(versions + 1)
-    // Written once more, because a second edit is what could reach into the first one's version.
+    // Every one so far, because a later edit is what could reach into an earlier version.
     for (const { given, copy } of handed) expect(given, 'after ' + name).toEqual(copy)
   }
 })

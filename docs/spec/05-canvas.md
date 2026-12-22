@@ -168,11 +168,9 @@ a tree zone that believed nothing was being dragged failed to exclude it from it
 
 On release the controller asks each zone, in turn, where the drop lands. The first to claim it wins.
 
-A zone claims only a point over the part of it that shows: not one past the edge of whatever scrolls or clips it, and not one under a drawer. So the canvas and the tree are never both under the pointer, even in a narrow shell, where the tree's drawer lies over the canvas, and a release over the toolbar, a tab or the other pane leaves the form unchanged. The drop indicator follows the same rule, so a drop lands where it showed.
+A zone claims only a point over the part of it that shows: not one past the edge of whatever scrolls or clips it, and not one under a drawer or the tree's own move buttons. So the canvas and the tree are never both under the pointer, even in a narrow shell, where the tree's drawer lies over the canvas, and a release over the toolbar, a tab or the other pane leaves the form unchanged. The drop indicator follows the same rule, so a drop lands where it showed.
 
-Zones measure the DOM **at release**, not from a snapshot taken earlier. A React pointer handler always
-runs before the window listener that records the drag, so any snapshot it took is one event behind, and a
-quick flick from the palette followed by an immediate release was silently dropped on the floor.
+Zones measure the DOM **at release**, not from the snapshot the indicator uses. That one is taken only once a drag has begun and React has drawn it, so a quick flick from the palette followed by an immediate release would find none, or one from before the last scroll.
 
 Escape abandons a drag. The release that follows is not treated as a click.
 
