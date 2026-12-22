@@ -2,8 +2,11 @@
  * @vitest-environment jsdom
  */
 
+import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
 
 import { ImageSource } from './ImageSource.js'
 
@@ -118,6 +121,21 @@ describe('a field with nothing new in it', () => {
     expect(onChange).not.toHaveBeenCalled()
     expect(error()).toBe(before)
   })
+})
+
+it('A11Y-KBD-18: moves focus to the address after the image is removed from the keyboard', async () => {
+  function Field(): ReactNode {
+    const [value, setValue] = useState('/images/logo.png')
+    return <ImageSource id="picture" value={value} onChange={setValue} />
+  }
+  render(<Field />)
+  const user = userEvent.setup()
+
+  screen.getByRole('button', { name: 'Remove image' }).focus()
+  await user.keyboard('{Enter}')
+
+  expect(screen.queryByRole('button', { name: 'Remove image' })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('textbox'))
 })
 
 describe('what is wrong with the stored address', () => {

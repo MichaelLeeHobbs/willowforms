@@ -227,7 +227,7 @@ describe('the canvas language control', () => {
     expect(screen.queryByRole('button', { name: 'Hide Component properties' })).toBeNull()
 
     expect(JSON.stringify(latest())).toBe(before)
-    expect(screen.getByRole('button', { name: 'Undo' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('falls back when the language it is showing is removed', async () => {
@@ -488,7 +488,7 @@ describe('the undo and redo shortcuts', () => {
 
       expect(drawn(harness)).toEqual(['email'])
       expect(selected()).toBe('true')
-      expect(redo.hasAttribute('disabled')).toBe(false)
+      expect(redo.getAttribute('aria-disabled')).toBe('false')
     }
     expect(seen.length).toBeGreaterThan(0)
     expect(seen, 'the host keeps its own shortcuts').not.toContain(true)
@@ -501,7 +501,7 @@ describe('the undo and redo shortcuts', () => {
   it('WORK-BAR-06: Redo is disabled unless an undone edit is there to redo', async () => {
     const { user, shell } = setup()
     const disabled = (): boolean =>
-      screen.getByRole('button', { name: 'Redo' }).hasAttribute('disabled')
+      screen.getByRole('button', { name: 'Redo' }).getAttribute('aria-disabled') === 'true'
     const undo = (): Promise<void> => user.click(screen.getByRole('button', { name: 'Undo' }))
     const remove = async (): Promise<void> => {
       await user.click(shell.querySelector('.fs-canvas__frame [data-fs-key="email"]')!)

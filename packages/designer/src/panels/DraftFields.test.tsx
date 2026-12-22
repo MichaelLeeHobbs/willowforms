@@ -74,7 +74,8 @@ function open(tab: string, node: ComponentNode = field()): { latest: () => FormD
   return { latest: () => current }
 }
 
-const undo = (): HTMLButtonElement => screen.getByRole('button', { name: 'Undo' })
+const undo = (): HTMLElement => screen.getByRole('button', { name: 'Undo' })
+const nothingToUndo = (): boolean => undo().getAttribute('aria-disabled') === 'true'
 const option = (at: number): HTMLElement =>
   within(screen.getByRole('group', { name: 'Option ' + String(at) })).getByLabelText('Value')
 
@@ -101,7 +102,7 @@ describe.each(FIELDS)('%s box', (_name, tab, find, typed) => {
     fireEvent.focus(box())
     fireEvent.blur(box())
 
-    expect(undo().disabled).toBe(true)
+    expect(nothingToUndo()).toBe(true)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -116,7 +117,7 @@ describe.each(FIELDS)('%s box', (_name, tab, find, typed) => {
     expect(leavesTheKey(), 'Escape cannot close the drawer or dialog around it').toBe(true)
     fireEvent.blur(box())
 
-    expect(undo().disabled).toBe(true)
+    expect(nothingToUndo()).toBe(true)
   })
 
   it('writes one undo step for an edit, on leaving', () => {
@@ -125,12 +126,12 @@ describe.each(FIELDS)('%s box', (_name, tab, find, typed) => {
 
     fireEvent.change(box(), { target: { value: typed.slice(0, -1) } })
     fireEvent.change(box(), { target: { value: typed } })
-    expect(undo().disabled, 'written while typing').toBe(true)
+    expect(nothingToUndo(), 'written while typing').toBe(true)
     fireEvent.blur(box())
-    expect(undo().disabled).toBe(false)
+    expect(nothingToUndo()).toBe(false)
 
     fireEvent.click(undo())
-    expect(undo().disabled).toBe(true)
+    expect(nothingToUndo()).toBe(true)
     expect(box().value).toBe(stored)
   })
 })
@@ -148,7 +149,7 @@ describe('a JSON property showing its default', () => {
     fireEvent.change(box(), { target: { value: typed } })
     fireEvent.blur(box())
 
-    expect(undo().disabled).toBe(true)
+    expect(nothingToUndo()).toBe(true)
     expect(box().value).toBe(shown)
   })
 })
@@ -176,7 +177,7 @@ describe('JSON respaced but not changed', () => {
     fireEvent.change(box, { target: { value: typed } })
     fireEvent.blur(box)
 
-    expect(undo().disabled).toBe(true)
+    expect(nothingToUndo()).toBe(true)
     expect(box.value).toBe(stored)
   })
 })
@@ -208,7 +209,7 @@ describe('a choice whose value is an object', () => {
     fireEvent.change(option(2), { target: { value: '1e999' } })
     fireEvent.blur(option(2))
     expect(screen.getByRole('alert').textContent).toBe('Enter a finite number.')
-    expect(undo().disabled).toBe(true)
+    expect(nothingToUndo()).toBe(true)
   })
 })
 

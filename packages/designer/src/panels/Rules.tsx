@@ -271,7 +271,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   }
 
   return (
-    <div className="fs-rules">
+    <div className="fs-rules" data-fs-removes="">
       <div className="fs-prop-row">
         <label htmlFor={idBase + '-fs-field-type'}>Data type</label>
         <select
@@ -375,6 +375,7 @@ export function Rules({ api }: RulesProps): ReactNode {
         </label>
         <select
           id={idBase + '-fs-add-rule'}
+          data-fs-add=""
           value=""
           onChange={(e) => {
             const key = e.target.value as ValidationKey

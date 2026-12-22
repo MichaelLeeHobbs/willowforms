@@ -26,6 +26,7 @@ import { ColorInput } from './FriendlyStyle.js'
 import { GuardRow } from './GuardRow.js'
 import { ImageSource } from './ImageSource.js'
 import { OptionsEditor } from './OptionsEditor.js'
+import { focusAfter } from '../focus.js'
 import { Icon, ICON_NAMES } from '../Icon.js'
 import {
   BindingKindPicker,
@@ -378,7 +379,7 @@ export function PropRow({
     />
   )
   const reset = locked ? null : (
-    <ClearButton label={schema.label} onClear={() => onChange(undefined)} />
+    <ClearButton label={schema.label} editorId={id} onClear={() => onChange(undefined)} />
   )
 
   const name = (
@@ -610,13 +611,26 @@ export function PropRow({
   )
 }
 
-function ClearButton({ label, onClear }: { label: string; onClear: () => void }): ReactNode {
+function ClearButton({
+  label,
+  editorId,
+  onClear,
+}: {
+  label: string
+  editorId: string
+  onClear: () => void
+}): ReactNode {
   return (
     <button
       type="button"
       className="fs-prop-row__clear"
       aria-label={'Reset ' + label}
-      onClick={onClear}
+      onClick={(event) => {
+        const row = event.currentTarget.closest('.fs-prop-row')
+        // The row can go too, when this kit has no editor for the property.
+        const group = row?.parentElement
+        focusAfter(onClear, () => [row?.querySelector('[id="' + editorId + '"]'), row, group])
+      }}
     >
       Reset
     </button>

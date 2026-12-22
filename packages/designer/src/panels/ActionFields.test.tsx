@@ -329,6 +329,25 @@ describe('an Emit payload', () => {
   })
 })
 
+it('A11Y-KBD-18: Clear value moves focus to the value', async () => {
+  function Fields(): ReactNode {
+    const [action, setAction] = useState<ActionRef>({
+      type: 'builtin',
+      name: 'setContext',
+      params: { path: 'theme', value: 'dark' },
+    })
+    return <ActionFields action={action} document={document()} kit={kit} onChange={setAction} />
+  }
+  const user = userEvent.setup()
+  render(<Fields />)
+
+  screen.getByRole('button', { name: 'Clear value' }).focus()
+  await user.keyboard('{Enter}')
+
+  expect(screen.queryByRole('button', { name: 'Clear value' })).toBeNull()
+  expect(globalThis.document.activeElement).toBe(screen.getByLabelText('Value'))
+})
+
 describe('ActionFields error text', () => {
   it.each([
     ['above the range', '1000000000000000', 'Enter a valid number of at most 999999999999999.'],

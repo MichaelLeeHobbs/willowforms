@@ -148,10 +148,11 @@ describe('the actions of one event', () => {
     await user.click(screen.getByRole('button', { name: 'Move up Stop actions on onClick' }))
     expect(order()).toEqual(['emit', 'halt', 'validate'])
 
-    const disabled = (name: string): boolean =>
-      screen.getByRole<HTMLButtonElement>('button', { name: name + ' on onClick' }).disabled
-    expect(disabled('Move up Emit event')).toBe(true)
-    expect(disabled('Move down Validate form')).toBe(true)
+    const disabled = (name: string): string | null =>
+      screen.getByRole('button', { name: name + ' on onClick' }).getAttribute('aria-disabled')
+    expect(disabled('Move up Emit event')).toBe('true')
+    expect(disabled('Move down Validate form')).toBe('true')
+    expect(disabled('Move up Validate form')).toBe('false')
   })
 
   it('ACT-AUTH-25: say that code actions need a sandboxed evaluator, as Settings does', async () => {
@@ -228,15 +229,15 @@ describe('the actions of one event', () => {
       start.actions = { save: { name: 'save', body: '', params: {} } }
     })
     const picker = screen.getByLabelText<HTMLSelectElement>('Action for onClick')
-    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add' })
+    const add = screen.getByRole('button', { name: 'Add' })
     await user.selectOptions(picker, 'code:save')
-    expect(add.disabled).toBe(false)
+    expect(add.getAttribute('aria-disabled')).toBe('false')
 
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     await user.click(screen.getByRole('button', { name: 'Remove save' }))
 
     expect(picker.value).toBe('')
-    expect(add.disabled).toBe(true)
+    expect(add.getAttribute('aria-disabled')).toBe('true')
   })
 })
 

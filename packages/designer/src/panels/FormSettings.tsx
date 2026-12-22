@@ -178,7 +178,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         Languages <span className="fs-rules__count">{languages.length}</span>
       </h3>
 
-      <ul className="fs-languages">
+      <ul className="fs-languages" data-fs-removes="">
         {languages.map((language, at) => {
           const tag = languageTag(language)
           const isDefault = tag === document.defaultLanguage
@@ -292,48 +292,50 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         WillowForms stores this source but never runs it. The website that shows the form must
         supply a sandboxed evaluator to run it.
       </p>
-      {Object.keys(actions).length > 0 && (
-        <ul className="fs-actions__list">
-          {Object.keys(actions)
-            .sort()
-            .map((actionKey) => {
-              const action = actions[actionKey]!
-              return (
-                <CodeActionEditor
-                  key={actionKey}
-                  action={action}
-                  onChange={(next) => api.setCodeActions({ ...actions, [actionKey]: next })}
-                  onRemove={() => {
-                    const next = { ...actions }
-                    delete next[actionKey]
-                    api.setCodeActions(next)
-                  }}
-                />
-              )
-            })}
-        </ul>
-      )}
-      <div className="fs-rules__add">
-        <input
-          type="text"
-          aria-label="New code action name"
-          placeholder="actionName"
-          value={actionName}
-          aria-invalid={actionError ? true : undefined}
-          {...(actionError ? { 'aria-describedby': idBase + '-fs-action-error' } : {})}
-          onChange={(event) => {
-            setActionName(event.target.value)
-            setActionError('')
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            addAction()
-          }}
-        />
-        <button type="button" onClick={addAction}>
-          Add action
-        </button>
+      <div data-fs-removes="">
+        {Object.keys(actions).length > 0 && (
+          <ul className="fs-actions__list">
+            {Object.keys(actions)
+              .sort()
+              .map((actionKey) => {
+                const action = actions[actionKey]!
+                return (
+                  <CodeActionEditor
+                    key={actionKey}
+                    action={action}
+                    onChange={(next) => api.setCodeActions({ ...actions, [actionKey]: next })}
+                    onRemove={() => {
+                      const next = { ...actions }
+                      delete next[actionKey]
+                      api.setCodeActions(next)
+                    }}
+                  />
+                )
+              })}
+          </ul>
+        )}
+        <div className="fs-rules__add">
+          <input
+            type="text"
+            aria-label="New code action name"
+            placeholder="actionName"
+            value={actionName}
+            aria-invalid={actionError ? true : undefined}
+            {...(actionError ? { 'aria-describedby': idBase + '-fs-action-error' } : {})}
+            onChange={(event) => {
+              setActionName(event.target.value)
+              setActionError('')
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              addAction()
+            }}
+          />
+          <button type="button" onClick={addAction}>
+            Add action
+          </button>
+        </div>
       </div>
       {actionError && (
         <p id={idBase + '-fs-action-error'} className="fs-languages__error" role="alert">

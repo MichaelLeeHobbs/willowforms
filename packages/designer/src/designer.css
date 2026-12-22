@@ -241,11 +241,6 @@
   margin-block-start: auto;
 }
 
-:where(.fs-pane-width, .fs-tree__moves, .fs-selection__toolbar) button[aria-disabled='true'] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .fs-panel[hidden],
 .fs-canvas__data[hidden],
 .fs-drawer:not([open]) {
@@ -334,7 +329,8 @@
   background: var(--fs-bg-hover);
 }
 
-:where(.fs-toolbar, .fs-panel, .fs-canvas__bar) button:disabled {
+:where(.fs-toolbar, .fs-panel, .fs-canvas__bar, .fs-selection__toolbar)
+  button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }
