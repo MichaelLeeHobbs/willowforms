@@ -729,6 +729,34 @@ describe('steps and actions in Preview', () => {
     press('Act')
     expect(note()).toBe('Action could not run: ' + reason)
   })
+
+  it('PREV-RUN-29: names each code action it does not run, and still shows the other actions', () => {
+    const form = createDocument('Code', 'code')
+    // The same source twice, so only the event's own order tells the two apart.
+    form.actions = {
+      quote: { name: 'quote', body: 'price()', params: {} },
+      order: { name: 'order', body: 'price()', params: {} },
+    }
+    form.root.children = [
+      button(
+        'Act',
+        { type: 'code', name: 'quote' },
+        builtin('announce', { message: 'Draft kept.' }),
+        { type: 'code', name: 'order' },
+      ),
+    ]
+    render(<Designer initialDocument={form} kit={htmlKit} rendererKit={htmlRendererKit} />)
+    press('Preview')
+
+    const said =
+      'Code action “quote” is for the website to run; Preview did not run it. Draft kept. ' +
+      'Code action “order” is for the website to run; Preview did not run it.'
+    press('Act')
+    expect(note()).toBe(said)
+    press('Clear data')
+    press('Act')
+    expect(note(), 'the next run starts over').toBe(said)
+  })
 })
 
 describe('the simulated size', () => {

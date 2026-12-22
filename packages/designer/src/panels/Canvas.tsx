@@ -6,6 +6,8 @@ import type {
   ReactNode,
 } from 'react'
 import type {
+  ActionEvaluator,
+  ActionInvocation,
   Device,
   Effect,
   FormContext,
@@ -299,6 +301,29 @@ export function Canvas({
     [preview, checkAnswers, current, setActionNote],
   )
 
+  /**
+   * Runs no code: an effect list that only says so keeps the event's other actions working, where
+   * no evaluator would skip the action without a word.
+   */
+  const reported = useRef<{ invocation?: ActionInvocation; at: number }>({ at: 0 })
+  const evaluateAction = useCallback<ActionEvaluator>(
+    (_body, _data, _context, _params, invocation) => {
+      // One run passes the same invocation to each of the event's code actions, in their order.
+      const at = reported.current.invocation === invocation ? reported.current.at + 1 : 0
+      reported.current = { invocation, at }
+      const refs = findNode(api.document.root, invocation.nodeKey)?.events?.[invocation.event] ?? []
+      const name = refs.filter((ref) => ref.type === 'code')[at]?.name
+      const subject = name === undefined ? 'A code action' : `Code action “${name}”`
+      return [
+        {
+          kind: 'announce',
+          message: subject + ' is for the website to run; Preview did not run it.',
+        },
+      ]
+    },
+    [api.document.root],
+  )
+
   // Unlike an action, stays on a step that has an error: docs/spec/05-canvas.md, "Preview".
   const onValidate = useCallback(() => {
     const { invalidSteps, note } = checkAnswers()
@@ -454,7 +479,7 @@ export function Canvas({
             }
           : {})}
         onChange={onChange}
-        {...(preview ? { onEffects, onActionError } : {})}
+        {...(preview ? { evaluateAction, onEffects, onActionError } : {})}
         {...(language ? { language } : {})}
         device={viewport}
         {...(nonce === undefined ? {} : { nonce })}
@@ -471,6 +496,7 @@ export function Canvas({
       preview,
       current,
       onChange,
+      evaluateAction,
       onEffects,
       onActionError,
       language,

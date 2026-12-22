@@ -98,6 +98,8 @@ test('PREV-VIEW-12: content past the page outline can be seen, selected and edit
   designer,
 }) => {
   const { page } = designer
+  // Wide enough to show the whole page side to side.
+  await page.setViewportSize({ width: 1600, height: 720 })
   await page.getByRole('button', { name: 'Fixed size', exact: true }).click()
   const controls = page.getByRole('group', { name: 'Fixed canvas size' })
   await controls.getByLabel('Size', { exact: true }).selectOption('custom')
