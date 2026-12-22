@@ -50,6 +50,8 @@ export function Editor() {
 
 A kit has two halves that live in different packages. `muiKit` is the metadata half, a `Kit` from `@willowforms/core`, and the designer builds its palette and properties panel from it. `muiRendererKit` is the rendering half, a `RendererKit` from `@willowforms/renderer`, and it is all the form renderer ever sees. The designer takes both, because its canvas draws the form with the renderer.
 
+`muiKit` names its components, properties and choices in English. To show them in another language, pass the designer `withKitNames(muiKit, { language, names })` from `@willowforms/core`, and start from `kitNames(muiKit)`, the English table. [The designer's README](https://github.com/MichaelLeeHobbs/willowforms/blob/main/packages/designer/README.md#in-another-language) has an example.
+
 It ships 26 component types, the same set as `@willowforms/kit-html`, so a document authored against one
 kit renders against the other. Every property has the same name, editor and choices in both. A Button's `variant` is `solid`, `outline` or `plain`, and a document that stores Material UI's own `contained`, `outlined` or `text` is still drawn that way.
 

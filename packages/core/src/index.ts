@@ -34,6 +34,8 @@ export type {
   PropSchema,
 } from './kit.js'
 export { indexKit } from './kit.js'
+export type { KitNaming } from './kit-names.js'
+export { kitNames, withKitNames } from './kit-names.js'
 export { AUTOFILL_PURPOSES } from './autofill.js'
 
 export { isEmpty, jsonToString, optionEntry, optionValue, safeHref, valueOf } from './json.js'

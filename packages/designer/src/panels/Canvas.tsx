@@ -48,6 +48,7 @@ import {
   toLocal,
   visiblePart,
 } from '../geometry.js'
+import { markNames } from '../language.js'
 import type { DesignerApi } from '../store.js'
 import { Say, useWording } from '../words/Say.js'
 import { ENGLISH_WORDING, word } from '../words/words.js'
@@ -673,7 +674,9 @@ export function Canvas({
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
             selectedLabel={selectedDef?.label ?? selectedType}
-            labelLanguage={selectedDef && kit.language}
+            labelLanguage={
+              selectedDef && markNames(kit, wording.language)(selectedDef, selectedDef.label)
+            }
             hoverKey={dragState ? undefined : hoverKey}
             moves={moves}
             {...(dragState || hover.row === undefined ? {} : { hoverRow: hover.row })}

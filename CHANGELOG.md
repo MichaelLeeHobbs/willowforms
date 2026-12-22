@@ -26,6 +26,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - Autofill on Text fields, Text areas, Date pickers and Selects: an author picks which of the respondent's own details a question asks for, and both kits state it as the control's `autocomplete`. A kit of your own can offer the same lists from `AUTOFILL_PURPOSES` and draw them with `autofillProps`.
 - The Material UI kit draws a resting field's outline, an off Switch's track and a warning Alert's icon at 3:1 or more with Material UI's default themes. A host theme's own colours for them win.
 - The designer's own interface can be shown in another language: `Designer` takes `wording`, a language tag and a table of words, and `ENGLISH_WORDS` is the table to translate. A word left out shows in English, and is marked as English except in the accessible name of an element with other content.
+- A kit's names can be shown in another language too: `withKitNames` in core takes any kit, a language tag and a table of names, and `kitNames` reads the table to translate from the kit. A name left out stays in English, and is marked as English. The table also holds the text a new component starts with, such as Label. Forms already saved draw as before.
 - Localization: languages, a default language, writing direction per language, and translations edited beside the property they belong to.
 - Actions: buttons raise events for the host through `FormRenderer.onEffects`. Built-in actions need no code evaluator; core ships none, and a host that wants author-written code supplies and sandboxes its own.
 - JSON interchange: edit the document as JSON with parse and structural errors reported, import a file of up to 10 MiB, copy or download it, and export a lossy JSON Schema of the submitted data. `loadDocument` is the one boundary for stored or network documents.
@@ -55,7 +56,7 @@ These affect anyone who built from the repository before this release.
 - The designer calls a value the website supplies as context a website value. The Update context action is Set website value, its Context path is Website value name, and a condition's Context source is Website value. Preview's note on an action it does not apply uses the same names, where it said `setContext`. Documents are unchanged.
 - Nothing in the designer needs a drag. Buttons below the structure tree and on the canvas toolbar move the selected component, and Narrower and Wider buttons change a side pane's width. The divider beside each pane draws a grip, where it was two faint lines. A side pane is as wide as its token says on a page without a `box-sizing` reset, where it was 25px wider.
 - The designer marks its own text with the language it is in, and the form's own words in the toolbar, the tree and the fields they are written in as the form's language. On a page in another language a screen reader read the interface with that language's pronunciation.
-- `Kit` has an optional `language`, the language tag of the names and hints its definitions give the designer, for a kit that is not in English.
+- `Kit` has an optional `language`, the language tag of the names and hints its definitions give the designer, for a kit that is not in English. Under an interface in another language, the canvas selection frame marks a name of a kit that states none as English, as the palette and tree do.
 - Preview names each code action it did not run. A button with only a code action did nothing there and said nothing.
 - Preview opens on the form's first step each time, or on the one picked in the step switcher while editing. It reopened on the step it last showed.
 - In a designer laid out right to left, the left arrow key goes to the next tab and the right arrow to the previous one.
@@ -126,7 +127,7 @@ These affect anyone who built from the repository before this release.
 - No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
 - Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
 - `initialDocument` is read once at mount; there is no controlled document prop.
-- No translation of the designer's interface ships. A host supplies its own through `wording`.
+- No translation of the designer's interface ships. A host supplies its own through `wording`, and a kit's names through `withKitNames`.
 - Renaming a component's key or answer name does not update expressions or action parameters that read it.
 - JSON Schema export is one-way and lossy: it cannot carry conditional rules, rules that compare fields, or custom code. `validateForm` is the authority on whether an answer is valid.
 - WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview run none of it.

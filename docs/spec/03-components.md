@@ -40,7 +40,7 @@ interface ComponentDef {
 }
 ```
 
-`defaultProps` supplies runtime fallbacks and seeds new controls. Optional `initialProps` overrides those values only during `instantiate`; it does not change a renderer's fallback for an omitted property in a saved node. This additive metadata field lets newly created controls adopt improved defaults while preserving old documents. Kits without it keep their existing behavior. A kit sets `multiline` on a component whose answer can hold line breaks, whatever it calls the type: `true` for one that always does, or the name of the boolean property that decides, as Text field does. Set field value then offers a box of several lines for it, and does so too while that property is computed, since its result is unknown. `test/docs.test.ts` compares this block with `ComponentDef` in core.
+`defaultProps` supplies runtime fallbacks and seeds new controls. Optional `initialProps` overrides those values only during `instantiate`; it does not change a renderer's fallback for an omitted property in a saved node. [`withKitNames`](02-kit-contract.md#a-kits-names-from-a-table) puts a new component's text in another language there. This additive metadata field lets newly created controls adopt improved defaults while preserving old documents. Kits without it keep their existing behavior. A kit sets `multiline` on a component whose answer can hold line breaks, whatever it calls the type: `true` for one that always does, or the name of the boolean property that decides, as Text field does. Set field value then offers a box of several lines for it, and does so too while that property is computed, since its result is unknown. `test/docs.test.ts` compares this block with `ComponentDef` in core.
 
 ### Property count is a design decision
 

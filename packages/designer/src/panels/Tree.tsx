@@ -15,7 +15,7 @@ import type { Locate } from '../dropZone.js'
 import { originOf, toLocal, visiblePart } from '../geometry.js'
 import { describeDuplicate, focusTarget, moveTarget, nudge } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
-import { kitLanguage } from '../language.js'
+import { markNames } from '../language.js'
 import { Say, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
 import type { Message, Word } from '../words/words.js'
@@ -193,7 +193,7 @@ export function Tree({
       const def = defs.get(node.type)
       return {
         type: def?.label ?? node.type,
-        typeLanguage: def && kitLanguage(kit, interfaceLanguage),
+        typeLanguage: def && markNames(kit, interfaceLanguage)(def, def.label),
         text: textOf(node),
         language,
       }

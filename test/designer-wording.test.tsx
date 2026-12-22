@@ -2,8 +2,8 @@
 
 /**
  * The designer in a language that does not exist: every entry of its table is a number in brackets,
- * so a Latin letter on the screen is English that no host could replace. The kit is translated the
- * same way, because its names are not the designer's.
+ * so a Latin letter on the screen is English that no host could replace. The kit's names come from a
+ * table of their own, made the same way.
  */
 
 import { readFileSync } from 'node:fs'
@@ -12,13 +12,16 @@ import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { BoundFunctions, queries } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_MESSAGES,
   MAX_CONTEXT_VALUES,
   MAX_TREE_DEPTH,
   createDocument,
+  kitNames,
   validateDocument,
+  withKitNames,
 } from '@willowforms/core'
 import type {
   ActionRef,
@@ -32,6 +35,7 @@ import type {
   PropValue,
 } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
+import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import type { RendererKit } from '@willowforms/renderer'
 import { Designer } from '../packages/designer/src/Designer.js'
 import type { DesignerProps } from '../packages/designer/src/Designer.js'
@@ -67,23 +71,21 @@ const otherEditors: ComponentDef = {
   events: [],
 }
 
+/** Text a kit writes into a form, which no table of names replaces. */
 const translated = <Value,>(value: Value): Value =>
   JSON.parse(JSON.stringify(value).replace(/"label":"[^"]*"/g, '"label":"択"')) as Value
 
-const pretendKit: Kit = {
+const pretendNames = (kit: Kit): Record<string, string> =>
+  Object.fromEntries(Object.keys(kitNames(kit)).map((key, at) => [key, '名' + String(at) + '。']))
+
+const wholeKit: Kit = {
   ...htmlKit,
-  language: 'qab',
-  components: [...htmlKit.components, otherEditors].map((def, at) => ({
+  components: [...htmlKit.components, otherEditors].map((def) => ({
     ...def,
-    label: '名' + String(at),
     defaultProps: translated(def.defaultProps),
-    props: def.props.map((schema, index) => ({
-      ...translated(schema),
-      label: '性' + String(at) + '.' + String(index),
-      ...(schema.hint === undefined ? {} : { hint: '注' }),
-    })),
   })),
 }
+const pretendKit = withKitNames(wholeKit, { language: 'qab', names: pretendNames(wholeKit) })
 const propertyOf = (type: string, name: string): string =>
   pretendKit.components
     .find((def) => def.type === type)!
@@ -123,8 +125,10 @@ const staysEnglish = (element: Element, text: string): boolean =>
   CODE.includes(text)
 
 /** Everything a person sees or hears from an element, with where it stands. */
-function texts(root: Element): { text: string; where: string }[] {
-  const found: { text: string; where: string }[] = []
+function texts(root: Element): { text: string; where: string; language: string | undefined }[] {
+  const found: ReturnType<typeof texts> = []
+  const languageOf = (element: Element): string | undefined =>
+    element.closest<HTMLElement>('[lang]')?.lang
   const visit = (element: Element): void => {
     if (element.matches('style, script')) return
     if (element.matches(FORM)) {
@@ -134,16 +138,28 @@ function texts(root: Element): { text: string; where: string }[] {
     for (const name of ATTRIBUTES) {
       const text = element.getAttribute(name)
       if (text && !staysEnglish(element, text))
-        found.push({ text, where: element.className + ' @' + name })
+        found.push({
+          text,
+          where: element.className + ' @' + name,
+          language: languageOf(element),
+        })
     }
     if (element instanceof HTMLInputElement && element.readOnly)
-      found.push({ text: element.value, where: element.className + ' value' })
+      found.push({
+        text: element.value,
+        where: element.className + ' value',
+        language: languageOf(element),
+      })
     // A text area's text is its value, which is the author's.
     if (element.matches('textarea')) return
     for (const child of element.childNodes) {
       if (child instanceof Element) visit(child)
       else if (child.textContent?.trim() && !CODE.includes(child.textContent))
-        found.push({ text: child.textContent, where: element.tagName + '.' + element.className })
+        found.push({
+          text: child.textContent,
+          where: element.tagName + '.' + element.className,
+          language: languageOf(element),
+        })
     }
   }
   visit(root)
@@ -1875,6 +1891,131 @@ it('marks a control that holds no text of its own, where the host left its words
   )
 })
 
+describe.each([
+  ['htmlKit', htmlKit, htmlRendererKit],
+  ['muiKit', muiKit, muiRendererKit],
+])('the names of %s in a language that does not exist', (_name, shipped, rendererKit) => {
+  const names = pretendNames(shipped)
+  const keys = Object.keys(names)
+  const kit = withKitNames(shipped, { language: 'qab', names })
+
+  /** The text a new component starts with is the form's, and marked as such. */
+  const starts = new Set(
+    [names, kitNames(shipped)].flatMap((table) =>
+      Object.entries(table).flatMap(([key, text]) => (key.includes('.text.') ? [text] : [])),
+    ),
+  )
+
+  let form = (): string => ''
+
+  /** Adds one of each component, and calls `look` at every tab of the inspector for each and the root. */
+  function eachComponent(shownKit: Kit, look: (shell: HTMLElement) => void): void {
+    const { shell, treeRow, latest } = open(formWith([]), { kit: shownKit, rendererKit })
+    form = () => JSON.stringify(latest().root)
+    learnJson(shownKit.components.map(({ events }) => events))
+    look(shell)
+    const inspect = (): void => {
+      for (const at of [3, 4, 5, 6]) {
+        fireEvent.click(within(shell).getAllByRole('tab')[at]!)
+        look(shell)
+      }
+    }
+    for (const def of shownKit.components.filter(({ root }) => !root)) {
+      fireEvent.keyDown(shell, { key: 'Escape' })
+      fireEvent.click(within(shell).getByRole('button', { name: def.label }))
+      inspect()
+    }
+    openTab('leftPane.tree')
+    look(shell)
+    fireEvent.click(treeRow(latest().root.key))
+    inspect()
+  }
+
+  it('KIT-CUST-17: shows no English, and draws every name in the table', () => {
+    const drawn = new Set<string>()
+    const english = new Set<string>()
+    eachComponent(kit, (shell) => {
+      for (const { text, where } of texts(shell)) {
+        for (const [, at] of text.matchAll(/名(\d+)。/g)) drawn.add(keys[Number(at)]!)
+        if (/[A-Za-z]/.test(withoutAuthored(text))) english.add(where + ': ' + text)
+      }
+    })
+    expect([...english]).toEqual([])
+    // A box's value is not among the texts, and the form holds what each component started with.
+    for (const [, at] of form().matchAll(/名(\d+)。/g)) drawn.add(keys[Number(at)]!)
+    expect(keys.filter((key) => !drawn.has(key))).toEqual([])
+  })
+
+  it('KIT-CUST-18: marks each name the host left out as English, and nothing else', () => {
+    const originals = new Set(Object.values(kitNames(shipped)))
+    for (const kept of [0, 1]) {
+      const some = Object.fromEntries(Object.entries(names).filter((_entry, at) => at % 2 === kept))
+      const wrong = new Set<string>()
+      const marked = new Set<string>()
+      eachComponent(withKitNames(shipped, { language: 'qab', names: some }), (shell) => {
+        const walker = document.createTreeWalker(shell, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const text = walker.currentNode.textContent ?? ''
+          const element = walker.currentNode.parentElement!
+          const { lang } = element.closest<HTMLElement>('[lang]')!
+          if (element.closest(FORM) || (lang === 'ja' && starts.has(text))) continue
+          const own = /^名\d+。$/.test(text)
+          if (own ? lang !== 'qab' : originals.has(text) && lang !== 'en') wrong.add(lang + text)
+          if (originals.has(text)) marked.add(text)
+        }
+      })
+      expect([...wrong]).toEqual([])
+      expect(marked.size).toBeGreaterThan(50)
+    }
+  })
+})
+
+it('keeps the form, the selection and the undo history when the names of the kit change', () => {
+  const { shell, treeRow, latest, rerender } = open()
+  openTab('leftPane.tree')
+  fireEvent.click(treeRow('email'))
+  fireEvent.keyDown(treeRow('email'), { key: 'ArrowDown', altKey: true })
+  const moved = latest()
+  const heading = (): string => shell.querySelector('.fs-properties h2')!.textContent
+  expect(heading()).toBe(nameOfType('TextField'))
+  rerender({ kit: htmlKit })
+  expect(heading()).toBe('Text field')
+  expect(within(treeRow('email')).getByText('Text field').lang).toBe('en')
+  expect(latest()).toBe(moved)
+  expect(treeRow('email').getAttribute('aria-selected')).toBe('true')
+  press('toolbar.undo')
+  expect(latest().root.children?.map((child) => child.key)).toEqual(['email', 'stack'])
+})
+
+it('takes a kit a host names again on every render', () => {
+  const names = pretendNames(htmlKit)
+  let renders = 0
+  const Host = (): ReactElement => {
+    const [form, setForm] = useState<FormDocument>()
+    renders += 1
+    return (
+      <>
+        <output>{form?.root.children?.[0]?.key}</output>
+        <Designer
+          initialDocument={twoFields()}
+          kit={withKitNames(htmlKit, { language: 'qab', names })}
+          rendererKit={htmlRendererKit}
+          onChange={setForm}
+        />
+      </>
+    )
+  }
+  const { container } = render(<Host />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+  fireEvent.click(container.querySelector('[data-fs-tree-row="email"]')!)
+  const box = screen.getByLabelText<HTMLInputElement>('Key')
+  box.focus()
+  commit(box, 'mail')
+  expect(container.querySelector('output')!.textContent).toBe('mail')
+  expect(document.activeElement).toBe(box)
+  expect(renders).toBeLessThan(5)
+})
+
 it('marks the names of a kit that states no language as English', () => {
   const { language: _, ...kit } = pretendKit
   const { shell, treeRow } = open(undefined, { kit })
@@ -1885,4 +2026,6 @@ it('marks the names of a kit that states no language as English', () => {
   fireEvent.click(treeRow('email'))
   const property = within(shell).getByText(propertyOf('TextField', 'label'))
   expect(property.closest('[lang]')?.getAttribute('lang')).toBe('en')
+  const frame = shell.querySelector<HTMLElement>('.fs-selection__label')!
+  expect(within(frame).getByText(nameOfType('TextField')).lang).toBe('en')
 })

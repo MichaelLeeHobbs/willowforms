@@ -15,7 +15,7 @@ import type { DraftResult } from './DraftInput.js'
 import { PropRows } from './Properties.js'
 import { RawEditing } from './rawEditing.js'
 import { FriendlyStyle } from './FriendlyStyle.js'
-import { kitLanguage } from '../language.js'
+import { markNames } from '../language.js'
 import { Say, WordOption, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
 import type { Word } from '../words/words.js'
@@ -95,7 +95,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             schemas={componentProps}
             scopes={scopes}
             defaults={def?.defaultProps}
-            nameLanguage={kitLanguage(kit, interfaceLanguage)}
+            markName={markNames(kit, interfaceLanguage)}
           />
         </>
       )}
@@ -111,7 +111,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             schemas={backgroundProps}
             scopes={scopes}
             defaults={def?.defaultProps}
-            nameLanguage={kitLanguage(kit, interfaceLanguage)}
+            markName={markNames(kit, interfaceLanguage)}
           />
         </details>
       )}

@@ -64,7 +64,35 @@ export const missing = Object.keys(ENGLISH_WORDS).filter((key) => !(key in germa
 
 `ENGLISH_WORDS` is the whole table, for a translator to start from. Its source, `src/words/english.ts` in this package, has a comment beside each text the English leaves open. A name in braces stands for a value and can move anywhere in the sentence. An entry that holds `{count}` takes one text, or one for each plural form of the language. A key you leave out shows in English, so a new release that adds words does not break a table you already have. Screen readers are told that it is English, except where it names an element with other content. To have TypeScript list the keys you lack, type the table as `DesignerWords`, which must have every one.
 
-No translation ships with the package. The names of components and of their properties come from the kit, so a kit of your own gives them in the same language, and says which in its `language`. The forms the designer makes do not depend on it: an author translates their labels, help text and messages in the designer. [The public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#the-designers-own-words) lists what is not replaced.
+The names of components, their properties and choices come from the kit, so they have a table of their own. `withKitNames` gives any kit back with its names replaced:
+
+```tsx
+import { kitNames, withKitNames } from '@willowforms/core'
+import type { KitNaming } from '@willowforms/core'
+import { muiKit } from '@willowforms/kit-mui'
+
+const names: KitNaming['names'] = {
+  'component.TextField': 'Textfeld',
+  'property.label': 'Beschriftung',
+  'hint.helperText': 'Steht unter dem Feld, solange es keinen Fehler gibt.',
+  'option.direction.row': 'Zeile',
+  // One component's own name for a property others share.
+  'Breadcrumbs.property.label': 'Name der Navigation',
+  // What a new Text field starts with. It is the author's from then on.
+  'TextField.text.label': 'Beschriftung',
+}
+
+/** Pass it as the designer's `kit`. The `rendererKit` stays as it is. */
+export const germanKit = withKitNames(muiKit, { language: 'de', names })
+
+/** What is still to translate, and what the kit has no name for. */
+export const untranslated = Object.keys(kitNames(muiKit)).filter((key) => !(key in names))
+export const unknown = Object.keys(names).filter((key) => !(key in kitNames(muiKit)))
+```
+
+`kitNames(muiKit)` is the whole English table, for a translator to start from: `JSON.stringify` it. A name you leave out stays in English and is marked as English. Make the kit once, outside your component, because each call answers a new one. Forms already saved draw as before. [The kit contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/02-kit-contract.md#a-kits-names-from-a-table) lists the keys, and says how to combine a named kit with components of your own.
+
+No translation ships with the package. A kit you write in another language says which in its `language`. The forms the designer makes do not depend on it: an author translates their labels, help text and messages in the designer. [The public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#the-designers-own-words) lists what is not replaced.
 
 ## No component library
 
