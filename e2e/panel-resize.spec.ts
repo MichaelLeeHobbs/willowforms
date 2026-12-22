@@ -311,3 +311,31 @@ test('BUILD-UNDO-03: undo and redo work while a pane divider has focus', async (
   await handle.press('Control+y')
   await expect(undo).toBeEnabled()
 })
+
+test('WORK-PANE-12: both panes start at 288 pixels, or at the default width the host sets', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  for (const side of ['left', 'right'])
+    await expect(page.locator('aside.fs-panel--' + side)).toHaveCSS('width', '288px')
+
+  await page.addInitScript(() => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('.pg-designer .fs-shell { --fs-panel-width: 340px }')
+    document.adoptedStyleSheets = [sheet]
+  })
+  await page.goto('/')
+  for (const [name, side] of [
+    [leftName, 'left'],
+    [rightName, 'right'],
+  ] as const) {
+    const pane = page.locator('aside.fs-panel--' + side)
+    await expect(pane).toHaveCSS('width', '340px')
+    const handle = page.getByRole('separator', { name })
+    await handle.press('Home')
+    await expect(pane).toHaveCSS('width', '240px')
+    await handle.press('Enter')
+    await expect(pane).toHaveCSS('width', '340px')
+  }
+})

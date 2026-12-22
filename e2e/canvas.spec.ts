@@ -344,6 +344,52 @@ test('a modal of the host covers the selection toolbar', async ({ designer }) =>
   expect(await onTop()).toBe('host-modal')
 })
 
+test('WORK-SHELL-06: a modal of the host covers every overlay the designer draws on the canvas', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const onTop = (selector: string): Promise<string> =>
+    page.locator(selector).evaluate((overlay) => {
+      const { left, top, width, height } = overlay.getBoundingClientRect()
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2)
+      return overlay.contains(hit) ? 'overlay' : (hit?.id ?? 'nothing')
+    })
+  const setModal = (shown: boolean): Promise<void> =>
+    page.evaluate((shown) => {
+      document.getElementById('host-modal')?.remove()
+      if (!shown) return
+      const modal = document.createElement('div')
+      modal.id = 'host-modal'
+      // The lowest order that stacks above the designer, far below its overlays' own.
+      modal.style.cssText = 'position: fixed; inset: 0; z-index: 1'
+      document.body.append(modal)
+    }, shown)
+  const covered = async (selectors: string[]): Promise<void> => {
+    // The overlays let the pointer through, so a hit test sees them only with this.
+    const solid = await page.addStyleTag({
+      content: selectors.join(', ') + ' { pointer-events: auto !important }',
+    })
+    for (const selector of selectors) expect(await onTop(selector), selector).toBe('overlay')
+    await setModal(true)
+    for (const selector of selectors) expect(await onTop(selector), selector).toBe('host-modal')
+    await setModal(false)
+    await solid.evaluate((style) => (style as HTMLStyleElement).remove())
+  }
+
+  await designer.node('website').click()
+  await covered(['.fs-selection--active', '.fs-selection__toolbar'])
+
+  const from = await stableBox(designer.node('website'))
+  const to = await stableBox(designer.node('email'))
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + 4, { steps: 8 })
+  await expect(page.locator('.fs-drop')).toBeVisible()
+  await expect(page.locator('.fs-drag-label')).toBeVisible()
+  await covered(['.fs-drop', '.fs-drag-label'])
+  await page.mouse.up()
+})
+
 test('a palette drag released off the canvas adds nothing', async ({ designer }) => {
   /*
    * The half jsdom cannot check. `Canvas.test.tsx` drives this gesture and can only

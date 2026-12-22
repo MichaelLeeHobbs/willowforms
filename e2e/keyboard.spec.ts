@@ -359,3 +359,28 @@ test('Tab walks the shell from the top, and the shell itself is not a stop', asy
   expect(first, 'Tab never reached the designer').toBeGreaterThanOrEqual(0)
   expect(stops[first]?.tag).toBe('button')
 })
+
+test('WORK-SHELL-02: the shortcuts work after a click on a component and on empty canvas space', async ({
+  designer,
+}) => {
+  await focusOutsideTheShell(designer)
+  const before = await designer.rootChildren()
+
+  await designer.node('email').locator('input').click()
+  await designer.page.keyboard.press('Delete')
+  await expect.poll(() => designer.rootChildren()).not.toContain('email')
+
+  await focusOutsideTheShell(designer)
+  const surface = designer.page.locator('.fs-canvas__surface')
+  // The gap beside the form, where no component is under the pointer.
+  const position = { x: 6, y: 6 }
+  expect(
+    await surface.evaluate((element, { x, y }) => {
+      const { left, top } = element.getBoundingClientRect()
+      return document.elementFromPoint(left + x, top + y) === element
+    }, position),
+  ).toBe(true)
+  await surface.click({ position })
+  await designer.page.keyboard.press('Control+z')
+  await expect.poll(() => designer.rootChildren()).toEqual(before)
+})

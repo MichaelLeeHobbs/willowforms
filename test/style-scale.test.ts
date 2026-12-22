@@ -59,13 +59,13 @@ const SHEETS: [name: string, sheet: Sheet][] = [
       sizeToken: /^--fs-font-size(?:-|$)/,
       radiusToken: '--fs-radius',
       fontSizes: [
-        '.fs-toolbar__title 17px',
-        '.fs-canvas__notice:not(:empty) 13px',
+        '.fs-toolbar__title calc(var(--fs-font-size-lg) + 1px)',
+        '.fs-canvas__notice:not(:empty) calc(var(--fs-font-size-sm) + 1px)',
         // A glyph, not text.
-        '.fs-dialog__close 18px',
-        '.fs-binding__default 10px',
-        '.fs-rules__count 10px',
-        '.fs-prop-row label, .fs-prop-row__caption 13px',
+        '.fs-dialog__close calc(var(--fs-font-size-lg) + 2px)',
+        '.fs-binding__default calc(var(--fs-font-size-xs) - 1px)',
+        '.fs-rules__count calc(var(--fs-font-size-xs) - 1px)',
+        '.fs-prop-row label, .fs-prop-row__caption calc(var(--fs-font-size-sm) + 1px)',
       ],
       spacing: [
         '.fs-visually-hidden -1px',
@@ -205,6 +205,25 @@ describe.each(SHEETS)('the scale of %s', (_name, sheet) => {
         .sort(),
     ).toEqual([...sheet.spacing].sort())
   })
+})
+
+it('HOST-THM-08: every typeface and text size the designer draws comes from a token', () => {
+  const [, designer] = SHEETS[0]!
+  const fonts = styleRules(designer.css).flatMap((rule) =>
+    rule.declarations
+      .filter(([property]) => /^font-(?:size|family)$/.test(property))
+      .map(([, value]) => ({ value, text: rule.selector + ' ' + value })),
+  )
+
+  expect(fonts.length).toBeGreaterThan(20)
+  expect(
+    fonts
+      // The canvas starts the form from the browser's own font, not the chrome's.
+      .filter(
+        ({ value }) => !/^(?:inherit|initial)$/.test(value) && !value.includes('var(--fs-font'),
+      )
+      .map(({ text }) => text),
+  ).toEqual([])
 })
 
 it('gives each heading level of the HTML kit the step the spec names, or the base if larger', () => {

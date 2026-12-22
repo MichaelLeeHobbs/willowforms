@@ -268,6 +268,7 @@ export function Designer({
         shellRef.current?.focus({ preventScroll: true })
       }}
       className="fs-shell"
+      lang="en"
       data-fs-preview={preview || undefined}
       data-testid="willowforms-designer"
       {...(theme === 'system' ? {} : { 'data-fs-theme': theme })}
@@ -531,7 +532,9 @@ function Toolbar({
 
   return (
     <header className="fs-toolbar">
-      <h1 className="fs-toolbar__title">{api.document.name}</h1>
+      <h1 className="fs-toolbar__title" lang={api.document.defaultLanguage}>
+        {api.document.name}
+      </h1>
       <div className="fs-toolbar__actions">
         <button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Undo">
           Undo

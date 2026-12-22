@@ -76,6 +76,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             schemas={componentProps}
             scopes={scopes}
             defaults={def?.defaultProps}
+            nameLanguage={kit.language}
           />
         </>
       )}
@@ -89,6 +90,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             schemas={backgroundProps}
             scopes={scopes}
             defaults={def?.defaultProps}
+            nameLanguage={kit.language}
           />
         </details>
       )}
