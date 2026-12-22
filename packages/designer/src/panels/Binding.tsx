@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { languageTag } from '@willowforms/core'
 import type { Language, PropSchema, PropValue } from '@willowforms/core'
 
-import { unreadableTag } from '@willowforms/core/internal'
+import { unreadableTag } from '@willowforms/core'
 
 import { spokenNames } from '../language.js'
 import type { RenameResult } from '../store.js'

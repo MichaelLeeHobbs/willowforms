@@ -32,7 +32,7 @@ describe('a right-to-left form rendered on a server', () => {
       renderToString(
         <FormRenderer
           document={arabic}
-          rendererKit={muiRendererKit}
+          kit={muiRendererKit}
           data={{}}
           onChange={() => undefined}
         />,
@@ -49,7 +49,7 @@ describe('a right-to-left form rendered on a server', () => {
         <CacheProvider value={host}>
           <FormRenderer
             document={arabic}
-            rendererKit={muiRendererKit}
+            kit={muiRendererKit}
             data={{}}
             onChange={() => undefined}
           />
@@ -74,7 +74,7 @@ describe('a server host that puts Material UI in a cascade layer', () => {
       <StyledEngineProvider enableCssLayer>
         <FormRenderer
           document={document}
-          rendererKit={muiRendererKit}
+          kit={muiRendererKit}
           data={{}}
           onChange={() => undefined}
         />

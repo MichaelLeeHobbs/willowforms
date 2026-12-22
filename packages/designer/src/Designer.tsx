@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ReactElement, ReactNode, RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
 import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
@@ -38,29 +38,29 @@ export interface DesignerProps {
    * Called once at mount with `initialDocument` itself (twice under StrictMode in development), then
    * on every change.
    */
-  onChange?: ((document: FormDocument) => void) | undefined
+  onChange?: (document: FormDocument) => void
   /**
    * The toolbar shows a Save button only when this is passed: WillowForms does not persist. See
    * [the shell contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/04-shell.md#toolbar).
    */
-  onSave?: ((document: FormDocument) => void) | undefined
+  onSave?: (document: FormDocument) => void
   /**
    * Controlled colour mode for the designer chrome, not the form on the canvas: a renderer kit owns
    * its own theme, which a host can mirror from `onThemeChange`.
    */
-  theme?: DesignerTheme | undefined
-  onThemeChange?: ((theme: DesignerTheme) => void) | undefined
+  theme?: DesignerTheme
+  onThemeChange?: (theme: DesignerTheme) => void
   /**
    * The canvas draws authored `css` from one `<style>` element, which a `style-src` without
    * `'unsafe-inline'` drops silently. Pass the nonce the page's policy names.
    */
-  nonce?: string | undefined
+  nonce?: string
   /**
    * False turns off editing raw CSS, expressions, JSON and code action source. What a document
    * already holds is kept. Not a security control: an imported file can still carry any of them. See
    * [the public API](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/12-api.md#embedding-the-designer).
    */
-  rawEditing?: boolean | undefined
+  rawEditing?: boolean
 }
 
 /**
@@ -79,7 +79,7 @@ export function Designer({
   onThemeChange,
   nonce,
   rawEditing = true,
-}: DesignerProps): ReactElement {
+}: DesignerProps): ReactNode {
   const idBase = useId()
   const api = useDesigner(initialDocument)
 
@@ -388,11 +388,11 @@ export function Designer({
             rendererKit={rendererKit}
             drag={drag}
             viewport={fixed ? deviceAtWidth(dimensions.width) : viewport}
-            fixedSize={fixed ? dimensions : undefined}
+            {...(fixed ? { fixedSize: dimensions } : {})}
             preview={preview}
             onPreview={setPreview}
-            language={activeLanguage}
-            nonce={nonce}
+            {...(activeLanguage ? { language: activeLanguage } : {})}
+            {...(nonce === undefined ? {} : { nonce })}
           />
         </main>
 

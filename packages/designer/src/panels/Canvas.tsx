@@ -17,17 +17,18 @@ import type {
 import {
   MAX_CONTEXT_VALUES,
   applyChange,
+  addressOf,
   autoValidateKeys,
   dataKeyOf,
   decodeAddress,
   contextValues,
   findNode,
+  findParent,
   indexKit,
   jsonToString,
   same,
   validateForm,
 } from '@willowforms/core'
-import { addressOf, findParent } from '@willowforms/core/internal'
 import { FormRenderer, focusFirstError } from '@willowforms/renderer'
 import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 
@@ -64,10 +65,10 @@ export interface CanvasProps {
   drag: DragController
   /** A view preference, never stored in the document. */
   viewport: Viewport
-  fixedSize: { width: number; height: number } | undefined
-  /** Language tag the canvas renders in. Undefined means the document's default. */
-  language: string | undefined
-  nonce: string | undefined
+  fixedSize?: { width: number; height: number }
+  /** Language tag the canvas renders in. Omitted means the document's default. */
+  language?: string
+  nonce?: string
 }
 
 /**
@@ -439,14 +440,14 @@ export function Canvas({
     () => (
       <FormRenderer
         document={api.document}
-        rendererKit={rendererKit}
+        kit={rendererKit}
         data={data}
         errors={errors}
         revealHidden={editing}
-        context={context}
-        navigation={
-          preview && current !== undefined
-            ? {
+        {...(context ? { context } : {})}
+        {...(preview && current !== undefined
+          ? {
+              navigation: {
                 path: 'step',
                 // Before the step changes: the renderer focuses the step it opens, and can
                 // scroll the host page to it, only while nothing else has focus.
@@ -454,15 +455,14 @@ export function Canvas({
                   stepSelectRef.current?.focus({ preventScroll: true })
                   setStep(value)
                 },
-              }
-            : undefined
-        }
+              },
+            }
+          : {})}
         onChange={onChange}
-        onEffects={preview ? onEffects : undefined}
-        onActionError={preview ? onActionError : undefined}
-        language={language}
+        {...(preview ? { onEffects, onActionError } : {})}
+        {...(language ? { language } : {})}
         device={viewport}
-        nonce={nonce}
+        {...(nonce === undefined ? {} : { nonce })}
       />
     ),
     [

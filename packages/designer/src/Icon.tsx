@@ -4,7 +4,7 @@
  */
 
 import type { IconName } from '@willowforms/core'
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 const GLYPHS: Record<IconName, ReactNode> = {
   text: (
@@ -195,11 +195,11 @@ const GLYPHS: Record<IconName, ReactNode> = {
 
 export interface IconProps {
   name: IconName
-  size?: number | undefined
+  size?: number
 }
 
 /** Decorative: its name is the word beside it, or its button's `aria-label`. */
-export function Icon({ name, size = 16 }: IconProps): ReactElement | null {
+export function Icon({ name, size = 16 }: IconProps): ReactNode {
   const glyph = GLYPHS[name]
   if (!glyph) return null
 

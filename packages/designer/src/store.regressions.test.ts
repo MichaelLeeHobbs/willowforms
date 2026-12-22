@@ -11,12 +11,16 @@ import type {
   Language,
   PropValue,
 } from '@willowforms/core'
-import { emptyRoot, findNode, flatten, prop, validateDocument } from '@willowforms/core'
+import {
+  collectKeys as collect,
+  emptyRoot,
+  findNode,
+  prop,
+  validateDocument,
+} from '@willowforms/core'
 
 import { historyOps, useDesigner } from './store.js'
 import type { DesignerApi } from './store.js'
-
-const collect = (root: ComponentNode): string[] => flatten(root).map(({ node }) => node.key)
 
 const field: ComponentDef = {
   type: 'Field',

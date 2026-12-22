@@ -24,7 +24,6 @@
     "types": ["node", "vite/client"],
     "paths": {
       "@willowforms/core": ["./packages/core/src/index.ts"],
-      "@willowforms/core/internal": ["./packages/core/src/internal.ts"],
       "@willowforms/renderer": ["./packages/renderer/src/index.tsx"],
       "@willowforms/kit-mui": ["./packages/kit-mui/src/index.ts"],
       "@willowforms/kit-html": ["./packages/kit-html/src/index.ts"],

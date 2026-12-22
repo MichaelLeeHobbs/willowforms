@@ -68,7 +68,7 @@ function Host({
     <>
       <FormRenderer
         document={document}
-        rendererKit={kit}
+        kit={kit}
         data={data}
         context={{ step }}
         navigation={{ onNavigate: slow ? setAsked : setStep }}

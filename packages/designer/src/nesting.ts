@@ -1,5 +1,4 @@
-import { MAX_TREE_DEPTH, findNode, flatten } from '@willowforms/core'
-import { pathTo } from '@willowforms/core/internal'
+import { MAX_TREE_DEPTH, findNode, flatten, pathTo } from '@willowforms/core'
 import type { ComponentNode } from '@willowforms/core'
 
 // Each says why an edit was refused, to follow what could not be done.

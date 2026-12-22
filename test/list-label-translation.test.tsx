@@ -31,7 +31,7 @@ function draw(renderers: RendererKit, node: ComponentNode, data: FormData): HTML
   const { container } = render(
     <FormRenderer
       document={document}
-      rendererKit={renderers}
+      kit={renderers}
       language="fr"
       data={data}
       onChange={() => undefined}

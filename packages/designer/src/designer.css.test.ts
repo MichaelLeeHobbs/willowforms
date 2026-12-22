@@ -78,7 +78,6 @@ function declarationsFor(selector: string, source: string = withoutComments): st
  */
 const ALLOWED_CANVAS_REACH: Record<string, string[]> = {
   '.fs-canvas__surface:not(.is-preview) [data-fs-key]': ['pointer-events'],
-  '.fs-canvas__surface [data-fs-form]': ['scrollbar-color', 'scrollbar-width'],
   '.fs-canvas__surface [data-fs-key]': ['scrollbar-color', 'scrollbar-width'],
 }
 

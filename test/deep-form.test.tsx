@@ -26,7 +26,7 @@ describe.each([htmlRendererKit, muiRendererKit])('a form nested to the limit, in
 
     // React leaves out what overflows the stack without an error, so each field is looked for.
     const html = renderToString(
-      <FormRenderer document={document} rendererKit={kit} data={data} onChange={() => undefined} />,
+      <FormRenderer document={document} kit={kit} data={data} onChange={() => undefined} />,
     )
     const drawn = [...html.matchAll(/data-fs-key="(field\d+)"/g)].map(([, key]) => key)
     expect(drawn).toEqual(Array.from({ length: MAX_TREE_DEPTH }, (_, i) => 'field' + String(i + 1)))

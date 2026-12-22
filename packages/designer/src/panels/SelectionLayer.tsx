@@ -13,9 +13,6 @@ import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
 import { RemoveButton } from './RemoveButton.js'
 
-/** The room the toolbar and name label take above a frame, by their rules in designer.css. */
-const CHROME = 36
-
 function measure(surface: HTMLElement, key: string | undefined, row?: string): Rect | undefined {
   if (!key) return undefined
   const element = nodeElement(surface, key, row)
@@ -30,21 +27,6 @@ function samePlace(a: Rect | undefined, b: Rect | undefined): boolean {
 
 function keepIfSame(previous: Rect | undefined, next: Rect | undefined): Rect | undefined {
   return samePlace(previous, next) ? previous : next
-}
-
-/** Not `scrollIntoView`, which also scrolls every ancestor, the host page included. */
-function reveal(scroller: HTMLElement, element: HTMLElement): void {
-  const box = element.getBoundingClientRect()
-  const view = scroller.getBoundingClientRect()
-  const top = box.top - CHROME
-
-  if (top < view.top) scroller.scrollTop -= view.top - top
-  else if (box.bottom > view.bottom) {
-    scroller.scrollTop += Math.min(box.bottom - view.bottom, top - view.top)
-  }
-
-  if (box.left < view.left) scroller.scrollLeft -= view.left - box.left
-  else if (box.right > view.right) scroller.scrollLeft += box.right - view.right
 }
 
 function frameStyle(box: Rect): CSSProperties {
@@ -69,6 +51,9 @@ export interface SelectionLayerProps {
   /** Omitted for the root, which cannot be duplicated, removed, or given a sibling. */
   actions?: SelectionActions
 }
+
+/** The room the toolbar and name label take above a frame, by their rules in designer.css. */
+const CHROME = 36
 
 interface SelectionActions {
   onDuplicate: () => void
@@ -134,13 +119,12 @@ export function SelectionLayer({
     const root = surface.querySelector('[data-fs-key]')
     if (root) observer.observe(root)
 
-    // Captured, because a scroll inside the form does not bubble.
-    surface.addEventListener('scroll', remeasure, { passive: true, capture: true })
+    surface.addEventListener('scroll', remeasure, { passive: true })
     window.addEventListener('resize', remeasure)
 
     return () => {
       observer.disconnect()
-      surface.removeEventListener('scroll', remeasure, { capture: true })
+      surface.removeEventListener('scroll', remeasure)
       window.removeEventListener('resize', remeasure)
     }
   }, [surfaceRef, remeasure, document, rendererKit])
@@ -151,10 +135,18 @@ export function SelectionLayer({
     const element = nodeElement(surface, selectedKey, selectedRow)
     if (!element) return
 
-    // A styled form scrolls inside its own box, which is inside the canvas's.
-    const form = element.closest<HTMLElement>('[data-fs-contained]')
-    if (form) reveal(form, element)
-    reveal(surface, element)
+    // Not `scrollIntoView`, which also scrolls every ancestor, the host page included.
+    const box = element.getBoundingClientRect()
+    const view = surface.getBoundingClientRect()
+    const top = box.top - CHROME
+
+    if (top < view.top) surface.scrollTop -= view.top - top
+    else if (box.bottom > view.bottom) {
+      surface.scrollTop += Math.min(box.bottom - view.bottom, top - view.top)
+    }
+
+    if (box.left < view.left) surface.scrollLeft -= view.left - box.left
+    else if (box.right > view.right) surface.scrollLeft += box.right - view.right
   }, [surfaceRef, selectedKey, selectedRow])
 
   return (

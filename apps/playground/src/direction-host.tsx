@@ -48,7 +48,7 @@ function Form({ document }: { document: FormDocument }): ReactNode {
   return (
     <FormRenderer
       document={document}
-      rendererKit={muiRendererKit}
+      kit={muiRendererKit}
       data={data}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
     />

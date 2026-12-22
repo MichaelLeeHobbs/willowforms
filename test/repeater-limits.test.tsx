@@ -43,7 +43,7 @@ for (const kit of [htmlRendererKit, muiRendererKit]) {
       const draw = (limited: boolean): ReactElement => (
         <FormRenderer
           document={document}
-          rendererKit={kit}
+          kit={kit}
           data={{ items: [{}] }}
           context={{ limited }}
           onChange={change}
@@ -71,7 +71,7 @@ for (const kit of [htmlRendererKit, muiRendererKit]) {
       const { container } = render(
         <FormRenderer
           document={document}
-          rendererKit={kit}
+          kit={kit}
           data={{ items: Array.from({ length: count }, () => ({})) }}
           onChange={() => undefined}
         />,
@@ -110,7 +110,7 @@ for (const kit of [htmlRendererKit, muiRendererKit]) {
       const { container } = render(
         <FormRenderer
           document={document}
-          rendererKit={kit}
+          kit={kit}
           data={{
             limited: true,
             rows: [

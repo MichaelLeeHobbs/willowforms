@@ -54,7 +54,7 @@ function Standalone({ document }: { document: FormDocument }): ReactNode {
   return (
     <FormRenderer
       document={document}
-      rendererKit={htmlRendererKit}
+      kit={htmlRendererKit}
       data={data}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
     />

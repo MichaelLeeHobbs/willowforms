@@ -8,18 +8,10 @@ changes must be deliberate and documented rather than arriving as incidental ref
 - Node.js 24 and later for all five packages, whether they run in Node, for server-side validation or server rendering, or are only installed there to be bundled for a browser. Each declares it in `engines`, so a package manager that enforces `engines`, such as Yarn 1, refuses to install them on an older Node. CI runs 24.
 - React 18 and 19 for the renderer, designer, and kits.
 - Material UI 7 and 9 for `@willowforms/kit-mui`. There is no stable 8.
-- TypeScript with any `@types/react` 18 or 19: `FormRenderer`, `Designer` and `Icon` return an element. A kit's own component that returns `ReactNode` needs TypeScript 5.1 and `@types/react` 18.2.8, as React's own rule has it.
 - Current evergreen Chromium, Firefox, and Safari for runtime use. Automated browser coverage currently
   gates Chromium; the other engines are compatibility targets, not yet CI gates.
 
 CI typechecks and runs the unit and integration suites twice: on React 19 with Material UI 9, and on React 18 with Material UI 7. The second run installs the oldest release of every peer range: React 18.0.0, Material UI 7.0.0, `@emotion/react` 11.5.0 and `@emotion/styled` 11.11.0. It types React with `@types/react` 18.2.8. The browser suites run on React 19 with Material UI 9.
-
-## What the policy covers
-
-Every name listed under [What is public](spec/12-api.md#what-is-public), with two exceptions:
-
-- `@willowforms/core/internal` holds what the renderer and the designer share with core. It may change in any release. The packages depend on each other at an exact version, so a change there never reaches a host that does not import it.
-- `useDesigner`, `DesignerApi` and `RenameResult` in `@willowforms/designer` let a host build its own chrome, and their shape may change in any release.
 
 ## Change rules
 
@@ -39,8 +31,6 @@ behaviour; when either changes, this policy and the relevant contract change tog
 ## Pre-beta corrections
 
 The project is now WillowForms. Before the first publication, the package scope changed to `@willowforms/*`; development consumers must update their dependencies and imports together. Browser storage keys, demo environment variables, and test identifiers also use `willowforms`/`WILLOWFORMS`. Development drafts and preferences are not migrated. Document version `1`, component keys, and the `fs-`/`fsh-` CSS and DOM prefixes remain unchanged.
-
-`FormRenderer`'s `kit` prop is now `rendererKit`, the name `Designer` already used for the same half of a kit. Rename the prop; its value is unchanged. `@willowforms/core` no longer exports the helpers only the renderer and the designer used, and `@willowforms/renderer` no longer exports `RenderNode` and `resolveProp`, which worked only inside it. [What is public](spec/12-api.md#what-is-public) lists what remains.
 
 The shipped kits now use their declared `defaultProps` for omitted properties as well as newly created components. Reset therefore agrees with the inspector. Saved forms that omit properties may gain the declared starter text, labels, or presentation defaults; explicitly authored values are preserved. Both kits default headings to H2, and breadcrumbs receive the default region name `Breadcrumb`. Existing headings with an explicit H5 remain H5. This correction changes runtime fallbacks without rewriting documents or advancing the document version.
 

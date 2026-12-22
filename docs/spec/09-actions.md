@@ -9,14 +9,6 @@ WillowForms never evaluates stored action source. A host that wants code actions
 `ActionEvaluator` backed by a sandbox with no ambient page, network, or server capabilities. The source
 must not be passed to `eval`, `Function`, or an equivalent main-realm executor.
 
-### A sandbox that fits
-
-Both evaluators, this one and the `Evaluator` for expressions, are synchronous: they return the result, not a promise. An expression decides what is visible and whether an answer is valid, so it runs while the form is drawn and inside `validateForm`, and neither can wait.
-
-What fits is a JavaScript engine compiled to WebAssembly and run in the page's own thread, such as QuickJS, with the engine's own interrupt handler and memory limit set for every call. It has no page, network or server objects unless the host adds them, and the same engine runs on the server, so both sides reach one verdict. Loading the engine is asynchronous, so load it before drawing the form with an evaluator: until one is passed, code actions are skipped, computed properties are empty, components with computed visibility are hidden and `custom` rules pass. On a server, do not let a limit the engine hits pass for an expression that merely failed: [08-validation.md](08-validation.md#one-call) says how.
-
-A Web Worker or a sandboxed cross-origin iframe does not fit. Both answer through `postMessage`, which is asynchronous, so neither can implement these signatures. [decisions.md](../decisions.md#author-controlled-code) records why the signatures stay synchronous.
-
 Built-in actions need no evaluator. Code actions are skipped when no evaluator is supplied, without
 throwing or preventing the rest of the form from rendering.
 
@@ -93,7 +85,7 @@ do not synthesize component events, which prevents action loops inside the rende
 ```tsx
 <FormRenderer
   document={document}
-  rendererKit={rendererKit}
+  kit={kit}
   data={data}
   onChange={(address, value) => setData((current) => applyChange(current, address, value))}
   evaluateAction={sandbox.evaluateAction}

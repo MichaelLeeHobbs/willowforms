@@ -1,6 +1,12 @@
 import { createContext, useContext } from 'react'
-import { MAX_TREE_DEPTH, dataKeyOf, isRecord } from '@willowforms/core'
-import { childNodesOf, findParent, isRowScope } from '@willowforms/core/internal'
+import {
+  MAX_TREE_DEPTH,
+  childNodesOf,
+  dataKeyOf,
+  findParent,
+  isRecord,
+  isRowScope,
+} from '@willowforms/core'
 import type { ComponentNode, FormDocument } from '@willowforms/core'
 
 import { ownText, withText } from './names.js'

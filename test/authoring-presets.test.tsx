@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { createDocument, findNode, flatten, loadDocument, prop } from '@willowforms/core'
+import {
+  collectKeys,
+  createDocument,
+  findNode,
+  flatten,
+  loadDocument,
+  prop,
+} from '@willowforms/core'
 import { htmlKit } from '@willowforms/kit-html'
 import { muiKit } from '@willowforms/kit-mui'
 import { useDesigner } from '../packages/designer/src/store.js'
@@ -41,8 +48,7 @@ for (const kit of [htmlKit, muiKit]) {
         'numberField7',
       ])
       expect(result.current.selectedKey).toBe(second.key)
-      const keys = flatten(inserted.root).map(({ node }) => node.key)
-      expect(new Set(keys).size).toBe(keys.length)
+      expect(new Set(collectKeys(inserted.root)).size).toBe(collectKeys(inserted.root).length)
       act(() => result.current.undo())
       expect(result.current.document.root.children).toEqual([initial.root.children[0], first])
       act(() => result.current.redo())

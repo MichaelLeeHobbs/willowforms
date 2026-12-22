@@ -2,8 +2,7 @@
 
 import type { Page } from '@playwright/test'
 
-import { createDocument, prop } from '../packages/core/src/index.js'
-import { styleSheetFor } from '../packages/core/src/internal.js'
+import { createDocument, prop, styleSheetFor } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
 
 import { expect, previewForm, test } from './harness.js'

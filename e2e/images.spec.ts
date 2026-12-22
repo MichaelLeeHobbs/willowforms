@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
-import { audit, PIXEL_PNG } from './harness.js'
+import { audit, PIXEL_PNG, previewForm } from './harness.js'
+
+const PICTURE = {
+  contentType: 'image/svg+xml',
+  body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#2563eb"/></svg>',
+}
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: images and backgrounds load, fit, embed, clear, and undo`, async ({ page }) => {
@@ -20,12 +25,7 @@ for (const kit of ['html', 'mui']) {
       (text) => localStorage.setItem('willowforms.playground.document', text),
       JSON.stringify(document),
     )
-    await page.route('**/visual-test.svg', (route) =>
-      route.fulfill({
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#2563eb"/></svg>',
-      }),
-    )
+    await page.route('**/visual-test.svg', (route) => route.fulfill(PICTURE))
     await page.goto('/')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     const art = page.locator('[data-fs-key="art"]')
@@ -108,5 +108,58 @@ for (const kit of ['html', 'mui']) {
     await expect
       .poll(() => art.evaluate((element) => (element as HTMLImageElement).naturalWidth))
       .toBe(400)
+  })
+
+  test(`CAT-DISP-07, CAT-DISP-08, CAT-DISP-09, CAT-DISP-10: ${kit} draws an Image at its authored size, inside the space it has`, async ({
+    page,
+  }) => {
+    await page.route('**/picture.svg', (route) => route.fulfill(PICTURE))
+    const sizes = {
+      narrow: { width: 240, height: 0 },
+      whole: { width: 0, height: 0 },
+      wide: { width: 5000, height: 0 },
+      cover: { width: 240, height: 90, fit: 'cover' },
+      contain: { width: 240, height: 90, fit: 'contain' },
+      fill: { width: 240, height: 90, fit: 'fill' },
+    }
+    const document = createDocument('Image sizes', 'image-sizes')
+    document.root.children = [
+      {
+        key: 'space',
+        type: 'Box',
+        props: { padding: prop(0) },
+        children: Object.entries(sizes).map(([key, size]) => ({
+          key,
+          type: 'Image',
+          props: {
+            src: prop('/picture.svg'),
+            alt: prop(key),
+            ...Object.fromEntries(Object.entries(size).map(([name, value]) => [name, prop(value)])),
+          },
+        })),
+      },
+    ]
+    await previewForm(page, kit, document)
+    const drawn = async (key: string): Promise<{ width: number; height: number; fit: string }> => {
+      const image = page.getByRole('img', { name: key, exact: true })
+      await expect
+        .poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
+        .toBe(400)
+      return image.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+        fit: getComputedStyle(element).objectFit,
+      }))
+    }
+    const space = (await page.locator('[data-fs-key="space"]').boundingBox())!.width
+    expect(space, 'the space must differ from the picture and from every authored width').not.toBe(
+      400,
+    )
+
+    expect(await drawn('narrow')).toMatchObject({ width: 240, height: 120 })
+    expect(await drawn('whole')).toMatchObject({ width: space, height: space / 2 })
+    expect(await drawn('wide')).toMatchObject({ width: space, height: space / 2 })
+    for (const fit of ['cover', 'contain', 'fill'])
+      expect(await drawn(fit)).toEqual({ width: 240, height: 90, fit })
   })
 }

@@ -1,7 +1,13 @@
 import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { dataKeyOf, flatten, indexKit, isRecord } from '@willowforms/core'
-import { optionItemsOf, isRowScope } from '@willowforms/core/internal'
+import {
+  optionItemsOf,
+  dataKeyOf,
+  flatten,
+  indexKit,
+  isRecord,
+  isRowScope,
+} from '@willowforms/core'
 import type {
   ActionRef,
   ComponentNode,

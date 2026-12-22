@@ -45,12 +45,7 @@ const arabic = (document: FormDocument): FormDocument => ({
 })
 
 const Form = ({ document }: { document: FormDocument }): ReactNode => (
-  <FormRenderer
-    document={document}
-    rendererKit={muiRendererKit}
-    data={{}}
-    onChange={() => undefined}
-  />
+  <FormRenderer document={document} kit={muiRendererKit} data={{}} onChange={() => undefined} />
 )
 
 const styleOf = (element: Element): CSSStyleDeclaration => getComputedStyle(element)
@@ -198,7 +193,7 @@ describe('a density inside another, with a provider in between', () => {
     render(
       <FormRenderer
         document={form('compact', [section(density)])}
-        rendererKit={kit}
+        kit={kit}
         data={{}}
         onChange={() => undefined}
       />,

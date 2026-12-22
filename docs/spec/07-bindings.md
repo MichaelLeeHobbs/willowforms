@@ -64,8 +64,7 @@ A translation starts empty too, but text is what a translation holds, so retypin
 
 The expression is a string. WillowForms does not evaluate it: the host injects an evaluator and owns the
 sandbox. With none injected the property resolves to `null` and the component still renders. See
-[09-actions.md](09-actions.md) for why that boundary exists and what a host must supply. The evaluator is
-synchronous, which decides what kind of sandbox can back it: see [A sandbox that fits](09-actions.md#a-sandbox-that-fits).
+[09-actions.md](09-actions.md) for why that boundary exists and what a host must supply.
 
 Inside a repeater row, every expression receives the form's answers with the enclosing row's answers over them, so a row answer hides a form answer of the same name. This holds for a property, `renderWhen`, a rule's `when` guard, a `custom` rule and a computed message. In a nested repeater, only the innermost row is added.
 

@@ -52,7 +52,7 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       const { container } = render(
         <FormRenderer
           document={document}
-          rendererKit={renderers}
+          kit={renderers}
           language="fr"
           data={{ guests: [{}, {}] }}
           onChange={() => undefined}
@@ -83,7 +83,7 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       render(
         <FormRenderer
           document={document}
-          rendererKit={renderers}
+          kit={renderers}
           language="fr"
           data={{}}
           context={{ step: 'first' }}
@@ -109,7 +109,7 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       const { container } = render(
         <FormRenderer
           document={document}
-          rendererKit={renderers}
+          kit={renderers}
           language="fr"
           data={{}}
           onChange={() => undefined}
@@ -135,7 +135,7 @@ describe.each(KITS.map(([kit, renderers]) => ({ id: kit.id, kit, renderers })))(
       render(
         <FormRenderer
           document={document}
-          rendererKit={renderers}
+          kit={renderers}
           data={{ guests: [{}] }}
           context={{ step: 'first' }}
           navigation={{ onNavigate: () => undefined }}

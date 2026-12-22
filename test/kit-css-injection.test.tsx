@@ -56,7 +56,7 @@ function formOf(kit: RendererKit, background: string, padding = 2, image = ''): 
   return (
     <FormRenderer
       document={documentOf(boxWith(background, padding, image))}
-      rendererKit={kit}
+      kit={kit}
       data={{}}
       revealHidden
       onChange={() => undefined}

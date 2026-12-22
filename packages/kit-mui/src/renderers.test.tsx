@@ -61,7 +61,7 @@ function ruleFor(theme: ReturnType<typeof createTheme> | undefined): string {
   const form = (
     <FormRenderer
       document={documentOf(box)}
-      rendererKit={muiRendererKit}
+      kit={muiRendererKit}
       data={{}}
       revealHidden
       onChange={() => undefined}
@@ -102,7 +102,7 @@ function draw(root: ComponentNode, theme?: ReturnType<typeof createTheme>): HTML
   const form = (
     <FormRenderer
       document={documentOf(root)}
-      rendererKit={muiRendererKit}
+      kit={muiRendererKit}
       data={{}}
       revealHidden
       onChange={() => undefined}
@@ -168,7 +168,7 @@ describe('an unanswered radio group', () => {
     const form = (
       <FormRenderer
         document={documentOf(root)}
-        rendererKit={muiRendererKit}
+        kit={muiRendererKit}
         data={{ colour: 'green' }}
         revealHidden
         onChange={() => undefined}
@@ -252,7 +252,7 @@ const form = (host: EmotionCache, language: string): ReactNode => (
   <CacheProvider value={host}>
     <FormRenderer
       document={bilingual}
-      rendererKit={muiRendererKit}
+      kit={muiRendererKit}
       data={{}}
       language={language}
       onChange={() => undefined}
@@ -382,6 +382,43 @@ describe('a form under a right-to-left host set up as MUI documents', () => {
   })
 })
 
+describe('a form whose density names neither compact nor comfortable', () => {
+  const sizeUnderSmallHost = (density: string | undefined): string => {
+    const field: ComponentNode = {
+      key: 'name',
+      type: 'TextField',
+      props: { label: prop('Name') },
+      schema: { type: 'string', validations: [] },
+    }
+    const root: ComponentNode = {
+      key: 'root',
+      type: 'Screen',
+      props: density === undefined ? {} : { density: prop(density) },
+      children: [field],
+    }
+    const host = createTheme({ components: { MuiTextField: { defaultProps: { size: 'small' } } } })
+    const { container } = render(
+      <ThemeProvider theme={host}>
+        <FormRenderer
+          document={documentOf(root)}
+          kit={muiRendererKit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      </ThemeProvider>,
+    )
+    return container.querySelector('.MuiInputBase-sizeSmall') ? 'small' : 'medium'
+  }
+
+  it.each([[undefined], ['inherit'], ['cosy']])(
+    'CAT-LAY-16: keeps the size the host theme gives a field when it is %j',
+    (density) => {
+      expect(sizeUnderSmallHost(density)).toBe('small')
+      expect(sizeUnderSmallHost('comfortable')).toBe('medium')
+    },
+  )
+})
+
 describe('a Card', () => {
   it.each([
     ['comfortable', '16px'],
@@ -396,7 +433,7 @@ describe('a Card', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [card] })}
-        rendererKit={muiRendererKit}
+        kit={muiRendererKit}
         data={{}}
         onChange={() => undefined}
       />,

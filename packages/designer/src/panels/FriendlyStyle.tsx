@@ -1,7 +1,11 @@
 import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { safeDeclarations, safeStyleValue } from '@willowforms/core'
-import { parseDeclarations, printDeclarations } from '@willowforms/core/internal'
+import {
+  parseDeclarations,
+  printDeclarations,
+  safeDeclarations,
+  safeStyleValue,
+} from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
 import { RawEditing } from './rawEditing.js'

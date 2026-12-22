@@ -127,7 +127,7 @@ const SHARED_HELPERS = {
     'GuardRow',
   ]),
   message:
-    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts) and jsonToString from @willowforms/core, expressionData, isReadableRule and childNodesOf from @willowforms/core/internal, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx, ColorInput from designer src/panels/FriendlyStyle.tsx, GuardRow from designer src/panels/GuardRow.tsx.',
+    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx, ColorInput from designer src/panels/FriendlyStyle.tsx, GuardRow from designer src/panels/GuardRow.tsx.',
 }
 
 /**
@@ -151,7 +151,7 @@ const RETIRED_NAMES = [
   },
   {
     selector: named('/choice|Choice/'),
-    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValue and the persisted \`options\` property say, and a person's selection is a pick. "Choice" is the word for text people read ${GLOSSARY}.`,
+    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValues and the persisted \`options\` property say, and a person's selection is a pick. "Choice" is the word for text people read ${GLOSSARY}.`,
   },
   {
     selector: named('/^when$/'),
@@ -474,9 +474,9 @@ export default tseslint.config(
           'Invariant 2: @willowforms/designer consumes ComponentDef metadata only. Importing a component library here leaks the kit abstraction.',
       },
       {
-        regex: otherWillowFormsPackages('core', 'core/internal', 'renderer'),
+        regex: otherWillowFormsPackages('core', 'renderer'),
         message:
-          'Invariant 2: the designer imports only @willowforms/core, its internal entry and @willowforms/renderer, by their entry files. It must not depend on a specific kit: take a Kit and a RendererKit as props instead.',
+          'Invariant 2: the designer imports only @willowforms/core and @willowforms/renderer, by their entry files. It must not depend on a specific kit: take a Kit and a RendererKit as props instead.',
       },
       { regex: packagesNamed(ICON_LIBRARIES), message: ICON_MESSAGE },
     ]),
@@ -487,9 +487,9 @@ export default tseslint.config(
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: boundary([
       {
-        regex: otherWillowFormsPackages('core', 'core/internal'),
+        regex: otherWillowFormsPackages('core'),
         message:
-          'The renderer imports only @willowforms/core and its internal entry, by their entry files: a host passes it a RendererKit as a prop.',
+          'The renderer imports only @willowforms/core, by its entry file: a host passes it a RendererKit as a prop.',
       },
       {
         regex: packagesNamed(COMPONENT_LIBRARIES),
@@ -564,8 +564,6 @@ export default tseslint.config(
       // vitest's expect takes an optional message as a second argument, which
       // the jest-shaped default rule rejects.
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
-      // `pnpm typecheck` is what runs an expectTypeOf.
-      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectTypeOf'] }],
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

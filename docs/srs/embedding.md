@@ -131,8 +131,6 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 | HOST-PKG-10 | The system shall keep a deprecated public interface working for at least one minor release after its replacement ships.                                                    | P1  | Inspection | Accepted |
 | HOST-PKG-11 | The system shall come with a migration path and a release note for each removal or rename of a public export, prop, document field, component type, rule, event or effect. | P1  | Inspection | Accepted |
 | HOST-PKG-12 | The system shall keep form values out of the warnings it writes at runtime.                                                                                                | P1  | Inspection | Accepted |
-| HOST-PKG-13 | The system shall document every name its packages export to a host, a server or a kit author.                                                                              | P1  | Test       | Proposed |
-| HOST-PKG-14 | The system shall let a host written in TypeScript pass its own optional value, undefined included, to any optional property of the form renderer and the designer.         | P2  | Test       | Proposed |
 
 - HOST-PKG-01: source: docs/spec/12-api.md "Three packages, three audiences" ("Most consumers never install the designer, which is the point of the split"); docs/ARCHITECTURE.md "The kit seam" ("The form renderer ships without the designer"); docs/spec/00-product.md "Who uses it" (the embedding developer "Needs ... a renderer that ships independently of the designer"); packages/renderer/package.json (depends on core alone).
 - HOST-PKG-02: source: docs/decisions.md "Package boundaries" ("Core has no React or component-library dependency and runs in Node"); CLAUDE.md invariant 1; test/eslint.config.test.ts "the invariants are enforced by the linter, not only by CLAUDE.md". Validating without either is `VAL-SRV-09`; the document loading boundary itself is `DOC-LOAD`.
@@ -144,5 +142,3 @@ What the renderer reports and displays is `FILL`; handing documents to the host 
 - HOST-PKG-09: source: docs/COMPATIBILITY.md "Change rules"; docs/decisions.md "Compatibility". Migrating an earlier version is `DOC-LOAD-03`.
 - HOST-PKG-10, HOST-PKG-11: source: docs/COMPATIBILITY.md "Change rules"; docs/spec/12-api.md "Stability"; docs/RELEASING.md "Checklist" (step 7). While nothing is published, docs/spec/12-api.md "Stability" permits deliberate breaking changes that are documented. The editing model behind the designer is outside this promise (HOST-DSGN-06).
 - HOST-PKG-12: source: docs/COMPATIBILITY.md "Change rules" ("Runtime warnings must be actionable and must not expose form values").
-- HOST-PKG-13: source: issue #669; docs/spec/12-api.md "What is public"; test/public-api.test.ts. The `internal` entry is outside the promise by docs/COMPATIBILITY.md "What the policy covers".
-- HOST-PKG-14: source: issue #675; test/public-api.test.ts.

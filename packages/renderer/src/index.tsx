@@ -9,40 +9,38 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { ComponentType, ErrorInfo, ReactElement, ReactNode } from 'react'
+import type { ComponentType, ErrorInfo, ReactNode } from 'react'
 import {
   isRecord,
   MAX_ROWS,
+  NO_ROWS,
+  addressOf,
   applyChange,
+  childNodesOf,
   contextValues,
   dataKeyOf,
+  encodeRow,
   evaluateCondition,
+  expressionData,
   findLanguage,
+  isRowScope,
   isRequired,
   itemLimits,
   isVisible,
   keyProblem,
   languageTag,
   languagesOf,
-  same,
-  valueOf,
-  walk,
-} from '@willowforms/core'
-import {
-  NO_ROWS,
-  addressOf,
-  childNodesOf,
-  encodeRow,
-  expressionData,
-  isRowScope,
   pushRow,
   rowContext,
   readPath,
   runActions,
   rowsOf,
   styleSheetFor,
+  same,
   unreadableTag,
-} from '@willowforms/core/internal'
+  valueOf,
+  walk,
+} from '@willowforms/core'
 import type {
   ActionEvaluator,
   ComponentNode,
@@ -144,7 +142,7 @@ export type NodeRenderer = ComponentType<NodeRendererProps>
 export interface RendererKit {
   id: string
   renderers: Record<string, NodeRenderer>
-  fallback?: NodeRenderer | undefined
+  fallback?: NodeRenderer
 }
 
 interface RenderContext {
@@ -204,7 +202,7 @@ function useRenderContext(): RenderContext {
   return ctx
 }
 
-function resolveProp(
+export function resolveProp(
   value: PropValue,
   translations: Record<string, string>,
   data: FormData,
@@ -602,7 +600,7 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
  * Code outside the boundary (`encodeRow`, `isVisible`, the boundary's own props) must not
  * throw for any document.
  */
-function RenderNode({ node }: { node: ComponentNode }): ReactNode {
+export function RenderNode({ node }: { node: ComponentNode }): ReactNode {
   const runtime = useRenderContext()
   const { scope, onError, data, options, revealHidden } = runtime
   const row = useContext(RowCtx)
@@ -635,7 +633,7 @@ const AUTHORED_ROW: FormData[] = [{}]
 
 export interface FormNavigation {
   /** Context path whose literal comparisons define the flow. Defaults to `step`. */
-  path?: string | undefined
+  path?: string
   /** The host owns the navigation state; this only reports the destination. */
   onNavigate: (value: JsonValue) => void
 }
@@ -771,49 +769,48 @@ function useStepFocus(
 
 export interface FormRendererProps {
   document: FormDocument
-  /** The kit's rendering half, such as `muiRendererKit`. The metadata half is for the designer. */
-  rendererKit: RendererKit
+  kit: RendererKit
   data: FormData
   /** What `validateForm` returns, or a host's own text for an address, such as a server's reply. */
-  errors?: ShownErrors | undefined
+  errors?: ShownErrors
   /** A language tag. Defaults to the document default. */
-  language?: string | undefined
+  language?: string
 
-  revealHidden?: boolean | undefined
+  revealHidden?: boolean
   /**
    * Sandbox for computed bindings. Omit to render computed props as null. Pass the same
    * function every render: a new one retries a failed component with a computed binding,
    * and if `onError` sets state that retry repeats without end.
    */
-  evaluate?: Evaluator | undefined
+  evaluate?: Evaluator
   /**
    * For a canvas that simulates a device by sizing a frame. Omit on a real page, or the
    * viewport no longer decides.
    */
-  device?: Device | undefined
+  device?: Device
   /**
    * Never submitted. A path this does not hold quietly hides the component that reads it,
-   * and on a server also skips validating it: `prepareDocument` refuses the form there, and
-   * `missingContext(document.root, context)` names the path here.
+   * and on a server also skips validating it: call `missingContext(document.root, context)`
+   * at startup, once per step's context for a form with steps.
    */
-  context?: FormContext | undefined
-  navigation?: FormNavigation | undefined
+  context?: FormContext
+  navigation?: FormNavigation
   /** Sandbox boundary for code actions. Built-in actions do not require it. */
-  evaluateAction?: ActionEvaluator | undefined
+  evaluateAction?: ActionEvaluator
   /** Receives one fully validated effect batch. The host decides how to apply it. */
-  onEffects?: ((effects: Effect[], dispatch: ActionDispatch) => void) | undefined
-  onActionError?: ((message: string, dispatch: ActionDispatch) => void) | undefined
+  onEffects?: (effects: Effect[], dispatch: ActionDispatch) => void
+  onActionError?: (message: string, dispatch: ActionDispatch) => void
   /**
    * A node's render threw, and its component was replaced with a notice. React writes its
    * own copy to the console, and nothing else here reports it.
    */
-  onError?: ((error: Error, key: string) => void) | undefined
+  onError?: (error: Error, key: string) => void
   /**
    * Per-component styling is one `<style>` element, which a `style-src` of `'self'` blocks:
    * every authored `css` is then missing, and `onError` does not see it. Pass the nonce the
    * response header carries.
    */
-  nonce?: string | undefined
+  nonce?: string
   /**
    * Inside a repeater the address carries the row, `addresses[1].line1`. Write it with
    * `applyChange` from `@willowforms/core`: `{ ...data, [address]: value }` silently loses
@@ -822,17 +819,9 @@ export interface FormRendererProps {
   onChange: (address: string, value: JsonValue) => void
 }
 
-/**
- * Keeps a styled form inside its own box, whatever its authored positions, margins and shadows ask
- * for: painting stops at the form's edge, and wider content scrolls there. In the stylesheet that
- * carries the authored styling, so a CSP that drops one drops both. A scrolling box in a host's flex
- * column could otherwise shrink to nothing, hence the minimum.
- */
-const CONTAINED = '[data-fs-contained]{contain:paint;overflow:auto;min-height:min-content}\n'
-
 export function FormRenderer({
   document,
-  rendererKit,
+  kit,
   data,
   errors = NO_ERRORS,
   language,
@@ -847,7 +836,7 @@ export function FormRenderer({
   onError,
   nonce,
   onChange,
-}: FormRendererProps): ReactElement {
+}: FormRendererProps): ReactNode {
   const translations = useMemo(() => {
     const bundles: unknown = document.translations
     if (!isRecord(bundles)) return NO_TRANSLATIONS
@@ -946,7 +935,7 @@ export function FormRenderer({
       lang,
       dir,
       revealHidden,
-      kit: rendererKit,
+      kit,
       data,
       errors,
       translations,
@@ -962,7 +951,7 @@ export function FormRenderer({
       lang,
       dir,
       revealHidden,
-      rendererKit,
+      kit,
       data,
       errors,
       translations,
@@ -995,25 +984,16 @@ export function FormRenderer({
         // Not a text child: React 18 writes one into server HTML with its quotes escaped, which a
         // browser does not read back inside `<style>`. `styleSheetFor` lets no `<` through.
         <style
-          nonce={nonce}
+          {...(nonce === undefined ? {} : { nonce })}
           // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- core's own CSS, which cannot hold markup
-          dangerouslySetInnerHTML={{ __html: CONTAINED + sheet }}
+          dangerouslySetInnerHTML={{ __html: sheet }}
         />
       )}
-      {/*
-       * Drawn for an unstyled form too: adding it later would remount every field. A styled one
-       * scrolls here, so it takes the form's direction: a box scrolls only towards its own end.
-       */}
-      <div
-        data-fs-form=""
-        {...(sheet ? { 'data-fs-contained': '', ...(dir === undefined ? {} : { dir }) } : {})}
-      >
-        <DensityCtx.Provider value={undefined}>
-          <HiddenCtx.Provider value={false}>
-            <RenderNode node={document.root} />
-          </HiddenCtx.Provider>
-        </DensityCtx.Provider>
-      </div>
+      <DensityCtx.Provider value={undefined}>
+        <HiddenCtx.Provider value={false}>
+          <RenderNode node={document.root} />
+        </HiddenCtx.Provider>
+      </DensityCtx.Provider>
     </Ctx.Provider>
   )
 }

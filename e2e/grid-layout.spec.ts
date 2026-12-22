@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
+import { previewForm } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit} authors new grids with Fill width enabled`, async ({ page }) => {
@@ -74,5 +75,57 @@ for (const kit of ['html', 'mui']) {
     expect(
       await surface.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBeLessThanOrEqual(1)
+  })
+
+  test(`CAT-LAY-06, CAT-LAY-08: ${kit} wraps a Grid before a column goes under its minimum width`, async ({
+    page,
+  }) => {
+    const grid = (key: string, minColumnWidth: number, fillWidth: boolean): ComponentNode => ({
+      key,
+      type: 'Grid',
+      props: {
+        columns: prop(3),
+        minColumnWidth: prop(minColumnWidth),
+        gap: prop(16),
+        fillWidth: prop(fillWidth),
+      },
+      children: ['A', 'B', 'C'].map((cell) => ({
+        key: key + cell,
+        type: 'Text',
+        props: { text: prop(cell) },
+      })),
+    })
+    const document = createDocument('Grid layout', 'grid-layout')
+    document.root.props = { maxWidth: prop(400) }
+    document.root.children = [
+      grid('filling', 150, true),
+      grid('plain', 150, false),
+      grid('tooWide', 500, true),
+    ]
+    await previewForm(page, kit, document)
+    const cells = async (key: string): Promise<{ x: number; y: number; width: number }[]> => {
+      await expect(page.locator(`[data-fs-key="${key}C"]`)).toBeVisible()
+      return Promise.all(
+        ['A', 'B', 'C'].map(
+          async (cell) => (await page.locator(`[data-fs-key="${key + cell}"]`).boundingBox())!,
+        ),
+      )
+    }
+
+    for (const key of ['filling', 'plain']) {
+      const [a, b, c] = await cells(key)
+      expect(b!.y, key).toBe(a!.y)
+      expect(b!.x, key).toBeGreaterThan(a!.x)
+      expect(c!.y, key).toBeGreaterThan(a!.y)
+      expect(c!.x, key).toBe(a!.x)
+      for (const { width } of [a!, b!, c!]) expect(width, key).toBeGreaterThanOrEqual(150)
+    }
+
+    const parent = (await page.locator('[data-fs-key="tooWide"]').boundingBox())!
+    expect(parent.width).toBeLessThanOrEqual(400)
+    const column = await cells('tooWide')
+    for (const { x, width } of column)
+      expect({ x, width }).toEqual({ x: parent.x, width: parent.width })
+    expect(new Set(column.map(({ y }) => y)).size).toBe(3)
   })
 }
