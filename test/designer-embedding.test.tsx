@@ -252,6 +252,12 @@ describe('embedded designers', () => {
                     },
                     { name: 'riga', label: 'Riga', editor: 'string', section: 'advanced' },
                     { name: 'bordo', label: 'Bordo', editor: 'string', section: 'style' },
+                    {
+                      name: 'backgroundImage',
+                      label: 'Sfondo',
+                      editor: 'string',
+                      section: 'style',
+                    },
                   ],
                 }
               : def,
@@ -271,6 +277,7 @@ describe('embedded designers', () => {
         expect(languageOf(inspector.getByText('Key')), "the designer's own label").toBe('en')
         fireEvent.click(shell.getByRole('tab', { name: 'Style' }))
         expect(languageOf(inspector.getByText('Bordo'))).toBe(marked)
+        expect(languageOf(inspector.getByText('Sfondo')), 'background').toBe(marked)
         fireEvent.click(shell.getByRole('tab', { name: 'Rules' }))
         expect(languageOf(inspector.getByText('Message')), "a rule's own label").toBe('en')
 
@@ -280,5 +287,21 @@ describe('embedded designers', () => {
         expect(languageOf(row.getByText('Postleitzahl'))).toBe('de')
       },
     )
+
+    it('KIT-CUST-16: does not mark the type of a component the kit lacks as a name of the kit', () => {
+      const components = htmlKit.components.filter((def) => def.type !== 'TextField')
+      const { shell, pick } = openGerman({ ...htmlKit, language: 'it', components })
+      const inside = (selector: string): ReturnType<typeof within> =>
+        within(shell.container.querySelector<HTMLElement>(selector)!)
+      pick('plzField')
+      expect(languageOf(inside('.fs-selection__label').getByText('TextField')), 'canvas').toBe('en')
+      expect(
+        languageOf(inside('.fs-inspector').getByRole('heading', { name: 'TextField' })),
+        'Inspector',
+      ).toBe('en')
+      fireEvent.click(shell.getByRole('tab', { name: 'Tree' }))
+      const row = inside('[data-fs-tree-row="plzField"]')
+      expect(languageOf(row.getByText(/TextField$/)), 'tree').toBe('en')
+    })
   })
 })

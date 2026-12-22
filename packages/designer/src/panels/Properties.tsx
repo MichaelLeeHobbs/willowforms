@@ -66,7 +66,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
   return (
     <section className="fs-properties">
-      <h2 className="fs-panel__heading" lang={kit.language}>
+      <h2 className="fs-panel__heading" lang={def && kit.language}>
         {def?.label ?? node.type}
       </h2>
 

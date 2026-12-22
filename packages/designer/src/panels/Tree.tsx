@@ -145,12 +145,15 @@ export function Tree({
   const defs = useMemo(() => indexKit(kit), [kit])
 
   const describe = useCallback(
-    (node: ComponentNode): Description => ({
-      type: defs.get(node.type)?.label ?? node.type,
-      typeLanguage: kit.language,
-      text: textOf(node),
-      language,
-    }),
+    (node: ComponentNode): Description => {
+      const def = defs.get(node.type)
+      return {
+        type: def?.label ?? node.type,
+        typeLanguage: def && kit.language,
+        text: textOf(node),
+        language,
+      }
+    },
     [defs, kit.language, textOf, language],
   )
 

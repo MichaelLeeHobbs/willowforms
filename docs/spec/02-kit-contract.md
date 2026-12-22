@@ -37,7 +37,7 @@ The designer's interface is in English, and shows the names, hints and option la
 const kit: Kit = { id: 'acme', label: 'Acme', language: 'fr', components }
 ```
 
-The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language. A name inside one of the designer's own sentences, such as an announcement, is read as part of the English sentence. It has no effect on a form, which declares its own language.
+The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language. A name inside one of the designer's own sentences, such as an announcement, is read as part of the English sentence. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
 
 ## The one obligation
 

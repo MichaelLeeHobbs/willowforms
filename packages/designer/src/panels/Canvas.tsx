@@ -177,11 +177,8 @@ export function Canvas({
   }, [selected, selectedKey, parent, kit, addComponent, duplicateComponent, removeComponent])
 
   const selectedType = api.selectedNode?.type
-  const selectedLabel = useMemo(
-    () =>
-      selectedType === undefined
-        ? undefined
-        : (indexKit(kit).get(selectedType)?.label ?? selectedType),
+  const selectedDef = useMemo(
+    () => (selectedType === undefined ? undefined : indexKit(kit).get(selectedType)),
     [kit, selectedType],
   )
 
@@ -641,8 +638,8 @@ export function Canvas({
             rendererKit={rendererKit}
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
-            selectedLabel={selectedLabel}
-            labelLanguage={kit.language}
+            selectedLabel={selectedDef?.label ?? selectedType}
+            labelLanguage={selectedDef && kit.language}
             hoverKey={dragState ? undefined : hoverKey}
             {...(dragState || hover.row === undefined ? {} : { hoverRow: hover.row })}
             {...(selectionActions ? { actions: selectionActions } : {})}
