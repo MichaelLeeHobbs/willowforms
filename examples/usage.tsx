@@ -38,7 +38,7 @@ export function RuntimeExample({ document }: { document: FormDocument }): ReactN
   return (
     <FormRenderer
       document={document}
-      kit={muiRendererKit}
+      rendererKit={muiRendererKit}
       data={data}
       errors={errors}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
@@ -115,7 +115,7 @@ export function SubmissionExample({
       <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <FormRenderer
           document={document}
-          kit={muiRendererKit}
+          rendererKit={muiRendererKit}
           data={data}
           errors={errors}
           context={{ step }}
