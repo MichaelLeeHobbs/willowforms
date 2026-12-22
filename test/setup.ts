@@ -26,8 +26,8 @@ if (typeof document !== 'undefined') {
   afterEach(cleanup)
 
   /*
-   * By default user-event waits on a timer after every key and pointer step. On a busy machine each
-   * wait gives the processor away, so a test of 70 ms could reach the 10 second limit (#783).
+   * By default user-event waits on a timer after every key and pointer step, which was most of the
+   * time some designer tests took. Direct calls, such as `userEvent.click`, still wait.
    */
   const { default: userEvent } = await import('@testing-library/user-event')
   const { setup } = userEvent
