@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
 import { paneName } from './PanelResize.js'
+import { Say, useWording } from './words/Say.js'
+import { word } from './words/words.js'
 
 export function useNarrowShell(ref: RefObject<HTMLElement | null>): boolean {
   const [narrow, setNarrow] = useState(false)
@@ -34,6 +36,7 @@ export function ResponsivePanel({
   children: ReactNode
   width?: number | undefined
 }): ReactNode {
+  const { say } = useWording()
   const ref = useRef<HTMLDialogElement>(null)
   const pane = useRef<HTMLElement>(null)
   const wasOpen = useRef(false)
@@ -41,7 +44,7 @@ export function ResponsivePanel({
   useEffect(() => {
     close.current = onClose
   }, [onClose])
-  const label = paneName(side)
+  const name = paneName(side)
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) {
@@ -64,11 +67,11 @@ export function ResponsivePanel({
       ref={ref}
       id={id}
       className={className + ' fs-drawer'}
-      aria-label={label}
+      aria-label={say(name)}
       onClose={onClose}
     >
       <button type="button" onClick={onClose}>
-        Close {label}
+        <Say word={word('pane.close', { pane: name })} />
       </button>
       {children}
     </dialog>
@@ -77,7 +80,7 @@ export function ResponsivePanel({
       ref={pane}
       id={id}
       className={className}
-      aria-label={label}
+      aria-label={say(name)}
       hidden={hidden}
       style={width === undefined ? undefined : { width, flexBasis: width }}
     >

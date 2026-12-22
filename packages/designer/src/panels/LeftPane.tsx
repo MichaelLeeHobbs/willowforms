@@ -6,6 +6,8 @@ import type { DragController } from '../drag.js'
 import type { DesignerApi } from '../store.js'
 import type { AuthoringPreset } from '../presets.js'
 import { FormSettings } from './FormSettings.js'
+import { word } from '../words/words.js'
+import type { Message } from '../words/words.js'
 import { ownText } from './names.js'
 import { Palette } from './Palette.js'
 import { RawEditing } from './rawEditing.js'
@@ -16,9 +18,9 @@ import { Tree } from './Tree.js'
 type TabId = 'components' | 'tree' | 'settings'
 
 const TABS: TabDef<TabId>[] = [
-  { id: 'components', label: 'Components' },
-  { id: 'tree', label: 'Tree' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'components', label: word('leftPane.components') },
+  { id: 'tree', label: word('leftPane.tree') },
+  { id: 'settings', label: word('leftPane.settings') },
 ]
 
 export interface LeftPaneProps {
@@ -26,7 +28,7 @@ export interface LeftPaneProps {
   kit: Kit
   rawEditing: boolean
   drag: DragController
-  announce: (message: string) => void
+  announce: (message: Message) => void
   onMove: DesignerApi['moveComponent']
   onAdd: (def: ComponentDef) => void
   onAddPreset?: (preset: AuthoringPreset) => void
@@ -55,7 +57,7 @@ export function LeftPane({
 
   // Not the region's own name: two elements with one accessible name make every query ambiguous.
   return (
-    <Tabs label="Palette, structure and settings" tabs={TABS} active={active} onSelect={setActive}>
+    <Tabs label={word('leftPane.tabs')} tabs={TABS} active={active} onSelect={setActive}>
       {active === 'components' && (
         <Palette
           kit={kit}

@@ -7,6 +7,7 @@ import { YesNoAnswers, encodeRef, useAnswerName } from './answers.js'
 import type { AnswerScope } from './answers.js'
 import { DraftInput } from './DraftInput.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 
 const COMPARISONS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'] as const
 const UNARY = ['empty', 'notEmpty', 'truthy', 'falsy'] as const
@@ -495,7 +496,7 @@ export function ConditionEditor({
                 remove={
                   <RemoveButton
                     className="fs-condition__remove"
-                    name={subject + ' condition ' + at}
+                    label={word('condition.remove', { subject, number: at })}
                     onClick={() =>
                       onChange({
                         ...value,

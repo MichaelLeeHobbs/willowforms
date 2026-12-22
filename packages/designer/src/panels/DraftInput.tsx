@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import type { InputHTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 
-import type { RenameResult } from '../store.js'
+import { Say } from '../words/Say.js'
+import type { Message } from '../words/words.js'
+
+export type DraftResult = { ok: true } | { ok: false; reason: Message }
 
 type Passed = Pick<
   InputHTMLAttributes<HTMLInputElement>,
@@ -26,7 +29,7 @@ export interface DraftInputProps extends Passed {
    * refusal with an empty reason reverts silently. `badInput` is the number box's own
    * `validity.badInput`: such a box reports its value as `''`.
    */
-  onCommit: (draft: string, state: { badInput: boolean }) => RenameResult
+  onCommit: (draft: string, state: { badInput: boolean }) => DraftResult
   /** Applied to the draft before it is compared or committed, and written back into the box. */
   normalize?: (draft: string) => string
   /** Leaves a refused draft in the box to correct, rather than restoring `value`. */
@@ -55,7 +58,7 @@ export function DraftInput({
 }: DraftInputProps): ReactNode {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<Message>('')
   const [badInput, setBadInput] = useState(false)
 
   if (value !== seen) {
@@ -146,7 +149,7 @@ export function DraftInput({
       )}
       {error && (
         <span id={errorId} className="fs-prop-row__error" role="alert">
-          {error}
+          <Say word={error} />
         </span>
       )}
     </>

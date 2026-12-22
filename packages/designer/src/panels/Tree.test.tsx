@@ -13,6 +13,7 @@ import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { Designer } from '../Designer.js'
 import { Tree } from './Tree.js'
+import { ENGLISH_WORDING } from '../words/words.js'
 import type { TreeProps } from './Tree.js'
 
 function Box({ nodeProps, children }: NodeRendererProps): ReactNode {
@@ -978,7 +979,7 @@ describe('a keyboard move the tree refuses', () => {
         onRemove={() => false}
         onMove={onMove}
         onDuplicate={() => undefined}
-        announce={(message) => said.push(message)}
+        announce={(message) => said.push(ENGLISH_WORDING.say(message))}
         drag={
           {
             begin: () => undefined,

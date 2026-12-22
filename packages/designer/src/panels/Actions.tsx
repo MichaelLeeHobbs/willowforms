@@ -10,6 +10,7 @@ import { BUILTIN_NAMES } from './names.js'
 import { ParamsInput } from './ParamsInput.js'
 import { RawEditing } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 import { numbered, ordinals } from './text.js'
 
 const BUILTINS: ReadonlyArray<{ name: Effect['kind']; params: Record<string, JsonValue> }> = [
@@ -90,7 +91,7 @@ function ActionRow({
           <span>
             {moveButton(-1, 'up', '↑')}
             {moveButton(1, 'down', '↓')}
-            <RemoveButton name={spoken} onClick={onRemove} />
+            <RemoveButton label={word('action.remove', { action: spoken })} onClick={onRemove} />
           </span>
         </div>
         <ActionFields action={action} document={document} kit={kit} onChange={onChange} />

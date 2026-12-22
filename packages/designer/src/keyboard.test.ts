@@ -3,6 +3,7 @@ import type { ComponentNode } from '@willowforms/core'
 import { flatten } from '@willowforms/core'
 
 import { describeMove, focusTarget, moveTarget } from './keyboard.js'
+import { ENGLISH_WORDING } from './words/words.js'
 
 function tree(): ComponentNode {
   return {
@@ -143,7 +144,7 @@ describe('describeMove', () => {
     ['right', 'email moved into the component above it.'],
     ['left', 'email moved out one level.'],
   ] as const)('describes a %s move', (direction, sentence) => {
-    expect(describeMove('email', direction)).toBe(sentence)
+    expect(ENGLISH_WORDING.say(describeMove('email', direction))).toBe(sentence)
   })
 })
 

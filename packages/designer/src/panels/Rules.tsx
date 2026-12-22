@@ -35,6 +35,7 @@ import { DraftInput } from './DraftInput.js'
 import { GuardRow } from './GuardRow.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
 
@@ -451,7 +452,7 @@ function UnrecognisedRow({
           </span>
           <RemoveButton
             className="fs-rule__remove"
-            name={numbered(ruleName(rule), ordinal)}
+            label={word('rule.remove', { rule: numbered(ruleName(rule), ordinal) })}
             onClick={onRemove}
           />
         </div>
@@ -564,7 +565,11 @@ function RuleRow({
           <span id={id + '-name'} className="fs-rule__name">
             {label}
           </span>
-          <RemoveButton className="fs-rule__remove" name={label} onClick={onRemove} />
+          <RemoveButton
+            className="fs-rule__remove"
+            label={word('rule.remove', { rule: label })}
+            onClick={onRemove}
+          />
         </div>
 
         {isNumeric(rule) && (

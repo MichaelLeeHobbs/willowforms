@@ -76,6 +76,40 @@ The switch keeps authors away from code; it is not a permission control. An impo
 default: WillowForms does not persist, and one it cannot honour is worse than none. See
 [04-shell.md](04-shell.md#toolbar).
 
+## The designer's own words
+
+**Status: planned.** The words are moving out of the components one area at a time (issue 801). The `wording` prop and the names below are exported when every area has moved, so that no host meets an interface in two languages.
+
+`wording` replaces the designer's own words with another language. Without it the designer is in English.
+
+```tsx
+<Designer
+  initialDocument={document}
+  kit={kit}
+  rendererKit={rendererKit}
+  wording={{
+    language: 'de',
+    words: {
+      'toolbar.undo': 'Rückgängig',
+      'component.movedUp': '{component} wurde nach oben verschoben.',
+      'pane.pixels': { one: '{count} Pixel', other: '{count} Pixel' },
+    },
+  }}
+/>
+```
+
+- `language` is the BCP 47 tag of the words. The designer's interface is marked with it. It also chooses the plural form. A tag the browser cannot read falls back to English plural forms and never throws.
+- `words` maps keys to text. `ENGLISH_WORDS` is the whole English table, for a translator to start from. A name in braces stands for a value and may move anywhere in the sentence, or be left out. A name the designer does not know stays as written.
+- An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required.
+- A key that is missing or blank shows in English. In running text, a list choice or a control with no text of its own, that English is marked `lang="en"`. An accessible name that falls back on an element with other content is not, because the mark would cover the content too.
+- `wording` may change while the designer is mounted. The document, selection and undo history stay, a refusal on screen is reworded, and the last announcement is cleared rather than read out again. Passing an equal table as a new object is not a change.
+- A starting layout's starter text, such as its section title, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
+- The interface follows the page's writing direction, not the language of the words. In words of a right-to-left language, each value is isolated so that a component key does not reorder its sentence.
+
+These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; and errors a kit or a host's evaluator throws. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).
+
+Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. A changed meaning gets a new key. The English sentences are not promised.
+
 ## Rendering a form
 
 **Status: built.** This is the package most consumers install, and the only one on the page for a person

@@ -160,7 +160,7 @@ export function ImageSource({
         Linked images keep the form small. Embedded images are saved inside the form; no upload is
         required.
       </p>
-      {problem && (
+      {problem !== '' && (
         <p id={id + '-error'} className="fs-prop-row__error" role="alert">
           {problem}
         </p>

@@ -14,7 +14,7 @@ function setup(): { say: (...messages: string[]) => string } {
       act(() => {
         for (const message of messages) result.current[1](message)
       })
-      return result.current[0]
+      return result.current[0] as string
     },
   }
 }
