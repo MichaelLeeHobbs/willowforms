@@ -118,7 +118,7 @@ for (const property of ['height', 'max-height']) {
     page,
   }) => {
     await previewForm(page, 'html', tallForm())
-    await page.addStyleTag({ content: `[data-fs-form] { ${property}: 200px }` })
+    await page.addStyleTag({ content: `[data-fs-form] { ${property}: 200px; min-height: 0 }` })
     await page.locator('[data-fs-form]').evaluate((form) => {
       const next = document.createElement('p')
       next.id = 'next'
@@ -128,7 +128,7 @@ for (const property of ['height', 'max-height']) {
 
     const drawn = await stableBox(page.locator(SCROLLER))
     const next = await stableBox(page.locator('#next'))
-    expect(drawn.height).toBeGreaterThan(150)
+    expect(drawn.height).toBe(200)
     expect(next.y).toBeGreaterThanOrEqual(drawn.y + drawn.height - 0.5)
   })
 }

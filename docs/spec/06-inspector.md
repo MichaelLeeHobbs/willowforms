@@ -203,11 +203,14 @@ server and the client, so hydration keeps it, and it changes when the form's sty
 A styled form also stays inside its own box. The renderer draws every form in a `data-fs-form` element with one plain element inside it, and
 when the document has any `css` its stylesheet gives the inner element `contain: paint` and `overflow: auto`:
 nothing the form draws, a fixed position, a negative margin or a shadow included, appears outside it, and
-content wider than the form scrolls there. Neither element carries a key, so no authored rule reaches them. They have the form's writing direction, so wide content scrolls the way the form reads. The outer element does not scroll, because a box that does can shrink to nothing in a host's flex column: the form keeps its content's height in one too short for it, narrows in a flex row, and fills a taller one. In a flex row or a grid too short for it, Chromium keeps the form's height, while Firefox, and WebKit in a grid, scroll the form inside itself. A host styles the outer element with its own rules on `[data-fs-form]`, which win over the renderer's; padding or rounded corners there lie outside the box that clips the form. Two
-effects follow. `position: fixed` and `position: sticky` are relative to the form, not the window, and a focus
+content wider than the form scrolls there. Neither element carries a key, so no authored rule reaches them. They have the form's writing direction, so wide content scrolls the way the form reads. The outer element does not scroll, because a box that does can shrink to nothing in a host's flex column: the form keeps its content's height in one too short for it, narrows in a flex row, and fills a taller one. Elsewhere the engines differ. In a flex row too short for the form, Firefox scrolls it inside itself. In a grid row too short for it, WebKit does, and so does Firefox when the row's height is fixed or `minmax(0, …)`. Chromium keeps the form's height in all of these.
+
+Two effects follow. `position: fixed` and `position: sticky` are relative to the form, not the window, and a focus
 ring needs room inside the form, which both kits' Screen padding gives unless an author removes it.
 
 What an author can still do is style that one element, which is the blast radius they can reason about.
+
+A host styles the outer element with its own rules on `[data-fs-form]`, which win over the renderer's, except that a rule in a cascade layer needs `!important`. To limit the form's height, set `min-height: 0` with it, or Chromium and WebKit keep the full height. Keep the element's `display: flex` and `flex-direction: column` too: with another `display`, a form taller than the limit is drawn over what follows. Padding or rounded corners there lie outside the box that clips the form.
 
 ### `any` is the base layer
 

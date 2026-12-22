@@ -878,8 +878,9 @@ type EventInputs = Pick<
  *
  * Two boxes, because Firefox ignores `min-height: min-content` and a box that scrolls can then shrink to
  * nothing in a host's flex column. The outer one does not scroll, so it keeps the form's height there; the
- * inner one may shrink, so a height the host sets on the outer one scrolls the form instead of letting it
- * paint over what follows. `:where` leaves the outer one to the host's own rules, `display: none` included.
+ * inner one may shrink, so where the host limits the outer one's height the form scrolls instead of
+ * painting over what follows. `:where` lets the host's own rules win on the outer one, `display: none`
+ * included, unless they are in a cascade layer.
  */
 const CONTAINED =
   ':where([data-fs-contained]){display:flex;flex-direction:column;min-width:0;min-height:min-content}\n' +
