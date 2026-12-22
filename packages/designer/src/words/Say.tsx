@@ -25,7 +25,7 @@ export function WordingProvider({
   return <WordingContext.Provider value={resolved}>{children}</WordingContext.Provider>
 }
 
-/** Elements drawn around a value, by its name in the sentence. */
+/** Elements drawn around a value, by its name in the sentence or in a name inside it. */
 type Wrap = Readonly<Record<string, 'strong' | 'code'>>
 
 /** One string where it can be, because a test or a screen reader sees two text nodes as two texts. */
@@ -46,7 +46,7 @@ function drawWord(wording: Wording, word: Word, within: string, wrap: Wrap): Rea
     parts.map((part) => {
       if (typeof part === 'string') return part
       const value =
-        typeof part.value === 'string' ? part.value : drawWord(wording, part.value, language, {})
+        typeof part.value === 'string' ? part.value : drawWord(wording, part.value, language, wrap)
       const tag = wrap[part.name]
       return tag ? createElement(tag, null, value) : value
     }),
@@ -75,12 +75,19 @@ export function Say({ word, wrap }: { word: Message; wrap?: Wrap }): ReactNode {
  * An `option` holds no element, so its own `lang` marks a fallback. One element here takes `lang` for
  * that reason only: anywhere else `Say` marks it.
  */
-export function WordOption({ value, word }: { value: string; word: Word }): ReactNode {
-  const wording = useWording()
-  const { language } = wording.sentence(word)
+export function WordOption({
+  value,
+  word,
+  disabled,
+}: {
+  value: string
+  word: Word
+  disabled?: boolean
+}): ReactNode {
+  const { text, ...language } = useWording().attrs({ text: word })
   return (
-    <option value={value} {...(language === wording.language ? {} : { lang: language })}>
-      {wording.say(word)}
+    <option value={value} disabled={disabled} {...language}>
+      {text}
     </option>
   )
 }

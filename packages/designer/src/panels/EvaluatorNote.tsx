@@ -1,19 +1,22 @@
 import type { ReactNode } from 'react'
 
+import { Say } from '../words/Say.js'
+import type { Word } from '../words/words.js'
+
 export function evaluatorNoteId(fieldId: string): string {
   return fieldId + '-evaluator-note'
 }
 
 export interface EvaluatorNoteProps {
   fieldId: string
-  /** Finishes the sentence "With no evaluator, …". */
-  withoutEvaluator: string
+  /** Says who runs the expression, and what happens where nobody does. */
+  note: Word
 }
 
-export function EvaluatorNote({ fieldId, withoutEvaluator }: EvaluatorNoteProps): ReactNode {
+export function EvaluatorNote({ fieldId, note }: EvaluatorNoteProps): ReactNode {
   return (
     <p id={evaluatorNoteId(fieldId)} className="fs-prop-row__hint">
-      Runs through the evaluator the website supplies. With no evaluator, {withoutEvaluator}
+      <Say word={note} />
     </p>
   )
 }

@@ -72,6 +72,28 @@ describe('a counted entry', () => {
   })
 })
 
+describe('several names in one sentence', () => {
+  const refused = word('dataType.refusesSeveral', {
+    type: word('answer.yes'),
+    choices: { allOf: ['A', 'B', word('answer.no')] },
+  })
+  const words = {
+    'dataType.refusesSeveral': '{choices} ({type})',
+    'answer.yes': '⟦1⟧',
+    'answer.no': '⟦2⟧',
+  }
+
+  it.each([
+    ['de', 'A, B und ⟦2⟧ (⟦1⟧)'],
+    ['ja', 'A、B、⟦2⟧ (⟦1⟧)'],
+    // Private use, and a tag `Intl` cannot parse: no list rules, so no English "and" either.
+    ['qaa', 'A, B, ⟦2⟧ (⟦1⟧)'],
+    ['de_DE', 'A, B, ⟦2⟧ (⟦1⟧)'],
+  ])('are joined as %s joins them', (language, text) => {
+    expect(say(language, words, refused)).toBe(text)
+  })
+})
+
 describe('the language of the words', () => {
   // With an underscore, `Intl` throws.
   it('is kept when no browser can read its tag, and a missing word is still marked as English', () => {
