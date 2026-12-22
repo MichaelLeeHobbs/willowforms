@@ -225,7 +225,7 @@ export declare function evaluatorKeys(root: ComponentNode): string[]
 The first two are what a wizard needs, and they come as a pair for a reason. A step is a container behind
 a `renderWhen`, so validating the document in one environment checks the step the user is on and skips
 every other — correct for a hidden field, wrong for a step already completed. `validateAcross` runs the
-existing walk once per scope and merges. `submittedAcross` does the same for the payload, and a host that
+existing walk once per scope and merges. `submittedAcross` keeps every answer any of the scopes asks for, inside a row too, and a host that
 takes only the first drops every answer given from step two onwards: the demo server validated across all
 scopes and then projected under `scopes[0]`, which is a form that validates a required field and then
 submits without it. Both throw a `RangeError` when `scopes` is empty, which would otherwise report an unchecked form as valid; a form with no steps passes one scope. See [03-components.md](03-components.md#steps).

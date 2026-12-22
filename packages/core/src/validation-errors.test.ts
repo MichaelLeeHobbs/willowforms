@@ -116,6 +116,96 @@ describe("the limit in an author's own message", () => {
   })
 })
 
+describe('VAL-MSG-08: a rule that compares two answers names the other question', () => {
+  type Compare = Extract<ValidationRule, { field: string }>
+  const text = (value: string): PropValue => ({ kind: 'static', value })
+  const ask = (key: string, props: ComponentNode['props'], rule?: Compare): ComponentNode => ({
+    key,
+    type: 'TextField',
+    props,
+    schema: { type: 'string', validations: rule ? [rule] : [] },
+  })
+  const formOf = (...children: ComponentNode[]): ComponentNode => ({
+    key: 'root',
+    type: 'Screen',
+    props: {},
+    children,
+  })
+  const same: Compare = { key: 'matches', field: 'first' }
+  const data = { first: 'b', second: 'a' }
+  const said = (rule: Compare, ...others: ComponentNode[]): string | undefined =>
+    validateForm(formOf(...others, ask('second', {}, rule)), data, {
+      messages: { 'first.label': 'Mot de passe' },
+    })['second']?.message
+
+  it.each<[Compare['key'], string]>([
+    ['matches', 'Must match "Password".'],
+    ['after', 'Must be later than "Password".'],
+  ])('in the default message of %s', (key, message) => {
+    expect(said({ key, field: 'first' }, ask('first', { label: text('Password') }))).toBe(message)
+  })
+
+  it('by its translated label, and by its text where it has no label', () => {
+    const translated = ask('first', { label: { kind: 'i18n', key: 'first.label' } })
+    expect(said(same, translated)).toBe('Must match "Mot de passe".')
+    expect(said(same, ask('first', { text: text('Accept') }))).toBe('Must match "Accept".')
+  })
+
+  it('never by a translation key, when the caller passes no translations', () => {
+    const first = ask('first', { label: { kind: 'i18n', key: 'first.label' } })
+    expect(validateForm(formOf(first, ask('second', {}, same)), data)['second']?.message).toBe(
+      'Values do not match.',
+    )
+  })
+
+  it("in place of {field} in an author's message", () => {
+    const rule: Compare = { ...same, message: 'Type {field} again' }
+    expect(said(rule, ask('first', { label: text('Password') }))).toBe('Type Password again')
+    expect(said(rule, ask('first', {}))).toBe('Type {field} again')
+  })
+
+  it.each<[string, ComponentNode[]]>([
+    ['has no label', [ask('first', {})]],
+    ['has a blank label', [ask('first', { label: text(' ') })]],
+    [
+      'has a translated label with no text in this language',
+      [ask('first', { label: { kind: 'i18n', key: 'other.label' } })],
+    ],
+    ['has a computed label', [ask('first', { label: { kind: 'computed', expression: 'x' } })]],
+    ['is not in the form', []],
+    [
+      'is two fields labelled differently',
+      [
+        ask('first', { label: text('Password') }),
+        { ...ask('other', { label: text('Code') }), dataKey: 'first' },
+      ],
+    ],
+  ])('and says only what is wrong when the other question %s', (_, others) => {
+    expect(said(same, ...others)).toBe('Values do not match.')
+    expect(said({ ...same, key: 'after' }, ...others)).toBe('Must be later.')
+  })
+
+  it('from its own row or from the form, as the rule reads it', () => {
+    const inRow: ComponentNode = {
+      key: 'people',
+      type: 'Repeater',
+      props: {},
+      schema: { type: 'array', validations: [] },
+      children: [
+        ask('first', { label: text('In the row') }),
+        { ...formOf(ask('byRow', {}, { ...same, scope: 'row' })), key: 'group' },
+        ask('byForm', {}, same),
+      ],
+    }
+    const errors = validateForm(formOf(ask('first', { label: text('In the form') }), inRow), {
+      first: 'b',
+      people: [{ first: 'c', byRow: 'a', byForm: 'a' }],
+    })
+    expect(errors['people[0].byRow']?.message).toBe('Must match "In the row".')
+    expect(errors['people[0].byForm']?.message).toBe('Must match "In the form".')
+  })
+})
+
 describe("VAL-RULE-19: a date answer outside its Date picker's earliest and latest dates", () => {
   const picker = (
     props: Record<string, PropValue>,
