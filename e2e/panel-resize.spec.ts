@@ -113,6 +113,9 @@ test('WORK-PANE-28: clicks alone change a pane by 40px, within its limits, and t
 }) => {
   await page.setViewportSize({ width: 1200, height: 900 })
   await page.goto('/')
+  // A host page need not reset `box-sizing`, as the playground does.
+  await page.addStyleTag({ content: '* { box-sizing: content-box }' })
+  expect(await width(page.locator('aside.fs-panel--left'))).toBe(288)
   for (const [side, name] of [
     ['left', 'Components and structure'],
     ['right', 'Component properties'],

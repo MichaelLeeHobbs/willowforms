@@ -187,12 +187,13 @@ describe.each(
 
   it('A11Y-VIS-02: the grip on a pane divider stands out from the divider, at rest and in use', () => {
     const background = (wanted: string): string => {
-      const colour = styleRules(designerCss)
+      // Not the forced-colours rules, whose system colours only a browser knows.
+      const token = styleRules(designerCss)
         .filter(({ selector }) => selector.split(/,\s*/).includes(wanted))
         .flatMap(({ declarations }) => declarations)
         .filter(([property]) => property === 'background')
-        .at(-1)?.[1]
-      const token = /^var\((--fs-[a-z0-9-]+)\)$/.exec(colour ?? '')?.[1]
+        .flatMap(([, colour]) => /^var\((--fs-[a-z0-9-]+)\)$/.exec(colour)?.[1] ?? [])
+        .at(-1)
       if (!token) throw new Error('designer.css gives ' + wanted + ' no background token')
       return token
     }

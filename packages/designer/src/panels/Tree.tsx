@@ -332,11 +332,9 @@ export function Tree({
             key={direction}
             type="button"
             aria-label={'Move ' + label.toLowerCase() + (movable ? ' ' + movable : '')}
-            disabled={!movable}
-            // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
-            aria-disabled={
-              movable !== undefined && !moveTarget(treeRows, movable, direction, isContainer)
-            }
+            // Not `disabled`, which would drop focus, and the shortcuts, at the last step or
+            // when Delete takes the component away.
+            aria-disabled={!movable || !moveTarget(treeRows, movable, direction, isContainer)}
             onClick={() => movable && step(movable, direction)}
           >
             {label}

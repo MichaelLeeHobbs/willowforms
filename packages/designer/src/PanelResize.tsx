@@ -87,7 +87,7 @@ function rightward(side: Side, handle: HTMLElement): 1 | -1 {
   return (side === 'left') === mirrored ? -1 : 1
 }
 
-const paneName = (side: Side): string =>
+export const paneName = (side: Side): string =>
   side === 'left' ? 'Components and structure' : 'Component properties'
 
 /** A pane's width and the widest it can be: as last observed, and measured now. */

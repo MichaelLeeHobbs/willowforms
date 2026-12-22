@@ -1,11 +1,6 @@
 import { useId, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-<<<<<<< HEAD
-import type { ReactNode, RefObject } from 'react'
-import { findLanguage, flatten, indexKit, languageTag, languagesOf } from '@willowforms/core'
-=======
 import type { ReactElement, ReactNode, RefObject } from 'react'
-import { findLanguage, languageTag, languagesOf } from '@willowforms/core'
->>>>>>> origin/main
+import { findLanguage, flatten, indexKit, languageTag, languagesOf } from '@willowforms/core'
 import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
 
@@ -25,7 +20,7 @@ import {
 } from './FixedCanvas.js'
 import type { FixedCanvasSize } from './FixedCanvas.js'
 import { ResponsivePanel, useNarrowShell } from './ResponsivePanel.js'
-import { PanelResize, PaneWidth, usePanelWidths } from './PanelResize.js'
+import { PanelResize, PaneWidth, paneName, usePanelWidths } from './PanelResize.js'
 import { Canvas, canvasSwallowsFocus } from './panels/Canvas.js'
 import type { Viewport } from './panels/Canvas.js'
 import { DocumentDialog } from './panels/DocumentDialog.js'
@@ -217,11 +212,11 @@ export function Designer({
         key,
         direction,
         (type) => defs.get(type)?.container === true,
-        api.moveComponent,
+        moveComponent,
       )
       announce(said)
     },
-    [announce, api, kit],
+    [announce, api, kit, moveComponent],
   )
 
   const drag = useDrag(commitDrop)
@@ -512,7 +507,7 @@ function PaneHandle({
   collapsed: boolean
   onToggle: () => void
 }): ReactNode {
-  const label = side === 'left' ? 'Components and structure' : 'Component properties'
+  const label = paneName(side)
   const pointsStart = side === 'left' ? !collapsed : collapsed
   return (
     <button

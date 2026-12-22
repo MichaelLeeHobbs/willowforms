@@ -103,7 +103,7 @@ Nothing needs a drag either (WCAG 2.5.7). Buttons below the tree make the same f
 - The JSON editor is a native `<dialog>` opened with `showModal()`, so focus trapping, Escape, the inert
   background, and the backdrop come from the browser rather than from code that has to be maintained.
 - A polite live region announces canvas selections, keyboard moves, refused moves, additions,
-  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
+  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike, and a pane's width after Narrower or Wider. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
   reader reads on arrival, and a second announcement would say everything twice.
 - Identical consecutive announcements get a zero-width space appended, because an unchanged live region
   is never read out and a second identical move would otherwise be silent. The clipboard notes in the
