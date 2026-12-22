@@ -178,8 +178,10 @@ export function ActionFields({
     case 'setContext':
       return (
         <>
-          {text('path', 'Context path')}
-          <p className="fs-rules__note">Context names come from the website that shows the form.</p>
+          {text('path', 'Website value name')}
+          <p className="fs-rules__note">
+            The website that shows the form decides which names exist.
+          </p>
           <ValueField value={params['value'] ?? null} onChange={(value) => write({ value })} />
         </>
       )

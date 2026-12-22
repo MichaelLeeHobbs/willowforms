@@ -5,7 +5,7 @@ changes must be deliberate and documented rather than arriving as incidental ref
 
 ## Supported platforms
 
-- Node.js 24 and later for `@willowforms/core` and server-side validation. CI runs 24.
+- Node.js 24 and later for all five packages, whether they run in Node, for server-side validation or server rendering, or are only installed there to be bundled for a browser. Each declares it in `engines`, so a package manager that enforces `engines`, such as Yarn 1, refuses to install them on an older Node. CI runs 24.
 - React 18 and 19 for the renderer, designer, and kits.
 - Material UI 7 and 9 for `@willowforms/kit-mui`. There is no stable 8.
 - TypeScript with any `@types/react` 18 or 19: `FormRenderer`, `Designer` and `Icon` return an element. A kit's own component that returns `ReactNode` needs TypeScript 5.1 and `@types/react` 18.2.8, as React's own rule has it.

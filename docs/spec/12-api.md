@@ -2,13 +2,7 @@
 
 **Status: built.** The public entry points, document-loading boundary, and pre-release compatibility policy are implemented and documented. [COMPATIBILITY.md](../COMPATIBILITY.md) defines supported platforms and change rules.
 
-The key grammar used to be named here as an outstanding weakness. It is not: `keyProblem` enforces the
-JavaScript identifier subset for `validateDocument` and every designer edit that names something, so a
-paste and a rename are judged the same way. See the section below, which is Built.
-
-This is what a consumer imports. Everything else in this specification describes behaviour behind these
-three surfaces, and none of the other twelve files said what they were, which left the most-used contract
-in the project as the only undocumented one.
+This is what a consumer imports. The other files in this specification describe behaviour behind these surfaces.
 
 ## Three packages, three audiences
 
@@ -22,9 +16,7 @@ A kit package brings its own two halves, `Kit` and `RendererKit`, and depends on
 designer, which is the point of the split.
 
 Every name these packages export is listed under [What is public](#what-is-public). `@willowforms/designer` also exports `DesignerProps`, `DesignerTheme`, `useDesigner`, `DesignerApi`,
-`RenameResult`, `MAX_HISTORY`, `PresetId`, `Icon` and `IconProps`. `DesignerProps` is the type of the props table below, and listing
-everything except the type of the thing being documented has an obvious cost: a TypeScript host writing
-a wrapper component has to redeclare it.
+`RenameResult`, `MAX_HISTORY`, `PresetId`, `Icon` and `IconProps`. `DesignerProps` is the type of the props table below, for a TypeScript host writing a wrapper component.
 `Designer` is the supported surface and the rest of this section is about it; the hook is what `Designer`
 is built on, and it is exported so a host that wants its own chrome around the same document model can
 have one. Two things follow from that and are worth saying rather than discovering: the hook's
@@ -62,6 +54,8 @@ import '@willowforms/designer/styles.css'
 `createDocument(name, id)` from `@willowforms/core` makes the empty document a new form starts from; `id` is the host's own identifier for the form. A stored document goes through `loadDocument`.
 
 `onChange` is called once at mount with `initialDocument` itself, before any edit, and then on every change. React's StrictMode makes the call at mount twice in development. A host that saves or shows an unsaved state compares the document it receives with the one it last saved: it is the same object until an edit.
+
+The designer's own interface is in English only, and no prop replaces its text. Component names and property labels come from the kit's metadata, so a host's own kit can supply those in another language. Translating it is outside the beta's scope; the forms it makes are translated by their authors ([07-bindings.md](07-bindings.md)).
 
 `initialDocument` is read at mount. Observe edits with `onChange`; to load a different form, remount `Designer` with a different React `key`. A controlled document prop is outside the initial beta API. `kit` and `rendererKit` may change together while the designer is mounted: the document, selection, undo history and preview answers stay.
 
@@ -206,9 +200,7 @@ The host decides whether to honour it, and `autoValidateKeys(root)` names the fi
 
 ### Four core functions a host has to call
 
-**Status: built.** This file opens by saying none of the other twelve said what a consumer imports, and
-then omitted these four functions and the limit on the third. All are exported from `@willowforms/core`, and
-`prepareDocument` calls all four.
+**Status: built.** All are exported from `@willowforms/core`, and `prepareDocument` calls all four.
 
 ```ts
 export declare function validateAcross(
@@ -353,8 +345,7 @@ string of JavaScript reads is the evaluator's business, and core does not parse 
 - a ref at either scope, in a nested repeater, to an answer that only an outer row holds.
 
 The check itself is `rowScopeProblems`, which is internal on purpose: a host has one gate to
-call and `validateDocument` runs this inside it. An earlier version of this page named that function as
-though a host called it directly, and it is not exported.
+call and `validateDocument` runs this inside it.
 
 Reading "the row above" or an index as a value is still not addressable, and is deliberately left alone.
 See [03-components.md](03-components.md#repeated-scope).
@@ -401,10 +392,7 @@ RESERVED_KEYS = [
 ```
 
 All three are exported, and this block is compared against them by
-`test/docs.test.ts` -- it published three of the thirteen reserved names and no length bound at all,
-which is the kind of wrong a specification can be for months. A consumer generating documents
-programmatically checks against what the contract publishes, emits `toString` as a `dataKey`, and gets
-`invalid-key` from `validateDocument` with nothing here to explain it.
+`test/docs.test.ts`, because a consumer generating documents checks its names against this list.
 
 It judges the key **as stored**, not a trimmed reading of it. Trimming is an input convenience in the
 panel, which stores what it trimmed, so a key that reaches a document still wearing spaces was never
@@ -421,7 +409,7 @@ renderer's step navigation skips a context path holding a refused segment.
 `generateKey` falls back to `field` when the name it derived fails, and `decodeRow` and `decodeAddress`
 return nothing -- the second is why `applyChange` drops a write whose address holds a refused name,
 though `applyChange` never calls `keyProblem` itself. A host that sends an edit addressed to a reserved
-key gets no error and no change. This section said "both callers", which reads as the complete surface.
+key gets no error and no change.
 
 **The grammar is the JavaScript identifier subset, and the reason is the evaluator rather than
 tidiness.** A hyphen is the tempting addition, because real forms are full of `first-name`, and it is
@@ -447,9 +435,7 @@ submitting clean. `toString`, `valueOf`, `hasOwnProperty`, `constructor` and `is
 anyway. The fix is always a null prototype at the accumulator; refusing the names only stops an author
 creating such a document by hand.
 
-The length bound is the same kind of rule and was not written down here at all. The grammar bounds
-characters, not length, so a megabyte-long `dataKey` in an imported document passed every gate and then
-appeared in `data-fs-key`, in a CSS selector, in `FormData` and as a property name in exported JSON
+The length bound is the same kind of rule. The grammar bounds characters, not length, so without it a megabyte-long `dataKey` in an imported document would appear in `data-fs-key`, in a CSS selector, in `FormData` and as a property name in exported JSON
 Schema.
 
 This is a breaking change for a document holding a key outside the grammar. It was deliberate, and it
