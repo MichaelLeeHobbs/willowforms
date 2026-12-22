@@ -569,10 +569,11 @@ function Toolbar({
         {api.document.name}
       </h1>
       <div className="fs-toolbar__actions">
-        <button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Undo">
+        {/* Not `disabled`, which would drop focus at the last step. */}
+        <button type="button" onClick={api.undo} aria-disabled={!api.canUndo} aria-label="Undo">
           Undo
         </button>
-        <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Redo">
+        <button type="button" onClick={api.redo} aria-disabled={!api.canRedo} aria-label="Redo">
           Redo
         </button>
         <button type="button" onClick={onOpenJson}>

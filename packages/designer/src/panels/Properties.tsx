@@ -627,7 +627,9 @@ function ClearButton({
       aria-label={'Reset ' + label}
       onClick={(event) => {
         const row = event.currentTarget.closest('.fs-prop-row')
-        focusAfter(onClear, () => [document.getElementById(editorId), row])
+        // The row can go too, when this kit has no editor for the property.
+        const group = row?.parentElement
+        focusAfter(onClear, () => [row?.querySelector('[id="' + editorId + '"]'), row, group])
       }}
     >
       Reset

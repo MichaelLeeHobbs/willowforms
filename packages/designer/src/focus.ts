@@ -11,10 +11,9 @@ export function focusAfter(change: () => void, places: () => (Element | null | u
   flushSync(change)
   for (const place of places()) {
     if (!place?.isConnected) continue
-    for (const each of [place, ...place.querySelectorAll(CONTROLS)]) {
-      if (!(each instanceof HTMLElement)) continue
+    for (const each of [place, ...place.querySelectorAll(CONTROLS)] as HTMLElement[]) {
       each.focus()
-      if (document.activeElement === each) return
+      if ((each.getRootNode() as Document | ShadowRoot).activeElement === each) return
     }
   }
 }

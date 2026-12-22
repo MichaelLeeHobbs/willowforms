@@ -12,6 +12,7 @@ import type {
 } from '@willowforms/core'
 
 import type { RenameResult } from '../store.js'
+import { focusAfter } from '../focus.js'
 import { DraftInput } from './DraftInput.js'
 import { FIELD_TYPE_NAMES, ownText, withText } from './names.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
@@ -425,7 +426,17 @@ function ValueField({
         <DraftValue label={label} value={value} kind={type} onChange={onChange} />
       )}
       {value !== null && !locked && (
-        <button type="button" className="fs-action__clear" onClick={() => onChange(null)}>
+        <button
+          type="button"
+          className="fs-action__clear"
+          onClick={(event) => {
+            const field = event.currentTarget.previousElementSibling
+            focusAfter(
+              () => onChange(null),
+              () => [field],
+            )
+          }}
+        >
           Clear {label.toLowerCase()}
         </button>
       )}

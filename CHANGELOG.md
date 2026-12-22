@@ -18,7 +18,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 
 - Visual authoring: drag from the palette onto the canvas, move and reparent components on the canvas, in the structure tree, or from one to the other, and undo or redo the last 100 changes. Renaming a component's key, or changing its answer name, updates the structured references to its answer. The tree can be operated entirely from the keyboard, including moving components.
 - Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
-- Removing a rule, an action, a condition, a choice, a language or a code action in the designer moves focus to the next one, and Reset and Remove image move it to the property's editor.
+- Removing a rule, an action, a condition, a choice, a language or a code action in the designer moves focus to the next one, and Reset, Remove image and Clear value move it to the field they emptied. Undo, Redo and the buttons that add and move an action keep focus when they have nothing left to do.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
 - `prepareDocument` in core is a server's whole gate in one call: it loads a document, refuses one the server cannot check in full, and validates a submission across every step.

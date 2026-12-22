@@ -201,7 +201,7 @@ test("a row's Remove button hands focus to the next row", async ({ designer }) =
   await expect(designer.row(next)).toBeFocused()
 })
 
-test('A11Y-KBD-17: removing rules from the keyboard keeps focus in the list, and Reset in its field', async ({
+test('A11Y-KBD-17: removing rules from the keyboard keeps focus in the list, Reset in its field and the last Undo where it is', async ({
   designer,
 }) => {
   const panel = designer.page.getByRole('complementary', { name: 'Component properties' })
@@ -223,6 +223,12 @@ test('A11Y-KBD-17: removing rules from the keyboard keeps focus in the list, and
   await designer.page.keyboard.press('Enter')
   await expect(button('Reset Label')).toHaveCount(0)
   await expect(panel.getByRole('textbox', { name: 'Label', exact: true })).toBeFocused()
+
+  const undo = designer.page.getByRole('button', { name: 'Undo', exact: true })
+  await undo.focus()
+  for (let press = 0; press < 3; press += 1) await designer.page.keyboard.press('Enter')
+  await expect(undo).toBeDisabled()
+  await expect(undo).toBeFocused()
 })
 
 test('the inspector tabs are reachable and navigable by keyboard', async ({ designer }) => {

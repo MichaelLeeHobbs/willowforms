@@ -22,6 +22,7 @@ export function ImageSource({
   const [error, setError] = useAnnouncement()
   const [failed, setFailed] = useState('')
   const request = useRef({ version: 0 })
+  const address = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const pending = request.current
     pending.version++
@@ -59,6 +60,7 @@ export function ImageSource({
   return (
     <div className="fs-image-source">
       <input
+        ref={address}
         id={id}
         type="text"
         value={embedded ? 'Embedded image' : draft}
@@ -147,7 +149,7 @@ export function ImageSource({
             setFailed('')
             onChange('')
             // The button goes with the image, and focus would go with it.
-            document.getElementById(id)?.focus()
+            address.current?.focus()
           }}
         >
           <Icon name="trash" size={13} />

@@ -57,6 +57,7 @@ export function OptionsEditor({
   }
   return (
     <div
+      id={id}
       className="fs-options-editor"
       data-fs-removes=""
       role="group"

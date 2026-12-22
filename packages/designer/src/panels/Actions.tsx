@@ -4,6 +4,7 @@ import { indexKit, isRecord } from '@willowforms/core'
 import type { ActionRef, Effect, EventName, FormDocument, JsonValue, Kit } from '@willowforms/core'
 
 import type { DesignerApi } from '../store.js'
+import { focusAfter } from '../focus.js'
 import { ActionFields } from './ActionFields.js'
 import { BUILTIN_NAMES } from './names.js'
 import { ParamsInput } from './ParamsInput.js'
@@ -57,28 +58,38 @@ function ActionRow({
   const spoken = name + ' on ' + event
   const rawEditing = useContext(RawEditing)
 
+  const moveButton = (offset: -1 | 1, direction: string, arrow: string): ReactNode => {
+    const possible = index + offset >= 0 && index + offset < count
+    return (
+      <button
+        type="button"
+        data-fs-move={offset}
+        aria-label={'Move ' + direction + ' ' + spoken}
+        // Not `disabled`, which would drop focus at the last step.
+        aria-disabled={!possible}
+        onClick={(press) => {
+          if (!possible) return
+          const list = press.currentTarget.closest('ol')
+          // The row is keyed by its action and its place, so this button goes when it moves.
+          focusAfter(
+            () => onMove(offset),
+            () => [list?.children[index + offset]?.querySelector(`[data-fs-move="${offset}"]`)],
+          )
+        }}
+      >
+        {arrow}
+      </button>
+    )
+  }
+
   return (
     <li>
       <div className="fs-action" role="group" aria-label={spoken}>
         <div className="fs-action__head">
           <strong>{name}</strong>
           <span>
-            <button
-              type="button"
-              aria-label={'Move up ' + spoken}
-              disabled={index === 0}
-              onClick={() => onMove(-1)}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              aria-label={'Move down ' + spoken}
-              disabled={index === count - 1}
-              onClick={() => onMove(1)}
-            >
-              ↓
-            </button>
+            {moveButton(-1, 'up', '↑')}
+            {moveButton(1, 'down', '↓')}
             <RemoveButton name={spoken} onClick={onRemove} />
           </span>
         </div>
@@ -196,7 +207,6 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
             )}
             <div className="fs-rules__add">
               <select
-                data-fs-add=""
                 aria-label={`Action for ${event}`}
                 value={pick}
                 onChange={(change) =>
@@ -223,7 +233,8 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
                   </optgroup>
                 )}
               </select>
-              <button type="button" disabled={!pick} onClick={() => add(event)}>
+              {/* Not `disabled`: adding clears the pick, which would drop focus. */}
+              <button type="button" aria-disabled={!pick} onClick={() => add(event)}>
                 Add
               </button>
             </div>

@@ -85,7 +85,7 @@ describe('beta authoring regressions', () => {
       key: 'Delete',
     })
     expect(within(screen.getByRole('main')).getByRole('textbox', { name: 'Email' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('supports numeric step identities without turning them into strings', () => {
@@ -431,7 +431,7 @@ describe('what Preview shows and keeps', () => {
     expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Mira')
     expect(canvas().getByRole<HTMLInputElement>('textbox', { name: 'City' }).value).toBe('')
     expect(onChange, 'the form document').not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('PREV-DATA-11: hides diagnostics on every entry, even when they were left open', () => {
@@ -525,7 +525,9 @@ describe('what Preview shows and keeps', () => {
       ])
         fireEvent.keyDown(target, shortcut)
       expect(fields()).toEqual(['email', 'name'])
-      expect(screen.getByRole('button', { name: 'Redo' }).hasAttribute('disabled')).toBe(false)
+      expect(screen.getByRole('button', { name: 'Redo' }).getAttribute('aria-disabled')).toBe(
+        'false',
+      )
 
       press('Back to editing')
       fireEvent.keyDown(shell, shortcut)
@@ -821,7 +823,7 @@ describe('the simulated size', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect([has('nameField'), has('cityField')], 'two undos').toEqual([true, true])
-    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('PREV-VIEW-09: takes a custom size from 100 to 10,000 pixels in each direction', () => {

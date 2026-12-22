@@ -210,7 +210,7 @@ describe('A11Y-KBD-17: focus after removing an item from a list', () => {
   })
 })
 
-it('A11Y-KBD-17: focuses the group itself when nothing is left to compare, so nothing can be added', async () => {
+it('A11Y-KBD-17: focuses the comparison when nothing is left to compare, so nothing can be added', async () => {
   const user = await setup('Properties', makeDocument([]))
   for (const left of [3, 2, 1]) {
     screen.getByRole('button', { name: 'Remove Show when condition ' + String(left) }).focus()
@@ -223,10 +223,57 @@ it('A11Y-KBD-17: focuses the group itself when nothing is left to compare, so no
   expect(focused()).toBe('Comparison')
 })
 
+describe('A11Y-KBD-19: a control pressed for the last time', () => {
+  const pressed = (name: string): HTMLElement => screen.getByRole('button', { name })
+  const isOff = (name: string): string | null => pressed(name).getAttribute('aria-disabled')
+
+  it('keeps focus on the move button of the action it moved, to the end and past it', async () => {
+    const user = await setup('Actions')
+    const actions = (): (string | null)[] =>
+      screen
+        .getAllByRole('group', { name: / on onChange$/ })
+        .map((row) => row.getAttribute('aria-label'))
+    const start = actions()
+    const down = 'Move down Validate form on onChange'
+    const up = 'Move up Validate form on onChange'
+
+    pressed(down).focus()
+    for (let press = 0; press < 3; press += 1) {
+      await user.keyboard('{Enter}')
+      expect(focused(), 'press ' + String(press)).toBe(down)
+    }
+    expect(isOff(down)).toBe('true')
+    expect(actions()).toEqual([start[1], start[2], start[0]])
+
+    pressed(up).focus()
+    for (let press = 0; press < 3; press += 1) {
+      await user.keyboard('{Enter}')
+      expect(focused(), 'press ' + String(press)).toBe(up)
+    }
+    expect(isOff(up)).toBe('true')
+    expect(actions()).toEqual(start)
+  })
+
+  // jsdom keeps focus on a button that becomes `disabled`, which a browser does not.
+  it('leaves Add, Undo and Redo able to hold focus when they have nothing to do', async () => {
+    const user = await setup('Actions')
+    await user.selectOptions(screen.getByLabelText('Action for onChange'), 'Emit event')
+    for (const name of ['Add', 'Undo', 'Redo']) {
+      expect(isOff(name), name + ' before').toBe('false')
+      pressed(name).focus()
+      await user.keyboard('{Enter}')
+      expect(isOff(name), name + ' after').toBe('true')
+      expect(pressed(name)).toHaveProperty('disabled', false)
+      expect(focused()).toBe(name)
+    }
+  })
+})
+
 describe('A11Y-KBD-18: focus after Reset', () => {
   it.each([
     ['Label', 'Label'],
     ['Dense', 'Dense'],
+    ['Options', 'Order'],
   ])('goes to the editor of %s', async (label, editor) => {
     const user = await setup('Properties')
     screen.getByRole('button', { name: 'Reset ' + label }).focus()
