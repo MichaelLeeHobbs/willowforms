@@ -122,7 +122,7 @@ export const PATTERN_PROBLEMS = {
     'This pattern is too complex to check safely. Use fewer or smaller repeat counts, and a length rule for long values.',
 } as const
 
-const refused = problemsOf(PATTERN_PROBLEMS)
+const refused = /* @__PURE__ */ problemsOf(PATTERN_PROBLEMS)
 
 type CompiledPattern = { regex: RE2JS } | { problem: Problem }
 

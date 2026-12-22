@@ -5,10 +5,19 @@ import {
   PATTERN_PROBLEMS,
   RENAME_PROBLEMS,
   ROW_PROBLEMS,
-  SCHEMA_LOSSES,
 } from '@willowforms/core/internal'
+import type { SCHEMA_LOSSES } from '@willowforms/core/internal'
 
 import type { CountedWords } from './words.js'
+
+/** Core's own words leave out the component, and an article and its noun change with the sentence. */
+const LOSSES = {
+  'schemaLoss.rule': 'an unreadable rule on {component}',
+  'schemaLoss.type': 'an unreadable data type on {component}',
+  'schemaLoss.earliest': 'an earliest date on {component}',
+  'schemaLoss.latest': 'a latest date on {component}',
+  'schemaLoss.replaced': 'a schema for {dataKey} on {component}',
+} as const satisfies Record<keyof typeof SCHEMA_LOSSES, string>
 
 /**
  * The designer's English. A key is promised to hosts, so a sentence that changes its meaning gets a
@@ -453,8 +462,9 @@ export const ENGLISH = {
     'An export, never storage. JSON Schema cannot express layout or nesting, so this describes the submitted data and nothing about how the form looks.',
   // {losses} is a list of the entries below.
   'json.schemaLosses': 'No equivalent here for {losses}.',
-  // {rule} is a rule's key, such as matches, or one of the losses at the end of this table.
+  // {rule} is a rule's key, such as matches.
   'json.schemaLoss': '{rule} on {component}',
+  ...LOSSES,
   'json.documentCopied': 'The document copied to the clipboard.',
   'json.schemaCopied': 'The schema copied to the clipboard.',
   'json.noClipboard': 'This browser offers no clipboard here. Select the text and copy it instead.',
@@ -472,6 +482,5 @@ export const ENGLISH = {
   ...PATTERN_PROBLEMS,
   ...DOCUMENT_PROBLEMS,
   ...ROW_PROBLEMS,
-  ...SCHEMA_LOSSES,
   ...ACTION_PROBLEMS,
 } as const satisfies Record<string, string | CountedWords>

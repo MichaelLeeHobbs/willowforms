@@ -55,7 +55,7 @@ The file picker accepts JSON files up to 10 MiB and explains the limit before se
 **Status: built.** This is the one place a user hands the designer arbitrary data, so it gets the same
 treatment any untrusted input would.
 
-Apply first parses JSON, then passes the result to `loadDocument`, the shared normalization and validation boundary. Syntax failures are reported separately. Loading checks the version, normalizes supported optional fields, and validates the structure, including duplicate keys, invalid references, and language metadata. The form is replaced only when loading succeeds; loading diagnostics remain visible beside the editable draft.
+Apply first parses JSON, then passes the result through the same normalization and validation boundary as `loadDocument`, which gives the designer each problem as data to say in the interface's language. Syntax failures are reported separately. Loading checks the version, normalizes supported optional fields, and validates the structure, including duplicate keys, invalid references, and language metadata. The form is replaced only when loading succeeds; loading diagnostics remain visible beside the editable draft.
 
 ### validateDocument never throws
 

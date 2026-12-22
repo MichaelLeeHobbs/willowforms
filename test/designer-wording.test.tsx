@@ -8,7 +8,12 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_MESSAGES, MAX_TREE_DEPTH, createDocument } from '@willowforms/core'
+import {
+  DEFAULT_MESSAGES,
+  MAX_TREE_DEPTH,
+  createDocument,
+  validateDocument,
+} from '@willowforms/core'
 import type {
   ComponentDef,
   ComponentNode,
@@ -882,8 +887,9 @@ describe('the JSON window in a language that does not exist', () => {
     // The kinds a binding can have, which the refusal lists.
     learnJson(['static', 'computed', 'i18n', 'condition'])
     for (const document of documents) {
-      apply(JSON.stringify(document))
-      expect(reasons().length).toBeGreaterThan(2)
+      const text = JSON.stringify(document)
+      apply(text)
+      expect(reasons()).toHaveLength(validateDocument(JSON.parse(text)).length)
       expectNoEnglish(shell)
     }
   })

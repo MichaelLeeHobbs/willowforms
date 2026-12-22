@@ -69,10 +69,9 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
   const documentJson = JSON.stringify(document, null, 2)
   const schemaJson = JSON.stringify(toJsonSchema(document), null, 2)
   const losses = schemaLosses(document).map(({ key, rule }) =>
-    word('json.schemaLoss', {
-      rule: typeof rule === 'string' ? rule : wordOf(rule),
-      component: key,
-    }),
+    typeof rule === 'string'
+      ? word('json.schemaLoss', { rule, component: key })
+      : wordOf({ ...rule, values: { ...rule.values, component: key } }),
   )
 
   const [view, setView] = useState<View>('document')

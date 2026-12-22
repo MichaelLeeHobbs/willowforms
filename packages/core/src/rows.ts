@@ -167,7 +167,7 @@ export const ROW_PROBLEMS = {
     "{component} compares with {field} as this row's answer, but only the form has that answer.",
 } as const
 
-const misread = problemsOf(ROW_PROBLEMS)
+const misread = /* @__PURE__ */ problemsOf(ROW_PROBLEMS)
 type ReadingProblem = Exclude<keyof typeof ROW_PROBLEMS, 'rowProblem.tooDeep'>
 
 /**

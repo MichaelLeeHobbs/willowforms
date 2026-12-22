@@ -377,7 +377,7 @@ export const RENAME_PROBLEMS = {
   'renameProblem.taken': '{key} is already used by another component.',
 } as const
 
-const notRenamed = problemsOf(RENAME_PROBLEMS)
+const notRenamed = /* @__PURE__ */ problemsOf(RENAME_PROBLEMS)
 
 export function whyKeyNotRenamed(
   root: ComponentNode,
@@ -842,7 +842,7 @@ export const DOCUMENT_PROBLEMS = {
   'documentProblem.defaultLanguage': 'defaultLanguage {language} is not in languages.',
 } as const
 
-export const wrong = problemsOf(DOCUMENT_PROBLEMS)
+export const wrong = /* @__PURE__ */ problemsOf(DOCUMENT_PROBLEMS)
 
 /** A `StructuralError` before its message is written. */
 export interface DocumentProblem extends Omit<StructuralError, 'message'> {
