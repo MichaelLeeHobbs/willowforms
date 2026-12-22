@@ -23,6 +23,7 @@ export const REPEATER_TEXT = {
   addText: 'Add {label}',
   removeText: 'Remove',
   removeName: 'Remove {label} item {number}',
+  rowName: '{label} {number}',
 }
 
 export const STEP_TEXT = { backText: 'Back', nextText: 'Next', positionText: 'Step {number}' }
@@ -49,6 +50,13 @@ const repeaterText: PropSchema[] = [
     editor: 'string',
     localizable: true,
     hint: "What a screen reader calls each Remove button. {label} is replaced by the repeater's label and {number} by the item's position.",
+  },
+  {
+    name: 'rowName',
+    label: 'Item name',
+    editor: 'string',
+    localizable: true,
+    hint: "What a screen reader calls each item, so its questions can be told from the next item's. {label} is replaced by the repeater's label and {number} by the item's position.",
   },
 ]
 

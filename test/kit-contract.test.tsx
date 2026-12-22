@@ -2281,6 +2281,18 @@ describe.each(KITS)('$name editable repeaters', ({ kit, renderers }) => {
     expect(add.hasAttribute('disabled')).toBe(false)
   })
 
+  it('A11Y-FORM-32: names each row, so the same question in two rows can be told apart', () => {
+    if (!requires(kit, 'Repeater') || !requires(kit, 'TextField')) return
+    render(<EditableRepeater renderers={renderers} rows={2} />)
+    const [first, second] = screen.getAllByRole('textbox', { name: 'Name' })
+
+    const row = (name: string): HTMLElement => screen.getByRole('group', { name })
+    expect(row('Guest 1').contains(first!)).toBe(true)
+    expect(row('Guest 1').contains(second!)).toBe(false)
+    expect(row('Guest 2').contains(second!)).toBe(true)
+    expect(row('Guest').contains(row('Guest 2'))).toBe(true)
+  })
+
   it('A11Y-FORM-31: keeps focus on a control of the list when a row is removed', () => {
     if (!requires(kit, 'Repeater') || !requires(kit, 'TextField')) return
     render(<EditableRepeater renderers={renderers} rows={4} maxItems={4} />)

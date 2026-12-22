@@ -210,6 +210,7 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | A `Repeater` draws its label once, above its rows, and names its group by it  | Without it a respondent sees an Add button and no word of what the list is for            |
 | A required `Repeater` is marked beside its label, outside the group's name    | The person is told the list is needed only once validation refuses the form               |
 | A `Repeater` with no label still names its group                              | An unnamed group is announced as nothing but a group                                      |
+| Each `Repeater` row is a group named by its position                          | The same question in two rows reads the same, so nobody can tell which row they are in    |
 | A `Step` with navigation is a group named by its position                     | The renderer moves focus to it, and the name is what a screen reader then says            |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that

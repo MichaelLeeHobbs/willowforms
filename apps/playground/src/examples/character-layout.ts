@@ -62,6 +62,7 @@ export function repeat(
   result.props['gap'] = prop(12)
   result.props['addText'] = prop('Add ' + label)
   result.props['removeName'] = prop('Remove ' + label + ' item {number}')
+  result.props['rowName'] = prop(label + ' {number}')
   result.children = [node('Stack', key + 'Row', { gap: 12 }, children)]
   return node('Stack', key + 'Section', {}, [result])
 }

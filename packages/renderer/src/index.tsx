@@ -65,6 +65,8 @@ import { sha256Hex } from './digest.js'
 import { errorAt } from './errors.js'
 import type { ShownErrors } from './errors.js'
 import { focusContainer } from './focus-container.js'
+import { focusIsLost } from './focus-lost.js'
+import type { FocusRoot } from './focus-lost.js'
 
 export {
   autofillProps,
@@ -752,6 +754,7 @@ function focusStep(target: HTMLElement): void {
  * which drops focus to the page; focus that has gone anywhere else since stays there.
  */
 function useStepFocus(
+  form: { readonly current: HTMLElement | null },
   scope: string,
   navigation: ReadonlyMap<string, NodeNavigation>,
   step: JsonValue | undefined,
@@ -765,16 +768,16 @@ function useStepFocus(
     // Unanswered until the step changes: a host may save or validate first, then move.
     if (!request || request === answered.current || same(request.from, step)) return
     answered.current = request
-    const page = window.document
-    if (page.activeElement && page.activeElement !== page.body) return
-    const opened = [...page.querySelectorAll<HTMLElement>('[data-fs-key]')].filter(
+    const drawn = form.current
+    if (!drawn || !focusIsLost(drawn.getRootNode() as FocusRoot)) return
+    const opened = [...drawn.querySelectorAll<HTMLElement>('[data-fs-key]')].filter(
       ({ dataset: { fsScope, fsKey } }) =>
         fsScope === scope && fsKey !== undefined && navigation.has(fsKey) && !before.has(fsKey),
     )
     // A step can share its page with other components; the `Step` is the one that names the position.
     const target = opened.find(({ dataset }) => dataset['fsType'] === 'Step') ?? opened[0]
     if (target) focusStep(target)
-  }, [scope, navigation, step, request])
+  }, [form, scope, navigation, step, request])
 }
 
 export interface FormRendererProps {
@@ -910,7 +913,8 @@ export function FormRenderer({
         : NO_NAVIGATION,
     [document.root, data, context, navigation, stepPath, evaluate],
   )
-  useStepFocus(scope, nodeNavigation, readPath(context, stepPath), stepRequest)
+  const form = useRef<HTMLDivElement>(null)
+  useStepFocus(form, scope, nodeNavigation, readPath(context, stepPath), stepRequest)
   const answer = useCallback(
     (address: string, value: JsonValue): void => {
       setStepRequest(null)
@@ -1013,6 +1017,7 @@ export function FormRenderer({
        * scrolls here, so it takes the form's direction: a box scrolls only towards its own end.
        */}
       <div
+        ref={form}
         data-fs-form=""
         {...(sheet ? { 'data-fs-contained': '', ...(dir === undefined ? {} : { dir }) } : {})}
       >

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useRowFocus } from './row-focus.js'
@@ -107,5 +107,21 @@ describe('A11Y-FORM-31: focus after a row is removed', () => {
     })
     rerender(<List rows={0} />)
     expect(document.activeElement).toBe(document.body)
+  })
+
+  it('keeps focus in a list inside a shadow root', () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = host.attachShadow({ mode: 'open' })
+    const container = root.appendChild(document.createElement('div'))
+    const { rerender } = render(<List rows={1} />, { container })
+    const remove = within(container).getByRole('button', { name: 'Remove 1' })
+    act(() => {
+      remove.focus()
+    })
+    fireEvent.click(remove)
+    rerender(<List rows={0} />)
+    expect(root.activeElement).toBe(within(container).getByRole('button', { name: 'Add' }))
+    cleanup()
+    host.remove()
   })
 })

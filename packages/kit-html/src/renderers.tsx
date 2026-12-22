@@ -103,7 +103,17 @@ function Repeater({
           </div>
         )}
         {renderedRows.map((row, index) => (
-          <div className="fsh-repeater__row" key={index}>
+          <div
+            className="fsh-repeater__row"
+            key={index}
+            {...(index < rows.length && {
+              role: 'group',
+              'aria-label': fillText(str(props['rowName'], REPEATER_TEXT.rowName), {
+                label,
+                number: String(index + 1),
+              }),
+            })}
+          >
             {row}
             {index < rows.length && (
               <button
