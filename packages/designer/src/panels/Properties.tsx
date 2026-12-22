@@ -19,9 +19,10 @@ import {
   languagesOf,
   optionValue,
 } from '@willowforms/core'
-import { keyScopesFor } from '@willowforms/core/internal'
+import { keyScopesFor, whyDataKeyNotSet, whyKeyNotRenamed } from '@willowforms/core/internal'
 
 import { DraftInput } from './DraftInput.js'
+import type { DraftResult } from './DraftInput.js'
 import { ColorInput } from './FriendlyStyle.js'
 import { GuardRow } from './GuardRow.js'
 import { ImageSource } from './ImageSource.js'
@@ -40,10 +41,10 @@ import { ConditionEditor } from './ConditionEditor.js'
 import { InLanguage } from './InLanguage.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, freshKey, keysInUse, textFor } from './translations.js'
-import type { DesignerApi, RenameResult } from '../store.js'
+import type { DesignerApi } from '../store.js'
 import { kitLanguage } from '../language.js'
 import { Say, WordOption, useWording } from '../words/Say.js'
-import { isEnglish, word } from '../words/words.js'
+import { isEnglish, word, wordOf } from '../words/words.js'
 import type { Message, Word } from '../words/words.js'
 
 export interface PropertiesProps {
@@ -79,7 +80,13 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
         {def?.label ?? node.type}
       </h2>
 
-      <KeyField value={node.key} onRename={(next) => api.renameKey(node.key, next)} />
+      <KeyField
+        value={node.key}
+        onRename={(next) => {
+          const problem = whyKeyNotRenamed(api.document.root, node.key, next)
+          return problem ? { ok: false, reason: wordOf(problem) } : api.renameKey(node.key, next)
+        }}
+      />
 
       {node.schema && (
         <DataKeyField
@@ -87,7 +94,10 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
           nodeKey={node.key}
           value={node.dataKey ?? node.key}
           overridden={node.dataKey !== undefined}
-          onCommit={(next) => api.setDataKey(node.key, next)}
+          onCommit={(next) => {
+            const problem = whyDataKeyNotSet(api.document.root, node.key, next || node.key)
+            return problem ? { ok: false, reason: wordOf(problem) } : api.setDataKey(node.key, next)
+          }}
         />
       )}
 
@@ -151,7 +161,7 @@ function DataKeyField({
   nodeKey: string
   value: string
   overridden: boolean
-  onCommit: (next: string) => RenameResult
+  onCommit: (next: string) => DraftResult
 }): ReactNode {
   const idBase = useId()
 
@@ -190,7 +200,7 @@ function KeyField({
   onRename,
 }: {
   value: string
-  onRename: (next: string) => RenameResult
+  onRename: (next: string) => DraftResult
 }): ReactNode {
   const idBase = useId()
 

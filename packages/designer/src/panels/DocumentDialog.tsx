@@ -1,21 +1,25 @@
 import { useId, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FormDocument } from '@willowforms/core'
-import { loadDocument, toJsonSchema, unexportableRules } from '@willowforms/core'
+import { toJsonSchema } from '@willowforms/core'
+import { readDocument, schemaLosses } from '@willowforms/core/internal'
 
 import { useAnnouncement } from '../announce.js'
 import { copyText } from '../clipboard.js'
 import { ReadOnlyNote } from './rawEditing.js'
 import { Tabs } from './Tabs.js'
+import { Say, useWording } from '../words/Say.js'
+import { word, wordOf } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
 // Bound memory use before decoding a file into the editor.
 const MAX_IMPORT = 10 * 1024 * 1024
 
 type View = 'document' | 'schema'
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: 'document', label: 'Document' },
-  { id: 'schema', label: 'JSON Schema' },
+const VIEWS: { id: View; label: Word }[] = [
+  { id: 'document', label: word('json.document') },
+  { id: 'schema', label: word('json.schema') },
 ]
 
 export interface DocumentDialogProps {
@@ -33,6 +37,7 @@ export function DocumentDialog({
   onClose,
   onReplace,
 }: DocumentDialogProps): ReactNode {
+  const { say } = useWording()
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -43,7 +48,7 @@ export function DocumentDialog({
   }, [open])
 
   return (
-    <dialog ref={ref} className="fs-dialog" onClose={onClose} aria-label="Form JSON">
+    <dialog ref={ref} className="fs-dialog" onClose={onClose} aria-label={say(word('json.title'))}>
       {open && (
         <DialogBody
           document={document}
@@ -59,17 +64,23 @@ export function DocumentDialog({
 type DialogBodyProps = Omit<DocumentDialogProps, 'open'>
 
 function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProps): ReactNode {
+  const { attrs, say } = useWording()
   const idBase = useId()
   const documentJson = JSON.stringify(document, null, 2)
   const schemaJson = JSON.stringify(toJsonSchema(document), null, 2)
-  const lossy = unexportableRules(document)
+  const losses = schemaLosses(document).map(({ key, rule }) =>
+    word('json.schemaLoss', {
+      rule: typeof rule === 'string' ? rule : wordOf(rule),
+      component: key,
+    }),
+  )
 
   const [view, setView] = useState<View>('document')
   const [draft, setDraft] = useState(documentJson)
-  const [errors, setErrors] = useState<string[]>([])
+  const [errors, setErrors] = useState<Word[]>([])
   const [refusals, setRefusals] = useState(0)
-  const refuse = useCallback((messages: string[]) => {
-    setErrors(messages)
+  const refuse = useCallback((reasons: Word[]) => {
+    setErrors(reasons)
     setRefusals((count) => count + 1)
   }, [])
   const [note, setNote] = useAnnouncement()
@@ -88,13 +99,13 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
     try {
       parsed = JSON.parse(draft)
     } catch {
-      refuse(['Enter valid JSON.'])
+      refuse([word('json.invalid')])
       return
     }
 
-    const loaded = loadDocument(parsed)
+    const loaded = readDocument(parsed)
     if (!loaded.ok) {
-      refuse(loaded.errors.map((error) => error.message))
+      refuse(loaded.problems.map(({ problem }) => wordOf(problem)))
       return
     }
 
@@ -104,12 +115,11 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
   }, [draft, onClose, onReplace, refuse, setNote])
 
   const copy = useCallback(
-    (text: string, what: string) => {
+    (text: string, copied: Word) => {
       void copyText(text).then((outcome) => {
-        if (outcome === 'copied') setNote(what + ' copied to the clipboard.')
-        else if (outcome === 'unavailable')
-          setNote('This browser offers no clipboard here. Select the text and copy it instead.')
-        else setNote('The browser refused clipboard access. Select the text and copy it instead.')
+        if (outcome === 'copied') setNote(copied)
+        else if (outcome === 'unavailable') setNote(word('json.noClipboard'))
+        else setNote(word('json.clipboardRefused'))
       })
     },
     [setNote],
@@ -136,25 +146,23 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
       const version = ++fileRead.current.version
       setNote('')
       if (file.size > MAX_IMPORT) {
-        refuse([
-          'That file is too large. JSON files must be 10 MiB or smaller. Use linked images to reduce file size.',
-        ])
+        refuse([word('json.fileTooLarge')])
         return
       }
       setErrors([])
-      setNote('Reading ' + file.name + '…')
+      setNote(word('json.fileReading', { file: file.name }))
       file
         .text()
         .then((text) => {
           if (version !== fileRead.current.version) return
           setDraft(text)
           setErrors([])
-          setNote('Loaded ' + file.name + '. Review it, then apply.')
+          setNote(word('json.fileLoaded', { file: file.name }))
         })
         .catch(() => {
           if (version !== fileRead.current.version) return
           setNote('')
-          refuse(['That file could not be read.'])
+          refuse([word('json.fileUnreadable')])
         })
     },
     [refuse, setNote],
@@ -165,12 +173,17 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
   return (
     <>
       <Tabs
-        label="JSON view"
+        label={word('json.views')}
         tabs={VIEWS}
         active={view}
         onSelect={setView}
         aside={
-          <button type="button" className="fs-dialog__close" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="fs-dialog__close"
+            onClick={onClose}
+            {...attrs({ 'aria-label': word('json.close') })}
+          >
             &times;
           </button>
         }
@@ -178,7 +191,7 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
         {view === 'document' ? (
           <>
             <label className="fs-visually-hidden" htmlFor={idBase + '-fs-document-json'}>
-              Form document JSON
+              <Say word={word('json.text')} />
             </label>
             <textarea
               id={idBase + '-fs-document-json'}
@@ -198,24 +211,26 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
             {errors.length > 0 && (
               <ul key={refusals} className="fs-dialog__errors" role="alert">
                 {/* Position in the key: `validateDocument` can repeat a message. */}
-                {errors.map((message, index) => (
-                  <li key={String(index) + ':' + message}>{message}</li>
+                {errors.map((reason, index) => (
+                  <li key={String(index) + ':' + say(reason)}>
+                    <Say word={reason} />
+                  </li>
                 ))}
               </ul>
             )}
 
             <div className="fs-dialog__actions">
               <button type="button" className="is-primary" onClick={apply}>
-                Apply
+                <Say word={word('json.apply')} />
               </button>
-              <button type="button" onClick={() => copy(draft, 'The document')}>
-                Copy
+              <button type="button" onClick={() => copy(draft, word('json.documentCopied'))}>
+                <Say word={word('json.copy')} />
               </button>
               <button type="button" onClick={() => download(draft, slug + '.json')}>
-                Download
+                <Say word={word('json.download')} />
               </button>
               <label className="fs-dialog__file">
-                Import file
+                <Say word={word('json.import')} />
                 <input
                   type="file"
                   accept="application/json,.json"
@@ -236,18 +251,17 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
                   setNote('')
                 }}
               >
-                Revert
+                <Say word={word('json.revert')} />
               </button>
             </div>
             <p id={idBase + '-import-hint'} className="fs-dialog__note">
-              JSON files up to 10 MiB. Linked images keep image-heavy forms smaller than embedded
-              images.
+              <Say word={word('json.importHint')} />
             </p>
           </>
         ) : (
           <>
             <label className="fs-visually-hidden" htmlFor={idBase + '-fs-schema-json'}>
-              JSON Schema
+              <Say word={word('json.schema')} />
             </label>
             <textarea
               id={idBase + '-fs-schema-json'}
@@ -258,19 +272,23 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
             />
 
             <p className="fs-dialog__note">
-              An export, never storage. JSON Schema cannot express layout or nesting, so this
-              describes the submitted data and nothing about how the form looks.
-              {lossy.length > 0 && (
-                <> No equivalent here for {lossy.map((l) => l.rule + ' on ' + l.key).join(', ')}.</>
+              <Say word={word('json.schemaHint')} />
+              {losses.length > 0 && (
+                <>
+                  {' '}
+                  <Say
+                    word={word('json.schemaLosses', { losses: { allOf: losses, plain: true } })}
+                  />
+                </>
               )}
             </p>
 
             <div className="fs-dialog__actions">
-              <button type="button" onClick={() => copy(schemaJson, 'The schema')}>
-                Copy
+              <button type="button" onClick={() => copy(schemaJson, word('json.schemaCopied'))}>
+                <Say word={word('json.copy')} />
               </button>
               <button type="button" onClick={() => download(schemaJson, slug + '.schema.json')}>
-                Download
+                <Say word={word('json.download')} />
               </button>
             </div>
           </>

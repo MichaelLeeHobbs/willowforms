@@ -10,6 +10,8 @@
 import { MAX_CONDITION_DEPTH } from './condition.js'
 import { isRecord } from './guards.js'
 import { keyProblem } from './keys.js'
+import { problemsOf } from './problems.js'
+import type { Problem } from './problems.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, rulesOf } from './nodes.js'
 import type { ComponentNode, Condition, FormData, JsonValue } from './types.js'
 
@@ -144,12 +146,36 @@ export function keyScopesFor(root: ComponentNode, nodeKey: string): KeyScopes {
   return row === undefined ? { form } : { form, row }
 }
 
+export const ROW_PROBLEMS = {
+  'rowProblem.tooDeep':
+    '{component} holds a condition nested deeper than this library will walk, so its refs could not be checked. The renderer cannot read it either, which leaves the component hidden and never validated.',
+  'rowProblem.testsOuterRow':
+    '{component} tests {field}, which only an outer row holds. Nothing inside a nested row can read an outer row, so this reads nothing. Move the component into that row, or name an answer this row or the form holds.',
+  'rowProblem.comparesOuterRow':
+    '{component} compares with {field}, which only an outer row holds. Nothing inside a nested row can read an outer row, so this reads nothing. Move the component into that row, or name an answer this row or the form holds.',
+  'rowProblem.testsRowAsForm':
+    '{component} tests {field}, which only exists inside a row. Set the test to read this row, or it will read nothing and quietly hide the component.',
+  'rowProblem.comparesRowAsForm':
+    '{component} compares with {field}, which only exists inside this row. Set the comparison scope to row.',
+  'rowProblem.testsNoRow':
+    "{component} tests {field} as this row's answer, and it is not inside a repeater. That reads nothing, so the component is hidden and never validated.",
+  'rowProblem.comparesNoRow':
+    "{component} compares with {field} as this row's answer, but it is not inside a repeater.",
+  'rowProblem.testsFormAsRow':
+    "{component} tests {field} as this row's answer, and only the form has that answer. That reads nothing, so the component is hidden and never validated.",
+  'rowProblem.comparesFormAsRow':
+    "{component} compares with {field} as this row's answer, but only the form has that answer.",
+} as const
+
+const misread = problemsOf(ROW_PROBLEMS)
+type ReadingProblem = Exclude<keyof typeof ROW_PROBLEMS, 'rowProblem.tooDeep'>
+
 /**
  * Total: `validateDocument` calls this on an unchecked document, so anything unreadable
  * contributes nothing.
  */
-export function rowScopeProblems(root: ComponentNode): { key: string; problem: string }[] {
-  const problems: { key: string; problem: string }[] = []
+export function rowScopeProblems(root: ComponentNode): { key: string; problem: Problem }[] {
+  const problems: { key: string; problem: Problem }[] = []
 
   const formKeys = formKeysOf(root)
 
@@ -165,11 +191,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
       tooDeep.add(node.key)
       problems.push({
         key: node.key,
-        problem:
-          node.key +
-          ' holds a condition nested deeper than this library will walk, so its refs ' +
-          'could not be checked. The renderer cannot read it either, which leaves the ' +
-          'component hidden and never validated.',
+        problem: misread('rowProblem.tooDeep', { component: String(node.key) }),
       })
     }
     return refs
@@ -182,19 +204,9 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
     const onlyInOuterRow = (dataKey: string): boolean =>
       !formKeys.has(dataKey) && !enclosing?.has(dataKey) && rows.some((row) => row.has(dataKey))
 
-    const reportOuterRow = (verb: string, dataKey: string): void => {
-      problems.push({
-        key: node.key,
-        problem:
-          node.key +
-          ' ' +
-          verb +
-          ' ' +
-          dataKey +
-          ', which only an outer row holds. Nothing inside a nested row can read an outer row, ' +
-          'so this reads nothing. Move the component into that row, or name an answer this row ' +
-          'or the form holds.',
-      })
+    const report = (reason: ReadingProblem, field: string): void => {
+      const values = { component: String(node.key), field: String(field) }
+      problems.push({ key: node.key, problem: misread(reason, values) })
     }
 
     if (enclosing) {
@@ -206,17 +218,9 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
         if (!value || typeof value !== 'object' || value.kind !== 'condition') continue
         for (const ref of refsOf(node, value.condition, 'form')) {
           if (enclosing.has(ref) && !formKeys.has(ref)) {
-            problems.push({
-              key: node.key,
-              problem:
-                node.key +
-                ' tests ' +
-                ref +
-                ', which only exists inside a row. Set the test to read this row, ' +
-                'or it will read nothing and quietly hide the component.',
-            })
+            report('rowProblem.testsRowAsForm', ref)
           } else if (onlyInOuterRow(ref)) {
-            reportOuterRow('tests', ref)
+            report('rowProblem.testsOuterRow', ref)
           }
         }
       }
@@ -227,17 +231,10 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
           continue
         }
         if (rule.scope !== 'row' && enclosing.has(rule.field) && !formKeys.has(rule.field)) {
-          problems.push({
-            key: node.key,
-            problem:
-              node.key +
-              ' compares with ' +
-              rule.field +
-              ', which only exists inside this row. Set the comparison scope to row.',
-          })
+          report('rowProblem.comparesRowAsForm', rule.field)
         } else if (onlyInOuterRow(rule.field)) {
           // Both scopes end here, so the row-scope branch below leaves this out.
-          reportOuterRow('compares with', rule.field)
+          report('rowProblem.comparesOuterRow', rule.field)
         }
       }
     }
@@ -249,29 +246,14 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
       for (const value of [node.renderWhen, ...props, ...guards]) {
         if (!value || typeof value !== 'object' || value.kind !== 'condition') continue
         for (const ref of refsOf(node, value.condition, 'row')) {
-          problems.push({
-            key: node.key,
-            problem:
-              node.key +
-              ' tests ' +
-              ref +
-              " as this row's answer, and it is not inside a repeater. " +
-              'That reads nothing, so the component is hidden and never validated.',
-          })
+          report('rowProblem.testsNoRow', ref)
         }
       }
 
       for (const rule of rulesOf(node)) {
         if (!rule || typeof rule !== 'object') continue
         if ((rule.key === 'matches' || rule.key === 'after') && rule.scope === 'row') {
-          problems.push({
-            key: node.key,
-            problem:
-              node.key +
-              ' compares with ' +
-              rule.field +
-              " as this row's answer, but it is not inside a repeater.",
-          })
+          report('rowProblem.comparesNoRow', rule.field)
         }
       }
     }
@@ -284,17 +266,9 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
         if (!value || typeof value !== 'object' || value.kind !== 'condition') continue
         for (const ref of refsOf(node, value.condition, 'row')) {
           if (!enclosing.has(ref) && formKeys.has(ref)) {
-            problems.push({
-              key: node.key,
-              problem:
-                node.key +
-                ' tests ' +
-                ref +
-                " as this row's answer, and only the form has that answer. " +
-                'That reads nothing, so the component is hidden and never validated.',
-            })
+            report('rowProblem.testsFormAsRow', ref)
           } else if (onlyInOuterRow(ref)) {
-            reportOuterRow('tests', ref)
+            report('rowProblem.testsOuterRow', ref)
           }
         }
       }
@@ -308,14 +282,7 @@ export function rowScopeProblems(root: ComponentNode): { key: string; problem: s
           !enclosing.has(rule.field) &&
           formKeys.has(rule.field)
         ) {
-          problems.push({
-            key: node.key,
-            problem:
-              node.key +
-              ' compares with ' +
-              rule.field +
-              " as this row's answer, but only the form has that answer.",
-          })
+          report('rowProblem.comparesFormAsRow', rule.field)
         }
       }
     }

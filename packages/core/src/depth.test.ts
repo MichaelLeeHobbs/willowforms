@@ -10,6 +10,7 @@ import type { ComponentNode, Condition, FormDocument, JsonValue, PropValue } fro
 import { MAX_CONDITION_DEPTH, evaluateCondition, same } from './condition.js'
 import { createDocument } from './factory.js'
 import { repointBinding, validateDocument } from './tree.js'
+import { problemText } from './problems.js'
 import { rowScopeProblems } from './rows.js'
 import { TOO_DEEP, submittedData } from './validation.js'
 import { validateForm } from '../../../test/validation-text.js'
@@ -65,10 +66,10 @@ const documentOf = (root: ComponentNode): FormDocument => ({
 })
 
 const reported = (result: unknown): { keys: string[]; said: boolean } => {
-  const problems = result as { key: string; problem: string }[]
+  const problems = result as ReturnType<typeof rowScopeProblems>
   return {
     keys: problems.map((problem) => problem.key),
-    said: problems.every((problem) => problem.problem.includes('nested deeper')),
+    said: problems.every((problem) => problemText(problem.problem).includes('nested deeper')),
   }
 }
 

@@ -1,4 +1,5 @@
 import { isRecord } from '@willowforms/core'
+import type { Place, PlaceholdersIn, Problem } from '@willowforms/core/internal'
 
 import { ENGLISH } from './english.js'
 
@@ -11,7 +12,7 @@ export type WordKey = keyof typeof ENGLISH
 
 /** Every word of the designer's own interface. An entry that holds a `{count}` can give plural forms. */
 type DesignerWords = {
-  readonly [K in WordKey]: (typeof ENGLISH)[K] extends string ? string : string | CountedWords
+  readonly [K in WordKey]: 'count' extends PlaceholdersOf<K> ? string | CountedWords : string
 }
 
 export interface DesignerWording {
@@ -28,19 +29,16 @@ export interface Word {
 }
 
 /** A value that is itself interface text is passed as a `Word`, so that it is translated and marked. */
-type Fill = string | number | Word | Listed
+type Fill = string | number | Word | Listed | Place
 
-/** Several names, joined as the language joins a list. */
+/** Several names, joined as the language joins a list. `plain` leaves out its "and". */
 interface Listed {
   readonly allOf: readonly (string | Word)[]
+  readonly plain?: boolean
 }
 
 /** Interface text, the author's or the kit's own text, or a run of both. */
 export type Message = string | Word | readonly (string | Word)[]
-
-type PlaceholdersIn<Text> = Text extends `${string}{${infer Name}}${infer Rest}`
-  ? Name | PlaceholdersIn<Rest>
-  : never
 
 type PlaceholdersOf<K extends WordKey> = K extends WordKey
   ? (typeof ENGLISH)[K] extends { readonly other: infer Text }
@@ -59,6 +57,17 @@ export function word<K extends WordKey>(
 ): Word {
   return { key, values: values ?? {} }
 }
+
+/** Why core refused something. Its tables are part of the designer's. */
+export const wordOf = ({ reason, values }: Problem): Word => ({
+  key: reason as WordKey,
+  values: Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [
+      name,
+      typeof value === 'object' && 'reason' in value ? wordOf(value) : value,
+    ]),
+  ),
+})
 
 type Part = string | { readonly name: string; readonly value: string | Word }
 
@@ -113,11 +122,12 @@ function templateOf(entry: unknown, plurals: Intl.PluralRules, count: unknown): 
 const ENGLISH_PLURALS = pluralsOf('en')
 
 /** Where `Intl` has no list rules for the language, commas alone: a borrowed "and" would be English. */
-function listFormatOf(language: string): Intl.ListFormat {
+function listFormatOf(language: string, plain = false): Intl.ListFormat {
   // `en-GB` writes no comma before the last "and".
   const wanted = language === 'en' ? 'en-GB' : language
   try {
-    if (Intl.ListFormat.supportedLocalesOf(wanted).length > 0) return new Intl.ListFormat(wanted)
+    if (!plain && Intl.ListFormat.supportedLocalesOf(wanted).length > 0)
+      return new Intl.ListFormat(wanted)
   } catch {
     // Not a language tag.
   }
@@ -147,8 +157,10 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
   const valueParts = (name: string, value: Fill, used: string): Part[] => {
     if (typeof value === 'number') return [{ name, value: String(value) }]
     if (typeof value === 'string' || isWord(value)) return [{ name, value }]
-    const { allOf } = value
-    return listFormatOf(used)
+    // A phrase inside a sentence is a clause in any language but the one it was written for.
+    if ('phrase' in value) return [{ name, value: isEnglish(used) ? value.phrase : value.path }]
+    const { allOf, plain } = value
+    return listFormatOf(used, plain)
       .formatToParts(allOf.map((_, at) => String(at)))
       .map((part) =>
         part.type === 'element' ? { name, value: allOf[Number(part.value)] ?? '' } : part.value,

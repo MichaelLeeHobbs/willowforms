@@ -20,6 +20,8 @@ import {
   rowFieldsOf,
   rowsOf,
 } from './rows.js'
+import { problemText, problemsOf } from './problems.js'
+import type { Problem } from './problems.js'
 import type { RowContext } from './rows.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, labelOf, rulesOf } from './nodes.js'
 import { flatten } from './tree.js'
@@ -112,27 +114,32 @@ function longerThan(text: string, limit: number): boolean {
   return text.length > limit * 2 || (text.length > limit && lengthOf(text) > limit)
 }
 
-type CompiledPattern = { regex: RE2JS } | { problem: string }
+export const PATTERN_PROBLEMS = {
+  'patternProblem.tooLong': 'A pattern cannot be longer than {count} characters.',
+  'patternProblem.invalid':
+    'This pattern is invalid or uses syntax unsupported by the bounded matcher.',
+  'patternProblem.tooComplex':
+    'This pattern is too complex to check safely. Use fewer or smaller repeat counts, and a length rule for long values.',
+} as const
+
+const refused = problemsOf(PATTERN_PROBLEMS)
+
+type CompiledPattern = { regex: RE2JS } | { problem: Problem }
 
 const compiledPatterns = new Map<string, CompiledPattern>()
 
 function compilePattern(pattern: string): CompiledPattern {
   if (longerThan(pattern, PATTERN_SOURCE_LIMIT)) {
-    return {
-      problem: `A pattern cannot be longer than ${String(PATTERN_SOURCE_LIMIT)} characters.`,
-    }
+    return { problem: refused('patternProblem.tooLong', { count: PATTERN_SOURCE_LIMIT }) }
   }
   let regex: RE2JS
   try {
     regex = RE2JS.compile(pattern)
   } catch {
-    return { problem: 'This pattern is invalid or uses syntax unsupported by the bounded matcher.' }
+    return { problem: refused('patternProblem.invalid') }
   }
   if (regex.programSize() > PATTERN_PROGRAM_LIMIT) {
-    return {
-      problem:
-        'This pattern is too complex to check safely. Use fewer or smaller repeat counts, and a length rule for long values.',
-    }
+    return { problem: refused('patternProblem.tooComplex') }
   }
   return { regex }
 }
@@ -149,13 +156,18 @@ function compiledPattern(pattern: string): CompiledPattern {
   return result
 }
 
+export function whyPatternRefused(pattern: string): Problem | undefined {
+  const compiled = compiledPattern(pattern)
+  return 'problem' in compiled ? compiled.problem : undefined
+}
+
 /**
  * Patterns use RE2 syntax: no backreferences, lookarounds, or anything else without a
  * linear-time implementation, and no compiled program over the complexity limit.
  */
 export function patternProblem(pattern: string): string | undefined {
-  const compiled = compiledPattern(pattern)
-  return 'problem' in compiled ? compiled.problem : undefined
+  const problem = whyPatternRefused(pattern)
+  return problem && problemText(problem)
 }
 
 /**

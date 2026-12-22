@@ -1,9 +1,11 @@
 import { MAX_CONDITION_DEPTH, same } from './condition.js'
 import { BUILTIN_ACTION_NAMES } from './actions.js'
 import { isRecord } from './guards.js'
-import { MAX_KEY_LENGTH, keyProblem } from './keys.js'
+import { MAX_KEY_LENGTH, keyProblem, whyKeyRefused } from './keys.js'
 import { languageTag } from './language.js'
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope } from './nodes.js'
+import { problemText, problemsOf } from './problems.js'
+import type { Place, Problem } from './problems.js'
 import { rowScopeProblems } from './rows.js'
 import type {
   ActionRef,
@@ -370,10 +372,33 @@ function repointAnswer(root: ComponentNode, writer: ComponentNode, to: string): 
 
 export type RenameNodeResult = { ok: true; root: ComponentNode } | { ok: false; reason: string }
 
-const noSuchNode = (key: string): RenameNodeResult => ({
-  ok: false,
-  reason: 'There is no component keyed ' + key + ' any more.',
-})
+export const RENAME_PROBLEMS = {
+  'renameProblem.gone': 'There is no component keyed {component} any more.',
+  'renameProblem.taken': '{key} is already used by another component.',
+} as const
+
+const notRenamed = problemsOf(RENAME_PROBLEMS)
+
+export function whyKeyNotRenamed(
+  root: ComponentNode,
+  key: string,
+  nextKey: string,
+): Problem | undefined {
+  if (nextKey === key) return undefined
+  const problem = whyKeyRefused(nextKey)
+  if (problem) return problem
+  if (findNode(root, nextKey)) return notRenamed('renameProblem.taken', { key: nextKey })
+  return findNode(root, key) ? undefined : notRenamed('renameProblem.gone', { component: key })
+}
+
+export function whyDataKeyNotSet(
+  root: ComponentNode,
+  key: string,
+  dataKey: string,
+): Problem | undefined {
+  if (!findNode(root, key)) return notRenamed('renameProblem.gone', { component: key })
+  return dataKey === key ? undefined : whyKeyRefused(dataKey)
+}
 
 /**
  * While the component answers under its key, the conditions, rule guards and field comparisons that
@@ -381,16 +406,10 @@ const noSuchNode = (key: string): RenameNodeResult => ({
  * Expressions and action parameters are never rewritten.
  */
 export function renameNode(root: ComponentNode, key: string, nextKey: string): RenameNodeResult {
-  if (nextKey === key) return { ok: true, root }
-
-  const problem = keyProblem(nextKey)
-  if (problem) return { ok: false, reason: problem }
-  if (findNode(root, nextKey)) {
-    return { ok: false, reason: nextKey + ' is already used by another component.' }
-  }
-
+  const problem = whyKeyNotRenamed(root, key, nextKey)
+  if (problem) return { ok: false, reason: problemText(problem) }
   const node = findNode(root, key)
-  if (!node) return noSuchNode(key)
+  if (nextKey === key || !node) return { ok: true, root }
 
   const repointed = node.dataKey === undefined ? repointAnswer(root, node, nextKey) : root
   return {
@@ -412,13 +431,12 @@ export function setNodeDataKey(
   key: string,
   dataKey: string,
 ): RenameNodeResult {
-  const node = findNode(root, key)
-  if (!node) return noSuchNode(key)
+  const problem = whyDataKeyNotSet(root, key, dataKey)
+  if (problem) return { ok: false, reason: problemText(problem) }
 
+  const node = findNode(root, key)
   const stored = dataKey === key ? undefined : dataKey
-  const problem = stored === undefined ? undefined : keyProblem(stored)
-  if (problem) return { ok: false, reason: problem }
-  if (node.dataKey === stored) return { ok: true, root }
+  if (!node || node.dataKey === stored) return { ok: true, root }
 
   return {
     ok: true,
@@ -762,23 +780,106 @@ const BUILTIN_ACTIONS: ReadonlySet<string> = new Set(BUILTIN_ACTION_NAMES)
 const BIDI: ReadonlySet<string> = new Set(BIDI_LIST)
 const ROW_SCOPES: ReadonlySet<string> = new Set(ROW_SCOPE_LIST)
 
-function inspectDocument(document: unknown): StructuralError[] {
-  const errors: StructuralError[] = []
+export const DOCUMENT_PROBLEMS = {
+  'documentProblem.unsafe': 'The form document could not be read safely.',
+  'documentProblem.notJson': 'A form document must contain only JSON values.',
+  'documentProblem.tooLarge': 'A form document cannot contain more than {limit} JSON values.',
+  'documentProblem.notObject': 'A form document must be an object.',
+  'documentProblem.version': 'version is {version}, and this library writes version "1".',
+  'documentProblem.settings': 'this library does not define document settings.',
+  'documentProblem.needsObject': '{place} must be an object.',
+  'documentProblem.needsArray': '{place} must be an array.',
+  'documentProblem.needsText': '{place} must be text.',
+  'documentProblem.needsString': '{place} must be a string.',
+  'documentProblem.needsNumber': '{place} needs a number.',
+  'documentProblem.needsYesNo': '{place} must be true or false.',
+  'documentProblem.needsName': '{place} needs a name.',
+  'documentProblem.needsBody': '{place} needs a body.',
+  'documentProblem.needsKey': '{place} needs a string key.',
+  'documentProblem.needsType': '{place} needs a string type.',
+  'documentProblem.needsConditions': '{place} must hold a list of conditions.',
+  'documentProblem.needsOptions': '{place} must hold a list of options.',
+  'documentProblem.needsPath': '{place} must be a path the host can hold.',
+  'documentProblem.noValue': '{place} is static with no value.',
+  'documentProblem.notAction': '{place} is not an action.',
+  'documentProblem.actionParams': '{place} has params that are not an object.',
+  'documentProblem.translations':
+    'translations must be an object mapping each language tag to its bundle.',
+  'documentProblem.notNode': '{place} is not a component node.',
+  'documentProblem.tooDeep': '{place} is nested deeper than this library will walk.',
+  'documentProblem.unlisted': '{place} is {value}, which is not one of {allowed}.',
+  'documentProblem.css': '{place} must be an object keyed by device.',
+  'documentProblem.notRule': '{place} holds an entry that is not a rule.',
+  'documentProblem.emptyKey': 'Component of type {type} has an empty key.',
+  'documentProblem.emptyKeyNoType': 'Component of type unknown has an empty key.',
+  'documentProblem.duplicateKey': 'Duplicate key: {key}',
+  'documentProblem.key': 'Component {component}: {problem}',
+  'documentProblem.dataKeyNotText':
+    'Component {component} has a data key that is not text: {value}',
+  'documentProblem.dataKeyEmpty': 'Component {component} has an empty data key.',
+  'documentProblem.dataKey': 'Component {component} has an invalid data key: {problem}',
+  'documentProblem.unknownEvent':
+    'Component {component} subscribes to {event}, which is not an event this library raises.',
+  'documentProblem.eventsNotLists': '{place} must map each event to an array.',
+  'documentProblem.notReference': '{place} contains an entry that is not an action reference.',
+  'documentProblem.referenceNoName': '{place} holds an action reference with no name.',
+  'documentProblem.referenceParams':
+    '{place} contains an action reference whose params are not an object.',
+  'documentProblem.referenceType':
+    'Component {component} references {action} as {value}, which is neither code nor builtin.',
+  'documentProblem.unknownBuiltIn':
+    'Component {component} references unknown built-in action {action}.',
+  'documentProblem.unknownAction': 'Component {component} references undefined action {action}.',
+  'documentProblem.rootChildren': 'root needs a children array, even an empty one.',
+  'documentProblem.languageNames': 'every language needs a name.',
+  'documentProblem.languageCodes': 'every language needs a code, as text.',
+  'documentProblem.dialect': 'language {language} has a dialect that is not text.',
+  'documentProblem.dialectNoCode': 'a language with no code has a dialect that is not text.',
+  'documentProblem.direction':
+    'language {language} is {value}, and a language reads left to right or right to left.',
+  'documentProblem.directionNoCode':
+    'a language with no code is {value}, and a language reads left to right or right to left.',
+  'documentProblem.defaultLanguage': 'defaultLanguage {language} is not in languages.',
+} as const
+
+export const wrong = problemsOf(DOCUMENT_PROBLEMS)
+
+/** A `StructuralError` before its message is written. */
+export interface DocumentProblem extends Omit<StructuralError, 'message'> {
+  problem: Problem
+}
+
+export const toStructuralError = ({ problem, ...error }: DocumentProblem): StructuralError => ({
+  ...error,
+  message: problemText(problem),
+})
+
+/** A part of a component, before its component is named. */
+const within = ({ phrase, path }: Place, said: string, step: string): Place => ({
+  phrase: phrase + said,
+  path: path + step,
+})
+
+/** Text, because `JSON.stringify` gives nothing for a value JSON does not have. */
+const quoted = (value: unknown): string => String(JSON.stringify(value))
+
+function inspectDocument(document: unknown): DocumentProblem[] {
+  const errors: DocumentProblem[] = []
   const seen = new Set<string>()
 
-  const malformed = (message: string): void => {
-    errors.push({ code: 'malformed', message })
+  const malformed = (problem: Problem): void => {
+    errors.push({ code: 'malformed', problem })
   }
 
   /** For a value outside a closed list. Only text can name a member a newer version added. */
-  const unlisted = (value: unknown, message: string): void => {
+  const unlisted = (value: unknown, problem: Problem): void => {
     const named = typeof value === 'string' && value !== ''
-    errors.push({ code: named ? 'unsupported' : 'malformed', message })
+    errors.push({ code: named ? 'unsupported' : 'malformed', problem })
   }
 
   const candidate: unknown = document
   if (!isRecord(candidate)) {
-    malformed('A form document must be an object.')
+    malformed(wrong('documentProblem.notObject'))
     return errors
   }
 
@@ -787,51 +888,53 @@ function inspectDocument(document: unknown): StructuralError[] {
     const later = typeof version === 'string' && /^[1-9][0-9]*$/.test(version)
     errors.push({
       code: later ? 'unsupported' : 'malformed',
-      message: 'version is ' + JSON.stringify(version) + ', and this library writes version "1".',
+      problem: wrong('documentProblem.version', { version: quoted(version) }),
     })
   }
-  if (typeof candidate['id'] !== 'string') malformed('id must be text.')
-  if (typeof candidate['name'] !== 'string') malformed('name must be text.')
+  if (typeof candidate['id'] !== 'string')
+    malformed(wrong('documentProblem.needsText', { place: 'id' }))
+  if (typeof candidate['name'] !== 'string')
+    malformed(wrong('documentProblem.needsText', { place: 'name' }))
 
   const settings = candidate['settings']
   if (settings !== undefined) {
     if (!isRecord(settings)) {
-      malformed('settings must be an object.')
+      malformed(wrong('documentProblem.needsObject', { place: 'settings' }))
     } else if (Object.keys(settings).length > 0) {
-      errors.push({
-        code: 'unsupported',
-        message: 'this library does not define document settings.',
-      })
+      errors.push({ code: 'unsupported', problem: wrong('documentProblem.settings') })
     }
   }
 
   const actions = isRecord(candidate['actions']) ? candidate['actions'] : undefined
-  if (candidate['actions'] !== undefined && !actions) malformed('actions must be an object.')
+  if (candidate['actions'] !== undefined && !actions)
+    malformed(wrong('documentProblem.needsObject', { place: 'actions' }))
 
   for (const [name, action] of Object.entries(actions ?? {})) {
+    const at = { place: 'actions.' + name }
     if (!isRecord(action)) {
-      malformed('actions.' + name + ' is not an action.')
+      malformed(wrong('documentProblem.notAction', at))
       continue
     }
-    if (typeof action['name'] !== 'string') malformed('actions.' + name + ' needs a name.')
-    if (typeof action['body'] !== 'string') malformed('actions.' + name + ' needs a body.')
+    if (typeof action['name'] !== 'string') malformed(wrong('documentProblem.needsName', at))
+    if (typeof action['body'] !== 'string') malformed(wrong('documentProblem.needsBody', at))
     if (action['params'] !== undefined && !isRecord(action['params'])) {
-      malformed('actions.' + name + ' has params that are not an object.')
+      malformed(wrong('documentProblem.actionParams', at))
     }
   }
 
   const translations = candidate['translations']
   if (!isRecord(translations)) {
-    malformed('translations must be an object mapping each language tag to its bundle.')
+    malformed(wrong('documentProblem.translations'))
   } else {
     for (const [tag, bundle] of Object.entries(translations)) {
       if (!isRecord(bundle)) {
-        malformed('translations.' + tag + ' must be an object.')
+        malformed(wrong('documentProblem.needsObject', { place: 'translations.' + tag }))
         continue
       }
       for (const [key, text] of Object.entries(bundle)) {
         if (typeof text !== 'string') {
-          malformed('translations.' + tag + '.' + key + ' must be a string.')
+          const place = 'translations.' + tag + '.' + key
+          malformed(wrong('documentProblem.needsString', { place }))
         }
       }
     }
@@ -839,38 +942,43 @@ function inspectDocument(document: unknown): StructuralError[] {
 
   const visit = (value: unknown, path: string, depth = 0): void => {
     if (!isRecord(value)) {
-      malformed(path + ' is not a component node.')
+      malformed(wrong('documentProblem.notNode', { place: path }))
       return
     }
     if (depth > MAX_TREE_DEPTH) {
-      malformed(path + ' is nested deeper than this library will walk.')
+      malformed(wrong('documentProblem.tooDeep', { place: path }))
       return
     }
 
     const key = value['key']
     const type = value['type']
 
-    if (typeof type !== 'string') malformed(path + ' needs a string type.')
+    if (typeof type !== 'string') malformed(wrong('documentProblem.needsType', { place: path }))
 
     if (typeof key !== 'string') {
-      malformed(path + ' needs a string key.')
+      malformed(wrong('documentProblem.needsKey', { place: path }))
     } else if (!key.trim()) {
       errors.push({
         code: 'empty-key',
-        message:
-          'Component of type ' +
-          (typeof type === 'string' ? type : 'unknown') +
-          ' has an empty key.',
+        problem:
+          typeof type === 'string'
+            ? wrong('documentProblem.emptyKey', { type })
+            : wrong('documentProblem.emptyKeyNoType'),
       })
     } else {
       if (seen.has(key)) {
-        errors.push({ code: 'duplicate-key', message: 'Duplicate key: ' + key, key })
+        errors.push({
+          code: 'duplicate-key',
+          problem: wrong('documentProblem.duplicateKey', { key }),
+          key,
+        })
       }
       seen.add(key)
 
-      const problem = keyProblem(key)
+      const problem = whyKeyRefused(key)
       if (problem) {
-        errors.push({ code: 'invalid-key', message: 'Component ' + key + ': ' + problem, key })
+        const named = wrong('documentProblem.key', { component: key, problem })
+        errors.push({ code: 'invalid-key', problem: named, key })
       }
 
       // Not checked for uniqueness: two guarded fields may write one answer.
@@ -878,23 +986,25 @@ function inspectDocument(document: unknown): StructuralError[] {
       if (dataKey !== undefined && typeof dataKey !== 'string') {
         errors.push({
           code: 'invalid-data-key',
-          message:
-            'Component ' + key + ' has a data key that is not text: ' + JSON.stringify(dataKey),
+          problem: wrong('documentProblem.dataKeyNotText', {
+            component: key,
+            value: quoted(dataKey),
+          }),
           key,
         })
       } else if (dataKey !== undefined && !dataKey.trim()) {
         errors.push({
           code: 'empty-data-key',
-          message: 'Component ' + key + ' has an empty data key.',
+          problem: wrong('documentProblem.dataKeyEmpty', { component: key }),
           key,
         })
       } else if (dataKey !== undefined) {
         // A data key becomes a JSON Schema property name and a submitted payload key.
-        const problem = keyProblem(dataKey)
+        const problem = whyKeyRefused(dataKey)
         if (problem) {
           errors.push({
             code: 'invalid-data-key',
-            message: 'Component ' + key + ' has an invalid data key: ' + problem,
+            problem: wrong('documentProblem.dataKey', { component: key, problem }),
             key,
           })
         }
@@ -908,7 +1018,7 @@ function inspectDocument(document: unknown): StructuralError[] {
     const children = value['children']
     if (children === undefined) return
     if (!Array.isArray(children)) {
-      malformed(path + '.children must be an array.')
+      malformed(wrong('documentProblem.needsArray', { place: path + '.children' }))
       return
     }
     children.forEach((child, index) =>
@@ -917,47 +1027,48 @@ function inspectDocument(document: unknown): StructuralError[] {
   }
 
   const visitShape = (node: Record<string, unknown>, key: string, path: string): void => {
-    const where = (what: string): string => what + ' on ' + key
+    const where = ({ phrase, path }: Place): { place: Place } => ({
+      place: { phrase: phrase + ' on ' + key, path: key + '.' + path },
+    })
 
-    const oneOf = (value: unknown, allowed: ReadonlySet<string>, what: string): boolean => {
+    const oneOf = (value: unknown, allowed: ReadonlySet<string>, what: Place): boolean => {
       if (typeof value === 'string' && allowed.has(value)) return true
       unlisted(
         value,
-        where(what) +
-          ' is ' +
-          JSON.stringify(value) +
-          ', which is not one of ' +
-          [...allowed].join(', ') +
-          '.',
+        wrong('documentProblem.unlisted', {
+          ...where(what),
+          value: quoted(value),
+          allowed: [...allowed].join(', '),
+        }),
       )
       return false
     }
 
-    const text = (value: unknown, what: string): void => {
-      if (typeof value !== 'string') malformed(where(what) + ' must be text.')
+    const text = (value: unknown, what: Place): void => {
+      if (typeof value !== 'string') malformed(wrong('documentProblem.needsText', where(what)))
     }
 
-    const binding = (value: unknown, what: string): void => {
+    const binding = (value: unknown, what: Place): void => {
       if (value === undefined) return
       if (!isRecord(value)) {
-        malformed(where(what) + ' must be an object.')
+        malformed(wrong('documentProblem.needsObject', where(what)))
         return
       }
-      if (!oneOf(value['kind'], BINDING_KINDS, what + "'s kind")) return
+      if (!oneOf(value['kind'], BINDING_KINDS, within(what, "'s kind", '.kind'))) return
 
       switch (value['kind']) {
         case 'static':
           // Unconstrained on purpose: the kit decides what a static value means.
-          if (!('value' in value)) malformed(where(what) + ' is static with no value.')
+          if (!('value' in value)) malformed(wrong('documentProblem.noValue', where(what)))
           return
         case 'computed':
-          text(value['expression'], what + "'s expression")
+          text(value['expression'], within(what, "'s expression", '.expression'))
           return
         case 'i18n':
-          text(value['key'], what + "'s key")
+          text(value['key'], within(what, "'s key", '.key'))
           return
         case 'condition':
-          condition(value['condition'], what + "'s condition")
+          condition(value['condition'], within(what, "'s condition", '.condition'))
           return
         /*
          * `condition` stays its own case: a new kind added to the union passes
@@ -968,16 +1079,17 @@ function inspectDocument(document: unknown): StructuralError[] {
       }
     }
 
-    const operand = (value: unknown, what: string): void => {
+    const operand = (value: unknown, what: Place): void => {
       if (!isRecord(value)) {
-        malformed(where(what) + ' must be an object.')
+        malformed(wrong('documentProblem.needsObject', where(what)))
         return
       }
-      if (!oneOf(value['kind'], OPERAND_KINDS, what + "'s kind")) return
+      if (!oneOf(value['kind'], OPERAND_KINDS, within(what, "'s kind", '.kind'))) return
 
       if (value['kind'] === 'ref') {
-        text(value['dataKey'], what + "'s data key")
-        if (value['scope'] !== undefined) oneOf(value['scope'], ROW_SCOPES, what + "'s scope")
+        text(value['dataKey'], within(what, "'s data key", '.dataKey'))
+        if (value['scope'] !== undefined)
+          oneOf(value['scope'], ROW_SCOPES, within(what, "'s scope", '.scope'))
         return
       }
       if (value['kind'] === 'context') {
@@ -988,43 +1100,46 @@ function inspectDocument(document: unknown): StructuralError[] {
          */
         const path = value['path']
         if (typeof path !== 'string' || path === '') {
-          malformed(where(what + "'s path") + ' must be a path the host can hold.')
+          malformed(wrong('documentProblem.needsPath', where(within(what, "'s path", '.path'))))
         }
       }
       // A literal holds any JSON, including none: `{ kind: 'literal' }` reads as
       // undefined, which is what an unanswered field reads as too.
     }
 
-    const condition = (value: unknown, what: string, depth = 0): void => {
+    const condition = (value: unknown, what: Place, depth = 0): void => {
       if (!isRecord(value)) {
-        malformed(where(what) + ' must be an object.')
+        malformed(wrong('documentProblem.needsObject', where(what)))
         return
       }
 
       if (depth > MAX_CONDITION_DEPTH) {
-        malformed(where(what) + ' is nested deeper than this library will walk.')
+        malformed(wrong('documentProblem.tooDeep', where(what)))
         return
       }
       const op = value['op']
-      if (!oneOf(op, CONDITION_OPS, what + "'s operator")) return
+      if (!oneOf(op, CONDITION_OPS, within(what, "'s operator", '.op'))) return
 
       if (op === 'and' || op === 'or') {
         const inner = value['conditions']
         if (!Array.isArray(inner)) {
-          malformed(where(what) + ' must hold a list of conditions.')
+          malformed(wrong('documentProblem.needsConditions', where(what)))
           return
         }
-        inner.forEach((each, i) => condition(each, what + '[' + String(i) + ']', depth + 1))
+        inner.forEach((each, i) => {
+          const at = '[' + String(i) + ']'
+          condition(each, within(what, at, '.conditions' + at), depth + 1)
+        })
         return
       }
       if (op === 'not') {
-        condition(value['condition'], what + "'s inner condition", depth + 1)
+        condition(value['condition'], within(what, "'s inner condition", '.condition'), depth + 1)
         return
       }
       if (op === 'in' || op === 'notIn') {
-        operand(value['value'], what + "'s subject")
+        operand(value['value'], within(what, "'s subject", '.value'))
         if (!Array.isArray(value['options'])) {
-          malformed(where(what) + ' must hold a list of options.')
+          malformed(wrong('documentProblem.needsOptions', where(what)))
         }
         return
       }
@@ -1036,34 +1151,35 @@ function inspectDocument(document: unknown): StructuralError[] {
         op === 'lt' ||
         op === 'lte'
       ) {
-        operand(value['left'], what + "'s left side")
-        operand(value['right'], what + "'s right side")
+        operand(value['left'], within(what, "'s left side", '.left'))
+        operand(value['right'], within(what, "'s right side", '.right'))
         return
       }
-      operand(value['value'], what + "'s subject")
+      operand(value['value'], within(what, "'s subject", '.value'))
     }
 
     const props = node['props']
     if (!isRecord(props)) {
-      malformed(path + '.props must be an object.')
+      malformed(wrong('documentProblem.needsObject', { place: path + '.props' }))
     } else {
-      for (const [name, value] of Object.entries(props)) binding(value, 'property ' + name)
+      for (const [name, value] of Object.entries(props))
+        binding(value, { phrase: 'property ' + name, path: 'props.' + name })
     }
 
-    binding(node['renderWhen'], 'renderWhen')
+    binding(node['renderWhen'], { phrase: 'renderWhen', path: 'renderWhen' })
 
     const css = node['css']
     if (css !== undefined) {
       if (!isRecord(css)) {
-        malformed(where('css') + ' must be an object keyed by device.')
+        malformed(wrong('documentProblem.css', where({ phrase: 'css', path: 'css' })))
       } else {
         for (const [device, declarations] of Object.entries(css)) {
-          oneOf(device, DEVICES, 'a css device')
+          oneOf(device, DEVICES, { phrase: 'a css device', path: 'css' })
           /*
            * Text only. Safety is `safeDeclarations`' job at render time: refusing
            * unsafe CSS here would stop the Style tab opening the document to fix it.
            */
-          text(declarations, 'the css for ' + device)
+          text(declarations, { phrase: 'the css for ' + device, path: 'css.' + device })
         }
       }
     }
@@ -1071,30 +1187,32 @@ function inspectDocument(document: unknown): StructuralError[] {
     const schema = node['schema']
     if (schema === undefined) return
     if (!isRecord(schema)) {
-      malformed(path + '.schema must be an object.')
+      malformed(wrong('documentProblem.needsObject', { place: path + '.schema' }))
       return
     }
 
-    oneOf(schema['type'], FIELD_TYPES, "the field's data type")
+    oneOf(schema['type'], FIELD_TYPES, { phrase: "the field's data type", path: 'schema.type' })
     if (schema['autoValidate'] !== undefined && typeof schema['autoValidate'] !== 'boolean') {
-      malformed(where('autoValidate') + ' must be true or false.')
+      const what = { phrase: 'autoValidate', path: 'schema.autoValidate' }
+      malformed(wrong('documentProblem.needsYesNo', where(what)))
     }
 
     const validations = schema['validations']
     if (validations === undefined) return
     if (!Array.isArray(validations)) {
-      malformed(path + '.schema.validations must be an array.')
+      malformed(wrong('documentProblem.needsArray', { place: path + '.schema.validations' }))
       return
     }
 
-    for (const rule of validations) {
+    for (const [index, rule] of validations.entries()) {
       if (!isRecord(rule)) {
-        malformed(path + '.schema.validations holds an entry that is not a rule.')
+        malformed(wrong('documentProblem.notRule', { place: path + '.schema.validations' }))
         continue
       }
 
-      const named = 'rule ' + JSON.stringify(rule['key'])
-      if (!oneOf(rule['key'], RULE_KEYS, 'a rule key')) continue
+      const at = 'schema.validations[' + String(index) + ']'
+      const named: Place = { phrase: 'rule ' + quoted(rule['key']), path: at }
+      if (!oneOf(rule['key'], RULE_KEYS, { phrase: 'a rule key', path: at + '.key' })) continue
 
       /*
        * A wrong parameter type does not say so at run time: a bound that is not
@@ -1109,28 +1227,33 @@ function inspectDocument(document: unknown): StructuralError[] {
         k === 'min' ||
         k === 'max'
       ) {
-        if (typeof rule['value'] !== 'number') malformed(where(named) + ' needs a number.')
+        if (typeof rule['value'] !== 'number') {
+          malformed(wrong('documentProblem.needsNumber', where(named)))
+        }
       } else if (k === 'pattern') {
-        text(rule['value'], named + "'s pattern")
+        text(rule['value'], within(named, "'s pattern", '.value'))
       } else if (k === 'matches' || k === 'after') {
-        text(rule['field'], named + "'s field")
-        if (rule['scope'] !== undefined) oneOf(rule['scope'], ROW_SCOPES, named + "'s scope")
+        text(rule['field'], within(named, "'s field", '.field'))
+        if (rule['scope'] !== undefined)
+          oneOf(rule['scope'], ROW_SCOPES, within(named, "'s scope", '.scope'))
       } else if (k === 'custom') {
-        text(rule['expression'], named + "'s expression")
+        text(rule['expression'], within(named, "'s expression", '.expression'))
       }
 
       if (rule['message'] !== undefined) {
-        if (typeof rule['message'] === 'string') text(rule['message'], named + "'s message")
-        else binding(rule['message'], named + "'s message")
+        const message = within(named, "'s message", '.message')
+        if (typeof rule['message'] === 'string') text(rule['message'], message)
+        else binding(rule['message'], message)
       }
-      binding(rule['when'], named + "'s guard")
+      binding(rule['when'], within(named, "'s guard", '.when'))
     }
   }
 
   const visitEvents = (events: unknown, key: string, path: string): void => {
     if (events === undefined) return
+    const at = { place: path + '.events' }
     if (!isRecord(events)) {
-      malformed(path + '.events must be an object.')
+      malformed(wrong('documentProblem.needsObject', at))
       return
     }
 
@@ -1138,47 +1261,42 @@ function inspectDocument(document: unknown): StructuralError[] {
       if (!EVENT_NAMES.has(event)) {
         unlisted(
           event,
-          'Component ' +
-            key +
-            ' subscribes to ' +
-            JSON.stringify(event) +
-            ', which is not an event this library raises.',
+          wrong('documentProblem.unknownEvent', { component: key, event: quoted(event) }),
         )
         continue
       }
       if (!Array.isArray(refs)) {
-        malformed(path + '.events must map each event to an array.')
+        malformed(wrong('documentProblem.eventsNotLists', at))
         continue
       }
       for (const ref of refs) {
         if (!isRecord(ref)) {
-          malformed(path + '.events contains an entry that is not an action reference.')
+          malformed(wrong('documentProblem.notReference', at))
           continue
         }
         const name = ref['name']
         if (typeof name !== 'string') {
-          malformed(path + '.events holds an action reference with no name.')
+          malformed(wrong('documentProblem.referenceNoName', at))
           continue
         }
         if (ref['params'] !== undefined && !isRecord(ref['params'])) {
-          malformed(path + '.events contains an action reference whose params are not an object.')
+          malformed(wrong('documentProblem.referenceParams', at))
         }
         if (!ACTION_REF_TYPES.has(ref['type'] as string)) {
           unlisted(
             ref['type'],
-            'Component ' +
-              key +
-              ' references ' +
-              name +
-              ' as ' +
-              JSON.stringify(ref['type']) +
-              ', which is neither code nor builtin.',
+            wrong('documentProblem.referenceType', {
+              component: key,
+              action: name,
+              value: quoted(ref['type']),
+            }),
           )
           continue
         }
         if (ref['type'] === 'builtin') {
           if (!BUILTIN_ACTIONS.has(name)) {
-            unlisted(name, 'Component ' + key + ' references unknown built-in action ' + name + '.')
+            const values = { component: key, action: name }
+            unlisted(name, wrong('documentProblem.unknownBuiltIn', values))
           }
           continue
         }
@@ -1186,7 +1304,7 @@ function inspectDocument(document: unknown): StructuralError[] {
         if (!actions || !Object.hasOwn(actions, name)) {
           errors.push({
             code: 'unknown-action',
-            message: 'Component ' + key + ' references undefined action ' + name + '.',
+            problem: wrong('documentProblem.unknownAction', { component: key, action: name }),
             key,
           })
         }
@@ -1200,50 +1318,53 @@ function inspectDocument(document: unknown): StructuralError[] {
   if (isRecord(rootNode)) {
     // A node is a container only while it has a children array; insertNode adds nothing to one without.
     if (rootNode['children'] === undefined) {
-      malformed('root needs a children array, even an empty one.')
+      malformed(wrong('documentProblem.rootChildren'))
     }
     for (const found of rowScopeProblems(rootNode as unknown as ComponentNode)) {
-      errors.push({ code: 'row-scope', message: found.problem, key: found.key })
+      errors.push({ code: 'row-scope', ...found })
     }
   }
 
   const languages = candidate['languages']
   if (!Array.isArray(languages)) {
-    malformed('languages must be an array.')
+    malformed(wrong('documentProblem.needsArray', { place: 'languages' }))
     return errors
   }
 
   const tags = languages.map((language) => {
     if (!isRecord(language)) return undefined
     const code = language['code']
-    const coded = typeof code === 'string' && code !== ''
-    const which = coded ? 'language ' + code : 'a language with no code'
+    const named = typeof code === 'string' && code !== '' ? { language: code } : undefined
 
     // What `isLanguage` refuses, this refuses: a language it dropped would load and then not exist.
     if (language['dialect'] !== undefined && typeof language['dialect'] !== 'string') {
-      malformed(which + ' has a dialect that is not text.')
-    }
-    if (typeof language['name'] !== 'string') malformed('every language needs a name.')
-    if (!BIDI.has(language['bidi'] as string)) {
-      unlisted(
-        language['bidi'],
-        which +
-          ' is ' +
-          JSON.stringify(language['bidi']) +
-          ', and a language reads left to right or right to left.',
+      malformed(
+        named ? wrong('documentProblem.dialect', named) : wrong('documentProblem.dialectNoCode'),
       )
     }
-    return coded ? languageTag(language as unknown as Language) : undefined
+    if (typeof language['name'] !== 'string') malformed(wrong('documentProblem.languageNames'))
+    if (!BIDI.has(language['bidi'] as string)) {
+      const value = quoted(language['bidi'])
+      unlisted(
+        language['bidi'],
+        named
+          ? wrong('documentProblem.direction', { ...named, value })
+          : wrong('documentProblem.directionNoCode', { value }),
+      )
+    }
+    return named ? languageTag(language as unknown as Language) : undefined
   })
 
-  if (tags.some((tag) => tag === undefined)) malformed('every language needs a code, as text.')
+  if (tags.some((tag) => tag === undefined)) malformed(wrong('documentProblem.languageCodes'))
 
   const named = tags.filter((tag): tag is string => tag !== undefined)
 
   if (!named.includes(candidate['defaultLanguage'] as string)) {
     errors.push({
       code: 'unknown-language',
-      message: 'defaultLanguage ' + String(candidate['defaultLanguage']) + ' is not in languages.',
+      problem: wrong('documentProblem.defaultLanguage', {
+        language: String(candidate['defaultLanguage']),
+      }),
     })
   }
 
@@ -1251,10 +1372,15 @@ function inspectDocument(document: unknown): StructuralError[] {
 }
 
 /** Never throws, even on unreadable objects. */
-export function validateDocument(document: unknown): StructuralError[] {
+export function documentProblems(document: unknown): DocumentProblem[] {
   try {
     return inspectDocument(document)
   } catch {
-    return [{ code: 'malformed', message: 'The form document could not be read safely.' }]
+    return [{ code: 'malformed', problem: wrong('documentProblem.unsafe') }]
   }
+}
+
+/** Never throws, even on unreadable objects. */
+export function validateDocument(document: unknown): StructuralError[] {
+  return documentProblems(document).map(toStructuralError)
 }

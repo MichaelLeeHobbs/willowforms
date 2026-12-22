@@ -4,6 +4,8 @@
  */
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, labelOf, rulesOf } from './nodes.js'
+import { problemText, problemsOf } from './problems.js'
+import type { Problem } from './problems.js'
 import { FIELD_TYPES, flatten, walk } from './tree.js'
 import {
   dateBoundsOf,
@@ -66,10 +68,24 @@ function readableRulesOf(node: ComponentNode): ValidationRule[] {
   return rulesOf(node).filter(isReadableRule)
 }
 
-const UNREADABLE = 'an unreadable rule'
-const UNREADABLE_TYPE = 'an unreadable data type'
+export const SCHEMA_LOSSES = {
+  'schemaLoss.rule': 'an unreadable rule',
+  'schemaLoss.type': 'an unreadable data type',
+  'schemaLoss.earliest': 'an earliest date',
+  'schemaLoss.latest': 'a latest date',
+  'schemaLoss.replaced': 'a schema for {dataKey}',
+} as const
+
+const lost = problemsOf(SCHEMA_LOSSES)
+
 /** JSON Schema's `minimum` and `maximum` apply only to numbers, and it has none for a date. */
-const DATE_BOUND_LOSSES = { min: 'an earliest date', max: 'a latest date' } as const
+const DATE_BOUND_LOSSES = { min: lost('schemaLoss.earliest'), max: lost('schemaLoss.latest') }
+
+interface SchemaLoss {
+  key: string
+  /** A rule's key, or what the export leaves out that is no rule. */
+  rule: string | Problem
+}
 
 /**
  * Asks the running engine, as ajv's default `u` flag does, so it is only as strict as that engine.
@@ -204,7 +220,14 @@ function conditionalKeys(root: ComponentNode): Set<string> {
  * and a date field's own bounds, `an earliest date` and `a latest date`.
  */
 export function unexportableRules(document: FormDocument): { key: string; rule: string }[] {
-  const lossy: { key: string; rule: string }[] = []
+  return schemaLosses(document).map(({ key, rule }) => ({
+    key,
+    rule: typeof rule === 'string' ? rule : problemText(rule),
+  }))
+}
+
+export function schemaLosses(document: FormDocument): SchemaLoss[] {
+  const lossy: SchemaLoss[] = []
   const conditional = conditionalKeys(document.root)
 
   const STRING_RULES = new Set(['pattern', 'email', 'uuid'])
@@ -216,7 +239,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
 
     // The form refuses every answer but an empty one, and the export writes `string`.
     if (node.schema && !FIELD_TYPES.has(node.schema.type)) {
-      lossy.push({ key: node.key, rule: UNREADABLE_TYPE })
+      lossy.push({ key: node.key, rule: lost('schemaLoss.type') })
     }
     for (const bound of dateBoundsOf(node)) {
       lossy.push({ key: node.key, rule: DATE_BOUND_LOSSES[bound] })
@@ -224,7 +247,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
 
     for (const rule of rulesOf(node)) {
       if (!isReadableRule(rule)) {
-        lossy.push({ key: node.key, rule: UNREADABLE })
+        lossy.push({ key: node.key, rule: lost('schemaLoss.rule') })
         continue
       }
       if (!hasUsableParameter(rule)) {
@@ -290,11 +313,7 @@ export function unexportableRules(document: FormDocument): { key: string; rule: 
  * Schema property is one property, so in each object the last node `objectFor`
  * visits wins and the earlier ones are lost. A row is an object of its own.
  */
-function sharedDataKeys(
-  scope: ComponentNode,
-  lossy: { key: string; rule: string }[],
-  from = 0,
-): void {
+function sharedDataKeys(scope: ComponentNode, lossy: SchemaLoss[], from = 0): void {
   if (!scope || typeof scope !== 'object') return
   const owner = new Map<string, string>()
   const visit = (node: ComponentNode, depth: number): void => {
@@ -305,7 +324,8 @@ function sharedDataKeys(
     }
     const dataKey = dataKeyOf(node)
     const earlier = owner.get(dataKey)
-    if (earlier !== undefined) lossy.push({ key: earlier, rule: 'a schema for ' + dataKey })
+    if (earlier !== undefined)
+      lossy.push({ key: earlier, rule: lost('schemaLoss.replaced', { dataKey }) })
     owner.set(dataKey, node.key)
     if (isRowScope(node)) {
       sharedDataKeys(node, lossy, depth)
