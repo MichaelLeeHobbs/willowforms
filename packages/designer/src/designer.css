@@ -1363,8 +1363,8 @@
 }
 
 /*
- * A sanctioned reach into the form. `scrollbar-*` inherit, so without this the surface's chrome
- * scrollbars would reach scrollable regions the kit renders, and the form's own box.
+ * A sanctioned reach into the form. `scrollbar-color` inherits, so without this the surface's
+ * scrollbar colours would reach scrollable regions the kit renders, and the form's own box.
  */
 .fs-canvas__surface [data-fs-form],
 .fs-canvas__surface [data-fs-key] {

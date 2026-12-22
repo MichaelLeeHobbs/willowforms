@@ -217,10 +217,10 @@ transparent track so the thumb sits directly on the surface below it. `scrollbar
 `scrollbar-color` carry it, and the `::-webkit-scrollbar` rules say the same thing to browsers that never
 shipped those. `test/contrast.test.ts` holds the thumb at 3:1 against all three surfaces it can land on.
 
-The interesting part is what it took to stay inside invariant 3. Both standard properties **inherit**, so
-setting them on the canvas surface pushes the designer's scrollbars into any scrollable region the kit
+The interesting part is what it took to stay inside invariant 3. `scrollbar-color` **inherits**, so
+setting it on the canvas surface pushes the designer's scrollbar colours into any scrollable region the kit
 renders inside the form: a dark designer wrapped around a light form would have given that form dark
-scrollbars. `.fs-canvas__surface [data-fs-key]`, with `[data-fs-form]` for the box a styled form scrolls in, resets both to `auto`, which is the second rule in the
+scrollbars. `.fs-canvas__surface [data-fs-key]`, with `[data-fs-form]` round the box a styled form scrolls in, resets it and `scrollbar-width` to `auto`, which is the second rule in the
 stylesheet that reaches into a kit component and, like the first, exists to give the component something
 back rather than to style it. `designer.css.test.ts` pins each exception to the exact properties it may
 declare, so neither can quietly grow a `background`.

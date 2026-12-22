@@ -147,8 +147,8 @@ nonce the page's policy names.
 
 The renderer writes that element's text through `innerHTML`, because React 18 escapes a text child in server HTML. A page that enforces Trusted Types with `require-trusted-types-for 'script'` therefore needs a default policy that allows it.
 
-The form is one `<div data-fs-form>` holding the root component. When the document carries `css`, that element
-keeps the form's drawing inside its own box and scrolls content wider than it (see
+The form is one `<div data-fs-form>`, holding one plain `<div>` that holds the root component. When the document carries `css`, the inner
+one keeps the form's drawing inside its own box and scrolls content wider than it (see
 [06-inspector.md](06-inspector.md#it-applies-to-the-components-own-element-only)).
 
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`

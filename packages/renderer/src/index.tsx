@@ -874,10 +874,17 @@ type EventInputs = Pick<
 /**
  * Keeps a styled form inside its own box, whatever its authored positions, margins and shadows ask
  * for: painting stops at the form's edge, and wider content scrolls there. In the stylesheet that
- * carries the authored styling, so a CSP that drops one drops both. A scrolling box in a host's flex
- * column could otherwise shrink to nothing, hence the minimum.
+ * carries the authored styling, so a CSP that drops one drops both.
+ *
+ * Two boxes, because Firefox ignores `min-height: min-content` and a box that scrolls can then shrink to
+ * nothing in a host's flex column. The outer one does not scroll, so it keeps the form's height there; the
+ * inner one may shrink, so where the host limits the outer one's height the form scrolls instead of
+ * painting over what follows. `:where` lets the host's own rules win on the outer one, `display: none`
+ * included, unless they are in a cascade layer.
  */
-const CONTAINED = '[data-fs-contained]{contain:paint;overflow:auto;min-height:min-content}\n'
+const CONTAINED =
+  ':where([data-fs-contained]){display:flex;flex-direction:column;min-width:0;min-height:min-content}\n' +
+  '[data-fs-contained]>*{flex:1 1 auto;min-height:0;contain:paint;overflow:auto}\n'
 
 export function FormRenderer({
   document,
@@ -1084,19 +1091,22 @@ export function FormRenderer({
         />
       )}
       {/*
-       * Drawn for an unstyled form too: adding it later would remount every field. A styled one
-       * scrolls here, so it takes the form's direction: a box scrolls only towards its own end.
+       * Both boxes are drawn for an unstyled form too: adding one later would remount every field. A
+       * styled form scrolls in the inner one, so it needs the form's direction: a box scrolls only
+       * towards its own end.
        */}
       <div
         ref={form}
         data-fs-form=""
         {...(sheet ? { 'data-fs-contained': '', ...(dir === undefined ? {} : { dir }) } : {})}
       >
-        <DensityCtx.Provider value={undefined}>
-          <HiddenCtx.Provider value={false}>
-            <RenderNode node={document.root} />
-          </HiddenCtx.Provider>
-        </DensityCtx.Provider>
+        <div>
+          <DensityCtx.Provider value={undefined}>
+            <HiddenCtx.Provider value={false}>
+              <RenderNode node={document.root} />
+            </HiddenCtx.Provider>
+          </DensityCtx.Provider>
+        </div>
       </div>
     </Ctx.Provider>
   )
