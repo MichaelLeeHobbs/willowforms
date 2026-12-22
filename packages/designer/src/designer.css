@@ -1435,6 +1435,14 @@
   background: var(--fs-danger);
 }
 
+.fs-selection__move.is-up .fs-icon {
+  transform: rotate(-90deg);
+}
+
+.fs-selection__move.is-down .fs-icon {
+  transform: rotate(90deg);
+}
+
 .fs-selection__toolbar .fs-icon {
   color: inherit;
 }
