@@ -233,6 +233,41 @@ describe('a size that a shorthand sets', () => {
   })
 })
 
+describe('stored styling with a quote left open', () => {
+  const css = { any: 'font-size: 12px; font-family: "Arial' }
+  const openStyle = (): ReturnType<typeof open> => open('Style', { ...field(), css })
+
+  it.each([
+    ['size', 'Component width', '20'],
+    ['color', 'Text color', 'blue'],
+  ])('keeps a refused %s in its box and says why', (_what, label, typed) => {
+    const { latest } = openStyle()
+    const box = screen.getByLabelText<HTMLInputElement>(label)
+
+    fireEvent.change(box, { target: { value: typed } })
+    fireEvent.blur(box)
+
+    expect(box.value).toBe(typed)
+    expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Close the quotes and brackets in Advanced CSS first.',
+    )
+    expect(latest().root.children?.[0]?.css).toEqual(css)
+
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(box.value).toBe('')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps showing the stored unit when another is refused', () => {
+    openStyle()
+    const unit = screen.getByLabelText<HTMLSelectElement>('Text size unit')
+
+    fireEvent.change(unit, { target: { value: 'rem' } })
+
+    expect(unit.value).toBe('px')
+  })
+})
+
 describe('stored styling that is refused', () => {
   it('says beside the CSS box that it is not applied', () => {
     open('Style', { ...field(), css: { any: 'color: red }' } })

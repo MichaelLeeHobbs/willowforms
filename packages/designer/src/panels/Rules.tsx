@@ -252,6 +252,15 @@ export function Rules({ api }: RulesProps): ReactNode {
   const comparable: KeyScopes = scopes.row
     ? { form: scopes.form, row: withoutOwn(scopes.row, node) }
     : { form: withoutOwn(scopes.form, node) }
+  const firstCompared = firstOf(comparable)
+  const ruleOption = ({ key, label }: RuleDef): ReactNode => {
+    const lacksField = isComparison(key) && !firstCompared
+    return (
+      <option key={key} value={key} disabled={lacksField}>
+        {label + (lacksField ? ' (needs another field)' : '')}
+      </option>
+    )
+  }
 
   return (
     <div className="fs-rules">
@@ -362,15 +371,8 @@ export function Rules({ api }: RulesProps): ReactNode {
           onChange={(e) => {
             const key = e.target.value as ValidationKey
             if (!key) return
-            if (key === 'matches' || key === 'after') {
-              const rowField = comparable.row?.[0]
-              const formField = comparable.form[0] ?? ''
-              write({
-                validations: [
-                  ...stored,
-                  rowField ? { key, field: rowField, scope: 'row' } : { key, field: formField },
-                ],
-              })
+            if (isComparison(key)) {
+              if (firstCompared) write({ validations: [...stored, { key, ...firstCompared }] })
               return
             }
             write({ validations: [...stored, makeRule(key)] })
@@ -387,12 +389,14 @@ export function Rules({ api }: RulesProps): ReactNode {
   )
 }
 
-function ruleOption({ key, label }: RuleDef): ReactNode {
-  return (
-    <option key={key} value={key}>
-      {label}
-    </option>
-  )
+function firstOf({ form, row }: KeyScopes): { field: string; scope?: 'row' } | undefined {
+  const [inRow] = row ?? []
+  if (inRow !== undefined) return { field: inRow, scope: 'row' }
+  return form[0] === undefined ? undefined : { field: form[0] }
+}
+
+function isComparison(key: ValidationKey): key is 'matches' | 'after' {
+  return key === 'matches' || key === 'after'
 }
 
 function UnrecognisedRow({

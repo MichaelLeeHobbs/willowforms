@@ -559,6 +559,22 @@ describe('rules editor', () => {
       expect(offered()).toEqual(['form:', 'form:end'])
     })
 
+    it('cannot be asked for while the form has no other field', async () => {
+      const { selectRow, openRules } = setup()
+
+      await selectRow('email')
+      await openRules()
+
+      const disabled = within(screen.getByLabelText('Add a rule'))
+        .getAllByRole<HTMLOptionElement>('option')
+        .filter((option) => option.disabled)
+        .map((option) => option.textContent)
+      expect(disabled).toEqual([
+        'Matches field (needs another field)',
+        'After field (needs another field)',
+      ])
+    })
+
     it('is shown when a stored rule names the field itself', async () => {
       const { selectRow, openRules } = setup([{ key: 'after', field: 'email' }])
 
@@ -620,7 +636,14 @@ describe('rules editor', () => {
   })
 
   it('CONF-RULE-04: offers all fourteen rules, those for other data types apart', async () => {
-    const { user, selectRow, openRules } = setup()
+    const document = makeDocument()
+    document.root.children?.push({
+      key: 'password',
+      type: 'Field',
+      props: {},
+      schema: { type: 'string' },
+    })
+    const { user, selectRow, openRules } = setup([], document)
     await selectRow('email')
     await openRules()
     const names = (type: string): string[] => {
