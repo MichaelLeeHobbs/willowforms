@@ -40,7 +40,7 @@ export const KEY_PROBLEMS = {
     'A key must start with a letter or underscore and hold only letters, numbers and underscores. Expressions are JavaScript, so a hyphen in a key reads as a subtraction.',
 } as const
 
-const refused = problemsOf(KEY_PROBLEMS)
+const refused = /* @__PURE__ */ problemsOf(KEY_PROBLEMS)
 
 export function whyKeyRefused(key: unknown): Problem | undefined {
   if (typeof key !== 'string') return refused('keyProblem.notText')

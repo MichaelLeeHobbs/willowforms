@@ -438,7 +438,7 @@ typed through the panel — and it is not the same string as its trimmed twin an
 rename of the same field would produce the trimmed one. Two components could otherwise hold what
 everything downstream treats as one name, with the duplicate check unable to see it.
 
-`keyProblem(key)` returns the reason or nothing. Four callers hand it to somebody: `renameNode` and `setNodeDataKey` return it as their reason, and the hook's `renameKey` and `setDataKey` give it back for the Properties panel to show, the Settings tab shows it against a new code action's name, and `validateDocument` reports `invalid-key`
+`keyProblem(key)` returns the reason or nothing. Four callers hand it to somebody: `renameNode` and `setNodeDataKey` return it as their reason, and the hook's `renameKey` and `setDataKey` pass that on, the Settings tab shows it against a new code action's name, and `validateDocument` reports `invalid-key`
 or `invalid-data-key` against a pasted document. One rule decides all four, so a rename, a data key, an
 action name and a paste are judged the same way.
 

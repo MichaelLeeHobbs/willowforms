@@ -76,7 +76,7 @@ export const SCHEMA_LOSSES = {
   'schemaLoss.replaced': 'a schema for {dataKey}',
 } as const
 
-const lost = problemsOf(SCHEMA_LOSSES)
+const lost = /* @__PURE__ */ problemsOf(SCHEMA_LOSSES)
 
 /** JSON Schema's `minimum` and `maximum` apply only to numbers, and it has none for a date. */
 const DATE_BOUND_LOSSES = { min: lost('schemaLoss.earliest'), max: lost('schemaLoss.latest') }

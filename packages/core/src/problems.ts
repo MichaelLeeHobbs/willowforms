@@ -19,7 +19,10 @@ export type PlaceholdersIn<Text> = Text extends `${string}{${infer Name}}${infer
   ? Name | PlaceholdersIn<Rest>
   : never
 
-/** Each module keeps its own table, so that a page with only the renderer loads only what it says. */
+/**
+ * Each module keeps its own table, so that a page with only the renderer loads only what it says. Mark
+ * each call `@__PURE__`: esbuild keeps a call it cannot see through, and the table with it.
+ */
 export const problemsOf =
   <const Table extends Readonly<Record<string, string>>>(table: Table) =>
   <Reason extends keyof Table & string>(
