@@ -4,7 +4,14 @@ import { MAX_CONTEXT_VALUES } from './context.js'
 import { createDocument } from './factory.js'
 import { prepareDocument } from './prepare.js'
 import type { PrepareOptions, PreparedDocument, SubmitResult } from './prepare.js'
-import type { ComponentNode, Condition, FormDocument, JsonValue, PropValue } from './types.js'
+import type {
+  ComponentNode,
+  Condition,
+  FormDocument,
+  JsonValue,
+  Operand,
+  PropValue,
+} from './types.js'
 import type { Evaluator } from './validation.js'
 
 const field = (key: string, extra: Partial<ComponentNode> = {}): ComponentNode => ({
@@ -107,13 +114,59 @@ describe('prepareDocument, on a document it takes', () => {
     })
   })
 
+  it('checks a page for unlisted steps whatever the document calls its own', () => {
+    const last: Condition = { ...stepIs, right: { kind: 'literal', value: 'another step' } }
+    const { submit } = preparedFrom(
+      documentWith(
+        { ...onStep(last, field('name')), key: 'last' },
+        step('another step.', 1),
+        onStep(
+          {
+            op: 'notIn',
+            value: { kind: 'context', path: 'step' },
+            options: ['another step', 'another step.'],
+          },
+          field('city'),
+        ),
+      ),
+    )
+
+    expect(codes(submit({ name: 'Ada' }))).toEqual({ city: 'required' })
+  })
+
+  const theStep: Operand = { kind: 'context', path: 'step' }
+  const insideStep: Operand = { kind: 'context', path: 'step.id' }
+  const answer: Operand = { kind: 'ref', dataKey: 'name' }
+  const plan: Operand = { kind: 'context', path: 'plan' }
+  const one: Operand = { kind: 'literal', value: 1 }
+  const comparing = (
+    op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte',
+    left: Operand,
+    right: Operand,
+  ): Condition => ({ op, left, right })
+  const ORDERS = ['gt', 'gte', 'lt', 'lte'] as const
+  const STATES = ['empty', 'notEmpty', 'truthy', 'falsy'] as const
+
   it.each<[string, Condition]>([
-    ['order', { ...stepIs, op: 'gt', right: { kind: 'literal', value: 1 } }],
-    ['an answer', { ...stepIs, right: { kind: 'ref', dataKey: 'name' } }],
-    ['whether there is one', { op: 'truthy', value: { kind: 'context', path: 'step' } }],
-    ['a value inside it', { ...stepIs, left: { kind: 'context', path: 'step.id' } }],
-    ['order, inside a group', { op: 'and', conditions: [stepIs, { ...stepIs, op: 'lte' }] }],
-  ])('VAL-SRV-11: refuses a document that tells steps apart by %s', (_what, condition) => {
+    ...ORDERS.map((op): [string, Condition] => ['step ' + op + ' 1', comparing(op, theStep, one)]),
+    ...ORDERS.map((op): [string, Condition] => ['1 ' + op + ' step', comparing(op, one, theStep)]),
+    ...STATES.map((op): [string, Condition] => ['step ' + op, { op, value: theStep }]),
+    ['step eq an answer', comparing('eq', theStep, answer)],
+    ['an answer ne step', comparing('ne', answer, theStep)],
+    ['step.id eq 1', comparing('eq', insideStep, one)],
+    ['1 ne step.id', comparing('ne', one, insideStep)],
+    ['step.id in a list', { op: 'in', value: insideStep, options: ['who'] }],
+    ['step.id not in a list', { op: 'notIn', value: insideStep, options: ['who'] }],
+    ['not (step truthy)', { op: 'not', condition: { op: 'truthy', value: theStep } }],
+    [
+      'step eq who, and step gt 1',
+      { op: 'and', conditions: [stepIs, comparing('gt', theStep, one)] },
+    ],
+    [
+      'step eq who, or step gt 1',
+      { op: 'or', conditions: [stepIs, comparing('gt', theStep, one)] },
+    ],
+  ])('VAL-SRV-11: refuses a document that tells steps apart by: %s', (_what, condition) => {
     const refusal = { reason: 'unlisted-steps', components: ['page'] }
     const page = onStep(condition, field('city'))
     const guarded = field('page', {
@@ -129,6 +182,24 @@ describe('prepareDocument, on a document it takes', () => {
         refusal,
       })
     }
+  })
+
+  it.each<[string, Condition]>([
+    ...ORDERS.map((op): [string, Condition] => [
+      'an answer ' + op + ' 1',
+      comparing(op, answer, one),
+    ]),
+    ...ORDERS.map((op): [string, Condition] => ['context ' + op + ' 1', comparing(op, plan, one)]),
+    ...STATES.map((op): [string, Condition] => ['an answer ' + op, { op, value: answer }]),
+    ...STATES.map((op): [string, Condition] => ['context ' + op, { op, value: plan }]),
+    ['context eq an answer', comparing('eq', plan, answer)],
+    ['who eq step', comparing('eq', { kind: 'literal', value: 'who' }, theStep)],
+    ['step in a list', { op: 'in', value: theStep, options: ['who'] }],
+    ['not (step eq who)', { op: 'not', condition: stepIs }],
+  ])('takes a document whose conditions it can check: %s', (_what, condition) => {
+    const document = documentWith(onStep(condition, field('city')))
+
+    expect(prepareDocument(document, { context: { plan: 1 } }).ok).toBe(true)
   })
 
   it.each([
@@ -231,6 +302,18 @@ describe('prepareDocument, on a document this server cannot check in full', () =
     const { submit } = preparedFrom(document, { evaluate })
     expect(codes(submit({ name: 'Ada' }))).toEqual({ extra: 'required' })
     expect(submit({ name: 'Bob', extra: 'x' })).toEqual({ ok: true, data: {} })
+  })
+
+  it.each([null, undefined])('skips a rule whose guard comes out as %s', (result) => {
+    const whenAsked: PropValue = { kind: 'computed', expression: 'asked' }
+    const document = documentWith(
+      field('code', {
+        schema: { type: 'string', validations: [{ key: 'required', when: whenAsked }] },
+      }),
+    )
+    const evaluate = (() => result) as unknown as Evaluator
+
+    expect(preparedFrom(document, { evaluate }).submit({})).toEqual({ ok: true, data: {} })
   })
 
   it('throws, rather than pass every custom rule, when the evaluator returns a promise', () => {

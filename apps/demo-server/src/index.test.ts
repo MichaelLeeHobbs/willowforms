@@ -767,6 +767,16 @@ describe('a store holding something that is not a document', () => {
     }
   })
 
+  it.each(Object.keys(JUNK))('has no form %s to delete', async (id) => {
+    await withJunk()
+    try {
+      expect((await app.request('/api/forms/' + id, { method: 'DELETE' })).status).toBe(404)
+      expect(await readFile(store, 'utf8')).toBe(JSON.stringify(JUNK))
+    } finally {
+      await restore()
+    }
+  })
+
   it('leaves every one of them out of the listing, as it always did', async () => {
     await withJunk()
     try {

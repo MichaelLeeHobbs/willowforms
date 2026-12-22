@@ -7,12 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import type {
-  DocumentRefusal,
-  FormContext,
-  FormDocument,
-  PreparedDocument,
-} from '@willowforms/core'
+import type { DocumentRefusal, FormContext, PreparedDocument } from '@willowforms/core'
 import {
   MAX_CONDITION_DEPTH,
   MAX_TREE_DEPTH,
@@ -144,11 +139,10 @@ function refusalBody(refusal: DocumentRefusal): Record<string, unknown> {
 
 type Held = Extract<PreparedDocument, { ok: true }>
 
-function loadedDocument(value: unknown): FormDocument | undefined {
+/** The store needs one thing `loadDocument` does not check: an id to key a form by. */
+function isStoredForm(value: unknown): boolean {
   const loaded = loadDocument(value)
-  // The store needs one thing loadDocument does not check: an id to key it by.
-  if (!loaded.ok || loaded.document.id === '') return undefined
-  return loaded.document
+  return loaded.ok && loaded.document.id !== ''
 }
 
 /** Prepared again on read, for a store edited by hand. */
@@ -315,7 +309,7 @@ app.delete('/api/forms/:id', async (c) => {
   // A document this server cannot validate is still deleted: deleting it is how it leaves the store.
   const found = await withStore((store) => {
     // Stryker disable next-line ObjectLiteral: an absent `result` is as falsy as `false`.
-    if (!loadedDocument(ownValue(store, id))) return { result: false }
+    if (!isStoredForm(ownValue(store, id))) return { result: false }
 
     const next: Store = Object.assign(Object.create(null) as Store, store)
     delete next[id]

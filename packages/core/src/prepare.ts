@@ -105,6 +105,7 @@ export function prepareDocument(value: unknown, options: PrepareOptions = {}): P
 
 /** Stands for every step the document does not list, such as the ones a "step is not" rule shows. */
 function stepBeyond(steps: JsonValue[]): string {
+  // Stryker disable next-line StringLiteral: any name will do that the document does not list.
   let name = 'another step'
   while (steps.includes(name)) name += '.'
   return name
