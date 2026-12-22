@@ -2,6 +2,7 @@
 import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createDocument, prop } from '@willowforms/core'
+import type { PropValue } from '@willowforms/core'
 import type { ReactNode } from 'react'
 import { FormRenderer } from './index.js'
 import type { NodeRendererProps } from './index.js'
@@ -56,3 +57,33 @@ it('inherits density through groups and repeated rows without leaking between fo
   const roots = [...container.querySelectorAll('[data-fs-key="root"]')]
   expect(roots.map((root) => root.getAttribute('data-fs-density'))).toEqual(['compact', null])
 })
+
+it.each([[undefined], ['inherit'], ['cosy'], ['Compact'], [null]])(
+  'CAT-LAY-16: keeps the density around a component whose own is %j, and the host default for the whole form',
+  (density) => {
+    const chosen = density === undefined ? {} : { density: prop(density) }
+    const drawnAs = (root: PropValue | undefined, key: string): string | null | undefined => {
+      const document = createDocument('Density', 'density')
+      if (root) document.root.props['density'] = root
+      document.root.children = [
+        { key: 'section', type: 'Stack', props: chosen, children: [] },
+        { key: 'rows', type: 'Repeater', props: chosen, children: [] },
+      ]
+      const kit = {
+        id: 'inspect',
+        renderers: { Screen: Inspect, Stack: Inspect, Repeater: Inspect },
+      }
+      const { container } = render(
+        <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => {}} />,
+      )
+      return container.querySelector(`[data-fs-key="${key}"]`)?.getAttribute('data-density-value')
+    }
+
+    for (const key of ['section', 'rows']) {
+      expect(drawnAs(prop('compact'), key)).toBe('compact')
+      expect(drawnAs(prop('comfortable'), key)).toBe('comfortable')
+    }
+    expect(drawnAs(chosen.density, 'root')).toBe('host')
+    expect(drawnAs(chosen.density, 'section')).toBe('host')
+  },
+)
