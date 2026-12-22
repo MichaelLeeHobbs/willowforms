@@ -154,7 +154,7 @@ export function Palette({
                   title={'Add ' + def.label + ', or drag it onto the canvas'}
                 >
                   {def.icon ? <Icon name={def.icon} /> : null}
-                  <span>{def.label}</span>
+                  <span lang={kit.language}>{def.label}</span>
                 </button>
               ))}
             </div>

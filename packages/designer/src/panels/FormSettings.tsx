@@ -145,6 +145,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         <input
           id={idBase + '-fs-form-name'}
           type="text"
+          lang={document.defaultLanguage}
           value={document.name}
           onChange={(e) => api.renameDocument(e.target.value)}
         />

@@ -72,6 +72,7 @@ export function LeftPane({
           root={api.document.root}
           kit={kit}
           textOf={textOf}
+          language={api.document.defaultLanguage}
           selectedKey={api.selectedKey}
           onSelect={api.select}
           onRemove={api.removeComponent}

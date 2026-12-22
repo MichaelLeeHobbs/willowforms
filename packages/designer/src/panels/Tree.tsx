@@ -15,12 +15,15 @@ import type { Origin } from '../geometry.js'
 import { describeDuplicate, describeMove, focusTarget, moveTarget } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
 import { useDragSnapshot } from '../snapshot.js'
+import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
 export interface TreeProps {
   root: ComponentNode
   kit: Kit
   textOf: (node: ComponentNode) => string
+  /** The language that text is in. */
+  language: string
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (key: string) => boolean
@@ -41,6 +44,7 @@ export function Tree({
   root,
   kit,
   textOf,
+  language,
   selectedKey,
   onSelect,
   onRemove,
@@ -141,12 +145,16 @@ export function Tree({
   const defs = useMemo(() => indexKit(kit), [kit])
 
   const describe = useCallback(
-    (node: ComponentNode): string => {
-      const type = defs.get(node.type)?.label ?? node.type
-      const text = textOf(node)
-      return text ? text + ' · ' + type : type
+    (node: ComponentNode): Description => {
+      const def = defs.get(node.type)
+      return {
+        type: def?.label ?? node.type,
+        typeLanguage: def && kit.language,
+        text: textOf(node),
+        language,
+      }
     },
-    [defs, textOf],
+    [defs, kit.language, textOf, language],
   )
 
   const removeTreeRow = useCallback(
@@ -320,10 +328,17 @@ export function Tree({
   )
 }
 
+interface Description {
+  type: string
+  typeLanguage: string | undefined
+  text: string
+  language: string
+}
+
 interface TreeItemProps {
   node: ComponentNode
   depth: number
-  describe: (node: ComponentNode) => string
+  describe: (node: ComponentNode) => Description
   selectedKey: string | undefined
   onSelect: (key: string) => void
   onRemove: (node: ComponentNode) => void
@@ -350,7 +365,7 @@ function TreeItem({
   isRoot = false,
 }: TreeItemProps): ReactNode {
   const selected = node.key === selectedKey
-  const description = describe(node)
+  const { type, typeLanguage, text, language } = describe(node)
   const children = node.children ?? []
   const drop = target?.rowKey === node.key ? target.mode : undefined
 
@@ -375,8 +390,14 @@ function TreeItem({
         onKeyDown={(e) => onTreeRowKeyDown(node, e)}
       >
         <span className="fs-tree__key">{node.key}</span>
-        <span className="fs-tree__type" title={description}>
-          {description}
+        <span className="fs-tree__type" title={text ? text + ' · ' + type : type}>
+          {text && (
+            <>
+              <InLanguage language={language}>{text}</InLanguage>
+              {' · '}
+            </>
+          )}
+          <InLanguage language={typeLanguage}>{type}</InLanguage>
         </span>
         {!isRoot && (
           <RemoveButton

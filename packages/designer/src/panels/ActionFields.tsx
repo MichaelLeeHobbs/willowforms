@@ -174,7 +174,15 @@ export function ActionFields({
       )
     }
     case 'announce':
-      return text('message', 'Message')
+      return (
+        <DraftValue
+          label="Message"
+          value={typeof params['message'] === 'string' ? params['message'] : ''}
+          kind="string"
+          language={document.defaultLanguage}
+          onChange={(value) => write({ message: value })}
+        />
+      )
     case 'setContext':
       return (
         <>
@@ -434,6 +442,7 @@ function DraftValue({
   max,
   integer,
   readOnly,
+  language,
 }: {
   label: string
   value: JsonValue
@@ -443,6 +452,8 @@ function DraftValue({
   max?: number
   integer?: boolean
   readOnly?: boolean
+  /** The language the value is written in, for the form's own words. */
+  language?: string
 }): ReactNode {
   const id = useId()
   const json = isJsonKind(kind)
@@ -493,7 +504,10 @@ function DraftValue({
   const shared = {
     id,
     value: serialized,
-    'aria-label': label + (json ? ' (JSON)' : ''),
+    // An `aria-label` is read in its element's own language, so a field with one is named by its label alone.
+    ...(language === undefined
+      ? { 'aria-label': label + (json ? ' (JSON)' : '') }
+      : { lang: language }),
     keepRefused: true,
     readOnly,
     hintId: readOnly ? id + '-read-only' : undefined,
