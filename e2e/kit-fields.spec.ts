@@ -1,14 +1,12 @@
 // The browser's own number validation and where a field's error is drawn: jsdom has neither.
 
-import { createDocument, prop } from '../packages/core/src/index.js'
+import { prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
-import { expect, previewForm, test, transitionsEnd } from './harness.js'
+import { expect, formOf, previewForm, test, transitionsEnd } from './harness.js'
 import type { Page } from '@playwright/test'
 
 async function preview(page: Page, kit: string, children: ComponentNode[]): Promise<void> {
-  const document = createDocument('Fields', 'fields')
-  document.root.children = children
-  await previewForm(page, kit, document)
+  await previewForm(page, kit, formOf(...children))
 }
 
 for (const kit of ['html', 'mui']) {

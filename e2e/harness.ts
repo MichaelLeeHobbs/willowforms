@@ -1,7 +1,8 @@
 import axe from 'axe-core'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import type { FormDocument, Language } from '../packages/core/src/index.js'
+import { createDocument } from '../packages/core/src/index.js'
+import type { ComponentNode, FormDocument, Language } from '../packages/core/src/index.js'
 
 export const STORAGE_KEY = 'willowforms.playground.document'
 
@@ -116,6 +117,12 @@ export const test = base.extend<{ designer: Designer }>({
     await use(designer)
   },
 })
+
+export function formOf(...children: ComponentNode[]): FormDocument {
+  const document = createDocument('Test form', 'test-form')
+  document.root.children = children
+  return document
+}
 
 /** Opens a document in the designer's Preview, drawn by one of the two kits. */
 export async function previewForm(page: Page, kit: string, document: FormDocument): Promise<void> {
