@@ -677,6 +677,62 @@ describe('revealing what a condition hides', () => {
     expect(screen.queryByLabelText('sometimes')).toBeNull()
   })
 
+  it('FILL-ANS-03: leaves an answer with the host while its question is hidden', () => {
+    const onChange = vi.fn()
+    const form = (data: FormData): ReactNode => (
+      <FormRenderer document={conditional()} kit={kit} data={data} onChange={onChange} />
+    )
+    const answers = { always: 'a', sometimes: 'kept' }
+    const { rerender } = render(form({ ...answers, consent: true }))
+    expect(screen.getByLabelText('sometimes')).toHaveProperty('value', 'kept')
+
+    const held = { ...answers, consent: false }
+    rerender(form(held))
+    expect(screen.queryByLabelText('sometimes')).toBeNull()
+    fireEvent.change(screen.getByLabelText('always'), { target: { value: 'b' } })
+
+    expect(onChange.mock.calls).toEqual([['always', 'b']])
+    expect(held).toEqual({ ...answers, consent: false })
+  })
+
+  it('FILL-ANS-06: hides everything inside a hidden container', () => {
+    const consent = (key: string, children: ComponentNode[]): ComponentNode => ({
+      key,
+      type: 'Screen',
+      props: {},
+      renderWhen: {
+        kind: 'condition',
+        condition: { op: 'truthy', value: { kind: 'ref', dataKey: 'consent' } },
+      },
+      children,
+    })
+    const shown: ComponentNode = {
+      ...field('alwaysOn'),
+      renderWhen: { kind: 'static', value: true },
+    }
+    const group: ComponentNode = {
+      key: 'inner',
+      type: 'Screen',
+      props: {},
+      children: [field('deep')],
+    }
+    const form = (consented: boolean): ReactNode => (
+      <FormRenderer
+        document={documentOf([consent('box', [field('child'), shown, group]), field('beside')])}
+        kit={kit}
+        data={{ consent: consented }}
+        onChange={() => undefined}
+      />
+    )
+    const { container, rerender } = render(form(true))
+    const drawn = (): (string | null)[] =>
+      [...container.querySelectorAll('[data-fs-key]')].map((el) => el.getAttribute('data-fs-key'))
+    expect(drawn()).toEqual(['root', 'box', 'child', 'alwaysOn', 'inner', 'deep', 'beside'])
+
+    rerender(form(false))
+    expect(drawn()).toEqual(['root', 'beside'])
+  })
+
   it('draws it when asked, marked so the surface can tell it apart', () => {
     const { container } = render(
       <FormRenderer

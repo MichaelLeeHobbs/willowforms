@@ -1,4 +1,4 @@
-import { MAX_CONDITION_DEPTH, same } from './condition.js'
+import { MAX_CONDITION_DEPTH } from './condition.js'
 import { isRecord } from './guards.js'
 import { readPath } from './json.js'
 import { MAX_TREE_DEPTH, rulesOf } from './nodes.js'
@@ -122,6 +122,40 @@ export function missingContext(root: ComponentNode, context: FormContext): strin
 
 export const MAX_CONTEXT_VALUES = 1000
 
+/** Most JSON values a literal may hold and still be told apart from another by its spelling. */
+const SPELLED_VALUE_LIMIT = 10_000
+
+/**
+ * One text for all the values `same` holds equal, so a repeated literal is found without comparing
+ * it with every other. Nothing past the limits, and such a value is listed each time it appears.
+ */
+function spellingOf(value: JsonValue): string | undefined {
+  let left = SPELLED_VALUE_LIMIT
+
+  const spell = (inner: JsonValue, depth: number): string | undefined => {
+    left -= 1
+    if (typeof inner === 'string') return JSON.stringify(inner)
+    if (inner === null || typeof inner !== 'object') return String(inner)
+    if (depth > MAX_CONDITION_DEPTH) return undefined
+
+    const list = Array.isArray(inner)
+    const entries: [string, JsonValue][] = list
+      ? Array.from(inner, (item) => ['', item])
+      : Object.keys(inner)
+          .sort()
+          .map((key) => [JSON.stringify(key) + ':', inner[key] as JsonValue])
+    const parts: string[] = []
+    for (const [name, item] of entries) {
+      const part = left > 0 ? spell(item, depth + 1) : undefined
+      if (part === undefined) return undefined
+      parts.push(name + part)
+    }
+    return list ? '[' + parts.join(',') + ']' : '{' + parts.join(',') + '}'
+  }
+
+  return spell(value, 0)
+}
+
 /**
  * The literals this document compares a context path with, and the options of its `in` and
  * `notIn`. A comparison with a field contributes nothing.
@@ -136,10 +170,14 @@ export function contextValues(root: ComponentNode, path: string): JsonValue[] {
   if (path === '') return []
 
   const seen: JsonValue[] = []
+  const spellings = new Set<string>()
 
   const add = (value: JsonValue | undefined): void => {
     if (value === undefined || seen.length >= MAX_CONTEXT_VALUES) return
-    if (!seen.some((held) => same(held, value))) seen.push(value)
+    const spelling = spellingOf(value)
+    if (spelling !== undefined && spellings.has(spelling)) return
+    if (spelling !== undefined) spellings.add(spelling)
+    seen.push(value)
   }
 
   const reads = (operand: unknown): boolean =>

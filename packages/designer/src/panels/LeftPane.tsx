@@ -27,6 +27,7 @@ export interface LeftPaneProps {
   rawEditing: boolean
   drag: DragController
   announce: (message: string) => void
+  onMove: DesignerApi['moveComponent']
   onAdd: (def: ComponentDef) => void
   onAddPreset?: (preset: AuthoringPreset) => void
   onDragStart: (def: ComponentDef, event: ReactPointerEvent) => void
@@ -38,6 +39,7 @@ export function LeftPane({
   rawEditing,
   drag,
   announce,
+  onMove,
   onAdd,
   onAddPreset,
   onDragStart,
@@ -74,7 +76,7 @@ export function LeftPane({
           onSelect={api.select}
           onRemove={api.removeComponent}
           onDuplicate={api.duplicateComponent}
-          onMove={api.moveComponent}
+          onMove={onMove}
           announce={announce}
           drag={drag}
         />

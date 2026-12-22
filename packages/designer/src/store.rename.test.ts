@@ -51,6 +51,32 @@ describe('renaming answer references', () => {
     expect(result.current.document).toEqual(document)
   })
 
+  it('LOC-TRN-10: leaves translation keys and their translations as they were', () => {
+    const document = createDocument('Translated', 'translated')
+    const props: ComponentNode['props'] = {
+      label: { kind: 'i18n', key: 'email_label' },
+      options: { kind: 'static', value: [{ label: 'A', value: 'a', labelKey: 'email_options_a' }] },
+    }
+    const validations: ValidationRule[] = [
+      { key: 'required', message: { kind: 'i18n', key: 'email_required_message' } },
+    ]
+    document.root.children = [{ ...field('email'), props, schema: { type: 'string', validations } }]
+    const texts = { email_label: 'Email', email_options_a: 'A', email_required_message: 'Needed' }
+    document.translations = { 'en-US': texts, fr: { email_label: 'Courriel' } }
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.renameKey('email', 'contactEmail')
+    })
+
+    const renamed = findNode(result.current.document.root, 'contactEmail')
+    expect(renamed?.props).toEqual(props)
+    expect(renamed?.schema?.validations).toEqual(validations)
+    expect(result.current.document.translations).toEqual({
+      'en-US': texts,
+      fr: { email_label: 'Courriel' },
+    })
+  })
+
   it('keeps form and row references separate when both scopes use the same answer name', () => {
     const document = createDocument('Scoped answers', 'scopes')
     document.root.children = [
@@ -86,6 +112,50 @@ describe('renaming answer references', () => {
     expect(confirmation?.schema?.validations).toEqual([
       { key: 'matches', field: 'email', scope: 'row' },
     ])
+  })
+
+  it('CONF-KEY-09: leaves expressions and action parameters that spell the old name alone', () => {
+    const document = createDocument('Computed', 'computed')
+    const kept: Pick<ComponentNode, 'props' | 'renderWhen' | 'events'> = {
+      props: { label: { kind: 'computed', expression: 'data.email' } },
+      renderWhen: { kind: 'computed', expression: 'data.email !== ""' },
+      events: {
+        onChange: [
+          { type: 'builtin', name: 'setValue', params: { address: 'email', value: 'email' } },
+          { type: 'builtin', name: 'focus', params: { nodeKey: 'email' } },
+          { type: 'code', name: 'send', params: { email: 'data.email' } },
+        ],
+      },
+    }
+    const custom: ValidationRule = {
+      key: 'custom',
+      expression: 'data.email === value',
+      when: { kind: 'computed', expression: 'data.email' },
+    }
+    document.root.children = [
+      { ...field('email'), ...kept },
+      {
+        ...field('confirmation'),
+        ...kept,
+        schema: { type: 'string', validations: [custom, { key: 'matches', field: 'email' }] },
+      },
+    ]
+    const actions = { send: { name: 'send', body: 'data.email', params: { to: 'email' } } }
+    document.actions = actions
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.renameKey('email', 'contactEmail')
+    })
+    const { root } = result.current.document
+    const confirmation = findNode(root, 'confirmation')
+    expect(confirmation).toMatchObject(kept)
+    expect(confirmation?.schema?.validations).toEqual([
+      custom,
+      { key: 'matches', field: 'contactEmail' },
+    ])
+    expect(result.current.document.actions).toEqual(actions)
+    expect(findNode(root, 'email')).toBeUndefined()
+    expect(findNode(root, 'contactEmail')).toMatchObject(kept)
   })
 
   it('renames beside a field whose rules hold an entry that is not an object', () => {

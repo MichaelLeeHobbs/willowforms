@@ -83,6 +83,29 @@ const kit: Kit = {
       events: [],
     },
     {
+      type: 'Meter',
+      label: 'Meter',
+      icon: 'text',
+      group: 'display',
+      defaultProps: { caption: 'Score', max: 5, shown: true, size: 'l' },
+      props: [
+        { name: 'caption', label: 'Caption', editor: 'string' },
+        { name: 'max', label: 'Largest', editor: 'number' },
+        { name: 'shown', label: 'Shown', editor: 'boolean' },
+        {
+          name: 'size',
+          label: 'Size',
+          editor: 'select',
+          options: [
+            { label: 'Small', value: 's' },
+            { label: 'Large', value: 'l' },
+          ],
+        },
+        { name: 'bare', label: 'Bare', editor: 'string' },
+      ],
+      events: [],
+    },
+    {
       type: 'Row',
       label: 'Row',
       icon: 'stack',
@@ -177,6 +200,70 @@ const dataField = (): ComponentNode => ({
   type: 'Field',
   props: {},
   schema: { type: 'string', validations: [] },
+})
+
+it('CONF-PROP-02: shows a row for each declared property, in the kit order, beneath the key', async () => {
+  const harness = setup(dataField())
+  await harness.select()
+
+  const panel = screen.getByRole('tabpanel', { name: 'Properties' })
+  const names = [...panel.querySelectorAll('.fs-prop-row')].map(
+    (row) => row.querySelector('label, .fs-prop-row__caption')?.textContent,
+  )
+  expect(names).toEqual([
+    'Key',
+    'Data key',
+    'Show when',
+    'Label',
+    'Padding',
+    'Tint',
+    'Glyph',
+    'Script',
+    'Notes',
+    'Extra',
+    'Locked',
+    'Weight',
+  ])
+})
+
+describe('CONF-PROP-16: a property nobody has set', () => {
+  const value = (name: string): string | boolean => {
+    const control = screen.getByLabelText<HTMLInputElement | HTMLSelectElement>(name)
+    return control instanceof HTMLInputElement && control.type === 'checkbox'
+      ? control.checked
+      : control.value
+  }
+
+  it('shows its default from the kit, unmarked and with no Reset', async () => {
+    const harness = setup({ key: 'meter', type: 'Meter', props: {} })
+    await harness.select()
+
+    // An exact name: "(modified)" in it would not match.
+    expect(value('Caption')).toBe('Score')
+    expect(value('Largest')).toBe('5')
+    expect(value('Shown')).toBe(true)
+    expect(value('Size')).toBe('l')
+    expect(value('Bare')).toBe('')
+    const panel = screen.getByRole('tabpanel', { name: 'Properties' })
+    expect(within(panel).queryAllByRole('button', { name: /^Reset/ })).toEqual([])
+    expect(panel.querySelectorAll('.fs-prop-row__dot')).toHaveLength(0)
+    expect(harness.latest()?.props).toEqual({})
+  })
+
+  it('is marked and gains a Reset once it is set, even to the default itself', async () => {
+    const harness = setup({
+      key: 'meter',
+      type: 'Meter',
+      props: { caption: { kind: 'static', value: 'Score' } },
+    })
+    await harness.select()
+
+    expect(screen.queryByLabelText('Caption')).toBeNull()
+    expect(screen.getByLabelText(/^Caption ?\(modified\)$/)).toHaveProperty('value', 'Score')
+    await harness.user.click(screen.getByRole('button', { name: 'Reset Caption' }))
+    expect(value('Caption')).toBe('Score')
+    expect(harness.latest()?.props).toEqual({})
+  })
 })
 
 describe('the key field', () => {
@@ -606,6 +693,44 @@ describe('the visibility row', () => {
       kind: 'condition',
       condition: { op: 'empty', value: { kind: 'ref', dataKey: 'firstName' } },
     })
+  })
+
+  it('CONF-COND-02: offers every test by its name, and writes the one chosen', async () => {
+    const harness = await withSibling()
+    await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
+    const picker = (): HTMLSelectElement => {
+      const [outer] = screen.getAllByLabelText<HTMLSelectElement>('Comparison')
+      if (!outer) throw new Error('no operator picker')
+      return outer
+    }
+    const tests = [
+      ['is', 'eq'],
+      ['is not', 'ne'],
+      ['is more than', 'gt'],
+      ['is at least', 'gte'],
+      ['is less than', 'lt'],
+      ['is at most', 'lte'],
+      ['is empty', 'empty'],
+      ['is not empty', 'notEmpty'],
+      ['is on', 'truthy'],
+      ['is off', 'falsy'],
+      ['is one of', 'in'],
+      ['is none of', 'notIn'],
+      ['all of', 'and'],
+      ['any of', 'or'],
+      ['not', 'not'],
+    ] as const
+    expect([...picker().options].map((option) => option.textContent)).toEqual(
+      tests.map(([name]) => name),
+    )
+
+    for (const [name, op] of tests) {
+      await harness.user.selectOptions(picker(), name)
+      expect(harness.latest()?.renderWhen, name).toMatchObject({
+        kind: 'condition',
+        condition: { op },
+      })
+    }
   })
 
   const morphTo = async (harness: Harness, ops: string[]): Promise<void> => {
