@@ -717,13 +717,49 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
       ['Inside right', 'padding-inline: 12px'],
       ['Outside top', 'margin-block-start: 6px'],
       ['Component width', 'inline-size: 50%'],
-      ['Border thickness', 'top 1px, border-inline-start: 4px dashed red, bottom 1px'],
-      ['Border color', 'top blue, border-inline-start: 4px dashed red, bottom blue'],
-      ['Corner rounding', 'top left 2px, top right 2px, border-end-end-radius: 6px'],
+      ['Border thickness', 'top 1px, border-inline-start: 4px dashed red or 1px, bottom 1px'],
+      ['Border color', 'top blue, border-inline-start: 4px dashed red or blue, bottom blue'],
+      ['Corner rounding', 'top left 2px, top right 2px, 2px or border-end-end-radius: 6px'],
     ] as const)
       expect(says(name), name).toContain('Custom: ' + value + '.')
     expect(says('Outside bottom')).toBeUndefined()
 
+    // Which side a line starts on is the form's language's to say, so each side names both ends.
+    for (const [css, value] of [
+      ['padding-inline-start: 4px', 'padding-inline-start: 4px'],
+      ['padding-inline-end: 8px', 'padding-inline-end: 8px'],
+      [
+        'padding-inline-start: 4px; padding-inline-end: 8px',
+        'padding-inline-start: 4px or padding-inline-end: 8px',
+      ],
+      [
+        'padding-inline: 12px; padding-inline-start: 4px',
+        'padding-inline-start: 4px or padding-inline: 12px',
+      ],
+      ['padding: 4px; padding-inline-end: 12px', '4px or padding-inline-end: 12px'],
+      [
+        'padding-inline-start: 6px !important; padding: 4px',
+        'padding-inline-start: 6px !important or 4px',
+      ],
+    ] as const) {
+      write(harness, css)
+      for (const name of ['Inside left', 'Inside right'])
+        expect(says(name), css).toContain('Custom: ' + value + '.')
+    }
+
+    write(harness, 'border-inline-start: 4px solid red; border-inline-end: 1px solid blue')
+    expect(says('Border thickness')).toContain(
+      'Custom: border-inline-start: 4px solid red or border-inline-end: 1px solid blue.',
+    )
+
+    for (const end of ['start', 'end']) {
+      write(harness, `padding-inline-${end}: 6px !important; padding: 4px`)
+      await leave(harness, 'Inside left', '9')
+      expect(harness.latest()?.css?.any, end).toContain('padding-left: 9px !important')
+      expect(shown(['Inside left']), end).toEqual({ 'Inside left': '9' })
+    }
+
+    write(harness, 'padding-inline: 12px')
     await leave(harness, 'Inside left', '9')
     expect(shown(['Inside left'])).toEqual({ 'Inside left': '9' })
     write(harness, 'padding-inline: 12px; padding: 4px')

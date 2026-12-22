@@ -44,10 +44,10 @@ interface Applied {
   important: boolean
 }
 
-/**
- * The properties a logical one stands for. The form's language decides whether an inline start is
- * the left or the right, so it counts for both.
- */
+/** What applies to a side if the form's language starts lines there, and if it ends them there. */
+type Ends = Partial<Record<'start' | 'end', Applied>>
+
+/** The properties a logical one can stand for, whichever side the form's language starts on. */
 function physical(name: string): string[] {
   if (name === 'inline-size') return ['width']
   const corner = /^border-(start|end)-(?:start|end)-radius$/.exec(name)
@@ -62,14 +62,35 @@ function physical(name: string): string[] {
   return sides.map((side) => `${box}-${side}${part}`)
 }
 
+function endsOf(name: string): (keyof Ends)[] {
+  const end = /-inline-(start|end)(?:-\w+)?$|^border-\w+-(start|end)-radius$/.exec(name)
+  const only = end?.[1] ?? end?.[2]
+  return only === 'start' || only === 'end' ? [only] : ['start', 'end']
+}
+
+/** One answer for a side: both of them, when the form's language decides between two. */
+function either({ start, end }: Ends): Applied | undefined {
+  if (!start || !end) return start ?? end
+  const [first, second] = [start, end].map(({ value, custom }) => value || custom)
+  return first === second
+    ? start
+    : {
+        value: '',
+        custom: first + ' or ' + second,
+        logical: true,
+        important: start.important || end.important,
+      }
+}
+
 /**
  * What applies to each property. The browser says which properties a declaration sets, and drops one
  * it does not accept. A shorthand holding `var()` or `env()` sets properties whose values read back
  * empty, and a logical property leaves its physical ones empty, so those are kept as written.
  */
-function appliedBy(css: string): Map<string, Applied> {
-  const applied = new Map<string, Applied>()
-  if (typeof document === 'undefined') return applied
+function appliedBy(css: string): (name: string) => Applied | undefined {
+  const applied = new Map<string, Ends>()
+  const read = (name: string): Applied | undefined => either(applied.get(name) ?? {})
+  if (typeof document === 'undefined') return read
   const { style } = document.createElement('span')
   for (const [name, text] of parseDeclarations(css)) {
     style.cssText = name + ':' + text
@@ -78,19 +99,18 @@ function appliedBy(css: string): Map<string, Applied> {
     for (const longhand of names) {
       const important = style.getPropertyPriority(longhand) !== ''
       const value = style.getPropertyValue(longhand)
-      const set = (
-        property: string,
-        entry: Pick<Applied, 'value' | 'custom' | 'logical'>,
-      ): void => {
-        if (important || !applied.get(property)?.important)
-          applied.set(property, { ...entry, important })
+      const set = (property: string, entry: Applied): void => {
+        const held = applied.get(property) ?? {}
+        for (const end of endsOf(longhand))
+          if (important || !held[end]?.important) held[end] = entry
+        applied.set(property, held)
       }
-      set(longhand, { value, custom: value ? '' : text, logical: false })
+      set(longhand, { value, custom: value ? '' : text, logical: false, important })
       for (const property of physical(longhand))
-        set(property, { value: '', custom: name + ': ' + text, logical: true })
+        set(property, { value: '', custom: name + ': ' + text, logical: true, important })
     }
   }
-  return applied
+  return read
 }
 
 export function FriendlyStyle({
@@ -109,8 +129,8 @@ export function FriendlyStyle({
   // Read only. What the browser normalized is never written back: declarations it does not support
   // must survive.
   const css = useMemo(() => appliedBy(under + text), [under, text])
-  const read = (name: string): string => css.get(name)?.value ?? ''
-  const customOf = (name: string): string => css.get(name)?.custom ?? ''
+  const read = (name: string): string => css(name)?.value ?? ''
+  const customOf = (name: string): string => css(name)?.custom ?? ''
   const show = (name: string): string => read(name) || customOf(name)
   /** The value every part shares, or each part's own, such as "left 4px", when they differ. */
   const readParts = (parts: readonly string[], suffix: string): { all: string; each: string } => {
@@ -118,7 +138,7 @@ export function FriendlyStyle({
     if (new Set(names.map(show)).size === 1)
       return { all: read(names[0]!), each: customOf(names[0]!) }
     const named = names.map((name, at) =>
-      !show(name) || css.get(name)?.logical
+      !show(name) || css(name)?.logical
         ? show(name)
         : parts[at]!.replace('-', ' ') + ' ' + show(name),
     )
@@ -135,7 +155,7 @@ export function FriendlyStyle({
   const write = (values: Record<string, string>): RenameResult => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
-      if (value) declarations.push([name, value + (css.get(name)?.important ? ' !important' : '')])
+      if (value) declarations.push([name, value + (css(name)?.important ? ' !important' : '')])
     }
     const next = printDeclarations(declarations)
     const safe = Object.values(values).every((value) => !value || safeStyleValue(value))
@@ -320,7 +340,7 @@ export function FriendlyStyle({
                   values[style] = ['', 'none'].includes(read(style)) ? 'solid' : read(style)
               }
               // A style with no width under it draws the browser's medium one.
-              else if (!left.has(width)) values[style] = ''
+              else if (!left(width)) values[style] = ''
             }
             return write(values)
           }}
