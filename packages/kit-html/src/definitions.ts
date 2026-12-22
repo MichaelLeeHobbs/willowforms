@@ -1,5 +1,5 @@
-import { backgroundImageProps, backgroundImageDefaults } from '@willowforms/core'
-import type { Kit, PropSchema } from '@willowforms/core'
+import { AUTOFILL_PURPOSES, backgroundImageProps, backgroundImageDefaults } from '@willowforms/core'
+import type { Kit, PropOption, PropSchema } from '@willowforms/core'
 
 const label: PropSchema = {
   name: 'label',
@@ -67,6 +67,15 @@ const disabled: PropSchema = {
   editor: 'boolean',
   section: 'advanced',
 }
+
+const autofill = (options: PropOption[]): PropSchema => ({
+  name: 'autocomplete',
+  label: 'Autofill',
+  editor: 'select',
+  options,
+  computable: false,
+  hint: 'Which of their own details this asks the respondent for. Browsers can then offer to fill it in, and assistive technology can say what it is. Leave it unset for a question about anyone or anything else.',
+})
 
 const inlineLabel: PropSchema = {
   name: 'inlineLabel',
@@ -171,12 +180,19 @@ export const htmlKit: Kit = {
       group: 'inputs',
       dataBound: true,
       dataType: 'string',
-      defaultProps: { label: 'Label', placeholder: '', helperText: '', multiline: false },
+      defaultProps: {
+        label: 'Label',
+        placeholder: '',
+        helperText: '',
+        autocomplete: '',
+        multiline: false,
+      },
       multiline: 'multiline',
       props: [
         label,
         { name: 'placeholder', label: 'Placeholder', editor: 'string', localizable: true },
         helperText,
+        autofill(AUTOFILL_PURPOSES.text),
         { name: 'multiline', label: 'Multiline', editor: 'boolean' },
         disabled,
       ],
@@ -218,6 +234,7 @@ export const htmlKit: Kit = {
         label: 'Label',
         options: [],
         placeholder: 'Choose…',
+        autocomplete: '',
       },
       props: [
         inlineLabel,
@@ -237,6 +254,7 @@ export const htmlKit: Kit = {
           hint: 'The empty choice, shown until somebody picks one.',
         },
         helperText,
+        autofill(AUTOFILL_PURPOSES.text),
         disabled,
       ],
       events: ['onChange'],
@@ -517,11 +535,12 @@ export const htmlKit: Kit = {
       dataBound: true,
       dataType: 'string',
       multiline: true,
-      defaultProps: { label: 'Label', placeholder: '', helperText: '', rows: 4 },
+      defaultProps: { label: 'Label', placeholder: '', helperText: '', autocomplete: '', rows: 4 },
       props: [
         label,
         { name: 'placeholder', label: 'Placeholder', editor: 'string', localizable: true },
         helperText,
+        autofill(AUTOFILL_PURPOSES.lines),
         { name: 'rows', label: 'Rows', editor: 'number', section: 'style' },
         disabled,
       ],
@@ -607,10 +626,11 @@ export const htmlKit: Kit = {
       group: 'inputs',
       dataBound: true,
       dataType: 'date',
-      defaultProps: { label: 'Label', helperText: '', min: '', max: '' },
+      defaultProps: { label: 'Label', helperText: '', autocomplete: '', min: '', max: '' },
       props: [
         label,
         helperText,
+        autofill(AUTOFILL_PURPOSES.date),
         { name: 'min', label: 'Earliest', editor: 'string', hint: 'ISO date, such as 2026-01-31.' },
         { name: 'max', label: 'Latest', editor: 'string', hint: 'ISO date, such as 2026-12-31.' },
         disabled,

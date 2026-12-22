@@ -5,6 +5,7 @@
 
 export type { ActionRunResult } from './actions.js'
 export { runActions } from './actions.js'
+export { autofillPurpose } from './autofill.js'
 export type { StyleSheetOptions } from './css.js'
 export {
   parseDeclarations,

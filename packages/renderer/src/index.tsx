@@ -66,12 +66,24 @@ import type {
 import { sha256Hex } from './digest.js'
 import { errorAt } from './errors.js'
 import type { ShownErrors } from './errors.js'
+import { focusContainer } from './focus-container.js'
 
-export { bool, changed, fillText, num, numberInputValue, requiredProps, str } from './kit-props.js'
+export {
+  autofillProps,
+  bool,
+  changed,
+  fillText,
+  num,
+  numberInputValue,
+  requiredProps,
+  str,
+} from './kit-props.js'
 export type { ShownErrors } from './errors.js'
 export { focusFirstError } from './focus-error.js'
 export { headingLevel } from './heading-level.js'
 export type { HeadingLevel } from './heading-level.js'
+export { useRowFocus } from './row-focus.js'
+export type { RowFocus } from './row-focus.js'
 
 export type FormDensity = 'comfortable' | 'compact'
 
@@ -761,11 +773,7 @@ interface StepRequest {
 }
 
 function focusStep(target: HTMLElement): void {
-  if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
-    target.tabIndex = -1
-    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
-  }
-  target.focus()
+  focusContainer(target)
   // `focus` does not scroll to the top of a step that is already partly in view.
   if (target.getBoundingClientRect().top < 0) target.scrollIntoView()
 }
