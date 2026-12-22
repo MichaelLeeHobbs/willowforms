@@ -574,9 +574,7 @@ describe('the inspector in a language that does not exist', () => {
     expect(refusal()).toBe(sentence('image.notLoaded'))
     expectNoEnglish(shell)
 
-    const address = panel.getByLabelText(
-      new RegExp('^' + propertyOf('Image', 'src') + '(?!\\d)'),
-    )
+    const address = panel.getByLabelText(new RegExp('^' + propertyOf('Image', 'src') + '(?!\\d)'))
     commit(address, 'ftp://x')
     expect(refusal()).toBe(sentence('image.badAddress'))
     expectNoEnglish(shell)
@@ -740,6 +738,8 @@ describe('the inspector in a language that does not exist', () => {
   })
 
   it('says which choices a data type refuses', () => {
+    // What a document that names no data type holds, quoted as any type nobody knows is.
+    authored.add('undefined')
     const cases: [JsonValue[], string | undefined][] = [
       [['甲'], 'number'],
       [['甲', 1, true, { 甲: 1 }], 'boolean'],

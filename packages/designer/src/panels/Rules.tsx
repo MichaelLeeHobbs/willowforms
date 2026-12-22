@@ -178,7 +178,7 @@ function refusedOptionsNote(
   if (!values || first === undefined) return undefined
   const present = new Set<string>(values.map((value) => typeof value))
   const kinds = KINDS.filter((kind) => present.has(kind)).map((kind) => KIND_NAMES[kind])
-  const name = FIELD_TYPES.includes(type) ? FIELD_TYPE_NAMES[type] : type
+  const name = FIELD_TYPES.includes(type) ? FIELD_TYPE_NAMES[type] : String(type)
   const named =
     refused.length > MAX_NAMED
       ? [

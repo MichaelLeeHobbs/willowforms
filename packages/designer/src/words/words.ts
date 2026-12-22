@@ -31,7 +31,7 @@ export interface Word {
 type Fill = string | number | Word | Listed
 
 /** Several names, joined as the language joins a list. */
-export interface Listed {
+interface Listed {
   readonly allOf: readonly (string | Word)[]
 }
 
