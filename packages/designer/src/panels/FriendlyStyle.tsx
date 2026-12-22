@@ -11,6 +11,7 @@ import { DraftInput } from './DraftInput.js'
 import { RawEditing } from './rawEditing.js'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
+const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const
 const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted', 'double']
 const FONTS = [
   ['Default font', ''],
@@ -35,6 +36,7 @@ export function FriendlyStyle({
   base: string
   onChange: (text: string) => void
 }): ReactNode {
+  const id = useId()
   // Let the browser expand shorthands and resolve declaration order. Never serialize
   // its normalized copy: unsupported declarations in the original must survive.
   const resolve = (layer: string): CSSStyleDeclaration | undefined => {
@@ -45,7 +47,17 @@ export function FriendlyStyle({
   }
   const css = resolve(text)
   const read = (name: string): string => css?.getPropertyValue(name) ?? ''
-  const borderStyle = read('border-top-style')
+  /** The value every part shares, or each part's own, such as "left 4px", when they differ. */
+  const readParts = (parts: readonly string[], suffix: string): { all: string; each: string } => {
+    const values = parts.map((part) => read(`border-${part}-${suffix}`))
+    if (new Set(values).size === 1) return { all: values[0]!, each: '' }
+    const named = parts.map((part, at) => values[at] && part.replace('-', ' ') + ' ' + values[at])
+    return { all: '', each: named.filter(Boolean).join(', ') }
+  }
+  const thickness = readParts(SIDES, 'width')
+  const appearance = readParts(SIDES, 'style')
+  const borderColor = readParts(SIDES, 'color')
+  const rounding = readParts(CORNERS, 'radius')
   const write = (values: Record<string, string>): void => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
@@ -197,7 +209,7 @@ export function FriendlyStyle({
         />
         <Length
           label="Border thickness"
-          value={read('border-top-width')}
+          value={thickness.all || thickness.each}
           onChange={(value) => {
             const widths = SIDES.map((side) => `border-${side}-width`)
             const left = resolve(
@@ -215,10 +227,12 @@ export function FriendlyStyle({
             write(values)
           }}
         />
-        <label className="fs-style-tools__field">
-          Border appearance
+        <div className="fs-style-tools__field">
+          <label htmlFor={id + '-appearance'}>Border appearance</label>
           <select
-            value={borderStyle}
+            id={id + '-appearance'}
+            aria-describedby={appearance.each ? id + '-appearance-custom' : undefined}
+            value={appearance.each ? 'custom' : appearance.all}
             onChange={(e) =>
               write(
                 Object.fromEntries(SIDES.map((side) => [`border-${side}-style`, e.target.value])),
@@ -226,8 +240,14 @@ export function FriendlyStyle({
             }
           >
             <option value="">Default</option>
-            {borderStyle && !BORDER_STYLES.includes(borderStyle) && (
-              <option value={borderStyle}>Other: {borderStyle}</option>
+            {/* Disabled, because it names no style that all four sides could be given. */}
+            {appearance.each && (
+              <option value="custom" disabled>
+                Custom
+              </option>
+            )}
+            {appearance.all && !BORDER_STYLES.includes(appearance.all) && (
+              <option value={appearance.all}>Other: {appearance.all}</option>
             )}
             {BORDER_STYLES.map((v) => (
               <option key={v} value={v}>
@@ -235,26 +255,28 @@ export function FriendlyStyle({
               </option>
             ))}
           </select>
-        </label>
+          {appearance.each && (
+            <CustomValue
+              id={id + '-appearance-custom'}
+              value={appearance.each}
+              replace="choose another"
+            />
+          )}
+        </div>
         <Color
           label="Border color"
-          value={read('border-top-color')}
+          value={borderColor.all}
+          custom={borderColor.each}
           onChange={(value) =>
             write(Object.fromEntries(SIDES.map((side) => [`border-${side}-color`, value])))
           }
         />
         <Length
           label="Corner rounding"
-          value={read('border-top-left-radius')}
+          value={rounding.all || rounding.each}
+          percent
           onChange={(value) =>
-            write(
-              Object.fromEntries(
-                ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((corner) => [
-                  `border-${corner}-radius`,
-                  value,
-                ]),
-              ),
-            )
+            write(Object.fromEntries(CORNERS.map((corner) => [`border-${corner}-radius`, value])))
           }
         />
       </details>
@@ -283,7 +305,7 @@ function Length({
   const stored = match?.[1] ?? ''
   const [seen, setSeen] = useState(value)
   const [chosenUnit, setChosenUnit] = useState(unit)
-  const rawEditing = useContext(RawEditing)
+  const custom = value && !match
   if (seen !== value) {
     setSeen(value)
     setChosenUnit(unit)
@@ -299,7 +321,8 @@ function Length({
           min={negative ? undefined : 0}
           step="any"
           value={stored}
-          placeholder={value && !match ? 'Custom' : 'Default'}
+          placeholder={custom ? 'Custom' : 'Default'}
+          hintId={custom ? id + '-custom' : undefined}
           keepRefused
           onCommit={(draft, { badInput }) => {
             const size = Number(draft)
@@ -323,30 +346,58 @@ function Length({
           {percent && <option value="%">%</option>}
         </select>
       </span>
-      {value && !match && (
-        <span className="fs-style-tools__hint">
-          Custom: {value}.{' '}
-          {rawEditing ? 'Edit in Advanced CSS or enter a size.' : 'Enter a size to replace it.'}
-        </span>
-      )}
+      {custom && <CustomValue id={id + '-custom'} value={value} replace="enter a size" />}
     </div>
+  )
+}
+
+function CustomValue({
+  id,
+  value,
+  replace,
+}: {
+  id: string
+  value: string
+  /** What the author does to replace it, such as "enter a size". */
+  replace: string
+}): ReactNode {
+  const rawEditing = useContext(RawEditing)
+  return (
+    <span id={id} className="fs-style-tools__hint">
+      Custom: {value}.{' '}
+      {rawEditing
+        ? `Edit in Advanced CSS or ${replace}.`
+        : `${replace[0]!.toUpperCase()}${replace.slice(1)} to replace it.`}
+    </span>
   )
 }
 
 function Color({
   label,
   value,
+  custom,
   onChange,
 }: {
   label: string
   value: string
+  /** What is set instead, when one colour cannot say it. */
+  custom?: string
   onChange: (value: string) => void
 }): ReactNode {
   const id = useId()
   return (
     <div className="fs-style-tools__field">
       <label htmlFor={id}>{label}</label>
-      <ColorInput id={id} label={label} value={value} colourOnly onChange={onChange} />
+      <ColorInput
+        id={id}
+        hintId={custom ? id + '-custom' : undefined}
+        label={label}
+        value={value}
+        placeholder={custom ? 'Custom' : 'Default'}
+        colourOnly
+        onChange={onChange}
+      />
+      {custom && <CustomValue id={id + '-custom'} value={custom} replace="enter a color" />}
     </div>
   )
 }
@@ -357,6 +408,7 @@ export function ColorInput({
   hintId,
   label,
   value,
+  placeholder = 'Default',
   colourOnly,
   onChange,
 }: {
@@ -365,6 +417,7 @@ export function ColorInput({
   /** Names the swatch, since the visible label belongs to the text box. */
   label: string
   value: string
+  placeholder?: string
   /**
    * Refuses what `color` cannot hold. A kit property may take more: a Box background holds a
    * gradient, so the property panel leaves this off.
@@ -405,7 +458,7 @@ export function ColorInput({
           id={id}
           className="fs-color__text"
           value={draft}
-          placeholder="Default"
+          placeholder={placeholder}
           aria-invalid={!valid || undefined}
           aria-describedby={!valid ? id + '-error' : hintId}
           onChange={(e) => setDraft(e.target.value)}

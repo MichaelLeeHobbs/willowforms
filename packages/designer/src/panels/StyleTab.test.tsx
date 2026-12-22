@@ -392,12 +392,19 @@ describe('a value being typed into a structured control', () => {
   })
 })
 
+const SIDES = ['top', 'right', 'bottom', 'left']
+
+/** One declaration per side, as the border controls write them. */
+const onEverySide = (part: string, value: string): string[] =>
+  SIDES.map((side) => `border-${side}-${part}: ${value}`)
+
 it('takes the border away with its thickness, rather than leaving the browser to size one', async () => {
+  const border = [...onEverySide('width', '2px'), ...onEverySide('style', 'dashed')]
   const harness = setup({
     key: 'plain',
     type: 'Field',
     props: {},
-    css: { any: 'color: red; border-top-width: 2px; border-top-style: dashed' },
+    css: { any: ['color: red', ...border].join('; ') },
   })
   await harness.openStyle()
 
@@ -411,14 +418,13 @@ it.each([
   ['a shorthand', { any: 'border: 2px solid red' }],
   ['the base layer', { any: 'border: 2px solid red', tablet: 'color: red' }],
 ])('keeps the appearance when %s still gives a thickness', async (_where, css) => {
-  const own = ['top', 'right', 'bottom', 'left'].map((side) => 'border-' + side + '-style: dashed')
   const device = 'tablet' in css ? 'tablet' : 'any'
-  const layer = [css[device as 'any'], ...own].join('; ')
+  const layer = [css[device as 'any'], ...onEverySide('style', 'dashed')].join('; ')
   const harness = setup({
     key: 'plain',
     type: 'Field',
     props: {},
-    css: { ...css, [device]: layer + '; border-top-width: 5px' },
+    css: { ...css, [device]: [layer, ...onEverySide('width', '5px')].join('; ') },
   })
   await harness.openStyle()
   await harness.user.selectOptions(screen.getByLabelText('Applies to'), device)
@@ -431,7 +437,6 @@ it.each([
   expect(screen.getByLabelText('Border thickness')).toHaveProperty('value', '2')
 })
 
-const SIDES = ['top', 'right', 'bottom', 'left']
 const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
 
 const styled = async (css: ComponentNode['css'] = {}): Promise<Harness> => {
@@ -559,7 +564,7 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
       'text-align: center; font-weight: bold; font-style: italic; ' +
         'text-decoration-line: underline line-through; font-family: Georgia, serif; ' +
         'font-size: 18px; color: teal; width: 50%; padding: 1px 2px 3px 4px; margin: 5px 6px; ' +
-        'background-color: pink; border: 2px dashed red; border-radius: 7px',
+        'background-color: pink; border: 2px dashed red; border-radius: 7%',
     )
     expect(['Center', 'Bold', 'Italic', 'Underline', 'Strikethrough'].map(pressed)).toEqual(
       Array(5).fill('true'),
@@ -584,8 +589,62 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
       'Border appearance': 'dashed',
       'Border color': 'red',
       'Corner rounding': '7',
+      'Corner rounding unit': '%',
     }
     expect(shown(Object.keys(expected))).toEqual(expected)
+  })
+
+  it('show a border or a rounding that differs by side as a custom value', async () => {
+    const harness = await styled()
+    const names = ['Border thickness', 'Border appearance', 'Border color', 'Corner rounding']
+    const boxes = ['Border thickness', 'Border color', 'Corner rounding']
+    const placeholders = (): string[] =>
+      boxes.map((name) => screen.getByLabelText<HTMLInputElement>(name).placeholder)
+    expect(placeholders()).toEqual(['Default', 'Default', 'Default'])
+    const says = (name: string): string | undefined => {
+      const hint = screen.getByLabelText(name).getAttribute('aria-describedby') ?? ''
+      return document.getElementById(hint)?.textContent ?? undefined
+    }
+    write(harness, 'border-left: 4px solid red; border-radius: 6px 6px 0 0')
+    expect(shown(names)).toEqual({
+      'Border thickness': '',
+      'Border appearance': 'custom',
+      'Border color': '',
+      'Corner rounding': '',
+    })
+    expect(placeholders()).toEqual(['Custom', 'Custom', 'Custom'])
+    expect(says('Border appearance')).toBe(
+      'Custom: left solid. Edit in Advanced CSS or choose another.',
+    )
+    expect(says('Border thickness')).toBe('Custom: left 4px. Edit in Advanced CSS or enter a size.')
+    expect(says('Border color')).toBe('Custom: left red. Edit in Advanced CSS or enter a color.')
+    expect(says('Corner rounding')).toContain(
+      'Custom: top left 6px, top right 6px, bottom right 0px, bottom left 0px.',
+    )
+
+    // The top side alone is not the whole border either.
+    write(harness, 'border: 1px solid blue; border-top: 2px dashed red')
+    expect(shown(names)).toMatchObject({
+      'Border thickness': '',
+      'Border appearance': 'custom',
+      'Border color': '',
+    })
+    expect(says('Border appearance')).toContain('top dashed, right solid, bottom solid, left solid')
+    expect(says('Border color')).toContain('top red, right blue, bottom blue, left blue')
+
+    // Visiting a control that shows a custom value writes nothing.
+    const before = harness.latest()?.css
+    for (const name of boxes) fireEvent.blur(screen.getByLabelText(name))
+    expect(harness.latest()?.css).toEqual(before)
+
+    await leave(harness, 'Border color', 'teal')
+    await harness.user.selectOptions(screen.getByLabelText('Border appearance'), 'double')
+    expect(shown(names)).toMatchObject({
+      'Border appearance': 'double',
+      'Border color': 'teal',
+    })
+    expect(says('Border color')).toBeUndefined()
+    expect(says('Border appearance')).toBeUndefined()
   })
 
   it('show a device override at that device, over the value for every width', async () => {
