@@ -197,6 +197,19 @@ function held(store: Store, id: string): Held | undefined {
 const app = new Hono()
 
 /*
+ * Answers only to this machine's own names. A browser judges an origin by the name in the address,
+ * and any name can point at this address, so neither the loopback binding nor `cors` checks it.
+ */
+const OWN_NAMES = new Set(['localhost', '127.0.0.1'])
+
+app.use(async (c, next) => {
+  if (!OWN_NAMES.has(new URL(c.req.url).hostname)) {
+    return c.json({ error: 'This server answers only at localhost or 127.0.0.1' }, 403)
+  }
+  return next()
+})
+
+/*
  * Named origins only. These routes have no authentication, and `cors()` defaults to `origin: '*'`,
  * which would let any page a developer visits change or delete their forms.
  */
@@ -395,7 +408,7 @@ export const stopper =
 // Stryker disable all: runs only when started as a process, and tests import `app` instead.
 const entry = process.argv[1]
 if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
-  // Loopback only: the store has no authentication.
+  // Loopback only, with `OWN_NAMES`: the store has no authentication.
   const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' })
   console.log('WillowForms demo server on http://localhost:' + String(PORT))
 

@@ -47,7 +47,7 @@ These affect anyone who built from the repository before this release.
 - The designer calls a value the website supplies as context a website value. The Update context action is Set website value, its Context path is Website value name, and a condition's Context source is Website value. Preview's note on an action it does not apply uses the same names, where it said `setContext`. Documents are unchanged.
 - In a designer laid out right to left, the left arrow key goes to the next tab and the right arrow to the previous one.
 - A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
-- `insertNode`, `moveNode` and `duplicateNode` refuse a result nested more than 500 components deep, which `loadDocument` would refuse.
+- A form nests at most 24 components deep, down from 500, which is as deep as both kits, the designer and React's server rendering are tested to draw. `loadDocument` and `validateForm` refuse a deeper one, and `insertNode`, `moveNode` and `duplicateNode` refuse to make one. The designer says why when it refuses an add or a move for this.
 - A condition that compares two values still matching 200 levels deep hides its component whichever operator it uses, where `ne` and `notIn` showed it.
 - A component whose type is an `Object.prototype` member name, such as `toString`, gets the missing-component notice instead of failing to render.
 - `loadDocument` refuses a language with an empty `code` or a `dialect` that is not text, which the designer never listed. It gives a code action saved without `params` an empty object, so the action runs, and it loads an in-memory document that holds one object in two places, as an edited document does.
@@ -76,6 +76,8 @@ These affect anyone who built from the repository before this release.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.
 - The Material UI kit separates the children of a Card by 16px, or 12px when compact. They had no space between them. Each child is now on its own line and as wide as the Card, so two Buttons that sat side by side stack: put them in a Button group or a row Stack to keep the row.
+- Both kits draw a Repeater's label above its rows, and the Material UI kit draws a box round each row, as the HTML kit does. The HTML kit now also leaves the list's gap above its Add button. The label was only an accessible name, so a form that repeats it in a Heading or a Card title above the list now shows it twice: remove one.
+- After Back or Next, `FormRenderer` moves focus to the step that opens, unless something else has taken it. Focus was lost to the page. Both kits make a Step with navigation a group named by its position. A third-party kit gets the focus move if its step component's type is `Step`, and otherwise the first component of the new page gets focus. It needs to name its own Step.
 - A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.
@@ -94,6 +96,7 @@ These affect anyone who built from the repository before this release.
 
 ### Known limits
 
+- Neither the designer nor a form drawn by the standard kits conforms to WCAG 2.2 AA yet. [docs/accessibility-conformance.md](docs/accessibility-conformance.md) gives the verdict for each criterion.
 - No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
 - Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
 - `initialDocument` is read once at mount; there is no controlled document prop.

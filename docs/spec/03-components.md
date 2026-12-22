@@ -331,6 +331,8 @@ can follow the index rather than the answer. A stable generated id would instead
 
 ### Editing rows
 
+Both kits draw a repeater's `label` above its rows and name the group by it, with the required mark every other question has, and draw a box round each row, so each Remove button sits with the answers it removes. An empty label draws nothing, and the group is then named by its answer name. Rows have no title of their own.
+
 Both kits provide Add and Remove controls and report the complete list through the repeater's ordinary
 `onChange` address. `minItems` and `maxItems` rules disable controls at authored bounds and validate the
 same bounds in core. As with every non-required rule, `minItems` passes on an empty list unless the field
@@ -430,6 +432,8 @@ NumberField and Select offer **Inline label** and **Input width** on the Style t
 ### Controlled navigation
 
 Advancing a step is navigation, so the host still owns the current value in `context` and receives each destination through `FormRenderer.navigation.onNavigate`. When that controlled prop is supplied, both kits draw Back and Next controls. The renderer discovers step nodes from their own context conditions, evaluates each candidate against current data to skip inactive branches, skips a step whose enclosing component is hidden for that candidate, as `validateForm` skips that whole subtree (a component inside a repeater row is not judged, because navigation has no row to read), and reports a one-based position without claiming a total that can change as answers change. Nodes sharing the same destination value belong to one page: conditional introductory text and other shared content do not add positions or make Back/Next return to the current page. All navigation controls on that page receive the same position and adjacent destinations.
+
+A kit draws Back and Next inside the step, so the pressed control leaves with it and the browser drops focus to the page. The renderer then moves focus to the `Step` that opened, or to the first component that opened where the page holds no `Step`. It does so once the host has moved, however long that takes, and only while nothing else has taken focus: a host or a person that has put it elsewhere keeps it there. A step the host changes by itself moves no focus, and an answer given before the host moves withdraws the press, so a refused Next does not move focus later. Both kits make a `Step` with navigation a group named by its position text, which a screen reader reads as focus arrives.
 
 The `Step` palette entry is built. Both kits ship one, and it is the first use of `defaultRenderWhen` on
 `ComponentDef` — a visibility rule a freshly dropped instance starts with, generated from the node's own
