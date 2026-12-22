@@ -202,6 +202,10 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | An event in a `Repeater` row names that row in its address                    | An action that writes back would change another person's row                              |
 | A control that declares `onFocus` or `onBlur` raises it                       | A declared event that never fires is an author's action that silently does nothing        |
 | A `Button` click reaches the host's action evaluator                          | A click that stops short leaves a code action the author wrote doing nothing              |
+| A `Repeater` draws its label once, above its rows, and names its group by it  | Without it a respondent sees an Add button and no word of what the list is for            |
+| A required `Repeater` is marked beside its label, outside the group's name    | The person is told the list is needed only once validation refuses the form               |
+| A `Repeater` with no label still names its group                              | An unnamed group is announced as nothing but a group                                      |
+| A `Step` with navigation is a group named by its position                     | The renderer moves focus to it, and the name is what a screen reader then says            |
 
 Two of those found real bugs the day they first ran. The error-display rule caught an MUI checkbox that
 had never destructured `error`, so a required checkbox failed a submit while displaying nothing. The two
@@ -283,7 +287,7 @@ kit author budgets against this table and meets a red build.
 
 The two rows with no attribute are still obligations, but this suite does not fail a kit that misses
 them: a label pointing at its control and a focus indicator surviving both need a browser. For the two
-shipped kits, `e2e/runtime-accessibility.spec.ts` loads the playground's `?example=catalogue` (each component type but the root and Radio item) in both themes, finds a
+shipped kits, `e2e/runtime-accessibility.spec.ts` loads the playground's `?example=catalogue` (each component type but the root) in both themes, finds a
 few controls by their accessible names and runs axe over the form, which fails a control with no
 accessible name but cannot tell whether that name is the authored label. The same spec tabs through each
 catalogue and fails a control whose focus turns too little of the screen round it to 3:1 against the unfocused
@@ -297,7 +301,7 @@ definitions and CSS, with no dependencies beyond React.
 
 1. Export a `Kit` from `@willowforms/core` and a `RendererKit` from `@willowforms/renderer`, sharing an `id`.
 2. Spread `nodeProps` in every renderer.
-3. Give the root component the type `Screen`. `createDocument` and `emptyRoot` always make a `Screen` node, so a kit whose root has another name draws every new form as its `fallback` or, without one, as a "No renderer" notice with none of the form's fields.
+3. Give the root component the type `Screen`. `createDocument` and `emptyRoot` always make a `Screen` node, so a kit whose root has another name draws every new form as its `fallback` or, without one, as a "No renderer" notice above the form's fields.
 4. Pass every address a document supplies through `safeHref` before it reaches an `href`, and every image address through `safeImageSource` before it reaches a `src`. Both are exported by `@willowforms/core` and return `undefined` for an address they refuse. The renderer hands a kit its props unfiltered, and a form author is not always the person deploying the form, so a kit that skips this can let a document run a `javascript:` address in the host's page. See the [threat model](../THREAT_MODEL.md).
 5. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
 

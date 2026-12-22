@@ -13,6 +13,7 @@ To embed WillowForms in an application, start with [the project README](../READM
 - [Compatibility](COMPATIBILITY.md): supported platforms, and what may change between versions.
 - [Threat model](THREAT_MODEL.md): what WillowForms protects against, and what the host must.
 - [Accessibility](accessibility.md): what is checked, how, and the known gaps.
+- [WCAG 2.2 AA analysis](accessibility-conformance.md): a verdict for each criterion, for the designer and the standard kits. Neither conforms yet.
 - [Changelog](../CHANGELOG.md): what each version changed, and [the beta's known limits](../CHANGELOG.md#known-limits).
 
 ## Working on WillowForms

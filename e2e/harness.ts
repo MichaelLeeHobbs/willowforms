@@ -165,10 +165,15 @@ export async function stableBox(
 }
 
 /**
- * Waits out CSS transitions. A kit fades colours when the theme or the focus changes, and a contrast
- * audit reads whatever is on screen when it runs.
+ * Waits out CSS transitions and Material UI's click ripples. A kit fades colours when the theme or
+ * the focus changes, and a contrast audit reads whatever is on screen when it runs. A click ripple
+ * that has faded stays in the page until a timer removes it, and axe takes it to cover the text
+ * there. A focus ripple can stay for good, and covers only its own small button.
  */
 export async function transitionsEnd(page: Page): Promise<void> {
+  await expect(
+    page.locator('.MuiTouchRipple-ripple:not(.MuiTouchRipple-ripplePulsate)'),
+  ).toHaveCount(0)
   await page.evaluate(async () => {
     const running = (): Animation[] =>
       document

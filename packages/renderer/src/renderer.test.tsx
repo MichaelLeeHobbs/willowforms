@@ -686,11 +686,13 @@ describe('revealing what a condition hides', () => {
     const { rerender } = render(form({ ...answers, consent: true }))
     expect(screen.getByLabelText('sometimes')).toHaveProperty('value', 'kept')
 
-    rerender(form({ ...answers, consent: false }))
+    const held = { ...answers, consent: false }
+    rerender(form(held))
     expect(screen.queryByLabelText('sometimes')).toBeNull()
     fireEvent.change(screen.getByLabelText('always'), { target: { value: 'b' } })
 
     expect(onChange.mock.calls).toEqual([['always', 'b']])
+    expect(held).toEqual({ ...answers, consent: false })
   })
 
   it('FILL-ANS-06: hides everything inside a hidden container', () => {

@@ -515,6 +515,71 @@ describe('contextValues and a document that asks for too much', () => {
     expect(contextValues(many(50_000), 'step').length).toBeLessThanOrEqual(1000)
   })
 
+  const comparing = (options: JsonValue[]): ComponentNode =>
+    tree([
+      {
+        key: 'step',
+        type: 'Box',
+        props: {},
+        renderWhen: { kind: 'condition', condition: { op: 'in', value: ctx('step'), options } },
+      },
+    ])
+
+  it('reads each literal once, however many it has already listed', () => {
+    let reads = 0
+    const literal = (n: number): JsonValue =>
+      Object.defineProperty({}, 'n', {
+        enumerable: true,
+        get: () => {
+          reads += 1
+          return n
+        },
+      })
+    const options = Array.from({ length: 600 }, (_, i) => literal(i % 300))
+
+    expect(contextValues(comparing(options), 'step')).toHaveLength(300)
+    expect(reads).toBe(600)
+  })
+
+  it('tells apart every pair of literals a comparison tells apart', () => {
+    const distinct: JsonValue[] = [
+      null,
+      'null',
+      1,
+      '1',
+      true,
+      'true',
+      '',
+      [],
+      {},
+      [1, 2],
+      [[1, 2]],
+      [1, [2]],
+      ['1', 2],
+      ['1,2'],
+      { a: 1, b: 2 },
+      { a: 1 },
+      { a: { b: 2 } },
+      { 'a:1,b': 2 },
+    ]
+    expect(contextValues(comparing(distinct), 'step')).toEqual(distinct)
+  })
+
+  it('lists an object once whichever order its keys are in', () => {
+    const options = [
+      { a: 1, b: [2] },
+      { b: [2], a: 1 },
+    ]
+    expect(contextValues(comparing(options), 'step')).toEqual([{ a: 1, b: [2] }])
+  })
+
+  it('answers for a literal that holds itself twice at every level', () => {
+    let doubled: JsonValue = 1
+    for (let i = 0; i < 60; i += 1) doubled = [doubled, doubled]
+
+    expect(contextValues(comparing([doubled]), 'step')).toHaveLength(1)
+  })
+
   it('still returns every step a real form has', () => {
     expect(contextValues(many(40), 'step')).toHaveLength(40)
   })

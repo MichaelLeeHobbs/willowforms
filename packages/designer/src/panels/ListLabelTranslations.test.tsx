@@ -168,6 +168,18 @@ describe('translating the labels in a list', () => {
     expect(keysOf(latest(), 'options')).toEqual(['colour_options_2', 'colour_options_3'])
   })
 
+  it('makes a new key when the document holds one numbered past what a number can count', async () => {
+    const { user, latest } = setup({
+      translations: {
+        'fr-CA': { colour_options_9007199254740993: 'Vert', colour_options_1: 'Bleu' },
+      },
+    })
+
+    await user.click(optionsSwitch())
+
+    expect(keysOf(latest(), 'options')).toEqual(['colour_options_2', 'colour_options_3'])
+  })
+
   it('gives a copied entry a key of its own when it is translated', async () => {
     const { user, latest } = setup({
       items: [

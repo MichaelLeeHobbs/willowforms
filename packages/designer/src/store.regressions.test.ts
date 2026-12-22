@@ -476,6 +476,25 @@ describe('writing a translation', () => {
     expect(result.current.document.translations['fr']).toEqual({ greeting: 'Bonjour' })
   })
 
+  it('keeps the text of a key named after an object member, and removes it when cleared', () => {
+    const { result } = renderHook(() => useDesigner(documentWith()))
+    const held = (): [string, string][] =>
+      Object.entries(result.current.document.translations['fr'] ?? {})
+
+    act(() => result.current.setTranslation('fr', '__proto__', 'Bonjour'))
+    expect(held()).toEqual([['__proto__', 'Bonjour']])
+
+    act(() => result.current.setTranslation('fr', 'greeting', 'Salut'))
+    act(() => result.current.setTranslation('fr', '__proto__', 'Bonsoir'))
+    expect(held()).toEqual([
+      ['__proto__', 'Bonsoir'],
+      ['greeting', 'Salut'],
+    ])
+
+    act(() => result.current.setTranslation('fr', '__proto__', ''))
+    expect(held()).toEqual([['greeting', 'Salut']])
+  })
+
   it('still writes into the bundle that is there', () => {
     const base = documentWith()
     const { result } = renderHook(() =>
