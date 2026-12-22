@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
-import { previewForm } from './harness.js'
+import { formOf, previewForm } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
   test(`${kit} authors new grids with Fill width enabled`, async ({ page }) => {
@@ -95,13 +95,12 @@ for (const kit of ['html', 'mui']) {
         props: { text: prop(cell) },
       })),
     })
-    const document = createDocument('Grid layout', 'grid-layout')
-    document.root.props = { maxWidth: prop(400) }
-    document.root.children = [
+    const document = formOf(
       grid('filling', 150, true),
       grid('plain', 150, false),
       grid('tooWide', 500, true),
-    ]
+    )
+    document.root.props = { maxWidth: prop(400) }
     await previewForm(page, kit, document)
     const cells = async (key: string): Promise<{ x: number; y: number; width: number }[]> => {
       await expect(page.locator(`[data-fs-key="${key}C"]`)).toBeVisible()

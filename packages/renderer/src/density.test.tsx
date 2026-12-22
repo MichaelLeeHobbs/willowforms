@@ -74,7 +74,7 @@ it.each([[undefined], ['inherit'], ['cosy'], ['Compact'], [null]])(
         renderers: { Screen: Inspect, Stack: Inspect, Repeater: Inspect },
       }
       const { container } = render(
-        <FormRenderer document={document} kit={kit} data={{}} onChange={() => {}} />,
+        <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => {}} />,
       )
       return container.querySelector(`[data-fs-key="${key}"]`)?.getAttribute('data-density-value')
     }

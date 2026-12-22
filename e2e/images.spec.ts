@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
-import { audit, PIXEL_PNG, previewForm } from './harness.js'
+import { audit, formOf, PIXEL_PNG, previewForm } from './harness.js'
 
 const PICTURE = {
   contentType: 'image/svg+xml',
@@ -122,23 +122,20 @@ for (const kit of ['html', 'mui']) {
       contain: { width: 240, height: 90, fit: 'contain' },
       fill: { width: 240, height: 90, fit: 'fill' },
     }
-    const document = createDocument('Image sizes', 'image-sizes')
-    document.root.children = [
-      {
-        key: 'space',
-        type: 'Box',
-        props: { padding: prop(0) },
-        children: Object.entries(sizes).map(([key, size]) => ({
-          key,
-          type: 'Image',
-          props: {
-            src: prop('/picture.svg'),
-            alt: prop(key),
-            ...Object.fromEntries(Object.entries(size).map(([name, value]) => [name, prop(value)])),
-          },
-        })),
-      },
-    ]
+    const document = formOf({
+      key: 'space',
+      type: 'Box',
+      props: { padding: prop(0) },
+      children: Object.entries(sizes).map(([key, size]) => ({
+        key,
+        type: 'Image',
+        props: {
+          src: prop('/picture.svg'),
+          alt: prop(key),
+          ...Object.fromEntries(Object.entries(size).map(([name, value]) => [name, prop(value)])),
+        },
+      })),
+    })
     await previewForm(page, kit, document)
     const drawn = async (key: string): Promise<{ width: number; height: number; fit: string }> => {
       const image = page.getByRole('img', { name: key, exact: true })
@@ -152,9 +149,7 @@ for (const kit of ['html', 'mui']) {
       }))
     }
     const space = (await page.locator('[data-fs-key="space"]').boundingBox())!.width
-    expect(space, 'the space must differ from the picture and from every authored width').not.toBe(
-      400,
-    )
+    expect(space, 'the space must differ from the width of the picture').not.toBe(400)
 
     expect(await drawn('narrow')).toMatchObject({ width: 240, height: 120 })
     expect(await drawn('whole')).toMatchObject({ width: space, height: space / 2 })

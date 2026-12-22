@@ -401,7 +401,7 @@ describe('a form whose density names neither compact nor comfortable', () => {
       <ThemeProvider theme={host}>
         <FormRenderer
           document={documentOf(root)}
-          kit={muiRendererKit}
+          rendererKit={muiRendererKit}
           data={{}}
           onChange={() => undefined}
         />

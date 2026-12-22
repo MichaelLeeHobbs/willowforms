@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 // The parts of the catalogue both standard kits draw alike. What only a browser can measure is in
-// e2e/catalogue.spec.ts, and what binds any kit is in kit-contract.test.tsx.
+// e2e/, and what binds any kit is in kit-contract.test.tsx.
 
 import { fireEvent, render, within } from '@testing-library/react'
 import { createDocument, prop } from '@willowforms/core'
@@ -35,7 +35,9 @@ describe.each(KITS)('%s', (_name, kit) => {
       },
     ]
     const { container } = render(
-      around(<FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />),
+      around(
+        <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />,
+      ),
     )
     const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
     if (!element) throw new Error(type + ' drew nothing')
@@ -70,6 +72,7 @@ describe.each(KITS)('%s', (_name, kit) => {
 
       expect(name({ label: 'Application' })).toBe('Application')
       expect(name({ label: '' })).toBe('Progress')
+      expect(name({})).toBe('Progress')
     })
 
     it.each([
@@ -114,7 +117,7 @@ describe.each(KITS)('%s', (_name, kit) => {
     expect(within(form).getByRole('link').getAttribute('rel')?.split(' ')).toContain('noopener')
   })
 
-  it('CAT-NAV-05: draws Breadcrumbs in the order authored, each to its own address', () => {
+  it('CAT-NAV-05: draws Breadcrumbs in the order authored, each before the current page a link to its own address', () => {
     const form = drawn('Breadcrumbs', {
       items: [
         { label: 'Zoo', href: '/zoo' },
@@ -145,6 +148,7 @@ describe.each(KITS)('%s', (_name, kit) => {
       <form onSubmit={submitted} onReset={reset}>
         {inside}
         <button>Send the page</button>
+        <button type="reset">Start again</button>
       </form>
     ))
 
@@ -153,7 +157,9 @@ describe.each(KITS)('%s', (_name, kit) => {
     expect(reset).not.toHaveBeenCalled()
 
     fireEvent.click(within(form.closest('form')!).getByRole('button', { name: 'Send the page' }))
+    fireEvent.click(within(form.closest('form')!).getByRole('button', { name: 'Start again' }))
     expect(submitted, 'the page form is not wired up').toHaveBeenCalledTimes(1)
+    expect(reset, 'the page form is not wired up').toHaveBeenCalledTimes(1)
   })
 
   it('KIT-OBL-15: names a Button and a Link whose text is empty with a built-in word', () => {

@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 
-import { createDocument, prop } from '../packages/core/src/index.js'
-import type { ComponentNode, FormDocument, JsonValue } from '../packages/core/src/index.js'
-import { expect, previewForm, test } from './harness.js'
+import { prop } from '../packages/core/src/index.js'
+import type { ComponentNode, JsonValue } from '../packages/core/src/index.js'
+import { expect, formOf, previewForm, test } from './harness.js'
 
 const node = (
   key: string,
@@ -15,12 +15,6 @@ const node = (
   props: Object.fromEntries(Object.entries(props).map(([name, value]) => [name, prop(value)])),
   ...(children ? { children } : {}),
 })
-
-const formOf = (...children: ComponentNode[]): FormDocument => {
-  const document = createDocument('Catalogue', 'catalogue')
-  document.root.children = children
-  return document
-}
 
 const at = (page: Page, key: string): Locator => page.locator(`[data-fs-key="${key}"]`)
 
@@ -132,7 +126,7 @@ for (const kit of ['html', 'mui'] as const) {
     const drawnAs = (look: string): Promise<string> =>
       page.getByRole('button', { name: 'As ' + look, exact: true }).evaluate((button) => {
         const style = getComputedStyle(button)
-        const seen = (color: string): boolean => !/, 0\)$/.test(color)
+        const seen = (color: string): boolean => !/^rgba\(.*, 0\)$/.test(color)
         if (seen(style.backgroundColor)) return 'filled'
         const border = parseFloat(style.borderTopWidth) > 0 && seen(style.borderTopColor)
         return border ? 'outlined' : 'bare'
