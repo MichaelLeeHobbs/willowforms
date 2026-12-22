@@ -4,7 +4,7 @@ What has been checked, how, and what is still missing. The point of writing it d
 about accessibility" is not a claim anyone can verify, and most of what follows is enforced by tests
 rather than by intention.
 
-Target is WCAG 2.2 AA. It is not met yet: [the WCAG 2.2 AA analysis](accessibility-conformance.md) judges the designer and the standard kits against each criterion and lists every gap.
+Target is WCAG 2.2 AA. It is not met yet: [the WCAG 2.2 AA analysis](accessibility-conformance.md) judges the designer and the standard kits against each criterion and lists the gaps found.
 
 ## Ordinary authoring properties
 
@@ -127,7 +127,7 @@ word is visually hidden text inside the label.
 
 ## Known gaps
 
-These are gaps in what has been verified, plus a few in the product. [The WCAG 2.2 AA analysis](accessibility-conformance.md#the-gaps) lists the criteria the product does not meet.
+These are gaps in what has been verified, plus a few in the product. [The WCAG 2.2 AA analysis](accessibility-conformance.md#the-gaps) lists the criteria the product is known not to meet.
 
 - **The full ordinary-property acceptance audit is incomplete.** Existing checks cover several label, description, required/invalid, and error behaviors. The [kit contract](spec/02-kit-contract.md#accessibility-from-ordinary-properties) additionally requires checking the applicable cases across both kits, translations, repeated rows, and multiple rendered forms, plus browser focus and screen-reader behavior.
 
