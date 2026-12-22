@@ -2,14 +2,14 @@
  * @vitest-environment jsdom
  */
 
-/** The kit contract. A new kit is added to KITS below and nothing else. */
+/** The kit contract. A new kit is added to KITS in `kits.tsx` and nothing else. */
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ComponentProps, ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { applyChange, prop } from '@willowforms/core'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { IconName } from '@willowforms/core'
 import type {
   ActionRef,
@@ -17,7 +17,6 @@ import type {
   ComponentNode,
   EventName,
   FormData,
-  FormDocument,
   JsonValue,
   Kit,
   PropValue,
@@ -29,66 +28,9 @@ import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import { Icon } from '../packages/designer/src/Icon.js'
+import { FormUnderTest, KITS, documentOf, failOnCaughtErrors } from './kits.js'
 
-const KITS: { name: string; kit: Kit; renderers: RendererKit }[] = [
-  { name: '@willowforms/kit-mui', kit: muiKit, renderers: muiRendererKit },
-  { name: '@willowforms/kit-html', kit: htmlKit, renderers: htmlRendererKit },
-]
-
-/**
- * Errors the renderer's boundary caught. Its fallback also emits `data-fs-key`,
- * `data-fs-type` and `data-fs-scope`, so without this a kit that throws passes
- * the rules that read them.
- */
-const caught: { key: string; error: Error }[] = []
-
-beforeEach(() => {
-  caught.length = 0
-})
-
-afterEach(() => {
-  if (caught.length === 0) return
-  // Thrown, not asserted: `vitest/no-standalone-expect`, and the message names
-  // what threw.
-  throw new Error(
-    'The renderer caught an error, so a kit renderer did not render. Whatever this test ' +
-      'asserted about the DOM, it was reading the fallback. ' +
-      caught.map((failure) => failure.key + ': ' + failure.error.message).join('; '),
-  )
-})
-
-/**
- * Render through this, not `FormRenderer`, so a new rule inherits the boundary
- * check. A caller's own `onError` is still called.
- */
-function FormUnderTest(props: ComponentProps<typeof FormRenderer>): ReactElement {
-  const { onError, ...rest } = props
-  return (
-    <FormRenderer
-      {...rest}
-      onError={(error, key) => {
-        caught.push({ key, error })
-        onError?.(error, key)
-      }}
-    />
-  )
-}
-
-function documentOf(root: ComponentNode): FormDocument {
-  return {
-    version: '1',
-    id: 'contract',
-    name: 'Contract',
-    root,
-    actions: {},
-    // `en-US` as `createDocument` makes it: without a dialect, a bundle keyed by
-    // tag and one keyed by bare code look the same.
-    languages: [{ code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' }],
-    defaultLanguage: 'en-US',
-    translations: {},
-    settings: {},
-  }
-}
+failOnCaughtErrors()
 
 /** Marks a sighted respondent sees and a screen reader does not repeat. */
 function markers(element: HTMLElement): Element[] {
@@ -103,8 +45,16 @@ function headingIn(element: Element | null): Element | null {
   return element?.matches(HEADINGS) ? element : (element?.querySelector(HEADINGS) ?? null)
 }
 
-function EditableRepeater({ renderers }: { renderers: RendererKit }): ReactElement {
-  const [data, setData] = useState<FormData>({ guests: [{}] })
+function EditableRepeater({
+  renderers,
+  rows = 1,
+  maxItems = 2,
+}: {
+  renderers: RendererKit
+  rows?: number
+  maxItems?: number
+}): ReactElement {
+  const [data, setData] = useState<FormData>({ guests: Array.from({ length: rows }, () => ({})) })
   const repeater: ComponentNode = {
     key: 'guests',
     dataKey: 'guests',
@@ -114,7 +64,7 @@ function EditableRepeater({ renderers }: { renderers: RendererKit }): ReactEleme
       type: 'array',
       validations: [
         { key: 'minItems', value: 1 },
-        { key: 'maxItems', value: 2 },
+        { key: 'maxItems', value: maxItems },
       ],
     },
     children: [
@@ -2335,6 +2285,35 @@ describe.each(KITS)('$name editable repeaters', ({ kit, renderers }) => {
     expect(screen.getAllByRole('textbox', { name: 'Name' })).toHaveLength(1)
     expect(firstRemove.hasAttribute('disabled')).toBe(true)
     expect(add.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('A11Y-FORM-31: keeps focus on a control of the list when a row is removed', () => {
+    if (!requires(kit, 'Repeater') || !requires(kit, 'TextField')) return
+    render(<EditableRepeater renderers={renderers} rows={4} maxItems={4} />)
+    const remove = (item: number): void => {
+      const button = screen.getByRole('button', { name: `Remove Guest item ${String(item)}` })
+      act(() => button.focus())
+      fireEvent.click(button)
+    }
+    const focused = (): string | null | undefined =>
+      document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent
+
+    remove(2)
+    expect(focused(), 'the next row took its place').toBe('Remove Guest item 2')
+    remove(3)
+    expect(focused(), 'the last row left').toBe('Add Guest')
+    remove(1)
+    expect(focused(), 'no more rows can go').toBe('Add Guest')
+    expect(screen.getAllByRole('textbox', { name: 'Name' })).toHaveLength(1)
+  })
+
+  it('A11Y-FORM-31: moves focus to the list while it still has too many rows to add one', () => {
+    if (!requires(kit, 'Repeater') || !requires(kit, 'TextField')) return
+    render(<EditableRepeater renderers={renderers} rows={4} maxItems={2} />)
+    const last = screen.getByRole('button', { name: 'Remove Guest item 4' })
+    act(() => last.focus())
+    fireEvent.click(last)
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Guest' }))
   })
 
   const repeater = (label: string, required = false): HTMLElement => {
