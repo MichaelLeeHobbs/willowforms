@@ -26,6 +26,16 @@ if (typeof document !== 'undefined') {
   afterEach(cleanup)
 
   /*
+   * By default user-event waits on a timer after every key and pointer step. On a busy machine each
+   * wait gives the processor away, so a test of 70 ms could reach the 10 second limit (#783).
+   */
+  const { default: userEvent } = await import('@testing-library/user-event')
+  const { setup } = userEvent
+  Object.assign(userEvent, {
+    setup: (options?: Parameters<typeof setup>[0]) => setup({ delay: null, ...options }),
+  })
+
+  /*
    * jsdom has no `ResizeObserver`. Installed unconditionally: without layout a
    * real one never reports, and the stub counts so a test can see a leak.
    */
