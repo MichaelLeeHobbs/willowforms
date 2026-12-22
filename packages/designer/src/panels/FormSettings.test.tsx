@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
-import { createDocument } from '@willowforms/core'
+import { createDocument, MAX_KEY_LENGTH } from '@willowforms/core'
 import type { Kit } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
@@ -74,6 +74,45 @@ it('keeps each designer on a page to its own default language', () => {
   expect(first!.name).not.toBe(second!.name)
   expect(first!.checked).toBe(true)
   expect(second!.checked).toBe(true)
+})
+
+it('ACT-AUTH-24: refuses a new code action whose name is taken or breaks the key rules', () => {
+  const start = createDocument('Settings', 'settings')
+  start.actions = { prepare: { name: 'prepare', body: 'return []', params: { a: 1 } } }
+  let latest = start
+  render(
+    <Designer
+      initialDocument={start}
+      kit={kit}
+      rendererKit={rendererKit}
+      onChange={(next) => {
+        latest = next
+      }}
+    />,
+  )
+  fireEvent.click(screen.getAllByRole('tab', { name: 'Settings' }).at(-1)!)
+  const add = (name: string): void => {
+    fireEvent.change(screen.getByLabelText('New code action name'), { target: { value: name } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add action' }))
+  }
+
+  for (const [name, reason] of [
+    ['prepare', 'prepare already exists.'],
+    [' prepare ', 'prepare already exists.'],
+    ['', 'A key cannot be empty.'],
+    ['2nd', 'A key must start with a letter or underscore'],
+    ['send-mail', 'A key must start with a letter or underscore'],
+    ['constructor', 'constructor is reserved'],
+    ['a'.repeat(MAX_KEY_LENGTH + 1), 'A key can be at most'],
+  ] as const) {
+    add(name)
+    expect(screen.getByRole('alert').textContent).toContain(reason)
+    expect(latest.actions).toEqual(start.actions)
+  }
+
+  add('prepare2')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(Object.keys(latest.actions)).toEqual(['prepare', 'prepare2'])
 })
 
 describe('an error in Settings', () => {
