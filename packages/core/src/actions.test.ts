@@ -277,6 +277,26 @@ describe('runActions', () => {
     expect(returning(doubled).ok).toBe(false)
   })
 
+  it('refuses a list longer than the limit without reading its items', () => {
+    let read = 0
+    const list = new Proxy(new Array<unknown>(5), {
+      get(target, name, receiver) {
+        if (name === '3') read += 1
+        return name === 'length' ? 1_000_000 : (Reflect.get(target, name, receiver) as unknown)
+      },
+    })
+
+    expect(jsonShape(list, 10)).toBe('too-large')
+    expect(read).toBe(0)
+  })
+
+  it('counts every value, the outermost included, and takes exactly the limit', () => {
+    const value = { a: [1, 2], b: { c: null } }
+
+    expect(jsonShape(value, 6)).toBe('json')
+    expect(jsonShape(value, 5)).toBe('too-large')
+  })
+
   it('accepts an object with no prototype', () => {
     const bare = Object.assign(Object.create(null) as object, { a: 1 })
 

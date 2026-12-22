@@ -550,12 +550,21 @@ export function validateField(
   data: FormData,
   options: EvalOptions = {},
 ): FormError | undefined {
+  return fieldError(node, data, options, offersOptions)
+}
+
+function fieldError(
+  node: ComponentNode,
+  data: FormData,
+  options: EvalOptions,
+  offers: (node: ComponentNode) => boolean,
+): FormError | undefined {
   if (!node.schema) return undefined
   const held = valueOf(options.row?.values ?? data, dataKeyOf(node))
   if (!matchesFieldType(node.schema.type, held)) {
     return refusal('invalidType', INVALID_TYPE)
   }
-  const choosing = offersOptions(node)
+  const choosing = offers(node)
   for (const rule of rulesOf(node)) {
     const error = checkRule(rule, held, data, options, choosing)
     if (error) return error
@@ -579,6 +588,14 @@ export function validateForm(
    */
   const errors: FormErrors = Object.create(null) as FormErrors
 
+  // `offersOptions` walks everything beneath a field, so it is asked once per field, not per row.
+  const offering = new Map<ComponentNode, boolean>()
+  const offers = (node: ComponentNode): boolean => {
+    const held = offering.get(node) ?? offersOptions(node)
+    offering.set(node, held)
+    return held
+  }
+
   const visit = (node: ComponentNode, scope: EvalOptions, depth = 0): void => {
     if (!isVisible(node, data, scope)) return
 
@@ -590,7 +607,7 @@ export function validateForm(
       if (!Object.hasOwn(errors, at)) errors[at] = refusal('tooDeep', TOO_DEEP)
       return
     }
-    const error = validateField(node, data, scope)
+    const error = fieldError(node, data, scope, offers)
     if (error) errors[addressOf(path, node.key)] = error
 
     if (isRowScope(node)) {

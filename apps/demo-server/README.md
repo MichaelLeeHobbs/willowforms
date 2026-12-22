@@ -26,7 +26,7 @@ The command builds `@willowforms/core` first, so a fresh checkout needs nothing 
 
 ## Replace before production
 
-- **Access control.** There is none: anyone who can reach the port can read, change and delete every form. That is why it listens on `127.0.0.1` and allows only the playground's origins.
+- **Access control.** There is none: anyone who can reach the port can read, change and delete every form. That is why it listens on `127.0.0.1`, allows only the playground's origins, and answers 403 to a request addressed to any name but `localhost` or `127.0.0.1`. To serve it behind another name, add the name to `OWN_NAMES` in `src/index.ts`.
 - **Storage.** One JSON file, rewritten whole on each change, and safe for only one server process at a time. Use a database.
 - **Submitted answers.** They are validated and returned, never stored. Save them, and decide who may read them.
 - **Form context.** Every request gets the fixed context `{ user: { role: 'guest' } }`. Build it from the signed-in user on the server, never from the request body.

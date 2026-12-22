@@ -115,7 +115,7 @@ The renderer writes that element's text through `innerHTML`, because React 18 es
 
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`
 receives the previous or next reachable context value. The renderer evaluates branches from the current
-answers and the kits display position without a potentially false total.
+answers and the kits display position without a potentially false total. After Back or Next it also moves focus to the step the host opens ([03-components.md](03-components.md#controlled-navigation)).
 
 The host may hold the current step in local state or its existing router. WillowForms provides neither routing nor a branching workflow engine. The built-in display remains position-only; a host may show a known total for a fixed linear form.
 
@@ -222,7 +222,7 @@ takes only the first drops every answer given from step two onwards: the demo se
 scopes and then projected under `scopes[0]`, which is a form that validates a required field and then
 submits without it. Both throw a `RangeError` when `scopes` is empty, which would otherwise report an unchecked form as valid; a form with no steps passes one scope. See [03-components.md](03-components.md#steps).
 
-`contextValues(root, path)` enumerates the distinct JSON comparison values authored for that context path in structured conditions. A host can use the declared `step` values to construct the explicit scopes passed to `validateAcross` and `submittedAcross`; this function does not read live context or repeated-row answers. It returns at most `MAX_CONTEXT_VALUES` values, so a result that long may be missing some, and a host that validates per step refuses the document rather than leaving those steps unchecked.
+`contextValues(root, path)` enumerates the distinct JSON comparison values authored for that context path in structured conditions. A host can use the declared `step` values to construct the explicit scopes passed to `validateAcross` and `submittedAcross`; this function does not read live context or repeated-row answers. A list or object of more than 10,000 values, or nested past the condition depth limit, is listed each time it appears. It returns at most `MAX_CONTEXT_VALUES` values, so a result that long may be missing some, and a host that validates per step refuses the document rather than leaving those steps unchecked.
 
 `evaluatorKeys(root)` names every node that cannot be evaluated without a sandbox, and it is a question
 about the document rather than about one evaluation. A `computed` binding with no evaluator makes `isVisible` answer

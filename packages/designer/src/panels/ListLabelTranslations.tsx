@@ -42,7 +42,8 @@ function keyMaker(
   for (const key of ownKeys(entries)) if (key !== undefined) taken.add(key)
   let at = 0
   for (const key of taken) {
-    const match = key.startsWith(seed + '_') ? /^\d+$/.exec(key.slice(seed.length + 1)) : null
+    // Nine digits, so counting on from one stays exact.
+    const match = key.startsWith(seed + '_') ? /^\d{1,9}$/.exec(key.slice(seed.length + 1)) : null
     if (match) at = Math.max(at, Number(match[0]))
   }
   return () => {

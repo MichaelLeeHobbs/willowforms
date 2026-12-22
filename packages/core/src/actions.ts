@@ -50,12 +50,13 @@ const LEAVE = Symbol('leave')
 
 /*
  * Refuses a cycle but not an object reached twice: tree edits share structure (invariant 4), and
- * `limit` bounds the work a shared graph can cause.
+ * `limit` bounds the work a shared graph can cause. Values are counted when found, not when read, so
+ * a list longer than the limit is refused without being walked.
  */
 function walkJson(value: unknown, limit: number): JsonShape {
   const pending: unknown[] = [value]
   const ancestors = new Set<unknown>()
-  let visited = 0
+  let found = 1
 
   while (pending.length > 0) {
     const current = pending.pop()
@@ -63,7 +64,6 @@ function walkJson(value: unknown, limit: number): JsonShape {
       ancestors.delete(pending.pop())
       continue
     }
-    if (++visited > limit) return 'too-large'
     if (
       current === null ||
       typeof current === 'string' ||
@@ -75,13 +75,12 @@ function walkJson(value: unknown, limit: number): JsonShape {
     if (!current || typeof current !== 'object' || ancestors.has(current)) return 'not-json'
     ancestors.add(current)
     pending.push(current, LEAVE)
-    if (Array.isArray(current)) {
-      for (const item of current as unknown[]) pending.push(item)
-    } else {
-      // A Map, Date or typed array holds its data outside its own values, so it would serialize to `{}`.
-      if (!isPlainObject(current)) return 'not-json'
-      for (const item of Object.values(current)) pending.push(item)
-    }
+    // A Map, Date or typed array holds its data outside its own values, so it would serialize to `{}`.
+    if (!Array.isArray(current) && !isPlainObject(current)) return 'not-json'
+    const items: unknown[] = Array.isArray(current) ? current : Object.values(current)
+    found += items.length
+    if (found > limit) return 'too-large'
+    for (const item of items) pending.push(item)
   }
   return 'json'
 }
