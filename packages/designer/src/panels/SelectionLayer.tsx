@@ -11,6 +11,7 @@ import type { RendererKit } from '@willowforms/renderer'
 import { Icon } from '../Icon.js'
 import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
+import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
 /** The room the toolbar and name label take above a frame, by their rules in designer.css. */
@@ -65,6 +66,7 @@ export interface SelectionLayerProps {
   selectedRow?: string
   hoverRow?: string
   selectedLabel: string | undefined
+  labelLanguage: string | undefined
   hoverKey: string | undefined
   /** How often the toolbar has moved a component, which can carry it out of view. */
   moves: number
@@ -92,6 +94,7 @@ export function SelectionLayer({
   selectedRow,
   hoverRow,
   selectedLabel,
+  labelLanguage,
   hoverKey,
   moves,
   actions,
@@ -182,7 +185,11 @@ export function SelectionLayer({
       {selected && (
         <div className="fs-selection fs-selection--active" style={frameStyle(selected)}>
           <span className="fs-selection__label">
-            {selectedLabel ?? 'Component'}
+            {selectedLabel === undefined ? (
+              'Component'
+            ) : (
+              <InLanguage language={labelLanguage}>{selectedLabel}</InLanguage>
+            )}
             {selectedHidden ? ' · Hidden in preview' : ''}
           </span>
 

@@ -157,7 +157,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
+  font-size: calc(var(--fs-font-size-lg) + 1px);
   font-weight: 600;
 }
 
@@ -591,7 +591,7 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--fs-border);
   color: var(--fs-text);
-  font-size: 13px;
+  font-size: calc(var(--fs-font-size-sm) + 1px);
   line-height: 1.5;
 }
 
@@ -714,7 +714,7 @@
 
 .fs-dialog__close {
   font: inherit;
-  font-size: 18px;
+  font-size: calc(var(--fs-font-size-lg) + 2px);
   line-height: 1;
   color: var(--fs-text-muted);
   padding: 2px 8px;
@@ -869,7 +869,7 @@
 }
 
 .fs-binding__default {
-  font-size: 10px;
+  font-size: calc(var(--fs-font-size-xs) - 1px);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--fs-text-muted);
@@ -936,7 +936,7 @@
 .fs-rules__count {
   padding: 0 6px;
   border-radius: var(--fs-radius);
-  font-size: 10px;
+  font-size: calc(var(--fs-font-size-xs) - 1px);
   letter-spacing: 0;
   color: var(--fs-primary-text);
   background: var(--fs-primary);
@@ -1505,7 +1505,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: calc(var(--fs-font-size-sm) + 1px);
   color: var(--fs-text-muted);
 }
 
