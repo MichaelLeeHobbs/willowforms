@@ -175,7 +175,7 @@ export function SelectionLayer({
     if (!element) return
 
     // A styled form scrolls inside its own box, which is inside the canvas's.
-    const form = element.closest<HTMLElement>('[data-fs-contained]')
+    const form = element.closest<HTMLElement>('[data-fs-contained] > *')
     if (form) reveal(form, element)
     reveal(surface, element)
   }, [surfaceRef, selectedKey, selectedRow, moves])

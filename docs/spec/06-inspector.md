@@ -200,10 +200,10 @@ are the same text, so each brings the other only rules it already has; the diges
 hostile document cannot choose a stylesheet that matches another form's. The value is the same on the
 server and the client, so hydration keeps it, and it changes when the form's styling changes.
 
-A styled form also stays inside its own box. The renderer draws every form in one `data-fs-form` element, and
-when the document has any `css` its stylesheet gives that element `contain: paint`, `overflow: auto` and `min-height: min-content`:
+A styled form also stays inside its own box. The renderer draws every form in a `data-fs-form` element with one plain element inside it, and
+when the document has any `css` its stylesheet gives the inner element `contain: paint` and `overflow: auto`:
 nothing the form draws, a fixed position, a negative margin or a shadow included, appears outside it, and
-content wider than the form scrolls there. The element carries no key, so no authored rule reaches it. It has the form's writing direction, so wide content scrolls the way the form reads, and it keeps its content's height in a host's flex column. Two
+content wider than the form scrolls there. Neither element carries a key, so no authored rule reaches them. They have the form's writing direction, so wide content scrolls the way the form reads. The outer element does not scroll, because a box that does can shrink to nothing in a host's flex or grid layout: the form keeps its content's height in one too short for it, narrows in a flex row, and fills a taller one. Two
 effects follow. `position: fixed` and `position: sticky` are relative to the form, not the window, and a focus
 ring needs room inside the form, which both kits' Screen padding gives unless an author removes it.
 

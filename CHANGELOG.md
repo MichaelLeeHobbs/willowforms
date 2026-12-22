@@ -88,7 +88,7 @@ These affect anyone who built from the repository before this release.
 - The 4096-character limit on an answer under a `pattern` rule, and the 1024-character limit on the pattern, count Unicode code points, not UTF-16 code units.
 - JSON Schema export writes the form's 4096-character limit as `maxLength` beside an author's `pattern`, or the field's own lower limit.
 - `safeDeclarations` and `safeStyleValue` refuse a line break inside quotes, a bracket that is not closed in order, and a call to `src()`, `image()` or `filter()`, so the Style tab reports such styling as not applied.
-- `FormRenderer` draws every form in one `<div data-fs-form>`. A form with authored styling stays inside that box: nothing it draws covers the page around it, content wider than the form scrolls there, and `position: fixed` and `sticky` are relative to the form instead of the window. A host that sized the form's root as its own direct child sizes `[data-fs-form]` instead. Styling that sets `view-transition-name` is refused.
+- `FormRenderer` draws every form in one `<div data-fs-form>`, with one plain `<div>` between it and the form's root component. A form with authored styling stays inside that box: nothing it draws covers the page around it, content wider than the form scrolls there, and `position: fixed` and `sticky` are relative to the form instead of the window. It keeps its content's height in a flex or grid layout too short for it. A host that sized the form's root as its own direct child sizes `[data-fs-form]` instead. Styling that sets `view-transition-name` is refused.
 - `fillText` is exported by `@willowforms/core`; `@willowforms/renderer` still exports it.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.
@@ -118,7 +118,6 @@ These affect anyone who built from the repository before this release.
 - Material UI 7 and 9 for `@willowforms/kit-mui`.
 - Node 24 and later.
 - Pull requests are tested in Chromium only. Firefox and WebKit, Safari's engine, are tested on `main` and before a release. Safari itself is a compatibility target that no automated test covers.
-- In Firefox, a form with authored styling shrinks and scrolls inside itself when the host puts it in a flex column too short for it (#805).
 
 ### Known limits
 

@@ -83,23 +83,57 @@ test('wide content in a right-to-left form can be scrolled to on a left-to-right
   await expect(input).toBeInViewport()
 })
 
-test('a styled form keeps its height in a flex column too short for it', async ({
-  page,
-  browserName,
-}) => {
-  test.fail(browserName === 'firefox', 'Firefox ignores `min-height: min-content`: #805')
-  const fields = Array.from({ length: 8 }, (_, i) => field('field' + String(i)))
-  await previewForm(page, 'html', formOf(box('styled', 'color: rgb(1, 2, 3)', fields)))
-  const form = page.locator('[data-fs-form]')
-  const { height } = await stableBox(form)
+/** The box a styled form scrolls in. */
+const SCROLLER = '[data-fs-contained] > *'
 
-  await form.evaluate((element) => {
-    const host = element.parentElement
-    if (!host) throw new Error('the form has no host')
-    host.style.cssText = 'display: flex; flex-direction: column; height: 100px; overflow: auto'
+async function laidOut(page: Page, host: string): Promise<void> {
+  await page.locator('[data-fs-form]').evaluate((form, css) => {
+    if (!form.parentElement) throw new Error('the form has no host')
+    form.parentElement.style.cssText = css
+  }, host)
+}
+
+for (const [host, css] of Object.entries({
+  'flex column': 'display: flex; flex-direction: column',
+  grid: 'display: grid; grid-template-rows: minmax(0, 1fr)',
+})) {
+  test(`a styled form keeps its height in a ${host} too short for it`, async ({ page }) => {
+    const fields = Array.from({ length: 8 }, (_, i) => field('field' + String(i)))
+    await previewForm(page, 'html', formOf(box('styled', 'color: rgb(1, 2, 3)', fields)))
+    const scroller = page.locator(SCROLLER)
+    const { height } = await stableBox(scroller)
+
+    await laidOut(page, css + '; height: 100px; overflow: auto')
+    expect(height).toBeGreaterThan(300)
+    expect((await stableBox(scroller)).height).toBeCloseTo(height, 0)
   })
-  expect(height).toBeGreaterThan(300)
-  expect((await stableBox(form)).height).toBeCloseTo(height, 0)
+}
+
+test('a styled form narrows in a flex row, and fills one taller than it', async ({ page }) => {
+  await previewForm(page, 'html', formOf(box('wide', 'width: 3000px')))
+  const scroller = page.locator(SCROLLER)
+  await laidOut(page, 'display: flex; width: 400px; height: 700px')
+
+  expect(await stableBox(scroller)).toMatchObject({ width: 400, height: 700 })
+  expect(await scroller.evaluate((element) => element.scrollWidth)).toBeGreaterThan(2900)
+})
+
+test('a styled form is the size of an unstyled one in an ordinary block', async ({ page }) => {
+  const size = async (css?: string): Promise<{ width: number; height: number }> => {
+    const named = field('first')
+    await previewForm(
+      page,
+      'html',
+      formOf(css === undefined ? named : { ...named, css: { any: css } }),
+    )
+    await laidOut(page, 'width: 400px')
+    await expect(page.locator('[data-fs-contained]')).toHaveCount(css === undefined ? 0 : 1)
+    const { width, height } = await stableBox(page.locator('[data-fs-form]'))
+    return { width, height }
+  }
+  const unstyled = await size()
+  expect(unstyled.width).toBe(400)
+  expect(await size('color: rgb(1, 2, 3)')).toEqual(unstyled)
 })
 
 test("a styled form's scrollbar on the canvas is the browser's, not the designer's", async ({
@@ -111,14 +145,14 @@ test("a styled form's scrollbar on the canvas is the browser's, not the designer
     text: JSON.stringify(formOf(box('styled', 'color: rgb(1, 2, 3)'))),
   })
   await page.goto('/')
-  // Playwright hides every scrollbar in Firefox through its width, so its colour is read there.
-  const property = browserName === 'firefox' ? 'scrollbar-color' : 'scrollbar-width'
+  // The colour is inherited, so it is what would reach the form. WebKit has only the width.
+  const property = browserName === 'webkit' ? 'scrollbar-width' : 'scrollbar-color'
   const style = (selector: string): Promise<string> =>
     page
       .locator(selector)
       .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
   expect(await style('.fs-canvas__surface')).toMatch(/^thin$|^rgb.* rgba\(0, 0, 0, 0\)$/)
-  expect(await style('.fs-canvas__surface [data-fs-form]')).toBe('auto')
+  expect(await style('.fs-canvas__surface ' + SCROLLER)).toBe('auto')
 })
 
 test('a list opened in a short styled form is drawn over the page below it', async ({ page }) => {
@@ -185,8 +219,8 @@ test('the selection frame follows a component that a styled form scrolls to', as
   await expect.poll(apart).toBeLessThan(2)
 
   const before = (await far.boundingBox())?.x ?? 0
-  await page.locator('[data-fs-form]').evaluate((form) => {
-    form.scrollLeft -= 60
+  await page.locator(SCROLLER).evaluate((scroller) => {
+    scroller.scrollLeft -= 60
   })
   await expect.poll(async () => (await far.boundingBox())?.x).toBeCloseTo(before + 60, 0)
   await expect.poll(apart).toBeLessThan(2)

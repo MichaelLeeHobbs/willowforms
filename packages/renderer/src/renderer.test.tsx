@@ -577,14 +577,15 @@ describe('two forms on one page', () => {
     )
 
     const forms = [...container.querySelectorAll('[data-fs-key="root"]')].map(
-      (root) => root.parentElement,
+      (root) => root.parentElement?.parentElement,
     )
     expect(forms.map((form) => form?.hasAttribute('data-fs-form'))).toEqual([true, true])
     expect(forms.map((form) => form?.hasAttribute('data-fs-contained'))).toEqual([true, false])
     // An authored rule selects by key, so it cannot reach an element without one.
     expect(forms[0]?.hasAttribute('data-fs-key')).toBe(false)
+    expect(forms[0]?.firstElementChild?.hasAttribute('data-fs-key')).toBe(false)
     expect(container.querySelector('style')?.textContent).toMatch(
-      /^\[data-fs-contained\]\{contain:paint;overflow:auto;min-height:min-content\}\n\[data-fs-scope=/,
+      /^\[data-fs-contained\]\{[^}]+\}\n\[data-fs-contained\]>\*\{[^}]*contain:paint;overflow:auto\}\n\[data-fs-scope=/,
     )
   })
 
