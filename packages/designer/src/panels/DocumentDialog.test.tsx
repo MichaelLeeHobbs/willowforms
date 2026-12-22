@@ -12,7 +12,7 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { FormDocument, JsonSchema, Kit, ValidationRule } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
@@ -151,6 +151,74 @@ describe('the JSON dialog', () => {
     expect(latest().name).toBe('Contact request')
   })
 
+  it('DOC-JSON-07: tells malformed JSON apart from a document that does not load', async () => {
+    const { user, open, editor } = setup()
+    await open()
+    const refusal = async (text: string): Promise<(string | null)[]> => {
+      await replaceEditor(user, editor(), text)
+      await user.click(screen.getByRole('button', { name: 'Apply' }))
+      return within(screen.getByRole('alert'))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    }
+
+    expect(await refusal('{ "root": ')).toEqual(['Enter valid JSON.'])
+    const unloadable = await refusal('{ "root": null }')
+    expect(unloadable.length).toBeGreaterThan(0)
+    expect(unloadable).not.toContain('Enter valid JSON.')
+  })
+
+  it('DOC-JSON-11: takes an applied draft back with one Undo', async () => {
+    const { user, open, editor, latest } = setup()
+    const before = latest()
+    await open()
+    const root = { key: 'other', type: 'Screen', props: {}, children: [] }
+    await replaceEditor(
+      user,
+      editor(),
+      JSON.stringify({ ...makeDocument(), id: 'other', name: 'Another form', root }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(latest()).toMatchObject({ id: 'other', name: 'Another form', root })
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(latest()).toEqual(before)
+  })
+
+  it('DOC-JSON-02: downloads the languages, translations, actions and version', async () => {
+    const blobs: Blob[] = []
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob)
+      return 'blob:form'
+    })
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }),
+    )
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      const carried = {
+        version: '1' as const,
+        languages: [
+          { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' as const },
+          { code: 'ar', name: 'Arabic', bidi: 'rtl' as const },
+        ],
+        translations: { 'en-US': { email_label: 'Email' }, ar: { email_label: 'البريد' } },
+        actions: { save: { name: 'save', body: 'return []', params: { quiet: true } } },
+      }
+      const { user, open } = setup({ ...makeDocument(), ...carried })
+      await open()
+      await user.click(screen.getByRole('button', { name: 'Download' }))
+
+      expect(click).toHaveBeenCalledOnce()
+      expect(blobs).toHaveLength(1)
+      expect(JSON.parse(await blobs[0]!.text())).toMatchObject(carried)
+    } finally {
+      click.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('refuses JSON that is not a document', async () => {
     const { user, open, editor, latest } = setup()
 
@@ -249,7 +317,7 @@ describe('the JSON dialog', () => {
     return { file, promise, resolve, reject }
   }
 
-  it('keeps the latest selected file when earlier reads finish later', async () => {
+  it('DOC-JSON-10: keeps the latest selected file when earlier reads finish later', async () => {
     const { user, open, editor } = setup()
     await open()
     const first = pendingFile('first.json')
@@ -272,7 +340,7 @@ describe('the JSON dialog', () => {
   })
 
   it.each(['edit', 'revert'])(
-    'preserves an explicit %s after a file read starts',
+    'DOC-JSON-10: preserves an explicit %s after a file read starts',
     async (operation) => {
       const { user, open, editor } = setup()
       await open()
@@ -289,6 +357,40 @@ describe('the JSON dialog', () => {
       expect(within(screen.getByRole('dialog')).getByRole('status').textContent).toBe('')
     },
   )
+
+  it('DOC-JSON-10: discards a file read that finishes after an apply', async () => {
+    const { user, open, editor } = setup()
+    await open()
+    await replaceEditor(user, editor(), '{}')
+    const pending = pendingFile('slow.json')
+    await chooseFile(user, pending.file)
+    // Refused, so the dialog is still open for the read to land in.
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    const refused = screen.getByRole('alert').textContent
+    await act(() => {
+      pending.resolve('{"old":true}')
+      return pending.promise
+    })
+    expect(editor().value).toBe('{}')
+    expect(screen.getByRole('alert').textContent).toBe(refused)
+  })
+
+  it('DOC-JSON-10: discards a file read that finishes after a close', async () => {
+    const { user, open, editor, latest } = setup()
+    await open()
+    const original = editor().value
+    const pending = pendingFile('slow.json')
+    await chooseFile(user, pending.file)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await open()
+    await act(() => {
+      pending.resolve('{"old":true}')
+      return pending.promise
+    })
+    expect(editor().value).toBe(original)
+    expect(within(screen.getByRole('dialog')).getByRole('status').textContent).toBe('')
+    expect(latest().name).toBe('Contact request')
+  })
 
   it('does not report a stale read failure over a newer successful import', async () => {
     const { user, open, editor } = setup()
@@ -372,6 +474,21 @@ describe('the JSON dialog', () => {
 
     expect(within(await screen.findByRole('alert')).getByText(/too large/)).toBeTruthy()
     expect(editor().value).toBe(before)
+  })
+
+  it('DOC-JSON-09: states the size limit it holds a file to before one is chosen', async () => {
+    const { user, open, editor } = setup()
+    await open()
+    const input = screen.getByLabelText('Import file')
+    const hint = document.getElementById(input.getAttribute('aria-describedby') ?? '')
+    expect(hint?.textContent).toContain('JSON files up to 10 MiB')
+
+    const sized = (text: string, size: number): File =>
+      Object.defineProperty(asFile('form.json', text), 'size', { value: size })
+    await chooseFile(user, sized('{"fits":true}', 10 * 1024 * 1024))
+    expect(editor().value).toBe('{"fits":true}')
+    await chooseFile(user, sized('{"over":true}', 10 * 1024 * 1024 + 1))
+    expect(editor().value).toBe('{"fits":true}')
   })
 
   it('still takes a file of an ordinary size', async () => {
@@ -473,6 +590,32 @@ describe('the JSON dialog', () => {
       screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'JSON Schema' }).value,
     ) as JsonSchema
     expect(schema.required).toEqual(['email'])
+  })
+
+  it('DOC-SCH-09: lists each rule the schema does not carry, by its field', async () => {
+    const lossy = makeDocument()
+    const rule = (expression: string): ValidationRule => ({ key: 'custom', expression })
+    lossy.root.children = [
+      {
+        key: 'email',
+        type: 'Field',
+        props: {},
+        schema: { type: 'string', validations: [{ key: 'required' }, rule('a')] },
+      },
+      {
+        key: 'backup',
+        type: 'Field',
+        props: {},
+        schema: { type: 'string', validations: [{ key: 'matches', field: 'email' }] },
+      },
+    ]
+    const { user, open } = setup(lossy)
+    await open()
+    await user.click(screen.getByRole('tab', { name: 'JSON Schema' }))
+
+    expect(screen.getByText(/^An export, never storage/).textContent).toMatch(
+      / No equivalent here for custom on email, matches on backup\.$/,
+    )
   })
 
   it('does not let the schema view be edited', async () => {
