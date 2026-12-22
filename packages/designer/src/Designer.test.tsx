@@ -219,10 +219,10 @@ describe('the canvas language control', () => {
     await user.type(size.getByLabelText('Width (px)'), '500{Enter}')
     expect(size.getByText(/^500 × /)).toBeTruthy()
     onTestFinished(() => localStorage.clear())
-    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize Component properties' }), {
-      key: 'Home',
-    })
-    expect(Object.values(localStorage)).toEqual([JSON.stringify({ right: 240 })])
+    const divider = screen.getByRole('separator', { name: 'Resize Component properties' })
+    fireEvent.keyDown(divider, { key: 'Home' })
+    const right = Number(divider.getAttribute('aria-valuemin'))
+    expect(Object.values(localStorage)).toEqual([JSON.stringify({ right })])
     await user.click(screen.getByRole('button', { name: 'Hide Component properties' }))
     expect(screen.queryByRole('button', { name: 'Hide Component properties' })).toBeNull()
 

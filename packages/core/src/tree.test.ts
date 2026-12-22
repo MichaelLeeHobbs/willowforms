@@ -1627,7 +1627,10 @@ describe('validateDocument and a document nested too deep', () => {
 
   it('DOC-LOAD-16: takes a component 500 levels down, and refuses one a level deeper', () => {
     expect(loadDocument(deep(500)).ok).toBe(true)
-    expect(loadDocument(deep(501))).toMatchObject({ ok: false, errors: [{ code: 'malformed' }] })
+    expect(loadDocument(deep(501))).toMatchObject({
+      ok: false,
+      errors: [{ code: 'malformed', message: expect.stringContaining('nested deeper') as string }],
+    })
   })
 
   it('still walks a document anybody would build', () => {
