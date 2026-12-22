@@ -4,8 +4,11 @@ import type { FormData } from '@willowforms/core'
 
 import { useAnnouncement } from '../announce.js'
 import { copyText } from '../clipboard.js'
+import { Say, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
 
 export function PreviewData({ data }: { data: FormData }): ReactNode {
+  const { say } = useWording()
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
@@ -22,17 +25,12 @@ export function PreviewData({ data }: { data: FormData }): ReactNode {
   const copy = async (): Promise<void> => {
     const outcome = await copyText(JSON.stringify(data, null, 2))
     if (outcome === 'copied') {
-      setNote('Form data copied to the clipboard.')
+      setNote(word('formData.copied'))
       return
     }
     editor.current?.focus()
     editor.current?.select()
-    setNote(
-      (outcome === 'unavailable'
-        ? 'This browser offers no clipboard here.'
-        : 'The browser refused clipboard access.') +
-        ' The JSON is selected; copy it with your keyboard or browser menu.',
-    )
+    setNote(word(outcome === 'unavailable' ? 'formData.noClipboard' : 'formData.clipboardRefused'))
   }
 
   return (
@@ -45,27 +43,27 @@ export function PreviewData({ data }: { data: FormData }): ReactNode {
           setOpen(true)
         }}
       >
-        Form data JSON
+        <Say word={word('formData.json')} />
       </button>
       <dialog
         ref={dialog}
         className="fs-dialog fs-preview-data"
-        aria-label="Form data"
+        aria-label={say(word('formData.title'))}
         aria-describedby={open ? id + '-description' : undefined}
         onClose={() => setOpen(false)}
       >
         {open && (
           <>
             <h2 id={id + '-title'} className="fs-panel__heading">
-              Form data
+              <Say word={word('formData.title')} />
             </h2>
             <p id={id + '-description'} className="fs-preview-data__description">
-              Current answers from Preview. Unanswered fields may be absent.
+              <Say word={word('formData.hint')} />
             </p>
             <textarea
               ref={editor}
               className="fs-dialog__editor"
-              aria-label="Form data JSON"
+              aria-label={say(word('formData.json'))}
               readOnly
               spellCheck={false}
               value={JSON.stringify(data, null, 2)}
@@ -77,7 +75,7 @@ export function PreviewData({ data }: { data: FormData }): ReactNode {
                   void copy()
                 }}
               >
-                Copy JSON
+                <Say word={word('formData.copy')} />
               </button>
               <button
                 type="button"
@@ -86,10 +84,10 @@ export function PreviewData({ data }: { data: FormData }): ReactNode {
                   editor.current?.select()
                 }}
               >
-                Select all
+                <Say word={word('formData.selectAll')} />
               </button>
               <button type="button" onClick={() => dialog.current?.close()}>
-                Close
+                <Say word={word('dialog.close')} />
               </button>
             </div>
             <p className="fs-dialog__note" role="status">

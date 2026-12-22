@@ -45,6 +45,10 @@ export const ENGLISH = {
   'component.duplicated': '{component} duplicated as {copy}.',
   'component.notDuplicated': '{component} cannot be duplicated.',
   'component.rootNotDuplicated': 'The root cannot be duplicated.',
+  'component.moveUp': 'Move up {component}',
+  'component.moveDown': 'Move down {component}',
+  'component.duplicate': 'Duplicate {component}',
+  'component.addSibling': 'Add a sibling after {component}',
   'component.remove': 'Remove {component}',
   'component.removed': '{component} removed.',
   'selection.cleared': 'Selection cleared.',
@@ -148,8 +152,6 @@ export const ENGLISH = {
   'tree.down': 'Down',
   'tree.in': 'In',
   'tree.out': 'Out',
-  'tree.moveUp': 'Move up {component}',
-  'tree.moveDown': 'Move down {component}',
   'tree.moveIn': 'Move in {component}',
   'tree.moveOut': 'Move out {component}',
   // The same four with no component selected.
@@ -643,6 +645,54 @@ export const ENGLISH = {
   'css.notAppliedBecause':
     'None of this styling is applied because of {names}: styling may not contain braces, <, @, backslashes, the comment markers /* and */, a line break inside quotes, unclosed quotes or brackets, view-transition-name, or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().',
 
+  'canvas.preview': 'Preview',
+  'canvas.edit': 'Back to editing',
+  // Beside a choice of the form's own steps.
+  'canvas.step': 'Step',
+  'canvas.validate': 'Validate',
+  'canvas.clearData': 'Clear data',
+  'canvas.diagnostics': 'Diagnostics',
+  'canvas.data': 'Data',
+  'canvas.errors': 'Errors',
+  'canvas.emptyTitle': 'Start building your form',
+  'canvas.emptyHint':
+    'Click a component in the palette or drag it onto the canvas. Use the Tree tab to select and arrange components with your keyboard.',
+  'canvas.noRenderer': 'No renderer for component type {type} (key {component}).',
+  // On the frame round a selected component whose kit has no name for it.
+  'selection.unnamed': 'Component',
+  // After the component's name, on the same frame.
+  'selection.hidden': 'Hidden in preview',
+  // Tooltips on the frame's buttons, whose full names also say the component.
+  'selection.moveUp': 'Move up',
+  'selection.moveDown': 'Move down',
+  'selection.duplicate': 'Duplicate',
+  'selection.addSibling': 'Add a sibling',
+  'selection.remove': 'Remove',
+  'preview.invalid': {
+    one: 'Check {count} field before submitting.',
+    other: 'Check {count} fields before submitting.',
+  },
+  'preview.tooManySteps':
+    'Preview checks at most {limit} steps and this form names at least that many, so it cannot say every answer is valid.',
+  'preview.valid': 'All answers are valid.',
+  'preview.submitted': 'Form is valid. Submission simulated; no data was sent.',
+  'preview.event': 'Event “{event}” requested. Preview only; no data was sent.',
+  'preview.action': 'Action “{action}” is for the website to carry out; Preview did not apply it.',
+  'preview.codeAction': 'Code action “{action}” is for the website to run; Preview did not run it.',
+  'preview.codeActionUnnamed': 'A code action is for the website to run; Preview did not run it.',
+  'preview.actionFailed': 'Action could not run: {problem}',
+  'formData.title': 'Form data',
+  // The button that opens it, and the box that holds it.
+  'formData.json': 'Form data JSON',
+  'formData.hint': 'Current answers from Preview. Unanswered fields may be absent.',
+  'formData.copy': 'Copy JSON',
+  'formData.selectAll': 'Select all',
+  'formData.copied': 'Form data copied to the clipboard.',
+  'formData.noClipboard':
+    'This browser offers no clipboard here. The JSON is selected; copy it with your keyboard or browser menu.',
+  'formData.clipboardRefused':
+    'The browser refused clipboard access. The JSON is selected; copy it with your keyboard or browser menu.',
+
   // The pictures a component can show, in a list to choose from.
   'icon.none': '(none)',
   'icon.text': 'text',
@@ -677,7 +727,8 @@ export const ENGLISH = {
   'icon.tabs': 'tabs',
 
   'json.title': 'Form JSON',
-  'json.close': 'Close',
+  // The button that closes a window, wherever one opens.
+  'dialog.close': 'Close',
   'json.views': 'JSON view',
   'json.document': 'Document',
   'json.schema': 'JSON Schema',

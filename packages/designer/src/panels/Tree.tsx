@@ -31,13 +31,13 @@ const MOVES: {
     direction: 'up',
     label: word('tree.up'),
     name: (component) =>
-      component ? word('tree.moveUp', { component }) : word('tree.moveUpNothing'),
+      component ? word('component.moveUp', { component }) : word('tree.moveUpNothing'),
   },
   {
     direction: 'down',
     label: word('tree.down'),
     name: (component) =>
-      component ? word('tree.moveDown', { component }) : word('tree.moveDownNothing'),
+      component ? word('component.moveDown', { component }) : word('tree.moveDownNothing'),
   },
   {
     direction: 'right',

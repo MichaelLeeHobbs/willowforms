@@ -29,9 +29,9 @@ import {
   same,
   validateForm,
 } from '@willowforms/core'
-import { addressOf, findParent } from '@willowforms/core/internal'
+import { ACTION_PROBLEMS, addressOf, findParent } from '@willowforms/core/internal'
 import { FormRenderer, focusFirstError } from '@willowforms/renderer'
-import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
+import type { ActionDispatch, NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
 import { useAnnouncement } from '../announce.js'
 import type { Direction } from '../keyboard.js'
@@ -49,7 +49,9 @@ import {
   visiblePart,
 } from '../geometry.js'
 import type { DesignerApi } from '../store.js'
-import { useWording } from '../words/Say.js'
+import { Say, useWording } from '../words/Say.js'
+import { ENGLISH_WORDING, word } from '../words/words.js'
+import type { Message, Word } from '../words/words.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { PreviewData } from './PreviewData.js'
 import { BUILTIN_NAMES } from './names.js'
@@ -105,6 +107,43 @@ export const canvasSwallowsFocus = (target: EventTarget | null): boolean =>
   target.closest('.fs-canvas__surface:not(.is-preview)') !== null &&
   !isOwnChrome(target)
 
+/** Stands in the form, whose language is not the interface's. */
+function MissingType({ node, nodeProps, error, children }: NodeRendererProps): ReactNode {
+  const { language, directionOf } = useWording()
+  return (
+    <div {...nodeProps}>
+      <div role="alert" style={{ padding: 8, borderWidth: 1, borderStyle: 'dashed', opacity: 0.7 }}>
+        <span lang={language} dir={directionOf(language)}>
+          <Say
+            word={word('canvas.noRenderer', { type: String(node.type), component: node.key })}
+            wrap={{ type: 'code', component: 'code' }}
+          />
+        </span>
+        {error ? <div>{error}</div> : null}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** Reads the kit only when the renderer does, inside its boundary: a kit's own getters can throw. */
+const withMissingType = (kit: RendererKit): Required<RendererKit> => ({
+  get id() {
+    return kit.id
+  },
+  get renderers() {
+    return kit.renderers
+  },
+  get fallback() {
+    return kit.fallback ?? MissingType
+  },
+})
+
+const PROBLEMS = Object.entries(ACTION_PROBLEMS) as [keyof typeof ACTION_PROBLEMS, string][]
+
+const inARow = (notes: readonly (string | Word)[]): Message =>
+  notes.flatMap((note, at) => (at === 0 ? [note] : [' ', note]))
+
 export function Canvas({
   api,
   kit,
@@ -118,7 +157,14 @@ export function Canvas({
   preview,
   onPreview,
 }: CanvasProps): ReactNode {
-  const { say } = useWording()
+  const wording = useWording()
+  const { say } = wording
+  // With no words of the host's, the renderer's own notice already says it.
+  const ownNotice = wording === ENGLISH_WORDING
+  const drawingKit = useMemo(
+    () => (ownNotice ? rendererKit : withMissingType(rendererKit)),
+    [ownNotice, rendererKit],
+  )
   const diagnosticsId = useId()
   const [diagnostics, setDiagnostics] = useState(false)
 
@@ -271,51 +317,47 @@ export function Canvas({
     )
     const count = new Set(results.flatMap((result) => Object.keys(result))).size
     const unchecked = steps.length >= MAX_CONTEXT_VALUES
-    const notes: string[] = []
-    if (count > 0)
-      notes.push(`Check ${count} ${count === 1 ? 'field' : 'fields'} before submitting.`)
-    if (unchecked)
-      notes.push(
-        `Preview checks at most ${MAX_CONTEXT_VALUES} steps and this form names at least that many, so it cannot say every answer is valid.`,
-      )
+    const notes: Word[] = []
+    if (count > 0) notes.push(word('preview.invalid', { count }))
+    if (unchecked) notes.push(word('preview.tooManySteps', { limit: MAX_CONTEXT_VALUES }))
+    if (notes.length === 0) notes.push(word('preview.valid'))
     setValidated(true)
     return {
       valid: count === 0 && !unchecked,
       invalidSteps: steps.filter((_, i) => Object.keys(results[i] ?? NO_ERRORS).length > 0),
-      note: notes.length ? notes.join(' ') : 'All answers are valid.',
+      notes,
     }
   }, [steps, context, api.document.root, messages])
 
+  /** What Preview says of a code action, by the text its effect carries: an effect holds only text. */
+  const notRun = useRef(new Map<string, Word>())
   const onEffects = useCallback(
     (effects: Effect[], { event }: ActionDispatch) => {
       if (!preview) return
-      const notes: string[] = []
+      const notes: (string | Word)[] = []
       const submitting = effects.some(
         (effect) => effect.kind === 'emit' && effect.event === 'submit',
       )
       if (submitting || effects.some((effect) => effect.kind === 'validate')) {
-        const { valid, invalidSteps, note } = checkAnswers()
+        const { valid, invalidSteps, notes: found } = checkAnswers()
         if (invalidSteps.length > 0) setStep(invalidSteps[0])
         // A change checks on every keystroke, and must not move the author out of the field. A new
         // step sends focus to the step switcher instead.
         showFirstError.current =
           event === 'onClick' && (invalidSteps.length === 0 || same(invalidSteps[0], current))
-        notes.push(
-          valid && submitting ? 'Form is valid. Submission simulated; no data was sent.' : note,
-        )
+        notes.push(...(valid && submitting ? [word('preview.submitted')] : found))
       }
       for (const effect of effects) {
-        if (effect.kind === 'announce') notes.push(effect.message)
+        if (effect.kind === 'announce')
+          notes.push(notRun.current.get(effect.message) ?? effect.message)
         else if (effect.kind === 'emit' && effect.event !== 'submit')
-          notes.push(`Event “${effect.event}” requested. Preview only; no data was sent.`)
+          notes.push(word('preview.event', { event: effect.event }))
         else if (effect.kind !== 'emit' && effect.kind !== 'validate')
-          notes.push(
-            `Action “${say(BUILTIN_NAMES[effect.kind])}” is for the website to carry out; Preview did not apply it.`,
-          )
+          notes.push(word('preview.action', { action: BUILTIN_NAMES[effect.kind] }))
       }
-      setActionNote(notes.join(' '))
+      setActionNote(inARow(notes))
     },
-    [preview, checkAnswers, current, say, setActionNote],
+    [preview, checkAnswers, current, setActionNote],
   )
 
   /**
@@ -330,28 +372,29 @@ export function Canvas({
       reported.current = { invocation, at }
       const refs = findNode(api.document.root, invocation.nodeKey)?.events?.[invocation.event] ?? []
       const name = refs.filter((ref) => ref.type === 'code')[at]?.name
-      const subject = name === undefined ? 'A code action' : `Code action “${name}”`
-      return [
-        {
-          kind: 'announce',
-          message: subject + ' is for the website to run; Preview did not run it.',
-        },
-      ]
+      const note =
+        name === undefined
+          ? word('preview.codeActionUnnamed')
+          : word('preview.codeAction', { action: name })
+      const message = say(note)
+      notRun.current.set(message, note)
+      return [{ kind: 'announce', message }]
     },
-    [api.document.root],
+    [api.document.root, say],
   )
 
   // Unlike an action, stays on a step that has an error: docs/spec/05-canvas.md, "Preview".
   const onValidate = useCallback(() => {
-    const { invalidSteps, note } = checkAnswers()
+    const { invalidSteps, notes } = checkAnswers()
     if (invalidSteps.length > 0 && !invalidSteps.some((value) => same(value, current)))
       setStep(invalidSteps[0])
-    setActionNote(note)
+    setActionNote(inARow(notes))
   }, [checkAnswers, current, setActionNote])
 
   const onActionError = useCallback(
     (message: string) => {
-      setActionNote('Action could not run: ' + message)
+      const problem = PROBLEMS.find(([, text]) => text === message)?.[0]
+      setActionNote(word('preview.actionFailed', { problem: problem ? word(problem) : message }))
     },
     [setActionNote],
   )
@@ -453,7 +496,7 @@ export function Canvas({
     () => (
       <FormRenderer
         document={api.document}
-        rendererKit={rendererKit}
+        rendererKit={drawingKit}
         data={data}
         errors={errors}
         revealHidden={editing}
@@ -483,7 +526,7 @@ export function Canvas({
     [
       nonce,
       api.document,
-      rendererKit,
+      drawingKit,
       data,
       errors,
       editing,
@@ -514,12 +557,12 @@ export function Canvas({
             setHover({ key: undefined, row: undefined })
           }}
         >
-          {preview ? 'Back to editing' : 'Preview'}
+          <Say word={word(preview ? 'canvas.edit' : 'canvas.preview')} />
         </button>
 
         {steps.length > 1 && (
           <label className="fs-canvas__step">
-            Step
+            <Say word={word('canvas.step')} />
             <select
               ref={stepSelectRef}
               value={JSON.stringify(current) ?? ''}
@@ -538,7 +581,7 @@ export function Canvas({
           <>
             <PreviewData data={data} />
             <button type="button" onClick={onValidate}>
-              Validate
+              <Say word={word('canvas.validate')} />
             </button>
             <button
               type="button"
@@ -550,7 +593,7 @@ export function Canvas({
                 setActionNote('')
               }}
             >
-              Clear data
+              <Say word={word('canvas.clearData')} />
             </button>
             <button
               type="button"
@@ -558,7 +601,7 @@ export function Canvas({
               aria-controls={diagnosticsId}
               onClick={() => setDiagnostics((shown) => !shown)}
             >
-              Diagnostics
+              <Say word={word('canvas.diagnostics')} />
             </button>
           </>
         )}
@@ -572,10 +615,11 @@ export function Canvas({
 
       {editing && api.document.root.children?.length === 0 && (
         <div className="fs-canvas__empty">
-          <strong className="fs-empty__title">Start building your form</strong>
+          <strong className="fs-empty__title">
+            <Say word={word('canvas.emptyTitle')} />
+          </strong>
           <span>
-            Click a component in the palette or drag it onto the canvas. Use the Tree tab to select
-            and arrange components with your keyboard.
+            <Say word={word('canvas.emptyHint')} />
           </span>
         </div>
       )}
@@ -653,14 +697,18 @@ export function Canvas({
       {preview && (
         <div id={diagnosticsId} className="fs-canvas__data" hidden={!diagnostics}>
           <section>
-            <h2 className="fs-panel__heading">Data</h2>
-            <pre tabIndex={0} role="group" aria-label="Data">
+            <h2 className="fs-panel__heading">
+              <Say word={word('canvas.data')} />
+            </h2>
+            <pre tabIndex={0} role="group" aria-label={say(word('canvas.data'))}>
               {JSON.stringify(data, null, 2)}
             </pre>
           </section>
           <section>
-            <h2 className="fs-panel__heading">Errors</h2>
-            <pre tabIndex={0} role="group" aria-label="Errors">
+            <h2 className="fs-panel__heading">
+              <Say word={word('canvas.errors')} />
+            </h2>
+            <pre tabIndex={0} role="group" aria-label={say(word('canvas.errors'))}>
               {JSON.stringify(errors, null, 2)}
             </pre>
           </section>

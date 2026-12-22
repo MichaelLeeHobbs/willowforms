@@ -13,6 +13,7 @@ import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
 import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
+import { Say, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
 
 /** The room the toolbar and name label take above a frame, by their rules in designer.css. */
@@ -100,6 +101,7 @@ export function SelectionLayer({
   moves,
   actions,
 }: SelectionLayerProps): ReactNode {
+  const { attrs } = useWording()
   const [selected, setSelected] = useState<Rect | undefined>(undefined)
   const [shift, setShift] = useState('none')
   const [selectedHidden, setSelectedHidden] = useState(false)
@@ -187,27 +189,29 @@ export function SelectionLayer({
         <div className="fs-selection fs-selection--active" style={frameStyle(selected)}>
           <span className="fs-selection__label">
             {selectedLabel === undefined ? (
-              'Component'
+              <Say word={word('selection.unnamed')} />
             ) : (
               <InLanguage language={labelLanguage}>{selectedLabel}</InLanguage>
             )}
-            {selectedHidden ? ' · Hidden in preview' : ''}
+            {selectedHidden && <Say word={[' · ', word('selection.hidden')]} />}
           </span>
 
-          {actions && (
+          {actions && selectedKey !== undefined && (
             <div className="fs-selection__toolbar" style={{ transform: shift }}>
               {(
                 [
-                  ['up', actions.canMoveUp],
-                  ['down', actions.canMoveDown],
+                  ['up', actions.canMoveUp, 'component.moveUp', 'selection.moveUp'],
+                  ['down', actions.canMoveDown, 'component.moveDown', 'selection.moveDown'],
                 ] as const
-              ).map(([direction, possible]) => (
+              ).map(([direction, possible, name, tooltip]) => (
                 <button
                   key={direction}
                   type="button"
                   className={'fs-selection__move is-' + direction}
-                  aria-label={'Move ' + direction + ' ' + (selectedKey ?? 'component')}
-                  title={'Move ' + direction}
+                  {...attrs({
+                    'aria-label': word(name, { component: selectedKey }),
+                    title: word(tooltip),
+                  })}
                   // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
                   aria-disabled={!possible}
                   onClick={() => actions.onMove(direction)}
@@ -217,24 +221,28 @@ export function SelectionLayer({
               ))}
               <button
                 type="button"
-                aria-label={'Duplicate ' + (selectedKey ?? 'component')}
-                title="Duplicate"
+                {...attrs({
+                  'aria-label': word('component.duplicate', { component: selectedKey }),
+                  title: word('selection.duplicate'),
+                })}
                 onClick={actions.onDuplicate}
               >
                 <Icon name="copy" size={13} />
               </button>
               <button
                 type="button"
-                aria-label={'Add a sibling after ' + (selectedKey ?? 'component')}
-                title="Add a sibling"
+                {...attrs({
+                  'aria-label': word('component.addSibling', { component: selectedKey }),
+                  title: word('selection.addSibling'),
+                })}
                 onClick={actions.onAddSibling}
               >
                 <Icon name="plus" size={13} />
               </button>
               <RemoveButton
                 className="is-danger"
-                label={word('component.remove', { component: selectedKey ?? 'component' })}
-                title="Remove"
+                label={word('component.remove', { component: selectedKey })}
+                title={word('selection.remove')}
                 onClick={actions.onRemove}
               />
             </div>

@@ -106,7 +106,7 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 - Starter text, such as a starting layout's section title or the label of a new option, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
 - The interface follows the page's writing direction, not the language of the words. In words of a right-to-left language, each value is isolated so that a component key does not reorder its sentence.
 
-These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; and errors a kit or a host's evaluator throws. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).
+These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; errors a kit or a host's evaluator throws; and the renderer's own two notices, for a component whose code threw and for a form with no root, which are English and marked `lang="en"`. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).
 
 Compatibility: keys and the values in their sentences are kept, and adding one is not a breaking change. A changed meaning gets a new key. The English sentences are not promised.
 
