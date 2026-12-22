@@ -1,3 +1,5 @@
+import { isRecord } from '@willowforms/core'
+
 import { ENGLISH } from './english.js'
 
 /** One entry in the plural forms its language has, as `Intl.PluralRules` names them. */
@@ -93,18 +95,13 @@ function pluralsOf(language: string): Intl.PluralRules {
   }
 }
 
-const textsIn = (entry: unknown): unknown[] =>
-  typeof entry === 'object' && entry !== null ? Object.values(entry) : [entry]
+const textsIn = (entry: unknown): unknown[] => (isRecord(entry) ? Object.values(entry) : [entry])
 
 /** The template to use, or nothing for an entry the host left out, left blank or got wrong. */
 function templateOf(entry: unknown, plurals: Intl.PluralRules, count: unknown): string | undefined {
-  const forms =
-    typeof entry === 'object' && entry !== null
-      ? [
-          typeof count === 'number' && Reflect.get(entry, plurals.select(count)),
-          Reflect.get(entry, 'other'),
-        ]
-      : [entry]
+  const forms = isRecord(entry)
+    ? [typeof count === 'number' && entry[plurals.select(count)], entry['other']]
+    : [entry]
   return forms.find((form): form is string => typeof form === 'string' && form.trim() !== '')
 }
 

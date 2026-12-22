@@ -151,6 +151,18 @@ const CASES: Case[] = [
     rule: 'words/no-restricted-syntax',
   },
   {
+    what: 'the designer gluing a word onto a name it announces',
+    path: fixture('designer', 'words_glued', 'ts'),
+    code: `export const said = (key: string): string => key + ' removed.'\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer gluing a word onto a name in a template',
+    path: fixture('designer', 'words_template', 'ts'),
+    code: 'export const said = (key: string): string => `${key} removed`\n',
+    rule: 'words/no-restricted-syntax',
+  },
+  {
     what: 'the designer writing a capitalised label held as data',
     path: fixture('designer', 'words_label', 'tsx'),
     code: `export const LABELS = { up: 'Up' }\n`,
@@ -159,7 +171,7 @@ const CASES: Case[] = [
   {
     what: 'the designer writing words from the table, a class and a compared value (control)',
     path: fixture('designer', 'words_allowed', 'tsx'),
-    code: `import { Say, useWording } from './words/Say.js'\nimport { word } from './words/words.js'\n\nexport function X({ side }: { side: string }): unknown {\n  const { say } = useWording()\n  return (\n    <p className="fs-hint fs-hint--wide" title={say(word('toolbar.undo'))}>\n      <Say word={word(side === 'Left' ? 'toolbar.undo' : 'toolbar.redo')} />\n    </p>\n  )\n}\n`,
+    code: `import { Say, useWording } from './words/Say.js'\nimport { word } from './words/words.js'\n\nexport function X({ side }: { side: string }): unknown {\n  const { say } = useWording()\n  return (\n    <p className={'fs-hint' + (side ? ' is-open' : '')} title={say(word('toolbar.undo'))}>\n      <Say word={word(side === 'Left' ? 'toolbar.undo' : 'toolbar.redo')} />\n    </p>\n  )\n}\n`,
     rule: null,
   },
   {

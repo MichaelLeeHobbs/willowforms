@@ -280,9 +280,12 @@ const CORE_SYNTAX = [
 
 const LETTER = '/[A-Za-z]/'
 
-/** A capitalised word or two words in a row, which no key, class name or keyboard key is. */
+/**
+ * A capitalised word, two words in a row, a word that ends a sentence or one glued on after a space,
+ * which no key, class name or keyboard key is.
+ */
 const PROSE =
-  '/^(?!fs-|(Home|End|Enter|Escape|Delete|Backspace)$).*((^|[^A-Za-z0-9_.-])[A-Z][a-z]+(?![A-Za-z])|[A-Za-z]{2,}[,;:]? [A-Za-z]{2,})/s'
+  '/^(?!fs-|(Home|End|Enter|Escape|Delete|Backspace)$).*((^|[^A-Za-z0-9_.-])[A-Z][a-z]+(?![A-Za-z])|[A-Za-z]{2,}[,;:]? [A-Za-z]{2,}|[a-z]{2}[.!?]$|^ (?!is-|fs-)[a-z]{2})/s'
 
 /** @param {string} regex */
 const textMatching = (regex) =>

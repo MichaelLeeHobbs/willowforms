@@ -12,6 +12,8 @@ interface Sent {
   wording: Wording | undefined
 }
 
+const NOTHING: Sent = { message: '', again: false, wording: undefined }
+
 /**
  * An unchanged live region is never read out, so a message already on screen is sent again with a
  * zero-width space. Compared with what is on screen, not with the last message sent: clearing the
@@ -25,11 +27,10 @@ export function useAnnouncement({ forgetOnNewWording = false } = {}): [
   (message: Message) => void,
 ] {
   const wording = useWording()
-  const [sent, setSent] = useState<Sent>({ message: '', again: false, wording: undefined })
-  const stale = forgetOnNewWording && sent.wording !== wording
-  const { message, again }: Pick<Sent, 'message' | 'again'> = stale
-    ? { message: '', again: false }
-    : sent
+  const [sent, setSent] = useState(NOTHING)
+  // Dropped, not hidden: a host can switch back to the wording the message was sent in.
+  if (forgetOnNewWording && sent !== NOTHING && sent.wording !== wording) setSent(NOTHING)
+  const { message, again } = sent
   const text = wording.say(message) + (again ? ZERO_WIDTH_SPACE : '')
 
   const shown = useRef({ text, wording })

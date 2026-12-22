@@ -74,14 +74,17 @@ describe('a wording that changes', () => {
   function region(forgetOnNewWording: boolean): {
     text: () => string
     announce: () => void
-    host: (removed: string) => void
+    /** The host's German for `component.removed`, or no wording at all. */
+    host: (removed: string | undefined) => void
   } {
-    let given = german({ 'component.removed': '{component} entfernt.' })
+    let given: DesignerWording | undefined = german({
+      'component.removed': '{component} entfernt.',
+    })
     const { result, rerender } = renderHook(
       () => ({ region: useAnnouncement({ forgetOnNewWording }), wording: useWording() }),
       {
         wrapper: ({ children }: { children: ReactNode }) => (
-          <WordingProvider wording={{ language: given.language, words: { ...given.words } }}>
+          <WordingProvider wording={given && { ...given, words: { ...given.words } }}>
             {children}
           </WordingProvider>
         ),
@@ -92,7 +95,7 @@ describe('a wording that changes', () => {
       announce: () =>
         act(() => result.current.region[1](word('component.removed', { component: 'email' }))),
       host: (removed) => {
-        given = german({ 'component.removed': removed })
+        given = removed === undefined ? undefined : german({ 'component.removed': removed })
         rerender()
       },
     }
@@ -122,5 +125,15 @@ describe('a wording that changes', () => {
     expect(text()).toBe('')
     announce()
     expect(text()).toBe('email ist weg.')
+  })
+
+  it('does not bring a past event back when the host returns to the wording it was sent in', () => {
+    const { text, announce, host } = region(true)
+    host(undefined)
+    announce()
+    expect(text()).toBe('email removed.')
+    host('{component} ist weg.')
+    host(undefined)
+    expect(text()).toBe('')
   })
 })

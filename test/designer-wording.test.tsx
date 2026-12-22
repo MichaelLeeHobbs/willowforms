@@ -15,7 +15,6 @@ import { Designer } from '../packages/designer/src/Designer.js'
 import type { DesignerProps } from '../packages/designer/src/Designer.js'
 import { ENGLISH } from '../packages/designer/src/words/english.js'
 import { WordingProvider } from '../packages/designer/src/words/Say.js'
-import { word } from '../packages/designer/src/words/words.js'
 import type { DesignerWording, WordKey } from '../packages/designer/src/words/words.js'
 
 const KEYS = Object.keys(ENGLISH) as WordKey[]
@@ -84,7 +83,7 @@ function texts(root: Element): { text: string; where: string }[] {
 
 /** Keys the author gave and those the designer makes from a type, which are always ASCII. */
 const KEYS_ON_SCREEN =
-  /\b(root|email2?|stack|full|next|pair|held|level\d+|(textField|heading|divider|stack|grid|numberField)\d*)\b/g
+  /\b(root|email2?|stack|full|next|level\d+|(textField|heading|divider|stack|grid|numberField)\d*)\b/g
 
 const seen = new Set<WordKey>()
 
@@ -174,7 +173,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('A11Y-SR-26: the designer in a language that does not exist', () => {
+describe('the designer in a language that does not exist', () => {
   it('marks the interface with the language of the words', () => {
     const { shell } = open()
     expect(shell.lang).toBe('qaa')
@@ -205,9 +204,7 @@ describe('A11Y-SR-26: the designer in a language that does not exist', () => {
   it('says how wide a pane became', () => {
     const { shell, said } = open()
     press('pane.makeWider', { pane: sentence('pane.structure') })
-    expect(said()).toMatch(
-      sentence('pane.resized', { pane: sentence('pane.structure'), count: 328 }),
-    )
+    expect(said()).toBe(sentence('pane.resized', { pane: sentence('pane.structure'), count: 328 }))
     expectNoEnglish(shell)
   })
 
@@ -320,7 +317,7 @@ describe('A11Y-SR-26: the designer in a language that does not exist', () => {
   })
 })
 
-describe('A11Y-SR-26: a drag and a refusal in a language that does not exist', () => {
+describe('a drag and a refusal in a language that does not exist', () => {
   /** jsdom has no layout. The tree gets rows 20 pixels high, the canvas is beside it, and the rest is away. */
   function drag(element: HTMLElement, to: { x: number; y: number }): void {
     const box = vi
@@ -436,7 +433,7 @@ it('draws every entry of the table somewhere', () => {
   expect(KEYS.filter((key) => !seen.has(key)).sort()).toEqual(Object.keys(UNREACHED).sort())
 })
 
-it('A11Y-SR-26: marks a word the host left out as English', () => {
+it('marks a word the host left out as English', () => {
   const { 'toolbar.save': _, ...words } = PRETEND.words
   render(
     <WordingProvider wording={{ ...PRETEND, words }}>
@@ -449,5 +446,13 @@ it('A11Y-SR-26: marks a word the host left out as English', () => {
     </WordingProvider>,
   )
   expect(screen.getByText('Save').lang).toBe('en')
-  expect(word('toolbar.save').key).toBe('toolbar.save')
+})
+
+it('marks the names of a kit that states no language as English', () => {
+  const { language: _, ...kit } = pretendKit
+  const { shell, treeRow } = open(undefined, { kit })
+  const palette = within(shell).getByRole('button', { name: nameOfType('TextField') })
+  expect(palette.querySelector('[lang]')?.getAttribute('lang')).toBe('en')
+  openTab('leftPane.tree')
+  expect(within(treeRow('email')).getByText(nameOfType('TextField')).lang).toBe('en')
 })
