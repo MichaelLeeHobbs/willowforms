@@ -272,7 +272,7 @@ describe('cross-field rules', () => {
     ).toBeUndefined()
     expect(
       applyRule({ key: 'matches', field: 'password' }, 'different', { password: 'secret' }),
-    ).toBe(DEFAULT_MESSAGES.matches)
+    ).toBe('Values do not match.')
     expect(
       applyRule(
         { key: 'matches', field: 'expected' },
@@ -286,9 +286,7 @@ describe('cross-field rules', () => {
 
   it('compares numbers and ISO-style strings in order', () => {
     expect(applyRule({ key: 'after', field: 'start' }, 11, { start: 10 })).toBeUndefined()
-    expect(applyRule({ key: 'after', field: 'start' }, 10, { start: 10 })).toBe(
-      DEFAULT_MESSAGES.after,
-    )
+    expect(applyRule({ key: 'after', field: 'start' }, 10, { start: 10 })).toBe('Must be later.')
     expect(
       applyRule({ key: 'after', field: 'start' }, '2026-03-01', { start: '2026-02-28' }),
     ).toBeUndefined()
@@ -1204,6 +1202,21 @@ describe('branches this file used to leave unexecuted', () => {
       expect(check({ key: 'required', message: '' }, '')).toBe(DEFAULT_MESSAGES.required)
     })
 
+    it.each<[string, NonNullable<ValidationRule['message']>]>([
+      ['plain text', ' \n '],
+      ['static text', { kind: 'static', value: '   ' }],
+      ['a translation key', { kind: 'i18n', key: '   ' }],
+      ['a computed text', { kind: 'computed', expression: 'blank' }],
+    ])('VAL-MSG-09: reads only spaces in %s as no message', (_, message) => {
+      expect(applyRule({ key: 'required', message }, '', {}, { evaluate: () => '   ' })).toBe(
+        DEFAULT_MESSAGES.required,
+      )
+    })
+
+    it('keeps the spaces around a message that says something', () => {
+      expect(check({ key: 'required', message: ' Needed. ' }, '')).toBe(' Needed. ')
+    })
+
     it('reaches validateForm, which is where it mattered', () => {
       const errors = validateForm(root([field('email', [{ key: 'required', message: '' }])]), {})
 
@@ -1233,9 +1246,14 @@ describe('branches this file used to leave unexecuted', () => {
     })
 
     it('shows a missing translation key instead of hiding the failure', () => {
-      expect(
-        applyRule({ key: 'required', message: { kind: 'i18n', key: 'required_message' } }, '', {}),
-      ).toBe('required_message')
+      const rule: ValidationRule = {
+        key: 'required',
+        message: { kind: 'i18n', key: 'required_message' },
+      }
+      expect(applyRule(rule, '', {})).toBe('required_message')
+      expect(applyRule(rule, '', {}, { messages: { required_message: '  ' } })).toBe(
+        'required_message',
+      )
     })
 
     it('resolves a computed message only through the injected evaluator', () => {
@@ -1948,7 +1966,7 @@ describe('the row limit on the projection', () => {
   })
 })
 
-describe('submittedAcross and a key that lives on Object.prototype', () => {
+describe('submittedAcross', () => {
   const PROTOTYPE_KEYS = ['toString', 'valueOf', 'constructor', 'hasOwnProperty', 'isPrototypeOf']
 
   const field = (key: string): ComponentNode => ({
@@ -2003,6 +2021,88 @@ describe('submittedAcross and a key that lives on Object.prototype', () => {
 
     expect(Object.getPrototypeOf(payload)).toBe(Object.prototype)
     expect(Object.hasOwn(payload, 'toString')).toBe(true)
+  })
+
+  const on = (name: string, child: ComponentNode): ComponentNode => ({
+    ...step(name, [child]),
+    key: child.key + 'On' + name,
+  })
+  const listOf = (key: string, dataKey: string, children: ComponentNode[]): ComponentNode => ({
+    key,
+    dataKey,
+    type: 'Repeater',
+    props: {},
+    schema: { type: 'array', validations: [] },
+    children,
+  })
+  const screen = (...children: ComponentNode[]): ComponentNode => ({
+    key: 'root',
+    type: 'Screen',
+    props: {},
+    children,
+  })
+
+  it('FILL-SUB-04: keeps every answer of a row whose fields are split between steps', () => {
+    const pets = listOf('petList', 'pets', [on('one', field('pet')), on('two', field('breed'))])
+    const people = listOf('peopleList', 'people', [
+      on('one', field('nm')),
+      on('two', field('age')),
+      pets,
+    ])
+    const answered = {
+      people: [
+        { nm: 'Ann', age: '3', pets: [{ pet: 'Rex', breed: 'pug', left: 'x' }] },
+        { nm: 'Bo', age: '4', pets: [], left: 'x' },
+      ],
+    }
+
+    expect(submittedAcross(screen(people), answered, scopes)).toEqual({
+      people: [
+        { nm: 'Ann', age: '3', pets: [{ pet: 'Rex', breed: 'pug' }] },
+        { nm: 'Bo', age: '4', pets: [] },
+      ],
+    })
+  })
+
+  it('FILL-SUB-04: keeps every answer when each step has its own list of one name', () => {
+    const answered = { people: [{ nm: 'Ann', age: '3', pets: [{ pet: 'Rex', breed: 'pug' }] }] }
+    const root = screen(
+      step('one', [
+        listOf('names', 'people', [field('nm'), listOf('petNames', 'pets', [field('pet')])]),
+      ]),
+      step('two', [
+        listOf('ages', 'people', [field('age'), listOf('petBreeds', 'pets', [field('breed')])]),
+      ]),
+    )
+
+    expect(submittedAcross(root, answered, scopes)).toEqual(answered)
+  })
+
+  it('leaves out an answer that no one step asks for, in the form and in a row', () => {
+    const never = (key: string): ComponentNode => on('one', on('two', field(key)))
+    // The list itself belongs to step one, and one of its fields to step two.
+    const people: ComponentNode = {
+      ...step('one', []),
+      ...listOf('peopleList', 'people', [field('nm'), on('two', field('age'))]),
+    }
+    const answered = { top: 'x', people: [{ nm: 'Ann', age: '3' }] }
+
+    expect(submittedAcross(screen(never('top'), people), answered, scopes)).toEqual({
+      people: [{ nm: 'Ann' }],
+    })
+  })
+
+  it('keeps a whole list answer beside a repeater of the same name, in either order', () => {
+    const whole: ComponentNode = {
+      ...field('all'),
+      dataKey: 'people',
+      schema: { type: 'array', validations: [] },
+    }
+    const some = listOf('names', 'people', [field('nm')])
+    const answered = { people: [{ nm: 'Ann', age: '3' }] }
+
+    expect(submittedData(screen(whole, some), answered)).toEqual(answered)
+    expect(submittedData(screen(some, whole), answered)).toEqual(answered)
   })
 
   it('still submits an ordinary answer, and only what the form asked', () => {

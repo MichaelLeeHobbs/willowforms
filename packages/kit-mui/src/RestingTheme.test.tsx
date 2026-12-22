@@ -58,7 +58,7 @@ function draw(
             props: {},
             children: [...OUTLINED, 'Switch'].map((type) => node(type, props)),
           })}
-          kit={muiRendererKit}
+          rendererKit={muiRendererKit}
           data={{ Switch: on }}
           errors={errors}
           onChange={() => undefined}
@@ -232,7 +232,7 @@ describe('A11Y-VIS-13, A11Y-VIS-14: an Alert’s icon', () => {
       <ThemeProvider theme={theme}>
         <FormUnderTest
           document={documentOf(node('Alert', { severity }))}
-          kit={muiRendererKit}
+          rendererKit={muiRendererKit}
           data={{}}
           onChange={() => undefined}
         />

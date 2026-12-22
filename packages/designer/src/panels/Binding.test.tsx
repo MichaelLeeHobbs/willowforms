@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import type { ComponentNode, FormDocument, Kit, Language } from '@willowforms/core'
-import { isLanguage, languageTag } from '@willowforms/core'
+import { languageTag, languagesOf } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 import { Designer } from '../Designer.js'
 import { kindsFor, translationKey } from './Binding.js'
@@ -48,6 +48,9 @@ function makeDocument(
   others: ComponentNode[] = [],
 ): FormDocument {
   const field: ComponentNode = { key: 'email', type: 'Field', props: {} }
+  const [first] = Array.isArray(languages)
+    ? languagesOf({ languages: languages.slice(0, 1) } as FormDocument)
+    : []
   return {
     version: '1',
     id: 'doc',
@@ -55,8 +58,7 @@ function makeDocument(
     root: { key: 'root', type: 'Screen', props: {}, children: [field, ...others] },
     actions: {},
     languages,
-    defaultLanguage:
-      Array.isArray(languages) && isLanguage(languages[0]) ? languageTag(languages[0]) : 'en',
+    defaultLanguage: first ? languageTag(first) : 'en',
     translations,
     settings: {},
   }

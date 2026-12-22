@@ -648,6 +648,21 @@ describe('rules editor', () => {
     expect(schemaOf(latest(), 'email')?.type).toBe('string')
   })
 
+  it('CONF-RULE-01: offers the seven data types, and stores the one chosen', async () => {
+    const { user, selectRow, openRules, latest } = setup()
+    await selectRow('email')
+    await openRules()
+    const types = ['string', 'number', 'boolean', 'date', 'array', 'object', 'file']
+    const picker = screen.getByLabelText<HTMLSelectElement>('Data type')
+    expect([...picker.options].map((option) => option.value)).toEqual(types)
+
+    // From the last to the first, so that every choice is a change.
+    for (const type of types.reverse()) {
+      await user.selectOptions(screen.getByLabelText('Data type'), type)
+      expect(schemaOf(latest(), 'email')?.type).toBe(type)
+    }
+  })
+
   it('CONF-RULE-04: offers all fourteen rules, those for other data types apart', async () => {
     const document = makeDocument()
     document.root.children?.push({
@@ -738,6 +753,30 @@ describe('rules editor', () => {
     expect(within(required).getByRole('button', { name: 'Reset Message' })).toBeTruthy()
     expect(messageBox(email).value).toBe('')
     expect(within(email).queryByRole('button', { name: 'Reset Message' })).toBeNull()
+  })
+
+  it('VAL-MSG-09: reads a message of only spaces as the default, and does not store one', async () => {
+    const { user, view, selectRow, openRules, latest } = setup([
+      { key: 'required', message: '  ' },
+      { key: 'email', message: { kind: 'static', value: '  ' } },
+      { key: 'url' },
+    ])
+
+    await selectRow('email')
+    await openRules()
+    const [required, email, url] = ruleRows(view.container)
+    for (const row of [required, email]) {
+      expect(messageBox(row).value).toBe('')
+      expect(within(row).queryByRole('button', { name: 'Reset Message' })).toBeNull()
+    }
+
+    await user.type(messageBox(url), ' ')
+    expect(rulesAt(latest(), 'email')?.[2]).toEqual({ key: 'url' })
+    await user.type(messageBox(url), 'A link')
+    expect(rulesAt(latest(), 'email')?.[2]).toEqual({
+      key: 'url',
+      message: { kind: 'static', value: 'A link' },
+    })
   })
 
   it('names a stored expression message in the picker rather than offering it as text', async () => {

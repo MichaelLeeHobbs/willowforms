@@ -1,4 +1,5 @@
-import { autofillPurpose, jsonToString } from '@willowforms/core'
+import { jsonToString } from '@willowforms/core'
+import { autofillPurpose } from '@willowforms/core/internal'
 import type { JsonValue } from '@willowforms/core'
 import type { NodeEventHandlers } from './index.js'
 

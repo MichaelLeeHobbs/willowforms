@@ -20,6 +20,7 @@ The first version, not yet published. It is a beta: public contracts may still c
 - Property panels built from kit metadata. A property can be a fixed value, a computed expression, a translation key or a conditional binding. Appearance controls come before raw CSS, and a Reset button returns a set property to the kit's default.
 - Validation with fourteen rule types, edited in a Rules tab. The same `validateForm` runs in the browser and in Node, so a server enforces the form's own rules. Only the `required` rule fails on an empty value.
 - Repeaters, multi-page forms with controlled step navigation, and conditional visibility. Preview's Validate button goes to the first page with an error.
+- `prepareDocument` in core is a server's whole gate in one call: it loads a document, refuses one the server cannot check in full, and validates a submission across every step.
 - `focusFirstError` in the renderer moves focus to the first question with an error after a failed check, whatever kit draws it.
 - Autofill on Text fields, Text areas, Date pickers and Selects: an author picks which of the respondent's own details a question asks for, and both kits state it as the control's `autocomplete`. A kit of your own can offer the same lists from `AUTOFILL_PURPOSES` and draw them with `autofillProps`.
 - The Material UI kit draws a resting field's outline, an off Switch's track and a warning Alert's icon at 3:1 or more with Material UI's default themes. A host theme's own colours for them win.
@@ -35,6 +36,9 @@ The first version, not yet published. It is a beta: public contracts may still c
 These affect anyone who built from the repository before this release.
 
 - The packages moved from their working scope to `@willowforms/*`. Browser storage keys, demo environment variables and test identifiers use `willowforms`. Development drafts and preferences are not migrated.
+- `FormRenderer`'s `kit` prop is now `rendererKit`, as on `Designer`.
+- `@willowforms/core` exports only what hosts, servers and kits use, and `@willowforms/renderer` no longer exports `RenderNode` and `resolveProp`. [What is public](docs/spec/12-api.md#what-is-public) lists every name; what the packages share among themselves is in `@willowforms/core/internal`, without a compatibility promise.
+- Every optional prop of `FormRenderer` and `Designer` accepts `undefined`, so a host compiled with `exactOptionalPropertyTypes` can pass its own optional state. Both now return an element, so they compile in JSX on TypeScript before 5.1 and `@types/react` before 18.2.8.
 - The built-in `FileUpload` component was removed. Saved `FileUpload` nodes still load and show the missing-component fallback until the host registers a renderer under that type. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#pre-beta-corrections) describes the replacement.
 - Both kits apply their declared `defaultProps` to omitted properties, so saved forms that omit a property may now show the kit's starter text or default presentation. Headings default to H2.
 - The designer no longer passes its own `color-scheme` to the form on the canvas and in Preview. Both kits set it on their Screen instead, so a date picker's icon or a select's list follows the form's theme.
@@ -47,6 +51,8 @@ These affect anyone who built from the repository before this release.
 - The structure tree and the pickers for conditions, rules and actions show a component's label beside its key. The tree and the canvas selection frame name a component as the palette does, `Text field` where they said `TextField`, and the Data type list reads Text, Number, Yes / No, Date, List, Group and File.
 - `ComponentDef` has an optional `multiline`, for a component whose answer can hold line breaks. It is `true`, or the name of the boolean property that turns it on. Set field value offered a box of several lines only for a type named `TextArea`, so not for a Text field with Multiline on.
 - The designer calls a value the website supplies as context a website value. The Update context action is Set website value, its Context path is Website value name, and a condition's Context source is Website value. Preview's note on an action it does not apply uses the same names, where it said `setContext`. Documents are unchanged.
+- Preview names each code action it did not run. A button with only a code action did nothing there and said nothing.
+- Preview opens on the form's first step each time, or on the one picked in the step switcher while editing. It reopened on the step it last showed.
 - In a designer laid out right to left, the left arrow key goes to the next tab and the right arrow to the previous one.
 - A kit that declares a component type twice is described by the later declaration in the palette and Inspector, in the first one's place, as the form already drew it.
 - A form nests at most 24 components deep, down from 500, which is as deep as both kits, the designer and React's server rendering are tested to draw. `loadDocument` and `validateForm` refuse a deeper one, and `insertNode`, `moveNode` and `duplicateNode` refuse to make one. The designer says why when it refuses an add or a move for this.
@@ -69,11 +75,16 @@ These affect anyone who built from the repository before this release.
 - Validation accepts a `date` answer only as a calendar date written `YYYY-MM-DD`, what a date input writes; other text fails with `INVALID_TYPE`.
 - `validateForm`, `validateField`, `validateAcross` and `applyRule` report an error as `{ code, message, limit? }` instead of its message alone, so a host can translate or reword one by its `code`. `FormRenderer`'s `errors` takes that result, plain text, or both.
 - Default messages for length, item and number rules name the limit, and `{limit}` in an author's message is replaced by it.
+- Default messages for Matches field and After field name the other field by its label, and `{field}` in an author's message is replaced by it.
+- A rule's message of only spaces counts as no message, so its default shows, and the Rules tab does not store one. It showed as a blank error.
+- `submittedAcross` keeps every answer of a repeater's row when its fields are split between steps. It kept only those of the first step that showed the repeater.
+- `submittedData` keeps the answers of every component that shares an answer name with a repeater: two repeaters add their fields to the same rows, and a field that asks for the whole list keeps it. The last one used to replace the others.
 - Validation refuses a `date` answer outside the field's `min` and `max` properties, which limited only the browser's calendar. JSON Schema export reports each as a loss.
 - An option whose value is `null` or blank text, or is spelled like an earlier option's of another type (`"1"` after `1`), renders by its position. The first showed as chosen on an unanswered question, and the second submitted the earlier option's value.
 - The 4096-character limit on an answer under a `pattern` rule, and the 1024-character limit on the pattern, count Unicode code points, not UTF-16 code units.
 - JSON Schema export writes the form's 4096-character limit as `maxLength` beside an author's `pattern`, or the field's own lower limit.
 - `safeDeclarations` and `safeStyleValue` refuse a line break inside quotes, a bracket that is not closed in order, and a call to `src()`, `image()` or `filter()`, so the Style tab reports such styling as not applied.
+- `FormRenderer` draws every form in one `<div data-fs-form>`. A form with authored styling stays inside that box: nothing it draws covers the page around it, content wider than the form scrolls there, and `position: fixed` and `sticky` are relative to the form instead of the window. A host that sized the form's root as its own direct child sizes `[data-fs-form]` instead. Styling that sets `view-transition-name` is refused.
 - `fillText` is exported by `@willowforms/core`; `@willowforms/renderer` still exports it.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.
@@ -106,6 +117,6 @@ These affect anyone who built from the repository before this release.
 - The designer's own interface is in English only. The labels, help text and messages of the forms it makes can be translated.
 - Renaming a component's key or answer name does not update expressions or action parameters that read it.
 - JSON Schema export is one-way and lossy: it cannot carry conditional rules, rules that compare fields, or custom code. `validateForm` is the authority on whether an answer is valid.
-- WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview use none.
+- WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview run none of it.
 
 [0.1.0-beta.0]: https://github.com/MichaelLeeHobbs/willowforms/releases/tag/v0.1.0-beta.0

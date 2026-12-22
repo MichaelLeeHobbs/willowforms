@@ -27,7 +27,7 @@ import {
   validateForm,
 } from '@willowforms/core'
 
-import { FormRenderer, resolveProp } from './index.js'
+import { FormRenderer } from './index.js'
 import type { FormRendererProps, NodeRenderer, NodeRendererProps, RendererKit } from './index.js'
 
 function Screen_({ nodeProps, children }: NodeRendererProps): ReactNode {
@@ -65,6 +65,26 @@ function documentOf(children: ComponentNode[]): FormDocument {
   }
 }
 
+/** The props a kit's renderer receives for one component with this binding as its `label`. */
+function resolvedLabel(label: PropValue, evaluate?: FormRendererProps['evaluate']): unknown {
+  const received = vi.fn<(label: unknown) => void>()
+  function Probe({ nodeProps, props }: NodeRendererProps): ReactNode {
+    received(props['label'])
+    return <div {...nodeProps} />
+  }
+  render(
+    <FormRenderer
+      document={documentOf([{ key: 'probe', type: 'Probe', props: { label } }])}
+      rendererKit={{ id: 'probe', renderers: { Screen: Screen_, Probe } }}
+      data={{}}
+      evaluate={evaluate}
+      onChange={() => undefined}
+    />,
+  )
+  expect(received).toHaveBeenCalled()
+  return received.mock.lastCall?.[0]
+}
+
 const field = (key: string, dataKey?: string): ComponentNode => ({
   key,
   ...(dataKey ? { dataKey } : {}),
@@ -84,7 +104,7 @@ describe('action lifecycle events', () => {
     render(
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
         onEffects={onEffects}
@@ -108,7 +128,7 @@ describe('action lifecycle events', () => {
     const view = render(
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
         onEffects={onEffects}
@@ -138,7 +158,7 @@ describe('what a code action reads', () => {
     render(
       <FormRenderer
         document={document}
-        kit={actionKit}
+        rendererKit={actionKit}
         data={data}
         onChange={() => undefined}
         evaluateAction={(_body, answers) => {
@@ -273,7 +293,7 @@ describe('what a dispatched action does to the form', () => {
     const form = (data: FormData, context: FormContext, errors = {}): ReactNode => (
       <FormRenderer
         document={documentOf([field('name'), missing, members, press('go', refs)])}
-        kit={pressKit}
+        rendererKit={pressKit}
         data={data}
         context={context}
         errors={errors}
@@ -335,7 +355,7 @@ describe('what a dispatched action does to the form', () => {
         return (
           <FormRenderer
             document={source}
-            kit={{ ...pressKit, renderers: { ...pressKit.renderers, Repeater: Screen_ } }}
+            rendererKit={{ ...pressKit, renderers: { ...pressKit.renderers, Repeater: Screen_ } }}
             data={data}
             evaluateAction={(body) => {
               if (body === 'throws') throw new Error('the script broke')
@@ -373,7 +393,7 @@ describe('data keys in the renderer', () => {
     render(
       <FormRenderer
         document={documentOf([field('emailField', 'email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{ email: 'a@b.com' }}
         onChange={() => undefined}
       />,
@@ -387,7 +407,7 @@ describe('data keys in the renderer', () => {
     render(
       <FormRenderer
         document={documentOf([field('emailField', 'email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={onChange}
       />,
@@ -401,7 +421,7 @@ describe('data keys in the renderer', () => {
     render(
       <FormRenderer
         document={documentOf([field('emailField', 'email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         errors={{ emailField: 'Required.' }}
         onChange={() => undefined}
@@ -423,7 +443,7 @@ describe('data keys in the renderer', () => {
     render(
       <FormRenderer
         document={form}
-        kit={kit}
+        rendererKit={kit}
         data={{ name: 'Al' }}
         errors={{ ...found, emailField: 'Already registered.' }}
         onChange={() => undefined}
@@ -442,7 +462,7 @@ describe('data keys in the renderer', () => {
       render(
         <FormRenderer
           document={documentOf([field('emailField', 'email')])}
-          kit={kit}
+          rendererKit={kit}
           data={{ email: 'a@b.com' }}
           errors={{ emailField: reply as unknown as string }}
           onChange={() => undefined}
@@ -458,7 +478,7 @@ describe('data keys in the renderer', () => {
     render(
       <FormRenderer
         document={documentOf([field('personal', 'email'), field('work', 'email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{ email: 'a@b.com' }}
         errors={{ work: 'Use a work address.' }}
         onChange={() => undefined}
@@ -475,7 +495,7 @@ describe('data keys in the renderer', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([field('emailField', 'email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -496,8 +516,8 @@ describe('two forms on one page', () => {
   it('gives each rendered form its own scope', () => {
     const { container } = render(
       <>
-        <FormRenderer document={styled()} kit={kit} data={{}} onChange={() => undefined} />
-        <FormRenderer document={styled()} kit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
       </>,
     )
 
@@ -516,7 +536,7 @@ describe('two forms on one page', () => {
     const scopeOf = (document: FormDocument): string | undefined => {
       const host = window.document.createElement('div')
       host.innerHTML = renderToString(
-        <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+        <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />,
       )
       return host.querySelector('[data-fs-key="root"]')?.getAttribute('data-fs-scope') ?? undefined
     }
@@ -531,8 +551,8 @@ describe('two forms on one page', () => {
   it('confines each stylesheet to the form that owns it', () => {
     const { container } = render(
       <>
-        <FormRenderer document={styled()} kit={kit} data={{}} onChange={() => undefined} />
-        <FormRenderer document={styled()} kit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
       </>,
     )
 
@@ -543,6 +563,44 @@ describe('two forms on one page', () => {
     expect(sheets[0]).not.toBe(sheets[1])
   })
 
+  it('contains a styled form by a rule in the same sheet, and leaves an unstyled one alone', () => {
+    const { container } = render(
+      <>
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer
+          document={documentOf([field('email')])}
+          rendererKit={kit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      </>,
+    )
+
+    const forms = [...container.querySelectorAll('[data-fs-key="root"]')].map(
+      (root) => root.parentElement,
+    )
+    expect(forms.map((form) => form?.hasAttribute('data-fs-form'))).toEqual([true, true])
+    expect(forms.map((form) => form?.hasAttribute('data-fs-contained'))).toEqual([true, false])
+    // An authored rule selects by key, so it cannot reach an element without one.
+    expect(forms[0]?.hasAttribute('data-fs-key')).toBe(false)
+    expect(container.querySelector('style')?.textContent).toMatch(
+      /^\[data-fs-contained\]\{contain:paint;overflow:auto;min-height:min-content\}\n\[data-fs-scope=/,
+    )
+  })
+
+  it('keeps a field in place when the form gains its first styling', () => {
+    const plain = documentOf([field('email')])
+    const drawn = (document: FormDocument): ReactNode => (
+      <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />
+    )
+    const { container, rerender } = render(drawn(plain))
+    const before = container.querySelector('[data-fs-key="email"]')
+    rerender(drawn(styled()))
+
+    expect(container.querySelector('style')).not.toBeNull()
+    expect(container.querySelector('[data-fs-key="email"]')).toBe(before)
+  })
+
   it('carries the nonce a CSP host gave it onto the style element', () => {
     const document = documentOf([field('email')])
     document.root.css = { any: 'color: rgb(4, 5, 6)' }
@@ -550,7 +608,7 @@ describe('two forms on one page', () => {
     const { container } = render(
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         nonce="abc123"
         onChange={() => undefined}
@@ -567,7 +625,7 @@ describe('two forms on one page', () => {
     document.root.css = { any: 'color: rgb(4, 5, 6)' }
 
     const { container } = render(
-      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />,
     )
 
     const style = container.querySelector('style')
@@ -580,7 +638,7 @@ describe('two forms on one page', () => {
     document.root.css = { any: 'color: rgb(4, 5, 6)' }
 
     const { container } = render(
-      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />,
     )
 
     const scope = container.querySelector('[data-fs-key="root"]')?.getAttribute('data-fs-scope')
@@ -609,7 +667,7 @@ describe('the host context', () => {
     render(
       <FormRenderer
         document={documentOf([field('always'), gated('adminOnly')])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         {...(context ? { context } : {})}
         onChange={() => undefined}
@@ -645,7 +703,7 @@ describe('the host context', () => {
             props: { label: { kind: 'computed', expression: 'ctx.user.role' } },
           },
         ])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         context={{ user: { role: 'admin' } }}
         evaluate={evaluate}
@@ -671,7 +729,14 @@ describe('revealing what a condition hides', () => {
     ])
 
   it('leaves it out by default, which is what a person filling in the form gets', () => {
-    render(<FormRenderer document={conditional()} kit={kit} data={{}} onChange={() => undefined} />)
+    render(
+      <FormRenderer
+        document={conditional()}
+        rendererKit={kit}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
 
     expect(screen.getByLabelText('always')).toBeTruthy()
     expect(screen.queryByLabelText('sometimes')).toBeNull()
@@ -680,7 +745,7 @@ describe('revealing what a condition hides', () => {
   it('FILL-ANS-03: leaves an answer with the host while its question is hidden', () => {
     const onChange = vi.fn()
     const form = (data: FormData): ReactNode => (
-      <FormRenderer document={conditional()} kit={kit} data={data} onChange={onChange} />
+      <FormRenderer document={conditional()} rendererKit={kit} data={data} onChange={onChange} />
     )
     const answers = { always: 'a', sometimes: 'kept' }
     const { rerender } = render(form({ ...answers, consent: true }))
@@ -719,7 +784,7 @@ describe('revealing what a condition hides', () => {
     const form = (consented: boolean): ReactNode => (
       <FormRenderer
         document={documentOf([consent('box', [field('child'), shown, group]), field('beside')])}
-        kit={kit}
+        rendererKit={kit}
         data={{ consent: consented }}
         onChange={() => undefined}
       />
@@ -737,7 +802,7 @@ describe('revealing what a condition hides', () => {
     const { container } = render(
       <FormRenderer
         document={conditional()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -754,7 +819,7 @@ describe('revealing what a condition hides', () => {
     const { container } = render(
       <FormRenderer
         document={conditional()}
-        kit={kit}
+        rendererKit={kit}
         data={{ consent: true }}
         revealHidden
         onChange={() => undefined}
@@ -783,7 +848,7 @@ describe('revealing what a condition hides', () => {
     render(
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -811,7 +876,7 @@ describe('revealing what a condition hides', () => {
     const { container } = render(
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -845,7 +910,7 @@ describe('revealing what a condition hides', () => {
     const draw = (open: string): ReactNode => (
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{ open }}
         revealHidden
         onChange={() => undefined}
@@ -885,14 +950,19 @@ describe('a repeater', () => {
 
   it('follows the rows when the data gains and loses one', () => {
     const { rerender } = render(
-      <FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={() => undefined} />,
+      <FormRenderer
+        document={repeating()}
+        rendererKit={kit}
+        data={twoRows}
+        onChange={() => undefined}
+      />,
     )
     expect(screen.getAllByLabelText('street')).toHaveLength(2)
 
     rerender(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={{ ...twoRows, addresses: [{ line1: 'one' }, { line1: 'two' }, { line1: 'three' }] }}
         onChange={() => undefined}
       />,
@@ -904,7 +974,7 @@ describe('a repeater', () => {
     rerender(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={{ ...twoRows, addresses: [{ line1: 'two' }] }}
         onChange={() => undefined}
       />,
@@ -918,7 +988,7 @@ describe('a repeater', () => {
     const { container, rerender } = render(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={{ ...twoRows, addresses: [{ line1: 'one' }, { line1: 'two' }, { line1: 'three' }] }}
         onChange={() => undefined}
       />,
@@ -927,7 +997,7 @@ describe('a repeater', () => {
     rerender(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={{ ...twoRows, addresses: [{ line1: 'two' }, { line1: 'three' }] }}
         onChange={() => undefined}
       />,
@@ -944,7 +1014,12 @@ describe('a repeater', () => {
     // A row has no identity to key on, so state the browser owns (a file input's contents, an
     // IME composition, the selection) stays with the position.
     const { container, rerender } = render(
-      <FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={() => undefined} />,
+      <FormRenderer
+        document={repeating()}
+        rendererKit={kit}
+        data={twoRows}
+        onChange={() => undefined}
+      />,
     )
 
     const first = container.querySelectorAll('[data-fs-key="street"] input')[0]
@@ -953,7 +1028,7 @@ describe('a repeater', () => {
     rerender(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={{ ...twoRows, addresses: [{ line1: 'two' }] }}
         onChange={() => undefined}
       />,
@@ -966,7 +1041,12 @@ describe('a repeater', () => {
 
   it('draws its children once per row, with each row holding its own answer', () => {
     render(
-      <FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={() => undefined} />,
+      <FormRenderer
+        document={repeating()}
+        rendererKit={kit}
+        data={twoRows}
+        onChange={() => undefined}
+      />,
     )
 
     const inputs = screen.getAllByLabelText('street')
@@ -979,7 +1059,7 @@ describe('a repeater', () => {
     render(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: 'nonsense' }}
         onChange={() => undefined}
       />,
@@ -989,7 +1069,12 @@ describe('a repeater', () => {
 
   it('marks which row an element is in', () => {
     const { container } = render(
-      <FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={() => undefined} />,
+      <FormRenderer
+        document={repeating()}
+        rendererKit={kit}
+        data={twoRows}
+        onChange={() => undefined}
+      />,
     )
 
     const rows = [...container.querySelectorAll('[data-fs-key="street"]')].map((el) =>
@@ -1005,7 +1090,9 @@ describe('a repeater', () => {
 
   it('reports a change at an address naming the row', () => {
     const onChange = vi.fn()
-    render(<FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={onChange} />)
+    render(
+      <FormRenderer document={repeating()} rendererKit={kit} data={twoRows} onChange={onChange} />,
+    )
 
     fireEvent.change(screen.getAllByLabelText('street')[1] as HTMLElement, {
       target: { value: 'edited' },
@@ -1018,7 +1105,7 @@ describe('a repeater', () => {
     const { container } = render(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={twoRows}
         errors={{ 'addresses[1].street': 'Wrong.' }}
         onChange={() => undefined}
@@ -1045,7 +1132,9 @@ describe('a repeater on an authoring surface', () => {
     ])
 
   it('draws nothing for a person filling in the form', () => {
-    render(<FormRenderer document={empty()} kit={kit} data={{}} onChange={() => undefined} />)
+    render(
+      <FormRenderer document={empty()} rendererKit={kit} data={{}} onChange={() => undefined} />,
+    )
     expect(screen.queryByLabelText('line1')).toBeNull()
   })
 
@@ -1053,7 +1142,7 @@ describe('a repeater on an authoring surface', () => {
     render(
       <FormRenderer
         document={empty()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1066,7 +1155,7 @@ describe('a repeater on an authoring surface', () => {
     render(
       <FormRenderer
         document={empty()}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: [{ line1: 'a' }, { line1: 'b' }] }}
         revealHidden
         onChange={() => undefined}
@@ -1118,7 +1207,7 @@ describe('an i18n binding', () => {
     const { container } = render(
       <FormRenderer
         document={translated()}
-        kit={labellingKit}
+        rendererKit={labellingKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1131,7 +1220,7 @@ describe('an i18n binding', () => {
     const { container } = render(
       <FormRenderer
         document={translated()}
-        kit={labellingKit}
+        rendererKit={labellingKit}
         data={{}}
         language="fr"
         onChange={() => undefined}
@@ -1146,7 +1235,7 @@ describe('an i18n binding', () => {
     const { container } = render(
       <FormRenderer
         document={document_}
-        kit={labellingKit}
+        rendererKit={labellingKit}
         data={{}}
         language="en"
         onChange={() => undefined}
@@ -1161,7 +1250,7 @@ describe('an i18n binding', () => {
     const { container } = render(
       <FormRenderer
         document={{ ...bare, translations: { 'en-US': {} } }}
-        kit={labellingKit}
+        rendererKit={labellingKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1195,7 +1284,12 @@ describe('the language a form is shown in', () => {
 
   it('declares the default language and its direction on the root', () => {
     const { container } = render(
-      <FormRenderer document={bilingual()} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer
+        document={bilingual()}
+        rendererKit={kit}
+        data={{}}
+        onChange={() => undefined}
+      />,
     )
 
     expect(root(container)?.getAttribute('lang')).toBe('en-US')
@@ -1208,7 +1302,7 @@ describe('the language a form is shown in', () => {
     const { container } = render(
       <FormRenderer
         document={document_}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         language="ar-EG"
         onChange={() => undefined}
@@ -1225,7 +1319,7 @@ describe('the language a form is shown in', () => {
     const { container } = render(
       <FormRenderer
         document={bilingual()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         language="ar-EG"
         onChange={() => undefined}
@@ -1240,7 +1334,7 @@ describe('the language a form is shown in', () => {
     const { container } = render(
       <FormRenderer
         document={bilingual()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         language="ar-EG"
         onChange={() => undefined}
@@ -1255,7 +1349,7 @@ describe('the language a form is shown in', () => {
     const { container } = render(
       <FormRenderer
         document={bilingual()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         language="ar"
         onChange={() => undefined}
@@ -1272,7 +1366,7 @@ describe('the language a form is shown in', () => {
     const { container } = render(
       <FormRenderer
         document={document_}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         language="ar-EG"
         onChange={() => undefined}
@@ -1301,7 +1395,7 @@ describe('a document whose translations are not a bundle', () => {
     render(
       <FormRenderer
         document={brokenDocument(translations)}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1324,7 +1418,7 @@ describe('a document whose translations are not a bundle', () => {
     const { container } = render(
       <FormRenderer
         document={brokenDocument({ en: 'not-a-bundle' })}
-        kit={labelKit}
+        rendererKit={labelKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1337,7 +1431,7 @@ describe('a document whose translations are not a bundle', () => {
     const { container } = render(
       <FormRenderer
         document={brokenDocument({ 'en-US': { hello: 'Hello there' } })}
-        kit={labelKit}
+        rendererKit={labelKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1368,7 +1462,12 @@ describe('a repeater whose two names differ', () => {
 
   it('reads each row under the answer name', () => {
     render(
-      <FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={() => undefined} />,
+      <FormRenderer
+        document={repeating()}
+        rendererKit={kit}
+        data={twoRows}
+        onChange={() => undefined}
+      />,
     )
 
     const inputs = screen.getAllByLabelText('street')
@@ -1377,7 +1476,12 @@ describe('a repeater whose two names differ', () => {
 
   it('marks the row with the answer name', () => {
     const { container } = render(
-      <FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={() => undefined} />,
+      <FormRenderer
+        document={repeating()}
+        rendererKit={kit}
+        data={twoRows}
+        onChange={() => undefined}
+      />,
     )
 
     const rows = [...container.querySelectorAll('[data-fs-key="street"]')].map((el) =>
@@ -1388,7 +1492,9 @@ describe('a repeater whose two names differ', () => {
 
   it('lands a keystroke, rather than reporting one nothing can place', () => {
     const onChange = vi.fn()
-    render(<FormRenderer document={repeating()} kit={kit} data={twoRows} onChange={onChange} />)
+    render(
+      <FormRenderer document={repeating()} rendererKit={kit} data={twoRows} onChange={onChange} />,
+    )
 
     fireEvent.change(screen.getAllByLabelText('street')[1] as HTMLElement, {
       target: { value: 'edited' },
@@ -1404,7 +1510,9 @@ describe('a repeater whose two names differ', () => {
   it('does not write a row edit into an unrelated list that shares the node key', () => {
     const shared: FormData = { ...twoRows, addressList: [{ line1: 'not this one' }] }
     const onChange = vi.fn()
-    render(<FormRenderer document={repeating()} kit={kit} data={shared} onChange={onChange} />)
+    render(
+      <FormRenderer document={repeating()} rendererKit={kit} data={shared} onChange={onChange} />,
+    )
 
     fireEvent.change(screen.getAllByLabelText('street')[0] as HTMLElement, {
       target: { value: 'edited' },
@@ -1421,7 +1529,7 @@ describe('a repeater whose two names differ', () => {
     const { container } = render(
       <FormRenderer
         document={repeating()}
-        kit={kit}
+        rendererKit={kit}
         data={twoRows}
         errors={{ 'addresses[1].street': 'Wrong.' }}
         onChange={() => undefined}
@@ -1439,7 +1547,7 @@ describe('a property binding this code cannot read', () => {
   it('resolves to null rather than to nothing at all', () => {
     const typo = { kind: 'statc', value: 'hello' } as unknown as PropValue
 
-    expect(resolveProp(typo, {}, {})).toBeNull()
+    expect(resolvedLabel(typo)).toBeNull()
   })
 
   it('still renders the component the prop is on', () => {
@@ -1451,7 +1559,12 @@ describe('a property binding this code cannot read', () => {
     }
 
     render(
-      <FormRenderer document={documentOf([node])} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer
+        document={documentOf([node])}
+        rendererKit={kit}
+        data={{}}
+        onChange={() => undefined}
+      />,
     )
 
     expect(screen.getByLabelText('greeting')).toBeTruthy()
@@ -1479,7 +1592,7 @@ describe('a component that throws while rendering', () => {
     render(
       <FormRenderer
         document={documentWithBoom()}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{ before: 'kept', after: 'also kept' }}
         onChange={() => undefined}
       />,
@@ -1505,7 +1618,7 @@ describe('a component that throws while rendering', () => {
     const { container } = render(
       <FormRenderer
         document={document}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{ addresses: [{}, {}] }}
         onChange={() => undefined}
       />,
@@ -1533,7 +1646,7 @@ describe('a component that throws while rendering', () => {
     const { container } = render(
       <FormRenderer
         document={document}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1559,7 +1672,7 @@ describe('a component that throws while rendering', () => {
     const { container } = render(
       <FormRenderer
         document={document}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1576,7 +1689,7 @@ describe('a component that throws while rendering', () => {
     const { container } = render(
       <FormRenderer
         document={documentWithBoom()}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1592,7 +1705,7 @@ describe('a component that throws while rendering', () => {
     const { container } = render(
       <FormRenderer
         document={documentWithBoom()}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1608,7 +1721,7 @@ describe('a component that throws while rendering', () => {
     const { container } = render(
       <FormRenderer
         document={documentWithBoom()}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{}}
         revealHidden
         onChange={() => undefined}
@@ -1625,7 +1738,7 @@ describe('a component that throws while rendering', () => {
     render(
       <FormRenderer
         document={documentWithBoom()}
-        kit={boomKit}
+        rendererKit={boomKit}
         data={{}}
         onError={onError}
         onChange={() => undefined}
@@ -1643,7 +1756,7 @@ describe('a component that throws while rendering', () => {
     render(
       <FormRenderer
         document={documentOf([field('email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{ email: 'a@b.co' }}
         onError={onError}
         onChange={() => undefined}
@@ -1713,7 +1826,7 @@ describe('the renderer over an untrusted document', () => {
     render(
       <FormRenderer
         document={documentOf([node])}
-        kit={{ id: 'watching', renderers: { Screen: Screen_, Field: Watching } }}
+        rendererKit={{ id: 'watching', renderers: { Screen: Screen_, Field: Watching } }}
         data={{ addresses: [{ locked: true }, { locked: false }] }}
         onChange={() => undefined}
       />,
@@ -1730,7 +1843,7 @@ describe('the renderer over an untrusted document', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([node])}
-        kit={reportingKit}
+        rendererKit={reportingKit}
         data={{}}
         onError={onError}
         onChange={() => undefined}
@@ -1753,7 +1866,7 @@ describe('the renderer over an untrusted document', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([node])}
-        kit={reportingKit}
+        rendererKit={reportingKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1773,7 +1886,7 @@ describe('the renderer over an untrusted document', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([node])}
-        kit={reportingKit}
+        rendererKit={reportingKit}
         data={{}}
         errors={{}}
         onChange={() => undefined}
@@ -1794,7 +1907,7 @@ describe('the renderer over an untrusted document', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([node])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         errors={{ mystery: 'This field is required.' }}
         onChange={() => undefined}
@@ -1823,7 +1936,7 @@ describe('a container whose type the kit does not have', () => {
     render(
       <FormRenderer
         document={document}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         errors={validateForm(document.root, {})}
         onChange={onChange}
@@ -1837,7 +1950,12 @@ describe('a container whose type the kit does not have', () => {
 
   it('keeps those questions out of the alert, which reads out every change inside it', () => {
     const { container } = render(
-      <FormRenderer document={documentOf([card])} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer
+        document={documentOf([card])}
+        rendererKit={kit}
+        data={{}}
+        onChange={() => undefined}
+      />,
     )
 
     expect(screen.getByRole('alert').textContent).toBe(
@@ -1856,7 +1974,7 @@ describe('a component type named after an Object.prototype member', () => {
       const html = renderToString(
         <FormRenderer
           document={documentOf([node])}
-          kit={kit}
+          rendererKit={kit}
           data={{}}
           errors={{ mystery: 'This field is required.' }}
           onChange={() => undefined}
@@ -1898,7 +2016,7 @@ describe('a throw from RenderNode before it reaches the kit component', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([field('broken')])}
-        kit={kitThrowingOn('Field')}
+        rendererKit={kitThrowingOn('Field')}
         data={{}}
         onError={onError}
         onChange={() => undefined}
@@ -1916,7 +2034,7 @@ describe('a throw from RenderNode before it reaches the kit component', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([field('broken'), { key: 'ok', type: 'Screen', props: {} }])}
-        kit={kitThrowingOn('Field')}
+        rendererKit={kitThrowingOn('Field')}
         data={{}}
         onChange={() => undefined}
       />,
@@ -1933,7 +2051,7 @@ describe('a throw from RenderNode before it reaches the kit component', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([])}
-        kit={kitThrowingOn('Screen')}
+        rendererKit={kitThrowingOn('Screen')}
         data={{}}
         onError={onError}
         onChange={() => undefined}
@@ -1964,7 +2082,7 @@ describe('a throw from RenderNode before it reaches the kit component', () => {
         <span data-testid="host">still here</span>
         <FormRenderer
           document={documentOf([field('broken'), { key: 'ok', type: 'Screen', props: {} }])}
-          kit={hostile}
+          rendererKit={hostile}
           data={{}}
           onChange={() => undefined}
         />
@@ -1984,7 +2102,7 @@ describe('a throw from RenderNode before it reaches the kit component', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([field('email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2011,7 +2129,7 @@ describe('an evaluator that throws while resolving a prop', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([computed])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         evaluate={boom}
         onChange={() => undefined}
@@ -2026,7 +2144,7 @@ describe('an evaluator that throws while resolving a prop', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([computed])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         evaluate={boom}
         onChange={() => undefined}
@@ -2039,20 +2157,7 @@ describe('an evaluator that throws while resolving a prop', () => {
   })
 
   it('still evaluates an expression that works', () => {
-    const { container } = render(
-      <FormRenderer
-        document={documentOf([computed])}
-        kit={kit}
-        data={{}}
-        evaluate={() => 'Hello'}
-        onChange={() => undefined}
-      />,
-    )
-
-    expect(container.querySelector('[data-fs-key="greeting"]')).not.toBeNull()
-    expect(
-      resolveProp({ kind: 'computed', expression: 'x' }, {}, {}, { evaluate: () => 'Hello' }),
-    ).toBe('Hello')
+    expect(resolvedLabel({ kind: 'computed', expression: 'x' }, () => 'Hello')).toBe('Hello')
   })
 })
 
@@ -2076,7 +2181,7 @@ describe('a document shaped in ways the type forbids', () => {
           props: {},
           children: [{ key: 'field', type: 'Field', props: { label: prop_ } }],
         })}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2095,7 +2200,7 @@ describe('a document shaped in ways the type forbids', () => {
           props: {},
           children: 'nope',
         })}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2132,7 +2237,7 @@ describe('a document shaped in ways the type forbids', () => {
             },
           ],
         })}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: rows }}
         onChange={() => undefined}
       />,
@@ -2159,7 +2264,7 @@ describe('a boundary after the cause has gone', () => {
     const { container, rerender } = render(
       <FormRenderer
         document={documentOf([{ key: 'thing', type: 'Broken', props: {} }])}
-        kit={throwing}
+        rendererKit={throwing}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2169,7 +2274,7 @@ describe('a boundary after the cause has gone', () => {
     rerender(
       <FormRenderer
         document={documentOf([{ key: 'thing', type: 'Field', props: {} }])}
-        kit={throwing}
+        rendererKit={throwing}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2194,7 +2299,7 @@ describe('a boundary after the cause has gone', () => {
     const { container, rerender } = render(
       <FormRenderer
         document={documentOf([{ key: 'thing', type: 'Broken', props: {} }])}
-        kit={throwing}
+        rendererKit={throwing}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2202,7 +2307,7 @@ describe('a boundary after the cause has gone', () => {
     rerender(
       <FormRenderer
         document={documentOf([{ key: 'thing', type: 'Broken', props: {} }])}
-        kit={throwing}
+        rendererKit={throwing}
         data={{ anything: 'else' }}
         onChange={() => undefined}
       />,
@@ -2233,7 +2338,14 @@ describe('a translation that is not text', () => {
       },
     }
 
-    render(<FormRenderer document={document} kit={watching} data={{}} onChange={() => undefined} />)
+    render(
+      <FormRenderer
+        document={document}
+        rendererKit={watching}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
     return seen
   }
 
@@ -2287,7 +2399,7 @@ describe('a computed prop inside a repeater', () => {
     const { container } = render(
       <FormRenderer
         document={labelled()}
-        kit={labelKit}
+        rendererKit={labelKit}
         data={{ addresses: [{ line1: 'one' }, { line1: 'two' }] }}
         evaluate={evaluate}
         onChange={() => undefined}
@@ -2313,7 +2425,7 @@ describe('a computed prop inside a repeater', () => {
             schema: { type: 'string', validations: [] },
           },
         ])}
-        kit={labelKit}
+        rendererKit={labelKit}
         data={{ name: 'Ada' }}
         evaluate={evaluate}
         onChange={() => undefined}
@@ -2327,7 +2439,7 @@ describe('a computed prop inside a repeater', () => {
     const { container } = render(
       <FormRenderer
         document={labelled()}
-        kit={labelKit}
+        rendererKit={labelKit}
         data={{ line1: 'the form answer', addresses: [{ line1: 'the row answer' }] }}
         evaluate={evaluate}
         onChange={() => undefined}
@@ -2361,7 +2473,7 @@ describe('the node boundary letting go', () => {
     const { container, rerender } = render(
       <FormRenderer
         document={withLabel('boom')}
-        kit={fussyKit}
+        rendererKit={fussyKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2375,7 +2487,7 @@ describe('the node boundary letting go', () => {
     rerender(
       <FormRenderer
         document={withLabel('fine')}
-        kit={fussyKit}
+        rendererKit={fussyKit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2394,7 +2506,7 @@ describe('the node boundary letting go', () => {
     const { container, rerender } = render(
       <FormRenderer
         document={withLabel('boom')}
-        kit={fussyKit}
+        rendererKit={fussyKit}
         data={{}}
         onChange={() => undefined}
         onError={onError}
@@ -2404,7 +2516,7 @@ describe('the node boundary letting go', () => {
     rerender(
       <FormRenderer
         document={withLabel('boom')}
-        kit={fussyKit}
+        rendererKit={fussyKit}
         data={{}}
         onChange={() => undefined}
         onError={onError}
@@ -2434,11 +2546,13 @@ describe('the node boundary letting go', () => {
       renderers: { Screen: Screen_, Field: Fussy },
     }
     const { container, rerender } = render(
-      <FormRenderer document={document} kit={brokenKit} data={data} onChange={onChange} />,
+      <FormRenderer document={document} rendererKit={brokenKit} data={data} onChange={onChange} />,
     )
     expect(container.querySelector('[data-fs-failed]')).not.toBeNull()
 
-    rerender(<FormRenderer document={document} kit={workingKit} data={data} onChange={onChange} />)
+    rerender(
+      <FormRenderer document={document} rendererKit={workingKit} data={data} onChange={onChange} />,
+    )
 
     expect(container.querySelector('[data-fs-failed]')).toBeNull()
     expect(container.querySelector('[data-fs-key="one"]')?.textContent).toBe('fine')
@@ -2457,12 +2571,22 @@ describe('the node boundary letting go', () => {
     const document = withLabel('fine')
     const onChange = (): void => undefined
     const { container, rerender } = render(
-      <FormRenderer document={document} kit={kit} data={{ one: 'boom' }} onChange={onChange} />,
+      <FormRenderer
+        document={document}
+        rendererKit={kit}
+        data={{ one: 'boom' }}
+        onChange={onChange}
+      />,
     )
     expect(container.querySelector('[data-fs-failed]')).not.toBeNull()
 
     rerender(
-      <FormRenderer document={document} kit={kit} data={{ one: 'fine' }} onChange={onChange} />,
+      <FormRenderer
+        document={document}
+        rendererKit={kit}
+        data={{ one: 'fine' }}
+        onChange={onChange}
+      />,
     )
 
     expect(container.querySelector('[data-fs-failed]')).toBeNull()
@@ -2536,7 +2660,7 @@ describe('a host that sets state on every failure report', () => {
       return (
         <FormRenderer
           document={inline === 'document' ? steps('Broken') : stable.document}
-          kit={inline === 'kit' ? { ...failingKit } : failingKit}
+          rendererKit={inline === 'kit' ? { ...failingKit } : failingKit}
           data={inline === 'data' ? {} : stable.data}
           errors={inline === 'errors' ? {} : stable.errors}
           context={inline === 'context' ? { step: 'first' } : stable.context}
@@ -2606,7 +2730,7 @@ describe('a host that sets state on every failure report', () => {
       'its error text',
       {
         document: plain,
-        kit: kitWith(picky(({ error }) => error === 'broken')),
+        rendererKit: kitWith(picky(({ error }) => error === 'broken')),
         data: {},
         errors: { first: 'broken' },
       },
@@ -2616,7 +2740,7 @@ describe('a host that sets state on every failure report', () => {
       'its answer',
       {
         document: plain,
-        kit: kitWith(picky(({ value }) => value === 'broken')),
+        rendererKit: kitWith(picky(({ value }) => value === 'broken')),
         data: { first: 'broken' },
       },
       { data: { first: 'fine' } },
@@ -2628,7 +2752,7 @@ describe('a host that sets state on every failure report', () => {
           ...labelled({ kind: 'i18n', key: 'greeting' }),
           translations: { 'en-US': { greeting: 'broken' }, fr: { greeting: 'Bonjour' } },
         },
-        kit: kitWith(picky(labelIs('broken'))),
+        rendererKit: kitWith(picky(labelIs('broken'))),
         data: {},
         language: 'en-US',
       },
@@ -2638,7 +2762,7 @@ describe('a host that sets state on every failure report', () => {
       'the context',
       {
         document: byContext,
-        kit: kitWith(picky(labelIs(true))),
+        rendererKit: kitWith(picky(labelIs(true))),
         data: {},
         context: { mode: 'bad' },
       },
@@ -2648,7 +2772,7 @@ describe('a host that sets state on every failure report', () => {
       'the evaluator',
       {
         document: labelled({ kind: 'computed', expression: 'label' }),
-        kit: kitWith(picky(labelIs('broken'))),
+        rendererKit: kitWith(picky(labelIs('broken'))),
         data: {},
         evaluate: () => 'broken',
       },
@@ -2658,7 +2782,7 @@ describe('a host that sets state on every failure report', () => {
       'its navigation',
       {
         document: steps('Field'),
-        kit: kitWith(picky(({ navigation }) => navigation === undefined)),
+        rendererKit: kitWith(picky(({ navigation }) => navigation === undefined)),
         data: {},
         context: { step: 'first' },
       },
@@ -2668,7 +2792,7 @@ describe('a host that sets state on every failure report', () => {
       'the density it inherits',
       {
         document: underDensity('comfortable'),
-        kit: kitWith(picky(({ density }) => density === 'comfortable')),
+        rendererKit: kitWith(picky(({ density }) => density === 'comfortable')),
         data: {},
       },
       { document: underDensity('compact') },
@@ -2677,10 +2801,10 @@ describe('a host that sets state on every failure report', () => {
       'the kit fallback',
       {
         document: unknownType,
-        kit: { id: 'fallback', renderers: sharedRenderers, fallback: picky(() => true) },
+        rendererKit: { id: 'fallback', renderers: sharedRenderers, fallback: picky(() => true) },
         data: {},
       },
-      { kit: { id: 'fallback', renderers: sharedRenderers, fallback: picky(() => false) } },
+      { rendererKit: { id: 'fallback', renderers: sharedRenderers, fallback: picky(() => false) } },
     ],
   ]
 
@@ -2722,7 +2846,7 @@ describe('a host that sets state on every failure report', () => {
     const { container, rerender } = render(
       <FormRenderer
         document={document}
-        kit={failingKit}
+        rendererKit={failingKit}
         data={{}}
         revealHidden
         onChange={stable.onChange}
@@ -2733,7 +2857,7 @@ describe('a host that sets state on every failure report', () => {
     rerender(
       <FormRenderer
         document={document}
-        kit={failingKit}
+        rendererKit={failingKit}
         data={{}}
         revealHidden={false}
         onChange={stable.onChange}
@@ -2758,7 +2882,12 @@ describe('a document with no root', () => {
     const { container } = render(
       <div>
         <span data-testid="host">still here</span>
-        <FormRenderer document={rootless(root)} kit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer
+          document={rootless(root)}
+          rendererKit={kit}
+          data={{}}
+          onChange={() => undefined}
+        />
       </div>,
     )
 
@@ -2770,7 +2899,7 @@ describe('a document with no root', () => {
     render(
       <FormRenderer
         document={documentOf([field('email')])}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2792,7 +2921,7 @@ describe('children that are not nodes', () => {
     ])
 
     const { container } = render(
-      <FormRenderer document={withJunk} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={withJunk} rendererKit={kit} data={{}} onChange={() => undefined} />,
     )
 
     expect(screen.getByLabelText('first')).toBeTruthy()
@@ -2837,7 +2966,12 @@ describe('a repeater inside a repeater', () => {
 
   it('draws every inner row of every outer row', () => {
     render(
-      <FormRenderer document={nested()} kit={kit} data={twoOrders} onChange={() => undefined} />,
+      <FormRenderer
+        document={nested()}
+        rendererKit={kit}
+        data={twoOrders}
+        onChange={() => undefined}
+      />,
     )
 
     expect(screen.getAllByLabelText('reference')).toHaveLength(2)
@@ -2846,7 +2980,12 @@ describe('a repeater inside a repeater', () => {
 
   it('gives an inner field the whole coordinate, not just its own row', () => {
     const { container } = render(
-      <FormRenderer document={nested()} kit={kit} data={twoOrders} onChange={() => undefined} />,
+      <FormRenderer
+        document={nested()}
+        rendererKit={kit}
+        data={twoOrders}
+        onChange={() => undefined}
+      />,
     )
 
     const rows = [...container.querySelectorAll('[data-fs-key="description"]')].map((each) =>
@@ -2863,7 +3002,7 @@ describe('a repeater inside a repeater', () => {
     render(
       <FormRenderer
         document={nested()}
-        kit={kit}
+        rendererKit={kit}
         data={twoOrders}
         onChange={(address, value) => changes.push([address, value as string])}
       />,
@@ -2901,7 +3040,7 @@ describe("a kit's own fallback renderer", () => {
     const { container } = render(
       <FormRenderer
         document={unknownType()}
-        kit={withFallback}
+        rendererKit={withFallback}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2916,7 +3055,7 @@ describe("a kit's own fallback renderer", () => {
     const { container } = render(
       <FormRenderer
         document={unknownType()}
-        kit={withFallback}
+        rendererKit={withFallback}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2931,7 +3070,7 @@ describe("a kit's own fallback renderer", () => {
     const { container } = render(
       <FormRenderer
         document={documentOf([])}
-        kit={withFallback}
+        rendererKit={withFallback}
         data={{}}
         onChange={() => undefined}
       />,
@@ -2948,7 +3087,7 @@ describe('the stylesheet in server HTML', () => {
   const serverSheet = (document: FormDocument): string => {
     document.root.css = PADDED
     const html = renderToString(
-      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />,
     )
     return html.slice(html.indexOf('<style>') + '<style>'.length, html.indexOf('</style>'))
   }
@@ -2986,7 +3125,7 @@ describe('the device the styles are written for', () => {
     const { container } = render(
       <FormRenderer
         document={styled()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         device="mobile"
         onChange={() => undefined}
@@ -3000,7 +3139,7 @@ describe('the device the styles are written for', () => {
 
   it('writes it as a media query when no device is simulated', () => {
     const { container } = render(
-      <FormRenderer document={styled()} kit={kit} data={{}} onChange={() => undefined} />,
+      <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />,
     )
 
     const sheet = sheetOf(container)
@@ -3012,7 +3151,7 @@ describe('the device the styles are written for', () => {
     const { container } = render(
       <FormRenderer
         document={styled()}
-        kit={kit}
+        rendererKit={kit}
         data={{}}
         device="desktop"
         onChange={() => undefined}
@@ -3043,7 +3182,7 @@ describe('rows that move rather than arrive or leave', () => {
     const { rerender } = render(
       <FormRenderer
         document={listing()}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: [{ line1: 'one' }, { line1: 'two' }, { line1: 'three' }] }}
         onChange={() => undefined}
       />,
@@ -3053,7 +3192,7 @@ describe('rows that move rather than arrive or leave', () => {
     rerender(
       <FormRenderer
         document={listing()}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: [{ line1: 'three' }, { line1: 'one' }, { line1: 'two' }] }}
         onChange={() => undefined}
       />,
@@ -3067,7 +3206,7 @@ describe('rows that move rather than arrive or leave', () => {
     const { rerender } = render(
       <FormRenderer
         document={listing()}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: [{ line1: 'one' }, { line1: 'two' }] }}
         onChange={(address) => changes.push(address)}
       />,
@@ -3076,7 +3215,7 @@ describe('rows that move rather than arrive or leave', () => {
     rerender(
       <FormRenderer
         document={listing()}
-        kit={kit}
+        rendererKit={kit}
         data={{ addresses: [{ line1: 'two' }, { line1: 'one' }] }}
         onChange={(address) => changes.push(address)}
       />,
@@ -3127,7 +3266,7 @@ describe('an answer under a condition that flips back', () => {
     render(
       <FormRenderer
         document={gated()}
-        kit={kit}
+        rendererKit={kit}
         data={data}
         revealHidden={reveal}
         onChange={() => undefined}
@@ -3141,7 +3280,7 @@ describe('an answer under a condition that flips back', () => {
     view.rerender(
       <FormRenderer
         document={gated()}
-        kit={kit}
+        rendererKit={kit}
         data={{ trigger: 'no', detail: 'typed earlier' }}
         onChange={() => undefined}
       />,
@@ -3151,7 +3290,7 @@ describe('an answer under a condition that flips back', () => {
     view.rerender(
       <FormRenderer
         document={gated()}
-        kit={kit}
+        rendererKit={kit}
         data={{ trigger: 'yes', detail: 'typed earlier' }}
         onChange={() => undefined}
       />,
@@ -3226,7 +3365,7 @@ describe('a step inside a container', () => {
     const view = render(
       <FormRenderer
         document={document}
-        kit={{ id: 'navigating', renderers: { Screen: Navigating, Field } }}
+        rendererKit={{ id: 'navigating', renderers: { Screen: Navigating, Field } }}
         data={{}}
         context={{ step: 'second' }}
         navigation={{ onNavigate: () => undefined }}

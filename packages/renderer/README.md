@@ -24,7 +24,7 @@ declare const setData: (update: (current: FormData) => FormData) => void
 export const view = (
   <FormRenderer
     document={form}
-    kit={muiRendererKit}
+    rendererKit={muiRendererKit}
     data={data}
     errors={errors}
     onChange={(address, value) => setData((current) => applyChange(current, address, value))}
@@ -94,7 +94,7 @@ Declare exactly one component as the `root`, and give it the type `Screen`. `cre
 
 ## Computed bindings
 
-`computed` props need a JS evaluator, which is not bundled. Pass one via `evaluate` and own the sandbox.
+`computed` props need a JS evaluator, which is not bundled. Pass one via `evaluate` and own the sandbox. It must be synchronous, which rules out a Worker or an iframe: [what fits](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/09-actions.md#a-sandbox-that-fits).
 Without it, computed props resolve to `null` and the form still renders.
 
 MIT.

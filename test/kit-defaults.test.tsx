@@ -27,7 +27,12 @@ for (const [kit, renderer] of [
         delete node.props[property]
         document.root.children = [node]
         const { container } = render(
-          <FormRenderer document={document} kit={renderer} data={{}} onChange={() => undefined} />,
+          <FormRenderer
+            document={document}
+            rendererKit={renderer}
+            data={{}}
+            onChange={() => undefined}
+          />,
         )
         expect(within(container).getByRole(role, { name })).toBeTruthy()
         expect(Object.hasOwn(node.props, property)).toBe(false)
@@ -43,7 +48,12 @@ for (const [kit, renderer] of [
       const document = createDocument('Defaults', 'defaults')
       document.root.children = [{ key: 'heading', type: 'Heading', props: { text: prop(value) } }]
       const { container } = render(
-        <FormRenderer document={document} kit={renderer} data={{}} onChange={() => undefined} />,
+        <FormRenderer
+          document={document}
+          rendererKit={renderer}
+          data={{}}
+          onChange={() => undefined}
+        />,
       )
       expect(within(container).getByRole('heading').textContent).toBe('')
     })

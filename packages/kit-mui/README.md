@@ -21,7 +21,7 @@ export function Form({ document }: { document: FormDocument }) {
   return (
     <FormRenderer
       document={document}
-      kit={muiRendererKit}
+      rendererKit={muiRendererKit}
       data={data}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
     />

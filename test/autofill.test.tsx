@@ -36,7 +36,7 @@ function draw(renderers: RendererKit, ...children: ComponentNode[]): HTMLElement
   return render(
     <FormUnderTest
       document={documentOf({ key: 'root', type: 'Screen', props: {}, children })}
-      kit={renderers}
+      rendererKit={renderers}
       data={{}}
       onChange={() => undefined}
     />,
