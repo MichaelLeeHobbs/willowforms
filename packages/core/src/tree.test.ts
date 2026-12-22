@@ -33,6 +33,7 @@ import {
   validateDocument,
   walk,
 } from './tree.js'
+import { loadDocument } from './document.js'
 import type { RenameNodeResult, StructuralError } from './tree.js'
 
 function leaf(key: string): ComponentNode {
@@ -1627,6 +1628,13 @@ describe('validateDocument and a document nested too deep', () => {
   it('DOC-LOAD-19: accepts a document nested to the limit, and refuses the next level', () => {
     expect(validateDocument(deep(MAX_TREE_DEPTH))).toEqual([])
     expect(validateDocument(deep(MAX_TREE_DEPTH + 1)).map((e) => e.code)).toEqual(['malformed'])
+  })
+
+  it('DOC-LOAD-16: refuses a component more than 500 levels down', () => {
+    expect(loadDocument(deep(501))).toMatchObject({
+      ok: false,
+      errors: [{ code: 'malformed', message: expect.stringContaining('nested deeper') as string }],
+    })
   })
 })
 

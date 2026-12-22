@@ -68,6 +68,7 @@ function Stack({ props, nodeProps, children }: NodeRendererProps): ReactNode {
 // placeholder row for an empty list on the canvas.
 function Repeater({
   node,
+  required = isRequired(node),
   itemLimits: limits = itemLimits(node),
   props,
   nodeProps,
@@ -80,19 +81,23 @@ function Repeater({
   const messageId = id + '-message'
   const rows = Array.isArray(value) ? value : []
   const renderedRows = Children.toArray(children)
+  const title = str(props['label'])
   const label = str(props['label'], node.dataKey ?? node.key)
+  const column = { flexDirection: 'column', gap: num(props['gap'], 16) } as const
   return (
-    <div {...nodeProps} style={backgroundImageStyle(props)}>
+    <div {...nodeProps} className="fsh-stack" style={{ ...backgroundImageStyle(props), ...column }}>
       <div
         role="group"
         className="fsh-stack"
-        style={{
-          flexDirection: 'column',
-          gap: num(props['gap'], 16),
-        }}
-        aria-label={label}
+        style={column}
+        {...(title ? { 'aria-labelledby': id + '-label' } : { 'aria-label': label })}
         aria-describedby={messageId}
       >
+        {title && (
+          <div id={id + '-label'} className="fsh-field__label">
+            <LabelText text={title} required={required} />
+          </div>
+        )}
         {renderedRows.map((row, index) => (
           <div className="fsh-repeater__row" key={index}>
             {row}
@@ -133,9 +138,11 @@ function Repeater({
 }
 
 function Step({ props, nodeProps, children, navigation }: NodeRendererProps): ReactNode {
+  const positionId = useId()
   return (
     <div
       {...nodeProps}
+      {...(navigation ? { role: 'group', 'aria-labelledby': positionId } : {})}
       className="fsh-stack"
       style={{
         ...backgroundImageStyle(props),
@@ -154,7 +161,7 @@ function Step({ props, nodeProps, children, navigation }: NodeRendererProps): Re
           >
             {str(props['backText'], STEP_TEXT.backText)}
           </button>
-          <span aria-live="polite">
+          <span id={positionId} aria-live="polite">
             {fillText(str(props['positionText'], STEP_TEXT.positionText), {
               number: String(navigation.position),
             })}

@@ -492,6 +492,42 @@ describe('form settings', () => {
     expect(latest().defaultLanguage).toBe('fr')
   })
 
+  it.each([
+    ['English', 'fr'],
+    ['German', 'en'],
+  ])(
+    'LOC-LANG-13: makes the first language left the default when %s, the default, is removed',
+    async (removed, next) => {
+      const { user, openTab, latest } = setup([
+        { code: 'en', name: 'English', bidi: 'ltr' },
+        { code: 'fr', name: 'French', bidi: 'ltr' },
+        { code: 'de', name: 'German', bidi: 'ltr' },
+      ])
+      await openTab('Settings')
+      await user.click(screen.getByRole('radio', { name: 'Default language, ' + removed }))
+      await user.click(screen.getByRole('button', { name: 'Remove ' + removed }))
+
+      expect(latest().languages).toHaveLength(2)
+      expect(latest().defaultLanguage).toBe(next)
+    },
+  )
+
+  it('LOC-LANG-14: keeps the translations of a language that is removed', async () => {
+    const translations = { en: { greeting: 'Hello' }, fr: { greeting: 'Bonjour' } }
+    const { user, openTab, latest } = setup(
+      [
+        { code: 'en', name: 'English', bidi: 'ltr' },
+        { code: 'fr', name: 'French', bidi: 'ltr' },
+      ],
+      translations,
+    )
+    await openTab('Settings')
+    await user.click(screen.getByRole('button', { name: 'Remove French' }))
+
+    expect(latest().languages.map((language) => language.code)).toEqual(['en'])
+    expect(latest().translations).toEqual(translations)
+  })
+
   it('removes a language whose tag carries a region', async () => {
     const { user, openTab, latest } = setup([
       { code: 'en', dialect: 'US', name: 'English', bidi: 'ltr' },
@@ -503,6 +539,23 @@ describe('form settings', () => {
 
     expect(latest().languages).toEqual([{ code: 'fr', name: 'French', bidi: 'ltr' }])
     expect(latest().defaultLanguage).toBe('fr')
+  })
+
+  it.each([
+    ['fr', { code: 'fr' }],
+    ['fil', { code: 'fil' }],
+    ['pt-BR', { code: 'pt', dialect: 'BR' }],
+    ['haw-US', { code: 'haw', dialect: 'US' }],
+    ['es-419', { code: 'es', dialect: '419' }],
+    ['yue-156', { code: 'yue', dialect: '156' }],
+  ])('LOC-LANG-06: accepts the language code %s', async (typed, language) => {
+    const { user, openTab, latest } = setup()
+    await openTab('Settings')
+    await user.type(screen.getByLabelText('Code'), typed)
+    await user.click(screen.getByRole('button', { name: 'Add language' }))
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(latest().languages[1]).toEqual({ ...language, name: '', bidi: 'ltr' })
   })
 
   it('splits a region subtag out of the code it was typed with', async () => {
@@ -638,6 +691,54 @@ describe('the translation key field', () => {
     await user.tab()
     return before
   }
+
+  it('LOC-TRN-05: names each box after its language, and marks only the default one', async () => {
+    const { user, select, openTab } = setup(LANGUAGES)
+    await select()
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+    const boxes = (): (string | null)[][] =>
+      ['English', 'French'].map((name) => {
+        const item = screen.getByRole('textbox', { name }).closest('li')
+        return [name, item?.querySelector('.fs-binding__default')?.textContent ?? null]
+      })
+    expect(boxes()).toEqual([
+      ['English', 'default'],
+      ['French', null],
+    ])
+
+    await openTab('Settings')
+    await user.click(screen.getByRole('radio', { name: 'Default language, French' }))
+    await openTab('Properties')
+    expect(boxes()).toEqual([
+      ['English', null],
+      ['French', 'default'],
+    ])
+  })
+
+  it('LOC-TRN-08: shows one text in every property that uses one key', async () => {
+    const label = { kind: 'i18n' as const, key: 'shared' }
+    const { user, select } = setup(
+      LANGUAGES,
+      { 'en-US': { shared: 'Contact' }, fr: { shared: 'Joindre' } },
+      [
+        { key: 'backup', type: 'Field', props: { label } },
+        { key: 'plain', type: 'Field', props: { label: { kind: 'static', value: 'Other' } } },
+      ],
+    )
+    await select()
+    await user.selectOptions(screen.getByLabelText('Label binding'), 'i18n')
+    const box = screen.getByRole('textbox', { name: 'Translation key' })
+    await user.clear(box)
+    await user.type(box, 'shared{Enter}')
+    const canvas = within(screen.getByRole('main', { name: 'Form canvas' }))
+    expect(canvas.getAllByText('Contact')).toHaveLength(2)
+
+    await user.type(screen.getByRole('textbox', { name: 'English' }), ' us')
+    expect(canvas.getAllByText('Contact us')).toHaveLength(2)
+    await user.selectOptions(screen.getByLabelText('Canvas language'), 'fr')
+    expect(canvas.getAllByText('Joindre')).toHaveLength(2)
+    expect(canvas.getByText('Other')).toBeTruthy()
+  })
 
   it('LOC-TRN-09: copies the text to the new key and leaves the old key its own', async () => {
     const harness = setup(LANGUAGES)
