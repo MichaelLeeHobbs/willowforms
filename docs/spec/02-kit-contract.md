@@ -54,6 +54,9 @@ is selected by key, so a kit that drops it lets the first form's styling reach i
 renderer keeps the scope apart across separate React roots is in
 [06-inspector.md](06-inspector.md#it-applies-to-the-components-own-element-only).
 
+A form with authored `css` draws nothing outside its own box, so a renderer whose list, menu or dialog must
+reach past the form puts it in the browser's top layer or in a portal outside the form, as Material UI does.
+
 The root's `nodeProps` also carry `lang` and `dir` for the language the form is shown in (see
 [07-bindings.md](07-bindings.md#the-active-language)), so the same spread is what lays a right-to-left form
 out right to left. No kit sets either itself.

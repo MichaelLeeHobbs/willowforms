@@ -822,6 +822,14 @@ export interface FormRendererProps {
   onChange: (address: string, value: JsonValue) => void
 }
 
+/**
+ * Keeps a styled form inside its own box, whatever its authored positions, margins and shadows ask
+ * for: painting stops at the form's edge, and wider content scrolls there. In the stylesheet that
+ * carries the authored styling, so a CSP that drops one drops both. A scrolling box in a host's flex
+ * column could otherwise shrink to nothing, hence the minimum.
+ */
+const CONTAINED = '[data-fs-contained]{contain:paint;overflow:auto;min-height:min-content}\n'
+
 export function FormRenderer({
   document,
   rendererKit,
@@ -989,14 +997,23 @@ export function FormRenderer({
         <style
           nonce={nonce}
           // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- core's own CSS, which cannot hold markup
-          dangerouslySetInnerHTML={{ __html: sheet }}
+          dangerouslySetInnerHTML={{ __html: CONTAINED + sheet }}
         />
       )}
-      <DensityCtx.Provider value={undefined}>
-        <HiddenCtx.Provider value={false}>
-          <RenderNode node={document.root} />
-        </HiddenCtx.Provider>
-      </DensityCtx.Provider>
+      {/*
+       * Drawn for an unstyled form too: adding it later would remount every field. A styled one
+       * scrolls here, so it takes the form's direction: a box scrolls only towards its own end.
+       */}
+      <div
+        data-fs-form=""
+        {...(sheet ? { 'data-fs-contained': '', ...(dir === undefined ? {} : { dir }) } : {})}
+      >
+        <DensityCtx.Provider value={undefined}>
+          <HiddenCtx.Provider value={false}>
+            <RenderNode node={document.root} />
+          </HiddenCtx.Provider>
+        </DensityCtx.Provider>
+      </div>
     </Ctx.Provider>
   )
 }
