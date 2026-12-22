@@ -10,7 +10,6 @@ function build(): FormDocument {
     const def = htmlKit.components.find((entry) => entry.type === type)
     const node = def && instantiate(def, document.root)
     if (!def || !node) throw new Error('Could not create ' + type)
-    delete node.renderWhen
     const has = (name: string): boolean => def.props.some((schema) => schema.name === name)
     if (has('label')) node.props['label'] = prop(type + ' question')
     if (has('helperText')) node.props['helperText'] = prop('Instructions for ' + type)
@@ -26,7 +25,7 @@ function build(): FormDocument {
   }
 
   for (const def of htmlKit.components) {
-    if (def.root || def.type === 'RadioItem') continue
+    if (def.root) continue
     if (def.type === 'Alert') {
       for (const severity of SEVERITIES)
         add('Alert', { severity, title: severity + ' Alert title', text: severity + ' Alert text' })
@@ -38,6 +37,23 @@ function build(): FormDocument {
       add('Link', { href: '#example' })
     } else if (def.type === 'Breadcrumbs') {
       add('Breadcrumbs', { items: [{ label: 'Forms', href: '#forms' }, { label: 'Current form' }] })
+    } else if (def.type === 'RadioItem') {
+      add('RadioGroup', { label: 'Radio items question', options: [] }).children = [
+        {
+          key: 'firstItem',
+          type: 'RadioItem',
+          props: { label: prop('First item'), value: prop('a') },
+        },
+        {
+          key: 'secondItem',
+          type: 'RadioItem',
+          props: { label: prop('Second item'), value: prop('b') },
+        },
+      ]
+    } else if (def.type === 'Step') {
+      // Each shows for its own step alone, and a second one gives the first a Next to enable.
+      add('Step')
+      add('Step')
     } else if (def.type === 'Repeater') {
       add('Repeater').children = [
         {

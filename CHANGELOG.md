@@ -39,6 +39,8 @@ These affect anyone who built from the repository before this release.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
 - `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
 - Clicking a component in the palette adds it directly after the selected component, where it went to the end of that component's container. With a container or nothing selected it still goes to the end, but ahead of a last part that only submits the form.
+- The Rules tab lets an author add a Matches field or After field rule only when there is another field to compare with. On a form's only field it added a rule that named no field, which refused every answer but an empty one.
+- A size or color typed in the Style tab over styling with an unclosed quote or bracket stays in its box with the reason it was refused. The size vanished, and the color looked saved.
 - Clicking a checkbox, switch or radio button on the editing canvas no longer ticks it.
 - The structure tree and the pickers for conditions, rules and actions show a component's label beside its key. The tree and the canvas selection frame name a component as the palette does, `Text field` where they said `TextField`, and the Data type list reads Text, Number, Yes / No, Date, List, Group and File.
 - `ComponentDef` has an optional `multiline`, for a component whose answer can hold line breaks. It is `true`, or the name of the boolean property that turns it on. Set field value offered a box of several lines only for a type named `TextArea`, so not for a Text field with Multiline on.
@@ -75,6 +77,8 @@ These affect anyone who built from the repository before this release.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.
 - The Material UI kit separates the children of a Card by 16px, or 12px when compact. They had no space between them. Each child is now on its own line and as wide as the Card, so two Buttons that sat side by side stack: put them in a Button group or a row Stack to keep the row.
+- Both kits draw a Repeater's label above its rows, and the Material UI kit draws a box round each row, as the HTML kit does. The HTML kit now also leaves the list's gap above its Add button. The label was only an accessible name, so a form that repeats it in a Heading or a Card title above the list now shows it twice: remove one.
+- After Back or Next, `FormRenderer` moves focus to the step that opens, unless something else has taken it. Focus was lost to the page. Both kits make a Step with navigation a group named by its position. A third-party kit gets the focus move if its step component's type is `Step`, and otherwise the first component of the new page gets focus. It needs to name its own Step.
 - A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.
@@ -93,9 +97,13 @@ These affect anyone who built from the repository before this release.
 
 ### Known limits
 
+- Neither the designer nor a form drawn by the standard kits conforms to WCAG 2.2 AA yet. [docs/accessibility-conformance.md](docs/accessibility-conformance.md) gives the verdict for each criterion.
 - No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
 - Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
 - `initialDocument` is read once at mount; there is no controlled document prop.
-- [docs/BETA_REVIEW.md](docs/BETA_REVIEW.md#explicit-beta-limits) lists the rest of the beta's scope.
+- The designer's own interface is in English only. The labels, help text and messages of the forms it makes can be translated.
+- Renaming a component's key or answer name does not update expressions or action parameters that read it.
+- JSON Schema export is one-way and lossy: it cannot carry conditional rules, rules that compare fields, or custom code. `validateForm` is the authority on whether an answer is valid.
+- WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview use none.
 
 [0.1.0-beta.0]: https://github.com/MichaelLeeHobbs/willowforms/releases/tag/v0.1.0-beta.0

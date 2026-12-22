@@ -8,22 +8,28 @@ WillowForms enables applications to let users create and update forms on demand,
 
 The host application owns storage, permissions, distribution, and business workflows. WillowForms provides the form authoring and completion experience. The [product principles](docs/spec/README.md#product-principles) guide what belongs in the library.
 
-> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease, `0.1.0-beta.0`, is prepared but not yet published; it will ship under the npm `beta` dist-tag when [docs/RELEASING.md](docs/RELEASING.md) step 8 tags it. [CHANGELOG.md](CHANGELOG.md) lists what each version changed. The [beta review of 2026-09-05](docs/BETA_REVIEW.md) records the workflows verified then, the beta's limits, and its release gates.
+> Status: beta. Authoring, validation, repeaters, step navigation, and host-dispatched actions are implemented. The first prerelease, `0.1.0-beta.0`, is prepared but not yet published; it will ship under the npm `beta` dist-tag when [docs/RELEASING.md](docs/RELEASING.md) step 8 tags it. [CHANGELOG.md](CHANGELOG.md) lists what each version changed.
 
-Compatibility and release gates are documented in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and
-[docs/RELEASING.md](docs/RELEASING.md).
+## Beta: what to expect, and how to report a problem
+
+- **Public contracts may still change** before `1.0.0`. [CHANGELOG.md](CHANGELOG.md) lists every change, and [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) says what a change must come with and which platforms are supported.
+- **Some things are missing on purpose, and some are not checked yet.** Read the [known limits](CHANGELOG.md#known-limits) before you build on it.
+- **Found a bug, or have a question?** [Open an issue](https://github.com/MichaelLeeHobbs/willowforms/issues/new/choose). The versions you use and the smallest form document that shows the problem help most.
+- **Found a security problem?** Do not open an issue. [SECURITY.md](SECURITY.md) has the private route. Only the latest version gets security fixes.
+
+[docs/README.md](docs/README.md) is the index to the rest of the documentation.
 
 ## Why this exists
 
 Every good form builder splits the same way: the runtime is open source, the visual designer is not.
 
-| Product          | Runtime                          | Designer                                                                            |
-| ---------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
-| FormEngine       | `@react-form-builder/core` — MIT | `@react-form-builder/designer` — proprietary EULA, from $899/yr or $1,299 perpetual |
-| SurveyJS         | `survey-core` — MIT              | `survey-creator-core` — commercial                                                  |
-| Vueform          | `@vueform/vueform` — MIT         | Vueform Builder — commercial                                                        |
-| OpnForm, HeyForm | AGPL-3.0                         | AGPL-3.0                                                                            |
-| **WillowForms**  | **MIT**                          | **MIT**                                                                             |
+| Product          | Runtime                          | Designer                                                   |
+| ---------------- | -------------------------------- | ---------------------------------------------------------- |
+| FormEngine       | `@react-form-builder/core` — MIT | `@react-form-builder/designer` — proprietary, paid licence |
+| SurveyJS         | `survey-core` — MIT              | `survey-creator-core` — commercial                         |
+| Vueform          | `@vueform/vueform` — MIT         | Vueform Builder — commercial                               |
+| OpnForm, HeyForm | AGPL-3.0                         | AGPL-3.0                                                   |
+| **WillowForms**  | **MIT**                          | **MIT**                                                    |
 
 `@formio/js` is the one honest exception and ships an MIT builder, but it is a 2018-era architecture
 carrying `moment`, `dragula`, and jQuery-shaped patterns. WillowForms is the modern take.
@@ -73,6 +79,8 @@ Undo and redo cover all of it.
 | `@willowforms/kit-mui`  | Material UI kit. The reference implementation of the kit contract.                                  |
 | `@willowforms/kit-html` | Dependency-free HTML kit. Copy it to build your own.                                                |
 
+A page that draws a form with the HTML kit loads about 63 KB of gzipped JavaScript besides React. About 46 KB of that is the engine that matches `pattern` rules, loaded whether or not the form has one. [ARCHITECTURE.md](docs/ARCHITECTURE.md) says what is counted, and [decisions.md](docs/decisions.md#the-pattern-matcher) why it stays.
+
 Two apps, neither published: `apps/playground` (Vite demo) and `apps/demo-server` (a deliberately tiny Hono server that stores documents and proves server-side validation shares one rule set; the playground does not call it).
 
 Custom and community components use the [kit interface](docs/spec/02-kit-contract.md#community-component-packages): a package supplies authoring metadata and a React renderer, and the host adds them to its kit. Service-dependent features such as attachments belong to these host-configured extensions. WillowForms does not install plugins from form documents or provide file storage. The standard kits contain no file input; [compatibility notes](docs/COMPATIBILITY.md#pre-beta-corrections) explain how hosts can replace legacy file fields.
@@ -102,7 +110,7 @@ pnpm build        # tsc --build across all packages
 
 ## Using it
 
-The playground's **Examples** gallery includes ten editable forms, from feedback and event registration to a detailed six-page D&D character sheet. Search or filter the gallery, open a form, and use **Preview** to try it with either kit. **Form data JSON** shows the current answers. Completion buttons simulate submission without sending data. Each example keeps its own design draft; preview answers are temporary. See the [demo guide](apps/playground/EXAMPLES.md) for the full collection and direct links.
+The playground's **Examples** gallery includes ten editable forms, from feedback and event registration to a detailed six-page fantasy character sheet. Search or filter the gallery, open a form, and use **Preview** to try it with either kit. **Form data JSON** shows the current answers. Completion buttons simulate submission without sending data. Each example keeps its own design draft; preview answers are temporary. See the [demo guide](apps/playground/EXAMPLES.md) for the full collection and direct links.
 
 A new form starts from `createDocument`. For a stored form, call `loadDocument(stored)`: it returns `{ ok: true, document }` at the current version, or `{ ok: false, errors }`.
 
@@ -201,11 +209,11 @@ measured here is measured in CI, and [docs/accessibility.md](docs/accessibility.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before making a change. Security reports and the project's trust
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before making a change, and keep to the [code of conduct](CODE_OF_CONDUCT.md). Security reports and the project's trust
 boundaries are documented in [SECURITY.md](SECURITY.md) and
 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
-`pnpm lint` enforces more than style. The first two invariants in [CLAUDE.md](CLAUDE.md) are import rules in [eslint.config.js](eslint.config.js), so importing React into core or a component library into the designer fails with a message explaining why the rule exists. The CSS isolation rule and the colour-contrast thresholds are enforced by tests that parse the stylesheets.
+`pnpm lint` enforces more than style. The first two [invariants](CONTRIBUTING.md#invariants) are import rules in [eslint.config.js](eslint.config.js), so importing React into core or a component library into the designer fails with a message explaining why the rule exists. The CSS isolation rule and the colour-contrast thresholds are enforced by tests that parse the stylesheets.
 
 If one of those fires, read the message before silencing it. Each is there because the failure it
 prevents is invisible to the type checker.

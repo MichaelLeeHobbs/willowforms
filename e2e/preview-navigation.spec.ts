@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('turning Preview on keeps focus on its button, on a form with steps', async ({ page }) => {
-  await page.goto('/?example=dnd-character-sheet')
+  await page.goto('/?example=fantasy-character-sheet')
   const step = page.getByRole('combobox', { name: 'Step', exact: true })
   await expect(step).toBeVisible()
 
@@ -18,10 +18,34 @@ test('turning Preview on keeps focus on its button, on a form with steps', async
 })
 
 for (const kit of ['mui', 'html']) {
+  test(`WORK-SHELL-05: ${kit} changes preview page without scrolling a taller host page`, async ({
+    page,
+  }) => {
+    await page.goto('/?example=fantasy-character-sheet')
+    await page.addStyleTag({
+      content: 'html, body { height: auto; overflow: visible } body { padding-bottom: 2000px }',
+    })
+    await page.getByLabel('Kit', { exact: true }).selectOption(kit)
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const surface = page.locator('.fs-canvas__surface')
+    const next = surface.getByRole('button', { name: 'Next', exact: true })
+    await next.scrollIntoViewIfNeeded()
+    await next.focus()
+    // Far enough that the top of the canvas is out of view.
+    await page.evaluate(() => window.scrollTo(0, 300))
+    expect(await page.evaluate(() => window.scrollY), 'the page can scroll').toBe(300)
+    expect(await surface.evaluate((element) => element.scrollTop)).toBeGreaterThan(100)
+
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('combobox', { name: 'Step', exact: true })).toBeFocused()
+    // Within 5px: scroll anchoring moves the page a pixel when the form's height changes.
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(300, -1)
+  })
+
   test(`${kit} starts each preview page at the top and restores keyboard navigation`, async ({
     page,
   }) => {
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
     const surface = page.locator('.fs-canvas__surface')

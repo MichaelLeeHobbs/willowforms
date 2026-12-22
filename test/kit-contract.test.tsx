@@ -4,7 +4,7 @@
 
 /** The kit contract. A new kit is added to KITS below and nothing else. */
 
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactElement } from 'react'
 import { useState } from 'react'
@@ -12,8 +12,10 @@ import { applyChange, prop } from '@willowforms/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IconName } from '@willowforms/core'
 import type {
+  ActionRef,
   ComponentDef,
   ComponentNode,
+  EventName,
   FormData,
   FormDocument,
   JsonValue,
@@ -22,7 +24,7 @@ import type {
 } from '@willowforms/core'
 import { emptyRoot, groupKit, indexKit, instantiate } from '@willowforms/core'
 import { FormRenderer } from '@willowforms/renderer'
-import type { RendererKit } from '@willowforms/renderer'
+import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import { Icon } from '../packages/designer/src/Icon.js'
@@ -85,6 +87,13 @@ function documentOf(root: ComponentNode): FormDocument {
     translations: {},
     settings: {},
   }
+}
+
+/** Marks a sighted respondent sees and a screen reader does not repeat. */
+function markers(element: HTMLElement): Element[] {
+  return [...element.querySelectorAll('[aria-hidden="true"]')].filter(
+    (each) => each.textContent?.trim() === '*',
+  )
 }
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6'
@@ -267,6 +276,124 @@ const made = (def: ComponentDef, root: ComponentNode): ComponentNode => {
  */
 const LENGTHS = ['gap', 'padding', 'radius', 'maxWidth', 'width', 'minColumnWidth', 'inputWidth']
 
+const TWO_CHOICES: JsonValue = [
+  { label: 'One', value: 1 },
+  // A number, so a kit reporting the DOM string instead of the declared value
+  // fails.
+  { label: 'Two', value: 2 },
+]
+
+function must(element: HTMLElement, selector: string, what: string): HTMLElement {
+  const hit = element.matches(selector) ? element : element.querySelector<HTMLElement>(selector)
+  if (!hit) {
+    throw new Error(
+      'no ' + what + ' to drive. The driver did nothing, so the rule would have passed on silence.',
+    )
+  }
+  return hit
+}
+
+const enterText =
+  (text: string) =>
+  (element: HTMLElement): void => {
+    fireEvent.change(must(element, 'input, textarea', 'text control'), {
+      target: { value: text },
+    })
+  }
+
+const toggle = (element: HTMLElement): void => {
+  fireEvent.click(must(element, 'input[type="checkbox"]', 'checkbox'))
+}
+
+const chooseTwo = (element: HTMLElement): void => {
+  const native = element.querySelector<HTMLSelectElement>('select')
+  if (native) {
+    const option = [...native.options].find((o) => o.textContent === 'Two')
+    if (!option) throw new Error('the select never offered the option this drives')
+    fireEvent.change(native, { target: { value: option.value } })
+    return
+  }
+  fireEvent.mouseDown(must(element, '[role="combobox"]', 'select control'))
+  const listed = screen.getAllByRole('option').find((o) => o.textContent === 'Two')
+  if (!listed) throw new Error('the listbox never opened, so nothing was chosen')
+  fireEvent.click(listed)
+}
+
+const pickTwo = (element: HTMLElement): void => {
+  fireEvent.click(within(element).getByLabelText('Two'))
+}
+
+type Answer = {
+  props?: Record<string, JsonValue>
+  enter: (el: HTMLElement) => void
+  is: JsonValue
+}
+
+const ENTERED: Record<string, Answer> = {
+  TextField: { enter: enterText('typed'), is: 'typed' },
+  TextArea: { enter: enterText('typed'), is: 'typed' },
+  NumberField: { enter: enterText('42'), is: 42 },
+  DatePicker: { enter: enterText('2026-09-02'), is: '2026-09-02' },
+  Checkbox: { enter: toggle, is: true },
+  Switch: { enter: toggle, is: true },
+  Select: { props: { options: TWO_CHOICES }, enter: chooseTwo, is: 2 },
+  RadioGroup: { props: { options: TWO_CHOICES }, enter: pickTwo, is: 2 },
+}
+
+/** What a respondent presses. Without an address a Link is text. */
+const PRESSED: Record<string, Answer['props']> = { Button: {}, Link: { href: '#top' } }
+
+const CONTROLS = 'input, textarea, select, button, a'
+const EVENTS: EventName[] = ['onChange', 'onClick', 'onBlur', 'onFocus']
+
+interface Drawn {
+  element: HTMLElement
+  answers: JsonValue[]
+  raised: ActionDispatch[]
+  /** The host's own write, which no respondent made. */
+  setAnswer: (value: JsonValue) => void
+  unmount: () => void
+}
+
+/** Draws one component with an action on every event a control can raise. */
+function drawn(renderers: RendererKit, def: ComponentDef, props: Answer['props'] = {}): Drawn {
+  const base = made(def, { key: 'r', type: 'r', props: {} })
+  const node: ComponentNode = {
+    ...base,
+    key: 'target',
+    props: {
+      ...base.props,
+      ...Object.fromEntries(Object.entries(props).map(([name, value]) => [name, prop(value)])),
+    },
+    events: Object.fromEntries(
+      EVENTS.map((event) => [event, [{ type: 'builtin', name: 'halt', params: {} }]]),
+    ),
+  }
+  const answers: JsonValue[] = []
+  const raised: ActionDispatch[] = []
+  const form = (data: FormData): ReactElement => (
+    <FormUnderTest
+      document={documentOf(node)}
+      kit={renderers}
+      data={data}
+      onChange={(address, value) => {
+        if (address === 'target') answers.push(value)
+      }}
+      onEffects={(_effects, dispatch) => raised.push(dispatch)}
+    />
+  )
+  const { container, rerender, unmount } = render(form({}))
+  const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+  if (!element) throw new Error(def.type + ' did not render')
+  return {
+    element,
+    answers,
+    raised,
+    setAnswer: (value) => rerender(form({ target: value })),
+    unmount,
+  }
+}
+
 describe('the two kits in this repository agree', () => {
   const html = new Map(htmlKit.components.map((c) => [c.type, c]))
   const mui = new Map(muiKit.components.map((c) => [c.type, c]))
@@ -306,6 +433,28 @@ describe('the two kits in this repository agree', () => {
       ).not.toEqual(b?.options)
     },
   )
+
+  const raising = [...html].filter(([, def]) => def.events.some((event) => EVENTS.includes(event)))
+
+  it.each(raising)('ACT-EVT-07: %s raises the same events in both kits', (type, def) => {
+    const raisedBy = (renderers: RendererKit, def: ComponentDef | undefined): EventName[] => {
+      if (!def) throw new Error('a kit stopped offering ' + type)
+      const answer = ENTERED[type]
+      const { element, raised, unmount } = drawn(renderers, def, answer?.props ?? PRESSED[type])
+      const control = element.matches(CONTROLS) ? element : element.querySelector(CONTROLS)
+      act(() => (control as HTMLElement | null)?.focus())
+      if (answer) answer.enter(element)
+      else fireEvent.click(element)
+      act(() => (document.activeElement as HTMLElement | null)?.blur())
+      const events = raised.map(({ event }) => event)
+      unmount()
+      return events
+    }
+
+    const events = raisedBy(htmlRendererKit, def)
+    expect([...events].sort()).toEqual([...def.events].sort())
+    expect(raisedBy(muiRendererKit, mui.get(type))).toEqual(events)
+  })
 
   it('offers the same component types', () => {
     expect([...html.keys()].sort()).toEqual([...mui.keys()].sort())
@@ -595,13 +744,6 @@ describe('what a data-bound control has to say about itself', () => {
     expect(wrong).toEqual([])
   })
 
-  /** Marks a sighted respondent sees and a screen reader does not repeat after `aria-required`. */
-  function markers(element: HTMLElement): Element[] {
-    return [...element.querySelectorAll('[aria-hidden="true"]')].filter(
-      (each) => each.textContent?.trim() === '*',
-    )
-  }
-
   // RadioGroup too: a container, but a question of its own.
   const questions = (kit: Kit): ComponentDef[] =>
     kit.components.filter((def) => def.dataBound && def.type !== 'Repeater')
@@ -641,99 +783,10 @@ describe('what a data-bound control has to say about itself', () => {
  * silence. The last rule runs the drivers against a kit that drops the answer.
  */
 describe('a data-bound control hands back what the person entered', () => {
-  const OPTIONS: JsonValue = [
-    { label: 'One', value: 1 },
-    // A number, so a kit reporting the DOM string instead of the declared value
-    // fails.
-    { label: 'Two', value: 2 },
-  ]
-
-  function must(element: HTMLElement, selector: string, what: string): HTMLElement {
-    const hit = element.matches(selector) ? element : element.querySelector<HTMLElement>(selector)
-    if (!hit) {
-      throw new Error(
-        'no ' +
-          what +
-          ' to drive. The driver did nothing, so the rule would have passed on silence.',
-      )
-    }
-    return hit
-  }
-
-  const enterText =
-    (text: string) =>
-    (element: HTMLElement): void => {
-      fireEvent.change(must(element, 'input, textarea', 'text control'), {
-        target: { value: text },
-      })
-    }
-
-  const toggle = (element: HTMLElement): void => {
-    fireEvent.click(must(element, 'input[type="checkbox"]', 'checkbox'))
-  }
-
-  const chooseTwo = (element: HTMLElement): void => {
-    const native = element.querySelector<HTMLSelectElement>('select')
-    if (native) {
-      const option = [...native.options].find((o) => o.textContent === 'Two')
-      if (!option) throw new Error('the select never offered the option this drives')
-      fireEvent.change(native, { target: { value: option.value } })
-      return
-    }
-    fireEvent.mouseDown(must(element, '[role="combobox"]', 'select control'))
-    const listed = screen.getAllByRole('option').find((o) => o.textContent === 'Two')
-    if (!listed) throw new Error('the listbox never opened, so nothing was chosen')
-    fireEvent.click(listed)
-  }
-
-  const pickTwo = (): void => {
-    fireEvent.click(screen.getByLabelText('Two'))
-  }
-
-  type Entry = {
-    props?: Record<string, JsonValue>
-    enter: (el: HTMLElement) => void
-    is: JsonValue
-  }
-
-  const ENTERED: Record<string, Entry> = {
-    TextField: { enter: enterText('typed'), is: 'typed' },
-    TextArea: { enter: enterText('typed'), is: 'typed' },
-    NumberField: { enter: enterText('42'), is: 42 },
-    DatePicker: { enter: enterText('2026-09-02'), is: '2026-09-02' },
-    Checkbox: { enter: toggle, is: true },
-    Switch: { enter: toggle, is: true },
-    Select: { props: { options: OPTIONS }, enter: chooseTwo, is: 2 },
-    RadioGroup: { props: { options: OPTIONS }, enter: pickTwo, is: 2 },
-  }
-
-  function reported(renderers: RendererKit, def: ComponentDef, entry: Entry): JsonValue[] {
-    const base = made(def, { key: 'r', type: 'r', props: {} })
-    const node: ComponentNode = {
-      ...base,
-      key: 'target',
-      props: {
-        ...base.props,
-        ...Object.fromEntries(
-          Object.entries(entry.props ?? {}).map(([name, value]) => [name, prop(value)]),
-        ),
-      },
-    }
-    const seen: JsonValue[] = []
-    const { container } = render(
-      <FormUnderTest
-        document={documentOf(node)}
-        kit={renderers}
-        data={{}}
-        onChange={(address, value) => {
-          if (address === 'target') seen.push(value)
-        }}
-      />,
-    )
-    const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
-    if (!element) throw new Error(def.type + ' did not render')
-    entry.enter(element)
-    return seen
+  function reported(renderers: RendererKit, def: ComponentDef, answer: Answer): JsonValue[] {
+    const { element, answers } = drawn(renderers, def, answer.props)
+    answer.enter(element)
+    return answers
   }
 
   /*
@@ -771,6 +824,42 @@ describe('a data-bound control hands back what the person entered', () => {
         reported(renderers, def, entry),
         type + ' never told the form what was entered',
       ).toEqual([entry.is])
+    },
+  )
+
+  it.each(ENTERED_CASES)(
+    'ACT-EVT-01: $name raises one change event for an answer entered into $type',
+    ({ type, def, renderers }) => {
+      const answer = ENTERED[type]!
+      const { element, raised } = drawn(renderers, def, answer.props)
+      answer.enter(element)
+
+      expect(raised.filter(({ event }) => event === 'onChange')).toEqual([
+        { nodeKey: 'target', event: 'onChange', address: 'target' },
+      ])
+    },
+  )
+
+  const shown = (element: HTMLElement): (string | boolean)[] =>
+    [element, ...element.querySelectorAll('input, textarea, select')].flatMap<string | boolean>(
+      (control) =>
+        control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)
+          ? [control.checked]
+          : 'value' in control
+            ? [control.value as string]
+            : [],
+    )
+
+  it.each(ENTERED_CASES)(
+    'ACT-EVT-14: $name raises nothing when the host changes the answer of $type',
+    ({ type, def, renderers }) => {
+      const answer = ENTERED[type]!
+      const { element, raised, setAnswer } = drawn(renderers, def, answer.props)
+      const before = shown(element)
+      setAnswer(answer.is)
+
+      expect(shown(element), 'the new answer never reached the control').not.toEqual(before)
+      expect(raised).toEqual([])
     },
   )
 
@@ -2190,9 +2279,68 @@ describe.each(KITS)('$name editable repeaters', ({ kit, renderers }) => {
     expect(firstRemove.hasAttribute('disabled')).toBe(true)
     expect(add.hasAttribute('disabled')).toBe(false)
   })
+
+  const repeater = (label: string, required = false): HTMLElement => {
+    if (!requires(kit, 'Repeater')) throw new Error('This kit has no Repeater.')
+    const { container } = render(
+      <FormUnderTest
+        document={documentOf({
+          key: 'guests',
+          type: 'Repeater',
+          props: { label: prop(label) },
+          schema: { type: 'array', validations: required ? [{ key: 'required' }] : [] },
+          children: [],
+        })}
+        kit={renderers}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    return container.querySelector<HTMLElement>('[data-fs-key="guests"]')!
+  }
+
+  it('FLOW-REP-31: draws the label above the rows, once, and names the group by it', () => {
+    const drawn = repeater('Emergency contacts')
+
+    expect(within(drawn).getAllByText('Emergency contacts')).toHaveLength(1)
+    expect(within(drawn).getByRole('group', { name: 'Emergency contacts' })).toBeTruthy()
+    expect(markers(drawn)).toHaveLength(0)
+  })
+
+  it('marks a required list beside its label and leaves the mark out of the name', () => {
+    const drawn = repeater('Emergency contacts', true)
+
+    expect(markers(drawn)).toHaveLength(1)
+    expect(within(drawn).getByRole('group', { name: 'Emergency contacts' })).toBeTruthy()
+  })
+
+  it('still names the group of a list with no label', () => {
+    const drawn = repeater('', true)
+
+    expect(within(drawn).getByRole('group', { name: 'guests' })).toBeTruthy()
+    expect(markers(drawn)).toHaveLength(0)
+  })
 })
 
 describe.each(KITS)('$name controlled step navigation', ({ kit, renderers }) => {
+  it('A11Y-FORM-24, A11Y-FORM-30: moves focus from the pressed control to the step it opens, named by its position', () => {
+    if (!requires(kit, 'Step') || !requires(kit, 'Text')) return
+    render(<BranchingSteps renderers={renderers} />)
+    const press = (name: string): void => {
+      const button = screen.getByRole('button', { name })
+      act(() => button.focus())
+      fireEvent.click(button)
+    }
+
+    press('Next')
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Step 2' }))
+    expect(within(document.activeElement as HTMLElement).getByText('Third step')).toBeTruthy()
+
+    // The first page opens with a paragraph of its own before the step.
+    press('Back')
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Step 1' }))
+  })
+
   it('counts shared page content once and navigates through reachable branches', () => {
     if (!requires(kit, 'Step') || !requires(kit, 'Text')) return
 
@@ -2281,6 +2429,62 @@ describe.each(KITS)('$name action events', ({ kit, renderers }) => {
 
     expect(onChange).toHaveBeenCalledWith('name', 'Ada')
     expect(onEffects).toHaveBeenCalledOnce()
+  })
+
+  it.each(Object.entries(PRESSED))(
+    'ACT-EVT-02: %s raises a click event for each click and key press',
+    async (type, props) => {
+      if (!requires(kit, type)) return
+      const def = kit.components.find((each) => each.type === type)!
+      const { element, raised } = drawn(renderers, def, props)
+      const click = { nodeKey: 'target', event: 'onClick', address: 'target' }
+
+      await userEvent.click(element)
+      expect(raised.filter(({ event }) => event === 'onClick')).toEqual([click])
+      element.focus()
+      await userEvent.keyboard('{Enter}')
+      expect(raised.filter(({ event }) => event === 'onClick')).toEqual([click, click])
+    },
+  )
+
+  it('ACT-EVT-12: gives an event raised in a Repeater row the address of that row', () => {
+    if (!requires(kit, 'Repeater')) return
+    const raised: ActionDispatch[] = []
+    const note: ActionRef[] = [{ type: 'builtin', name: 'halt', params: {} }]
+    const repeater: ComponentNode = {
+      key: 'guestList',
+      dataKey: 'guests',
+      type: 'Repeater',
+      props: { label: prop('Guest') },
+      schema: { type: 'array', validations: [] },
+      children: [
+        {
+          key: 'guestName',
+          dataKey: 'name',
+          type: 'TextField',
+          props: { label: prop('Name') },
+          schema: { type: 'string', validations: [] },
+          events: { onChange: note },
+        },
+        { key: 'greet', type: 'Button', props: { text: prop('Greet') }, events: { onClick: note } },
+      ],
+    }
+    render(
+      <FormUnderTest
+        document={documentOf(repeater)}
+        kit={renderers}
+        data={{ guests: [{ name: 'Ada' }, { name: 'Grace' }] }}
+        onChange={() => undefined}
+        onEffects={(_effects, dispatch) => raised.push(dispatch)}
+      />,
+    )
+    fireEvent.change(screen.getByDisplayValue('Grace'), { target: { value: 'Hopper' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Greet' })[1]!)
+
+    expect(raised).toEqual([
+      { nodeKey: 'guestName', event: 'onChange', address: 'guests[1].name' },
+      { nodeKey: 'greet', event: 'onClick', address: 'guests[1].greet' },
+    ])
   })
 
   const focusable = kit.components.filter((def) =>

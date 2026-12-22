@@ -4,7 +4,7 @@ What has been checked, how, and what is still missing. The point of writing it d
 about accessibility" is not a claim anyone can verify, and most of what follows is enforced by tests
 rather than by intention.
 
-Target is WCAG 2.2 AA.
+Target is WCAG 2.2 AA. It is not met yet: [the WCAG 2.2 AA analysis](accessibility-conformance.md) judges the designer and the standard kits against each criterion and lists the gaps found.
 
 ## Ordinary authoring properties
 
@@ -127,7 +127,7 @@ word is visually hidden text inside the label.
 
 ## Known gaps
 
-Verification gaps remain even with a defined keyboard authoring path.
+These are gaps in what has been verified, plus a few in the product. [The WCAG 2.2 AA analysis](accessibility-conformance.md#the-gaps) lists the criteria the product is known not to meet.
 
 - **The full ordinary-property acceptance audit is incomplete.** Existing checks cover several label, description, required/invalid, and error behaviors. The [kit contract](spec/02-kit-contract.md#accessibility-from-ordinary-properties) additionally requires checking the applicable cases across both kits, translations, repeated rows, and multiple rendered forms, plus browser focus and screen-reader behavior.
 
@@ -141,6 +141,8 @@ Verification gaps remain even with a defined keyboard authoring path.
   the stylesheets. The runtime catalogue now has a separate browser audit; the designer states still need equivalent browser coverage.
 - **No screen reader has actually been used.** Everything above is verified from the DOM and from the
   spec, which catches wiring mistakes but not awkward phrasing or a confusing reading order.
+- **A required Repeater is marked for the eye only.** Its label carries the asterisk, but `aria-required` is not allowed on a `group`, so a screen reader learns that the list is required from the error, not before.
+- **Step focus stays in the page's own document.** After Back or Next the renderer looks for the new step there, so a form inside a shadow root, or one a host portals into a frame or another window, still loses focus.
 - **Reduced motion is only partly handled.** Both kits stop an indeterminate Progress, the MUI kit the pulse on a focused button, checkbox, radio or switch, and the HTML kit its Switch's transitions (`e2e/reduced-motion.spec.ts`). Material UI's own short transitions, such as a label moving up, still run unless the host's theme stops them. The designer chrome has none, because nothing in it animates; the moment something does, that
   is the first thing to write.
 - **No skip link** past the palette to the canvas.

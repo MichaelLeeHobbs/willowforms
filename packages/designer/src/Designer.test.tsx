@@ -4,7 +4,7 @@
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { ComponentNode, FormDocument, Kit, Language } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
@@ -198,6 +198,36 @@ describe('the canvas language control', () => {
     await user.selectOptions(screen.getByLabelText('Canvas language'), 'fr')
 
     expect(JSON.stringify(latest())).toBe(before)
+  })
+
+  it('DOC-SAVE-04: keeps every view preference out of the document', async () => {
+    const { user, latest } = setup()
+    const before = JSON.stringify(latest())
+
+    await user.selectOptions(screen.getByLabelText('Canvas language'), 'fr')
+    await user.selectOptions(screen.getByLabelText('Designer theme'), 'dark')
+    const viewports = within(screen.getByRole('group', { name: 'Viewport' })).getAllByRole('button')
+    expect(viewports.length).toBeGreaterThan(1)
+    for (const viewport of viewports) {
+      await user.click(viewport)
+      expect(viewport.getAttribute('aria-pressed')).toBe('true')
+    }
+    const size = within(screen.getByRole('group', { name: 'Fixed canvas size' }))
+    await user.selectOptions(size.getByLabelText('Orientation'), 'landscape')
+    await user.selectOptions(size.getByLabelText('Size'), 'custom')
+    await user.clear(size.getByLabelText('Width (px)'))
+    await user.type(size.getByLabelText('Width (px)'), '500{Enter}')
+    expect(size.getByText(/^500 × /)).toBeTruthy()
+    onTestFinished(() => localStorage.clear())
+    const divider = screen.getByRole('separator', { name: 'Resize Component properties' })
+    fireEvent.keyDown(divider, { key: 'Home' })
+    const right = Number(divider.getAttribute('aria-valuemin'))
+    expect(Object.values(localStorage)).toEqual([JSON.stringify({ right })])
+    await user.click(screen.getByRole('button', { name: 'Hide Component properties' }))
+    expect(screen.queryByRole('button', { name: 'Hide Component properties' })).toBeNull()
+
+    expect(JSON.stringify(latest())).toBe(before)
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveProperty('disabled', true)
   })
 
   it('falls back when the language it is showing is removed', async () => {

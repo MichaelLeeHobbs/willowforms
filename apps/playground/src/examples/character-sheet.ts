@@ -4,8 +4,8 @@ import { folioStep, grid, notes, repeat, section, step, styled, wide } from './c
 import { ABILITIES, playSheet } from './character-play.js'
 
 export const characterSheet = form(
-  'dnd-character-sheet',
-  'D&D character sheet',
+  'fantasy-character-sheet',
+  'Fantasy character sheet',
   'Keep the numbers you need during play together. Use the other pages for your detailed records.',
   [
     playSheet,

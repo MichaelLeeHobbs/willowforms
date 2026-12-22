@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => ({
         directionHost: page('direction-host.html'),
         // `examples/` is no package, so package exports do not resolve from it.
         ...(mode === 'dist' ? {} : { submissionHost: page('submission-host.html') }),
+        steps: page('steps.html'),
       },
     },
   },

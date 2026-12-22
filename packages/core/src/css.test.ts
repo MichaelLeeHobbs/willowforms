@@ -323,6 +323,29 @@ describe('declarations round-trip, so two editors can share one string', () => {
     ])
   })
 
+  it.each([
+    ['a square bracket', 'grid-area: [a; b]', 'grid-area', '[a; b]'],
+    ['a brace', '--x: {a; b}', '--x', '{a; b}'],
+    ['brackets of two kinds', 'grid-area: [(a]; b)]', 'grid-area', '[(a]; b)]'],
+  ])('keeps a semicolon inside %s', (_what, text, name, value) => {
+    expect(parseDeclarations(text + '; padding: 8px')).toEqual([
+      [name, value],
+      ['padding', '8px'],
+    ])
+  })
+
+  it.each(['(', '[', '{'])('reads what follows an unclosed %s as part of its value', (open) => {
+    const text = 'grid-area: ' + open + 'a; padding: 8px'
+    expect(parseDeclarations(text)).toEqual([['grid-area', open + 'a; padding: 8px']])
+  })
+
+  it.each([')', ']', '}'])('splits after a %s that closes nothing', (close) => {
+    expect(parseDeclarations('color: red ' + close + '; padding: 8px')).toEqual([
+      ['color', 'red ' + close],
+      ['padding', '8px'],
+    ])
+  })
+
   it('keeps a bare colon in a value, which only the first colon separates', () => {
     expect(parseDeclarations('--starts-at: 10:30:00')).toEqual([['--starts-at', '10:30:00']])
   })

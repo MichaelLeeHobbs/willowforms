@@ -6,7 +6,7 @@ for (const kit of ['mui', 'html']) {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     await page.getByRole('button', { name: 'Hide Components and structure' }).click()
     await page.getByRole('button', { name: 'Hide Component properties' }).click()

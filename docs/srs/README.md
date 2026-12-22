@@ -43,6 +43,10 @@ Accepted 2026-12-07. Each line names the document it was drawn from.
 - A configurable designer pane arrangement (`docs/spec/11-theming.md`).
 - Tooltip, embedded form and slot components, and a raw typography wrapper (`docs/spec/03-components.md`).
 
+Proposed 2026-12-21, not yet accepted:
+
+- Translating the designer's own interface, which is in English only. Translating the forms it makes stays in scope (`docs/spec/12-api.md`, issue 673).
+
 ## User classes
 
 | Class      | Who they are                                                        | What they need most                                                                            |
@@ -118,12 +122,14 @@ Newest first. One line per decision: the date, what moved, and the developer's w
 - 2026-12-21: Proposed BUILD-SEL-23, BUILD-TREE-17, CONF-COND-17, CONF-RULE-26 and ACT-AUTH-31 (issues 705 and 708), and LOC-DIR-08 (issue 655).
 - 2026-12-21: Proposed SEC-DOCS-13.
 - 2026-12-21: Proposed DOC-SCH-19.
+- 2026-12-21: Proposed translating the designer's own interface for Out of scope (issue 673).
 - 2026-12-21: Proposed BUILD-PAL-14, BUILD-PAL-15 and BUILD-PAL-16, to replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 (issue 707).
 - 2026-12-21: Proposed WORK-SHELL-11 and WORK-SHELL-12 (issue 588), and WORK-SHELL-13 (issue 699).
 - 2026-12-21: Proposed SEC-LIM-10 (issue 575).
 - 2026-12-21: Proposed DOC-LOAD-18 (issue 674).
 - 2026-12-21: Proposed BUILD-TREE-16 (issue 610).
 - 2026-12-21: Proposed CONF-COND-15, CONF-COND-16, CONF-RULE-23 (issue 709) and CONF-RULE-24 (issue 631).
+- 2026-12-21: Proposed A11Y-FORM-30 (issue 697) and FLOW-REP-31 (issue 704).
 - 2026-12-21: Proposed CONF-PROP-27 (issue 706) and A11Y-SR-25 (issue 641).
 - 2026-12-21: Proposed CONF-RULE-25 (issue 652).
 - 2026-12-10: Superseded A11Y-FORM-09 by A11Y-FORM-29, relayed by the manager session (issue 462). A11Y-FORM-29 names the condition A11Y-FORM-09 left out: forms in separate React roots stay apart only when the roots share one id counter or the host gives each its own identifier prefix (HOST-REND-08). "Yes, all as recommended"
