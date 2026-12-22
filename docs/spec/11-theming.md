@@ -108,7 +108,7 @@ fighting specificity.
 
 The form on the canvas is not drawn in the designer's colour scheme. `.fs-canvas__frame` sets `color-scheme: normal`, because the property inherits: without it, a dark designer drew the native parts of a light form (a date picker's icon, a select's list, scrollbars) dark. So a kit that has a dark theme sets `color-scheme` on its own root, as both shipped kits do on their Screen.
 
-Under forced colours (Windows High Contrast) the browser replaces every background and drops every shadow. The selected tree row, the active tab, the pressed viewport, alignment and format buttons, and the drop indicators are drawn again there in system colours.
+Under forced colours (Windows High Contrast) the browser replaces every background and drops every shadow. The selected tree row, the active tab, the pressed viewport, alignment and format buttons, the grip on a pane divider, and the drop indicators are drawn again there in system colours.
 
 The dark palette deepens the three shadows and the backdrop, because a shadow dark enough to see on a light panel disappears on a dark one. `--fs-drop-ring` is the same in both: it is drawn over the form, whose colours belong to the host. Before Chrome 122 and Safari 17.4, `::backdrop` inherits no custom property, so those browsers draw the light backdrop in both palettes.
 
