@@ -154,9 +154,7 @@
   margin: 0;
   flex: 1 1 180px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: calc(var(--fs-font-size-lg) + 1px);
   font-weight: 600;
 }
@@ -531,15 +529,17 @@
   outline-offset: -2px;
 }
 
+.fs-tree__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .fs-tree__key {
+  margin-inline-end: 4px;
   font-weight: 600;
 }
 
 .fs-tree__type {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--fs-font-size-sm);
   opacity: 0.75;
 }

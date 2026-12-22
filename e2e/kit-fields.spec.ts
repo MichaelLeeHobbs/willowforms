@@ -2,8 +2,8 @@
 
 import { prop } from '../packages/core/src/index.js'
 import type { ComponentNode } from '../packages/core/src/index.js'
-import { expect, formOf, previewForm, test, transitionsEnd } from './harness.js'
-import type { Page } from '@playwright/test'
+import { expect, formOf, previewForm, requiredFields, test, transitionsEnd } from './harness.js'
+import type { Locator, Page } from '@playwright/test'
 
 async function preview(page: Page, kit: string, children: ComponentNode[]): Promise<void> {
   await previewForm(page, kit, formOf(...children))
@@ -40,6 +40,40 @@ for (const kit of ['html', 'mui']) {
       await weight.evaluate((input: HTMLInputElement) => input.validity.valid),
       'the browser validates the empty field itself',
     ).toBe(true)
+  })
+
+  test(`CAT-INP-09: ${kit} draws a field's helper text beneath it, and its error in that place`, async ({
+    page,
+  }) => {
+    const fields = requiredFields()
+    const types = fields.map(({ type }) => type)
+    await preview(page, kit, fields)
+    const field = (type: string): Locator => page.locator(`[data-fs-key="${type}"]`)
+    const beneath = async (type: string, message: Locator): Promise<void> => {
+      const controls = field(type).locator(
+        ':is(input, textarea, select, button, [role="combobox"]):not([aria-hidden="true"])',
+      )
+      const bottoms = await controls.evaluateAll((all) =>
+        all.map((each) => each.getBoundingClientRect().bottom),
+      )
+      const { y } = (await message.boundingBox())!
+      expect(bottoms.length, type).toBeGreaterThan(0)
+      expect(y, type).toBeGreaterThanOrEqual(Math.max(...bottoms) - 1)
+    }
+
+    for (const type of types) {
+      await expect(field(type).getByRole('alert')).toHaveCount(0)
+      await beneath(type, field(type).getByText('Hint for ' + type, { exact: true }))
+    }
+    await page.getByRole('button', { name: 'Validate', exact: true }).click()
+    for (const type of types) {
+      await expect(field(type)).not.toContainText('Hint for')
+      await expect(field(type).getByRole('alert')).toContainText(/required/i)
+      await beneath(type, field(type).getByRole('alert'))
+    }
+    await page.getByRole('textbox', { name: 'TextField question' }).fill('Answered')
+    await expect(field('TextField').getByRole('alert')).toHaveCount(0)
+    await expect(field('TextField').getByText('Hint for TextField', { exact: true })).toBeVisible()
   })
 
   test(`${kit} keeps a field's error clear of the next field in a Card`, async ({ page }) => {

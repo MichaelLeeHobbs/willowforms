@@ -82,20 +82,20 @@ uses it.
 
 ### Layout
 
-| Component  | Status | Container | Properties                                                                                         |
-| ---------- | ------ | --------- | -------------------------------------------------------------------------------------------------- |
-| `Screen`   | Built  | yes       | `maxWidth`, `gap`                                                                                  |
-| `Step`     | Built  | yes       | `gap`, `backText`, `nextText`, `positionText`; ships with a `renderWhen` on `context.step`         |
-| `Stack`    | Built  | yes       | `direction`, `gap`                                                                                 |
-| `Grid`     | Built  | yes       | `columns`, `gap`, `minColumnWidth`, `fillWidth`                                                    |
-| `Box`      | Built  | yes       | `padding`, `background`, `radius`                                                                  |
-| `Card`     | Built  | yes       | `title`, `subtitle`, `variant`                                                                     |
-| `Repeater` | Built  | yes       | `label`, `helperText`, `addText`, `removeText`, `removeName`, `gap`; its value is the list of rows |
+| Component  | Status | Container | Properties                                                                                                    |
+| ---------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------- |
+| `Screen`   | Built  | yes       | `maxWidth`, `gap`                                                                                             |
+| `Step`     | Built  | yes       | `gap`, `backText`, `nextText`, `positionText`; ships with a `renderWhen` on `context.step`                    |
+| `Stack`    | Built  | yes       | `direction`, `gap`                                                                                            |
+| `Grid`     | Built  | yes       | `columns`, `gap`, `minColumnWidth`, `fillWidth`                                                               |
+| `Box`      | Built  | yes       | `padding`, `background`, `radius`                                                                             |
+| `Card`     | Built  | yes       | `title`, `subtitle`, `variant`                                                                                |
+| `Repeater` | Built  | yes       | `label`, `helperText`, `addText`, `removeText`, `removeName`, `rowName`, `gap`; its value is the list of rows |
 
 `Screen` is the root and is never in the palette. `Grid` is specified as intrinsic columns rather than a
 twelve-column system: a form author thinks "two side by side", not "six of twelve".
 
-The words the kits draw around a repeater and a step are properties like any other text, so a translator can translate them: `addText` (default `Add {label}`), `removeText` (`Remove`), `removeName`, the accessible name of each Remove button (`Remove {label} item {number}`), `backText` (`Back`), `nextText` (`Next`) and `positionText` (`Step {number}`). `{label}` is replaced by the repeater's label, or its data key when the label is empty, and `{number}` by the one-based position; a placeholder with no value stays as written. A document that sets none of them gets those defaults.
+The words the kits draw around a repeater and a step are properties like any other text, so a translator can translate them: `addText` (default `Add {label}`), `removeText` (`Remove`), `removeName`, the accessible name of each Remove button (`Remove {label} item {number}`), `rowName`, the accessible name of each row (`{label} {number}`), `backText` (`Back`), `nextText` (`Next`) and `positionText` (`Step {number}`). `{label}` is replaced by the repeater's label, or its data key when the label is empty, and `{number}` by the one-based position; a placeholder with no value stays as written. A document that sets none of them gets those defaults.
 
 All seven layout components expose `backgroundImage`, `backgroundFit`, `backgroundPosition`, and `backgroundOverlay` on Style. The [image controls](06-inspector.md#image-sources-and-decorative-backgrounds) define their source and rendering policy.
 
@@ -333,7 +333,7 @@ can follow the index rather than the answer. A stable generated id would instead
 
 ### Editing rows
 
-Both kits draw a repeater's `label` above its rows and name the group by it, with the required mark every other question has, and draw a box round each row, so each Remove button sits with the answers it removes. An empty label draws nothing, and the group is then named by its answer name. Rows have no title of their own.
+Both kits draw a repeater's `label` above its rows and name the group by it, with the required mark every other question has, and draw a box round each row, so each Remove button sits with the answers it removes. An empty label draws nothing, and the group is then named by its answer name. Each row is a group too, named by `rowName`, so a screen reader says which row a question belongs to: the same question reads the same in every row. That name is not drawn, because the box and the order already show it.
 
 Both kits provide Add and Remove controls and report the complete list through the repeater's ordinary
 `onChange` address. `minItems` and `maxItems` rules disable controls at authored bounds and validate the
@@ -428,6 +428,10 @@ condition hides and preview does not. See
 ### Steps add no addressing
 
 Paging partitions a form along an axis the data model does not have, while repetition adds a coordinate to every path beneath it. Across six form libraries, four needed a breaking change to their row addressing after shipping and none needed one to add pages. Steps here name, address and store no value, so they give rows nothing to inherit. Steps, the key grammar ([12-api.md](12-api.md#keys)) and repeated scope were built in that order, so row addresses were layered on a key grammar that already existed.
+
+### Long field labels
+
+Both kits show the whole of a field's label, however narrow the field, and break a word that is wider than it. The HTML kit draws the label above the field, where it wraps. The Material UI kit floats it inside, as Material UI does, where it can only be one line, so a label too long for that is drawn above the field and wraps. It floats again once the field is wide enough. A form rendered on a server starts with every label floating, because only a browser can measure it.
 
 ### Inline field labels
 
