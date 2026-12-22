@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from 'react'
 import { paneName } from './PanelResize.js'
 import { Say, useWording } from './words/Say.js'
 import { word } from './words/words.js'
+import type { Word } from './words/words.js'
 
 export function useNarrowShell(ref: RefObject<HTMLElement | null>): boolean {
   const [narrow, setNarrow] = useState(false)
@@ -17,6 +18,39 @@ export function useNarrowShell(ref: RefObject<HTMLElement | null>): boolean {
     return () => observer.disconnect()
   }, [ref])
   return narrow
+}
+
+/** A modal pane of a narrow layout. The browser keeps focus in it and gives it back to its opener. */
+export function Drawer({
+  dialog,
+  id,
+  className,
+  name,
+  onClose,
+  children,
+}: {
+  dialog: RefObject<HTMLDialogElement | null>
+  id: string
+  className: string
+  name: Word
+  onClose?: () => void
+  children: ReactNode
+}): ReactNode {
+  const { say } = useWording()
+  return (
+    <dialog
+      ref={dialog}
+      id={id}
+      className={'fs-panel fs-drawer ' + className}
+      aria-label={say(name)}
+      onClose={onClose}
+    >
+      <button type="button" onClick={() => dialog.current?.close()}>
+        <Say word={word('pane.close', { pane: name })} />
+      </button>
+      {children}
+    </dialog>
+  )
 }
 
 export function ResponsivePanel({
@@ -61,25 +95,16 @@ export function ResponsivePanel({
     wasOpen.current = dialog.open
   }, [hidden, narrow])
 
-  const className = 'fs-panel fs-panel--' + side
+  const className = 'fs-panel--' + side
   return narrow ? (
-    <dialog
-      ref={ref}
-      id={id}
-      className={className + ' fs-drawer'}
-      aria-label={say(name)}
-      onClose={onClose}
-    >
-      <button type="button" onClick={onClose}>
-        <Say word={word('pane.close', { pane: name })} />
-      </button>
+    <Drawer dialog={ref} id={id} className={className} name={name} onClose={onClose}>
       {children}
-    </dialog>
+    </Drawer>
   ) : (
     <aside
       ref={pane}
       id={id}
-      className={className}
+      className={'fs-panel ' + className}
       aria-label={say(name)}
       hidden={hidden}
       style={width === undefined ? undefined : { width, flexBasis: width }}

@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ReactElement, ReactNode, RefObject } from 'react'
+import type { HTMLAttributes, ReactElement, ReactNode, RefObject } from 'react'
 import { findLanguage, flatten, indexKit, languageTag, languagesOf } from '@willowforms/core'
 import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowforms/core'
 import type { RendererKit } from '@willowforms/renderer'
@@ -115,6 +115,10 @@ function Shell({
   const shellRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrowShell(shellRef)
   const [preview, setPreview] = useState(false)
+  /** Preview on a narrow page has one row of controls, so the form gets the height. */
+  const oneRow = narrow && preview
+  const more = useRef<HTMLDialogElement>(null)
+  const focusHandlers = useFocusKeptIn(shellRef, oneRow)
   const [drawer, setDrawer] = useState<'left' | 'right' | undefined>()
 
   const [jsonOpen, setJsonOpen] = useState(false)
@@ -286,10 +290,42 @@ function Shell({
    */
   if (language !== undefined && !stillThere) setLanguage(undefined)
 
+  const toolbar = (
+    <Toolbar
+      api={api}
+      onOpenJson={() => setJsonOpen(true)}
+      viewport={fixed ? 'fixed' : viewport}
+      fixedSize={fixedSize}
+      onFixedSize={(next) => {
+        setFixedSize(next)
+        setStyleDevice(deviceAtWidth(fixedDimensions(next).width))
+      }}
+      onViewport={(next) => {
+        setFixed(next === 'fixed')
+        if (next !== 'fixed') setViewport(next)
+        setStyleDevice(next === 'fixed' ? deviceAtWidth(dimensions.width) : next)
+      }}
+      theme={theme}
+      onTheme={chooseTheme}
+      language={activeLanguage}
+      onLanguage={setLanguage}
+      {...(onSave
+        ? {
+            onSave: () => {
+              // A host may answer on its page, which the drawer covers.
+              more.current?.close()
+              onSave(api.document)
+            },
+          }
+        : {})}
+    />
+  )
+
   return (
     <div
       ref={shellRef}
       tabIndex={-1}
+      {...focusHandlers}
       onPointerDown={(event) => {
         const target = event.target
         /*
@@ -313,26 +349,7 @@ function Shell({
       data-testid="willowforms-designer"
       {...(theme === 'system' ? {} : { 'data-fs-theme': theme })}
     >
-      <Toolbar
-        api={api}
-        onOpenJson={() => setJsonOpen(true)}
-        viewport={fixed ? 'fixed' : viewport}
-        fixedSize={fixedSize}
-        onFixedSize={(next) => {
-          setFixedSize(next)
-          setStyleDevice(deviceAtWidth(fixedDimensions(next).width))
-        }}
-        onViewport={(next) => {
-          setFixed(next === 'fixed')
-          if (next !== 'fixed') setViewport(next)
-          setStyleDevice(next === 'fixed' ? deviceAtWidth(dimensions.width) : next)
-        }}
-        theme={theme}
-        onTheme={chooseTheme}
-        language={activeLanguage}
-        onLanguage={setLanguage}
-        {...(onSave ? { onSave: () => onSave(api.document) } : {})}
-      />
+      {!oneRow && toolbar}
       {narrow && !preview && (
         <nav className="fs-mobile-panels" aria-label={say(word('region.panes'))}>
           <button
@@ -443,6 +460,8 @@ function Shell({
             onPreview={setPreview}
             language={activeLanguage}
             nonce={nonce}
+            toolbar={oneRow && toolbar}
+            more={more}
           />
         </main>
 
@@ -681,6 +700,33 @@ function Toolbar({
       {viewport === 'fixed' && <FixedCanvasControls size={fixedSize} onChange={onFixedSize} />}
     </header>
   )
+}
+
+/**
+ * Moving the controls to or from the one-row bar removes the one that has focus, and the browser
+ * then puts focus on the page's body. This gives it to the shell instead.
+ */
+function useFocusKeptIn(
+  shell: RefObject<HTMLDivElement | null>,
+  oneRow: boolean,
+): Pick<HTMLAttributes<HTMLDivElement>, 'onFocus' | 'onBlur'> {
+  const focused = useRef<Element | undefined>(undefined)
+  useLayoutEffect(() => {
+    const element = shell.current
+    if (!element || focused.current?.isConnected !== false) return
+    // Not when something on the host's page has taken focus since.
+    const { activeElement, body } = element.ownerDocument
+    if (activeElement === body) element.focus({ preventScroll: true })
+  }, [oneRow, shell])
+  return {
+    onFocus: (event) => {
+      focused.current = event.target
+    },
+    // React does not report the blur of an element it removes.
+    onBlur: () => {
+      focused.current = undefined
+    },
+  }
 }
 
 const TEXTLESS_INPUTS: ReadonlySet<string> = new Set([

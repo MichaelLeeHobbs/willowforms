@@ -652,6 +652,10 @@ export const ENGLISH = {
   'canvas.validate': 'Validate',
   'canvas.clearData': 'Clear data',
   'canvas.diagnostics': 'Diagnostics',
+  // Opens the drawer below. In Preview on a phone, it shares one row with canvas.edit.
+  'canvas.more': 'More',
+  // The name of the drawer that holds the controls that row has no room for.
+  'canvas.moreControls': 'More controls',
   'canvas.data': 'Data',
   'canvas.errors': 'Errors',
   'canvas.emptyTitle': 'Start building your form',

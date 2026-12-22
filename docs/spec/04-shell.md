@@ -137,6 +137,15 @@ Below 960px of shell width, authoring panels use modal drawers opened by the **C
 
 Preview hides the authoring panels and their openers at every width without changing desktop collapse preferences. Returning to editing restores those preferences and leaves focus on the Preview toggle. Preview disables shell document-editing shortcuts. Diagnostics are optional rather than taking space from the form by default.
 
+**Preview in a narrow layout.** Below 960px Preview has one row of controls, 53px tall, so that the form gets the height: Back to editing, the step switcher when the form names steps, and **More**. More opens a drawer that holds every other control: Form data JSON, Validate, Clear data and Diagnostics, then the whole toolbar with the form's name, Undo and Redo, JSON, Save, the canvas language, the theme and the viewport switch with its fixed sizes. The drawer behaves as the two above do, and opens on the side its button is on, in a right-to-left host too. Its controls are at least 44px tall, and so are the row's.
+
+- Undo and Redo are in the drawer because nothing done in Preview can be undone, and because the two words do not fit in 320px beside the way back and More.
+- Validate, Clear data, Diagnostics and Save close the drawer first, because what they do shows on the form, in the note under the row or on the host's page. The note is a live region, and one that changes behind an open modal is not read out. Focus goes back to More, or to the step switcher when Validate changes the step.
+- The other controls leave the drawer open. The JSON and Form data dialogs open over it and close back to it.
+- In a longer language a name breaks inside its button before the row wraps. Under 340px of row the word Step is hidden to the eye only.
+- Growing past the breakpoint closes the drawer. When a change of layout takes away the control that has focus, focus moves to the shell.
+- Editing keeps its toolbar at every width.
+
 ## Toolbar
 
 **Status: built.** Every control in the table is, and the two notes under it are about how they behave

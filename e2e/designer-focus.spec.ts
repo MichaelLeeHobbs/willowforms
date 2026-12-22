@@ -113,6 +113,25 @@ test('A11Y-VIS-05: the phone layout’s pane buttons and drawers draw the focus 
   expect(flaws(drawer)).toEqual([])
 })
 
+test('A11Y-VIS-05: the phone Preview’s row and its drawer draw the focus ring', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await page.locator('body').click({ position: { x: 2, y: 2 } })
+
+  const row = await sweep(page)
+
+  expect(labels(row)).toEqual(['Back to editing', 'More'])
+  expect(flaws(row)).toEqual([])
+
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  const drawer = await sweep(page)
+  expect(labels(drawer)).toEqual(expect.arrayContaining(['Validate', 'JSON', 'Mobile']))
+  expect(flaws(drawer)).toEqual([])
+})
+
 test('A11Y-VIS-05: Preview’s bar and data views draw the focus ring', async ({ designer }) => {
   const { page } = designer
   await page.getByRole('button', { name: 'Preview', exact: true }).click()

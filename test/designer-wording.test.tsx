@@ -314,7 +314,15 @@ describe('the designer in a language that does not exist', () => {
     )
     const { shell } = open()
     press('pane.structure')
-    expect(button(sentence('pane.close', { pane: sentence('pane.structure') }))).toBeTruthy()
+    const closeStructure = button(sentence('pane.close', { pane: sentence('pane.structure') }))
+    expect(closeStructure).toBeTruthy()
+    expectNoEnglish(shell)
+    fireEvent.click(closeStructure)
+
+    press('canvas.preview')
+    press('canvas.more')
+    expect(button(sentence('pane.close', { pane: sentence('canvas.moreControls') }))).toBeTruthy()
+    expect(button(sentence('canvas.validate'))).toBeTruthy()
     expectNoEnglish(shell)
   })
 
