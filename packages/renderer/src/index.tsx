@@ -748,8 +748,8 @@ export interface FormRendererProps {
   device?: Device | undefined
   /**
    * Never submitted. A path this does not hold quietly hides the component that reads it,
-   * and on a server also skips validating it: call `missingContext(document.root, context)`
-   * at startup, once per step's context for a form with steps.
+   * and on a server also skips validating it: `prepareDocument` refuses the form there, and
+   * `missingContext(document.root, context)` names the path here.
    */
   context?: FormContext | undefined
   navigation?: FormNavigation | undefined

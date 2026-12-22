@@ -4,7 +4,7 @@ import { MAX_CONTEXT_VALUES } from './context.js'
 import { createDocument } from './factory.js'
 import { prepareDocument } from './prepare.js'
 import type { PrepareOptions, PreparedDocument, SubmitResult } from './prepare.js'
-import type { ComponentNode, FormDocument, JsonValue, PropValue } from './types.js'
+import type { ComponentNode, Condition, FormDocument, JsonValue, PropValue } from './types.js'
 import type { Evaluator } from './validation.js'
 
 const field = (key: string, extra: Partial<ComponentNode> = {}): ComponentNode => ({
@@ -78,6 +78,59 @@ describe('prepareDocument, on a document it takes', () => {
     expect(codes(submitted)).toEqual({ city: 'required' })
   })
 
+  const onStep = (condition: Condition, child: ComponentNode): ComponentNode => ({
+    key: 'page',
+    type: 'Step',
+    props: {},
+    renderWhen: { kind: 'condition', condition },
+    children: [child],
+  })
+  const stepIs: Condition = {
+    op: 'eq',
+    left: { kind: 'context', path: 'step' },
+    right: { kind: 'literal', value: 'who' },
+  }
+
+  it.each<[string, Condition]>([
+    ['is not', { ...stepIs, op: 'ne' }],
+    ['not (is)', { op: 'not', condition: stepIs }],
+    ['is none of', { op: 'notIn', value: { kind: 'context', path: 'step' }, options: ['who'] }],
+  ])('VAL-SRV-10: checks a page shown when the step %s a listed one', (_what, condition) => {
+    const { submit } = preparedFrom(
+      documentWith(step('who', 0, [field('name')]), onStep(condition, field('city'))),
+    )
+
+    expect(codes(submit({ name: 'Ada' }))).toEqual({ city: 'required' })
+    expect(submit({ name: 'Ada', city: 'Ely' })).toEqual({
+      ok: true,
+      data: { name: 'Ada', city: 'Ely' },
+    })
+  })
+
+  it.each<[string, Condition]>([
+    ['order', { ...stepIs, op: 'gt', right: { kind: 'literal', value: 1 } }],
+    ['an answer', { ...stepIs, right: { kind: 'ref', dataKey: 'name' } }],
+    ['whether there is one', { op: 'truthy', value: { kind: 'context', path: 'step' } }],
+    ['a value inside it', { ...stepIs, left: { kind: 'context', path: 'step.id' } }],
+    ['order, inside a group', { op: 'and', conditions: [stepIs, { ...stepIs, op: 'lte' }] }],
+  ])('VAL-SRV-11: refuses a document that tells steps apart by %s', (_what, condition) => {
+    const refusal = { reason: 'unlisted-steps', components: ['page'] }
+    const page = onStep(condition, field('city'))
+    const guarded = field('page', {
+      schema: {
+        type: 'string',
+        validations: [{ key: 'required', when: { kind: 'condition', condition } }],
+      },
+    })
+
+    for (const child of [page, guarded]) {
+      expect(prepareDocument(documentWith(child), { context: { step: '' } })).toEqual({
+        ok: false,
+        refusal,
+      })
+    }
+  })
+
   it.each([
     ['null', null],
     ['a list', [{ name: 'Ada' }]],
@@ -88,7 +141,7 @@ describe('prepareDocument, on a document it takes', () => {
     })
   })
 
-  it('reports messages in the language asked for, and otherwise in the document’s own', () => {
+  it('reports messages in the language asked for, or the document’s own when it has no such one', () => {
     const document: FormDocument = {
       ...documentWith(
         field('name', {
@@ -112,7 +165,25 @@ describe('prepareDocument, on a document it takes', () => {
 
     expect(messageIn(undefined)).toBe('Your name, please.')
     expect(messageIn('fr')).toBe('Votre nom.')
-    expect(messageIn('constructor')).toBe(messageIn('de'))
+    expect(messageIn('de')).toBe('Your name, please.')
+    expect(messageIn('constructor')).toBe('Your name, please.')
+  })
+
+  it('keeps a translated limit when the language asked for is not one of the document’s', () => {
+    const document: FormDocument = {
+      ...documentWith(
+        field('start', {
+          type: 'DateField',
+          props: { min: { kind: 'i18n', key: 'earliest' } },
+          schema: { type: 'date', validations: [] },
+        }),
+      ),
+      translations: { 'en-US': { earliest: '2030-01-01' } },
+    }
+
+    const submitted = preparedFrom(document, { language: 'xx' }).submit({ start: '2020-01-01' })
+
+    expect(codes(submitted)).toEqual({ start: 'minDate' })
   })
 })
 

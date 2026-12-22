@@ -151,7 +151,7 @@ const RETIRED_NAMES = [
   },
   {
     selector: named('/choice|Choice/'),
-    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValues and the persisted \`options\` property say, and a person's selection is a pick. "Choice" is the word for text people read ${GLOSSARY}.`,
+    message: `In code an entry of a Select or Radio group is an option, as PropOption, optionValue and the persisted \`options\` property say, and a person's selection is a pick. "Choice" is the word for text people read ${GLOSSARY}.`,
   },
   {
     selector: named('/^when$/'),
@@ -476,7 +476,7 @@ export default tseslint.config(
       {
         regex: otherWillowFormsPackages('core', 'core/internal', 'renderer'),
         message:
-          'Invariant 2: the designer imports only @willowforms/core and @willowforms/renderer, by their entry files. It must not depend on a specific kit: take a Kit and a RendererKit as props instead.',
+          'Invariant 2: the designer imports only @willowforms/core, its internal entry and @willowforms/renderer, by their entry files. It must not depend on a specific kit: take a Kit and a RendererKit as props instead.',
       },
       { regex: packagesNamed(ICON_LIBRARIES), message: ICON_MESSAGE },
     ]),
@@ -489,7 +489,7 @@ export default tseslint.config(
       {
         regex: otherWillowFormsPackages('core', 'core/internal'),
         message:
-          'The renderer imports only @willowforms/core, by its entry file: a host passes it a RendererKit as a prop.',
+          'The renderer imports only @willowforms/core and its internal entry, by their entry files: a host passes it a RendererKit as a prop.',
       },
       {
         regex: packagesNamed(COMPONENT_LIBRARIES),

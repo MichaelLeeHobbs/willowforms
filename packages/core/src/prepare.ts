@@ -1,17 +1,33 @@
 import { MAX_CONTEXT_VALUES, contextValues, evaluatorKeys, missingContext } from './context.js'
 import { loadDocument } from './document.js'
 import { isRecord } from './guards.js'
+import { rulesOf } from './nodes.js'
+import { walk } from './tree.js'
 import type { StructuralError } from './tree.js'
-import type { FormContext, FormData, FormDocument, FormErrors } from './types.js'
+import type {
+  ComponentNode,
+  Condition,
+  FormContext,
+  FormData,
+  FormDocument,
+  FormErrors,
+  JsonValue,
+  Operand,
+  PropValue,
+} from './types.js'
 import { submittedAcross, validateAcross } from './validation.js'
 import type { EvalOptions, Evaluator } from './validation.js'
 
 export interface PrepareOptions {
   /** From the server's own session, never from the request. `step` is filled in per step. */
   context?: FormContext | undefined
-  /** The one the browser is given. Without it, a document that needs one is refused. */
+  /**
+   * The one the browser is given. Without it, a document that needs one is refused. An expression
+   * it throws on hides its component here too, so have it record a limit it hit, and refuse the
+   * submission: see docs/spec/08-validation.md, "One call".
+   */
   evaluate?: Evaluator | undefined
-  /** Whose error messages to report. Defaults to the document's default language. */
+  /** Whose messages, and translated limits, to use. The document's default if it has no such one. */
   language?: string | undefined
 }
 
@@ -19,6 +35,7 @@ export interface PrepareOptions {
 export type DocumentRefusal =
   | { reason: 'invalid'; errors: StructuralError[] }
   | { reason: 'too-many-steps'; limit: number }
+  | { reason: 'unlisted-steps'; components: string[] }
   | { reason: 'missing-context'; paths: string[] }
   | { reason: 'needs-evaluator'; components: string[] }
 
@@ -54,8 +71,11 @@ export function prepareDocument(value: unknown, options: PrepareOptions = {}): P
     return refused({ reason: 'too-many-steps', limit: MAX_CONTEXT_VALUES })
   }
 
+  const unlisted = componentsOnUnlistedSteps(root)
+  if (unlisted.length > 0) return refused({ reason: 'unlisted-steps', components: unlisted })
+
   const contexts: FormContext[] = steps.length
-    ? steps.map((step) => ({ ...options.context, step }))
+    ? [...steps, stepBeyond(steps)].map((step) => ({ ...options.context, step }))
     : [options.context ?? {}]
   const paths = [...new Set(contexts.flatMap((context) => missingContext(root, context)))]
   if (paths.length > 0) return refused({ reason: 'missing-context', paths })
@@ -65,10 +85,10 @@ export function prepareDocument(value: unknown, options: PrepareOptions = {}): P
     if (components.length > 0) return refused({ reason: 'needs-evaluator', components })
   }
 
-  const language = options.language ?? document.defaultLanguage
-  const messages = Object.hasOwn(document.translations, language)
-    ? document.translations[language]
-    : undefined
+  const bundleOf = (language: string): Record<string, string> | undefined =>
+    Object.hasOwn(document.translations, language) ? document.translations[language] : undefined
+  const messages =
+    bundleOf(options.language ?? document.defaultLanguage) ?? bundleOf(document.defaultLanguage)
 
   const submit = (answers: unknown): SubmitResult => {
     const data = isRecord(answers) ? (answers as FormData) : {}
@@ -81,6 +101,62 @@ export function prepareDocument(value: unknown, options: PrepareOptions = {}): P
     return kept ? { ok: true, data: kept } : { ok: false, errors }
   }
   return { ok: true, document, submit }
+}
+
+/** Stands for every step the document does not list, such as the ones a "step is not" rule shows. */
+function stepBeyond(steps: JsonValue[]): string {
+  let name = 'another step'
+  while (steps.includes(name)) name += '.'
+  return name
+}
+
+const readsInsideStep = (operand: Operand): boolean =>
+  operand.kind === 'context' && operand.path.startsWith('step.')
+
+const readsStep = (operand: Operand): boolean =>
+  readsInsideStep(operand) || (operand.kind === 'context' && operand.path === 'step')
+
+/** Whether the listed steps and one more cannot stand for every step this condition tells apart. */
+function tellsUnlistedStepsApart(condition: Condition): boolean {
+  switch (condition.op) {
+    case 'and':
+    case 'or':
+      return condition.conditions.some(tellsUnlistedStepsApart)
+    case 'not':
+      return tellsUnlistedStepsApart(condition.condition)
+    case 'in':
+    case 'notIn':
+      return readsInsideStep(condition.value)
+    case 'eq':
+    case 'ne': {
+      const sides = [condition.left, condition.right]
+      const againstLiteral = sides.some((operand) => operand.kind === 'literal')
+      return sides.some(againstLiteral ? readsInsideStep : readsStep)
+    }
+    case 'gt':
+    case 'gte':
+    case 'lt':
+    case 'lte':
+      return readsStep(condition.left) || readsStep(condition.right)
+    case 'empty':
+    case 'notEmpty':
+    case 'truthy':
+    case 'falsy':
+      return readsStep(condition.value)
+  }
+}
+
+function componentsOnUnlistedSteps(root: ComponentNode): string[] {
+  const found = (guard: PropValue | undefined): boolean =>
+    guard?.kind === 'condition' && tellsUnlistedStepsApart(guard.condition)
+
+  const keys: string[] = []
+  walk(root, (node) => {
+    if (found(node.renderWhen) || rulesOf(node).some((rule) => found(rule.when))) {
+      keys.push(node.key)
+    }
+  })
+  return keys
 }
 
 const refused = (refusal: DocumentRefusal): PreparedDocument => ({ ok: false, refusal })
@@ -99,7 +175,9 @@ function watched(evaluate: Evaluator | undefined): {
       evaluate &&
       ((...call) => {
         const result: unknown = evaluate(...call)
-        if (isRecord(result) && typeof result['then'] === 'function') promised = true
+        if (typeof (result as PromiseLike<unknown> | null | undefined)?.then === 'function') {
+          promised = true
+        }
         return result as ReturnType<Evaluator>
       }),
     assertSynchronous: () => {

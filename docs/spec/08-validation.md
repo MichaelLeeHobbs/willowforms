@@ -315,18 +315,20 @@ if (!result.ok) return respond(422, { errors: result.errors })
 await save(result.data)
 ```
 
-| `refusal.reason`  | Also holds   | What it means                                                                            |
-| ----------------- | ------------ | ---------------------------------------------------------------------------------------- |
-| `invalid`         | `errors`     | `loadDocument` refused it                                                                |
-| `too-many-steps`  | `limit`      | It names as many steps as `contextValues` can list, so some may be missing from the list |
-| `missing-context` | `paths`      | A condition reads context the server did not pass, so a question could be skipped        |
-| `needs-evaluator` | `components` | An expression decides something here and no `evaluate` was passed                        |
+| `refusal.reason`  | Also holds   | What it means                                                                                      |
+| ----------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `invalid`         | `errors`     | `loadDocument` refused it                                                                          |
+| `too-many-steps`  | `limit`      | It names as many steps as `contextValues` can list, so some may be missing from the list           |
+| `unlisted-steps`  | `components` | A condition reads `step` other than to compare it with fixed values, so the steps cannot be listed |
+| `missing-context` | `paths`      | A condition reads context the server did not pass, so a question could be skipped                  |
+| `needs-evaluator` | `components` | An expression decides something here and no `evaluate` was passed                                  |
 
-- Prepare the document for each request, with that respondent's context. Prepare it as well when it arrives, and refuse it then, so nobody fills in a form whose submit would be refused.
-- The context comes from the server's own session, never from the request. A `step` in it is ignored: every step is checked.
+- Prepare the document for each request, with that respondent's context. Prepare it as well when it arrives, and refuse it then, so nobody fills in a form whose submit would be refused. `submit` reads the document and context it was prepared with, so do not change either in between.
+- The context comes from the server's own session, never from the request. A `step` in it is ignored: every step the document lists is checked, and so is a step it does not list, for a page shown when the step is not one of them.
 - `submit` reads a body that is not an object as no answers, so a required question still refuses it.
 - `evaluate` must be synchronous ([09-actions.md](09-actions.md#a-sandbox-that-fits)). `submit` throws a `TypeError` for one that returns a promise, which would otherwise pass every custom rule.
-- `language` chooses whose messages the errors carry, and defaults to the document's own.
+- An expression that throws hides its component or drops its value, as it does in the browser, so a sandbox that throws when it hits a limit, or before it is ready, would drop a question. Have `evaluate` record that it did, and refuse the submission if it has. What an expression reads of `step` is not listed: name each step in a condition too.
+- `language` chooses whose messages and translated date limits apply. The document's default language stands in for one it has no translations for.
 
 The rest of this section is what that call does and why, for a host that composes the pieces itself. `document` below is a
 `loadDocument` result: a server takes stored and uploaded documents through the same boundary as any import.
@@ -389,6 +391,8 @@ if (Object.keys(errors).length > 0) return respond(422, { errors })
 
 const payload = submittedAcross(document.root, submitted, scopes)
 ```
+
+These scopes cover the steps the document compares with a fixed value, which are the only ones the renderer's own navigation reaches. A host that moves `step` anywhere else has pages this recipe does not check; `prepareDocument` checks them or refuses the document.
 
 Six things in that are load-bearing. The fifth, the fallback scope, fails loudly; each of the others has its own silent failure:
 

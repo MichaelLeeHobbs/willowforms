@@ -124,7 +124,7 @@ const CASES: Case[] = [
     path: fixture('renderer', 'renderer_kit', 'ts'),
     code: "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
     rule: 'no-restricted-imports',
-    says: 'The renderer imports only @willowforms/core',
+    says: 'The renderer imports only @willowforms/core and its internal entry',
   },
   {
     what: 'the renderer reaching a kit through a dynamic import',

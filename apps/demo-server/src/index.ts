@@ -124,6 +124,11 @@ function refusalBody(refusal: DocumentRefusal): Record<string, unknown> {
         error: 'This form names more steps than this server will check',
         limit: refusal.limit,
       }
+    case 'unlisted-steps':
+      return {
+        error: 'This form reads the step in a way this server cannot check',
+        components: refusal.components,
+      }
     case 'missing-context':
       return {
         error: 'This form reads context this server does not supply',
