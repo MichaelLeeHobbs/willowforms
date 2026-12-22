@@ -14,7 +14,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles'
 import rtlPlugin from '@mui/stylis-plugin-rtl'
 import type { ReactNode } from 'react'
 import { prefixer } from 'stylis'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ComponentNode, FormDocument } from '@willowforms/core'
 import { prop } from '@willowforms/core'
 import { FormRenderer } from '@willowforms/renderer'
@@ -404,4 +404,22 @@ describe('a Card', () => {
     const inside = container.querySelector('[data-fs-key="inside"]')!
     expect(getComputedStyle(inside.parentElement!).gap).toBe(gap)
   })
+})
+
+it('draws a labelled field where there is no ResizeObserver, as in jsdom', () => {
+  vi.stubGlobal('ResizeObserver', undefined)
+  try {
+    const field: ComponentNode = { key: 'name', type: 'TextField', props: { label: prop('Name') } }
+    const view = render(
+      <FormRenderer
+        document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [field] })}
+        kit={muiRendererKit}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    expect(view.getByRole('textbox', { name: 'Name' })).toBeTruthy()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

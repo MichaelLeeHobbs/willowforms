@@ -350,7 +350,6 @@ function TreeItem({
   isRoot = false,
 }: TreeItemProps): ReactNode {
   const selected = node.key === selectedKey
-  const description = describe(node)
   const children = node.children ?? []
   const drop = target?.rowKey === node.key ? target.mode : undefined
 
@@ -374,9 +373,9 @@ function TreeItem({
         }}
         onKeyDown={(e) => onTreeRowKeyDown(node, e)}
       >
-        <span className="fs-tree__key">{node.key}</span>
-        <span className="fs-tree__type" title={description}>
-          {description}
+        <span className="fs-tree__text">
+          <span className="fs-tree__key">{node.key}</span>{' '}
+          <span className="fs-tree__type">{describe(node)}</span>
         </span>
         {!isRoot && (
           <RemoveButton

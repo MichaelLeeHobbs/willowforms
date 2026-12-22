@@ -483,15 +483,17 @@
   outline-offset: -2px;
 }
 
+.fs-tree__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .fs-tree__key {
+  margin-inline-end: 4px;
   font-weight: 600;
 }
 
 .fs-tree__type {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--fs-font-size-sm);
   opacity: 0.75;
 }

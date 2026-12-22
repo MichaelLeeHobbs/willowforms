@@ -29,6 +29,7 @@ import type { CSSObject, Theme } from '@mui/material/styles'
 import { REPEATER_TEXT, SEVERITY_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
+import { LabelledField, WRAPPED_LABEL } from './LabelledField.js'
 
 import {
   isRecord,
@@ -149,13 +150,9 @@ function fieldLayout(
             inputLabel: {
               shrink: true,
               sx: {
-                position: 'static',
-                transform: 'none',
+                ...WRAPPED_LABEL,
                 fontSize: '13px',
                 lineHeight: 1.25,
-                whiteSpace: 'normal',
-                maxWidth: 'none',
-                overflow: 'visible',
               },
             },
           }
@@ -355,7 +352,7 @@ function TextFieldNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
@@ -388,8 +385,9 @@ function NumberFieldNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   const layout = fieldLayout(props, error, required, 80)
+  const Field = bool(props['inlineLabel']) ? TextField : LabelledField
   return (
-    <TextField
+    <Field
       {...nodeProps}
       id={id}
       fullWidth
@@ -464,8 +462,9 @@ function SelectNode({
   const options = Array.isArray(raw) ? raw : []
   const id = useId()
   const layout = fieldLayout(props, error, required, 120)
+  const Field = bool(props['inlineLabel']) ? TextField : LabelledField
   return (
-    <TextField
+    <Field
       {...nodeProps}
       id={id}
       select
@@ -492,7 +491,7 @@ function SelectNode({
           </MenuItem>
         )
       })}
-    </TextField>
+    </Field>
   )
 }
 
@@ -649,7 +648,7 @@ function TextAreaNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
@@ -821,12 +820,14 @@ function DatePickerNode({
   const id = useId()
   // A native date input: MUI's DatePicker needs `@mui/x-date-pickers` and a date library.
   return (
-    <TextField
+    <LabelledField
       {...nodeProps}
       id={id}
       fullWidth
       sx={FIELD_RING}
       type="date"
+      // Without this the label sits on top of the browser's date placeholder.
+      shrink
       required={required}
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
@@ -835,8 +836,6 @@ function DatePickerNode({
       helperText={message(error, str(props['helperText']))}
       slotProps={{
         formHelperText: alertWhenError(error),
-        // Without this the label sits on top of the browser's date placeholder.
-        inputLabel: { shrink: true },
         htmlInput: {
           ...requiredInput(required),
           ...(str(props['min']) ? { min: str(props['min']) } : {}),

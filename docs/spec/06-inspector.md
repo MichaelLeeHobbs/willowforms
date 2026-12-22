@@ -272,7 +272,7 @@ clears it.
 **Status: built.** A new component's key comes from its type, so a form fills with `textField2` and `textField3`. Wherever the designer lists components or answers, it shows the component's own words beside the key: its label, text or title, in the form's default language, cut to 60 characters.
 
 - A Show when or Apply when condition, Compare with, and an action's Target field read `Full name — textField`. Where fields share an answer name but show different words, only the name is shown.
-- A tree row reads the key, then `Full name · Text field`. Component to focus reads `Full name — textField · Text field`.
+- A tree row reads the key, then `Full name · Text field`, on further lines when the pane is too narrow for one. Component to focus reads `Full name — textField · Text field`.
 
 A component is called what the palette calls it, `ComponentDef.label`, in the tree and on the canvas selection frame too. Its type is shown only when the kit doesn't declare it.
 

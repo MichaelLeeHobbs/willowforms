@@ -425,6 +425,10 @@ condition hides and preview does not. See
 
 Paging partitions a form along an axis the data model does not have, while repetition adds a coordinate to every path beneath it. Across six form libraries, four needed a breaking change to their row addressing after shipping and none needed one to add pages. Steps here name, address and store no value, so they give rows nothing to inherit. Steps, the key grammar ([12-api.md](12-api.md#keys)) and repeated scope were built in that order, so row addresses were layered on a key grammar that already existed.
 
+### Long field labels
+
+Both kits show the whole of a field's label, however narrow the field. The HTML kit draws the label above the field, where it wraps. The Material UI kit floats it inside, as Material UI does, where it can only be one line, so a label too long for that is drawn above the field and wraps. It floats again once the field is wide enough. A form rendered on a server starts with every label floating, because only a browser can measure it.
+
 ### Inline field labels
 
 NumberField and Select offer **Inline label** and **Input width** on the Style tab. Inline labels sit beside their controls; the input uses the configured pixel width while the label uses the remaining space and may wrap. Width defaults to 80px for numbers and 120px for selects, with a 40px minimum. Helper text and errors occupy a separate row beneath the field. Labels remain visible and programmatically associated, and errors retain their accessible descriptions and announcement behavior. The default remains the kit's existing label layout. These properties travel with the form document and work in both kits.

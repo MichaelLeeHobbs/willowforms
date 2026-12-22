@@ -146,6 +146,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-TREE-15 | The system shall not remove, move or duplicate the form's root.                                                                      | P1  | Test   | Accepted |
 | BUILD-TREE-16 | The system shall refuse an addition, move or duplicate that would nest components more than 500 deep.                                | P2  | Test   | Proposed |
 | BUILD-TREE-17 | The system shall show on each tree row, beside the key, the words on the component and the name the palette gives it.                | P2  | Test   | Proposed |
+| BUILD-TREE-18 | The system shall show the whole of what a tree row says, on further lines when the pane is too narrow for one.                       | P2  | Test   | Proposed |
 
 - BUILD-TREE-01: source: docs/spec/04-shell.md "Tabbed left pane"; docs/spec/05-canvas.md "A conditional component on the canvas" (a hidden node "is a row here"); docs/accessibility.md "Screen readers".
 - BUILD-TREE-02, BUILD-TREE-03, BUILD-TREE-04: source: docs/accessibility.md "Keyboard"; e2e/keyboard.spec.ts "arrows walk the tree and step into containers" and "Home and End reach the ends"; packages/designer/src/keyboard.test.ts "focusTarget".
@@ -154,6 +155,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-TREE-07, BUILD-TREE-08, BUILD-TREE-09: source: docs/accessibility.md "Keyboard"; e2e/keyboard.spec.ts "Alt with the arrows reorders a component" and "Alt with the arrows moves a component in and out of a container"; packages/designer/src/keyboard.test.ts "moveTarget".
 - BUILD-TREE-10: source: docs/spec/04-shell.md "The live region" ("refused moves"); e2e/keyboard.spec.ts "a move that cannot happen is announced rather than ignored"; packages/designer/src/keyboard.test.ts "refuses to move right into a sibling that takes no children". How the refusal is announced belongs to `A11Y`.
 - BUILD-TREE-11, BUILD-TREE-12: source: docs/accessibility.md "Keyboard"; docs/spec/04-shell.md "Known conflict"; e2e/keyboard.spec.ts "Delete removes once, and one undo brings it back".
+- BUILD-TREE-18: source: issue 765; docs/spec/06-inspector.md "Naming a component"; e2e/cut-text.spec.ts "BUILD-TREE-18: a tree row shows all of its text, with wider text spacing too". What a row says is `BUILD-TREE-17`, which shortens a long text to 60 characters.
 - BUILD-TREE-17: source: issues 705 and 708, where five rows read textField, textField2 and so on; docs/spec/06-inspector.md "Naming a component"; packages/designer/src/panels/Tree.test.tsx "what a row says".
 - BUILD-TREE-13: source: docs/spec/04-shell.md "Keyboard"; docs/spec/05-canvas.md "Selection toolbar"; e2e/keyboard.spec.ts "Control+D duplicates a component beside itself and focuses the copy". Where focus goes afterwards belongs to `A11Y`.
 - BUILD-TREE-14: source: e2e/remove-buttons.spec.ts "a Remove button makes no tree row taller, and stays inside its row"; packages/designer/src/panels/Tree.tsx. Tests and code are the only source.

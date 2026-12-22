@@ -485,7 +485,7 @@ down.
 | `URL.canParse`         | The `url` validation rule, in core                              |
 | `<dialog>.showModal()` | The JSON and form-data dialogs and the narrow-layout drawers    |
 | `CSS.escape`           | Selecting a node by key                                         |
-| `ResizeObserver`       | The selection frame, pane resizing and the narrow-layout switch |
+| `ResizeObserver`       | The selection frame, pane resizing and the narrow-layout switch; the Material UI kit's long field labels, which stay floating without it |
 
 `URL.canParse` sets the browser floor: Chrome 120, Safari 17. The other browser APIs listed are older, and every supported Node has `URL.canParse`. In practice the baseline is the browsers shipping at the end of 2023, and a consumer who needs to go further back needs a polyfill for one function.
 
