@@ -11,12 +11,12 @@ import type {
   PropOption,
 } from '@willowforms/core'
 
-import type { RenameResult } from '../store.js'
 import { focusAfter } from '../focus.js'
 import { DraftInput } from './DraftInput.js'
+import type { DraftResult } from './DraftInput.js'
 import { ownText, withText } from './names.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
-import { WordOption } from '../words/Say.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
 import type { Word } from '../words/words.js'
 
@@ -70,7 +70,7 @@ export function ActionFields({
     }
     onChange({ ...action, params: next })
   }
-  const text = (name: string, label: string, optional = false): ReactNode => (
+  const text = (name: string, label: Word, optional = false): ReactNode => (
     <DraftValue
       label={label}
       value={typeof params[name] === 'string' ? params[name] : ''}
@@ -86,7 +86,7 @@ export function ActionFields({
       return (
         <>
           <label>
-            Target field
+            <Say word={word('targetField.label')} />
             <select
               value={target?.address ?? address}
               disabled={targetLocked}
@@ -98,8 +98,13 @@ export function ActionFields({
                 })
               }
             >
-              <option value="">Choose a field…</option>
-              {!target && address && <option value={address}>Unavailable field — {address}</option>}
+              <WordOption value="" word={word('targetField.none')} />
+              {!target && address && (
+                <WordOption
+                  value={address}
+                  word={word('targetField.unavailable', { field: address })}
+                />
+              )}
               {targets.map((entry) => (
                 <option key={entry.address} value={entry.address}>
                   {withText(entry.address, entry.text)}
@@ -109,15 +114,18 @@ export function ActionFields({
           </label>
           {targetLocked && (
             <p id={targetNoteId} className="fs-rules__note">
-              Another target would clear the value, which is JSON, and editing that is turned off
-              here.
+              <Say word={word('targetField.locked')} />
             </p>
           )}
           {target &&
             indices.map((index, at) => (
               <DraftValue
                 key={at}
-                label={`Row number${indices.length > 1 ? ' (level ' + String(at + 1) + ')' : ''}`}
+                label={
+                  indices.length > 1
+                    ? word('targetField.rowAtLevel', { number: at + 1 })
+                    : word('targetField.row')
+                }
                 kind="number"
                 value={index + 1}
                 min={1}
@@ -136,12 +144,13 @@ export function ActionFields({
             ))}
           {indices.length > 0 && (
             <p className="fs-rules__note">
-              Targets a specific row, counted from 1. The website that shows the form decides how to
-              handle a row that does not exist.
+              <Say word={word('targetField.rowHint')} />
             </p>
           )}
           {!targets.length && (
-            <p className="fs-rules__note">Add a field to the form to choose a target.</p>
+            <p className="fs-rules__note">
+              <Say word={word('targetField.noFields')} />
+            </p>
           )}
           {action.name === 'setValue' && target && (
             <ValueField
@@ -161,11 +170,14 @@ export function ActionFields({
       const key = typeof params['nodeKey'] === 'string' ? params['nodeKey'] : ''
       return (
         <label>
-          Component to focus
+          <Say word={word('targetComponent.label')} />
           <select value={key} onChange={(e) => write({ nodeKey: e.target.value })}>
-            <option value="">Choose a component…</option>
+            <WordOption value="" word={word('targetComponent.none')} />
             {key && !nodes.some((node) => node.key === key) && (
-              <option value={key}>Unavailable component — {key}</option>
+              <WordOption
+                value={key}
+                word={word('targetComponent.unavailable', { component: key })}
+              />
             )}
             {nodes.map((node) => (
               <option key={node.key} value={node.key}>
@@ -180,7 +192,7 @@ export function ActionFields({
     case 'announce':
       return (
         <DraftValue
-          label="Message"
+          label={word('announcement.message')}
           value={typeof params['message'] === 'string' ? params['message'] : ''}
           kind="string"
           language={document.defaultLanguage}
@@ -190,23 +202,25 @@ export function ActionFields({
     case 'setContext':
       return (
         <>
-          {text('path', 'Website value name')}
+          {text('path', word('websiteValue.name'))}
           <p className="fs-rules__note">
-            The website that shows the form decides which names exist.
+            <Say word={word('websiteValue.hint')} />
           </p>
           <ValueField value={params['value'] ?? null} onChange={(value) => write({ value })} />
         </>
       )
     case 'validate':
-      return text('scope', 'Validation scope (optional)', true)
+      return text('scope', word('validation.scope'), true)
     case 'emit':
       return (
         <>
-          {text('event', 'Event name')}
+          {text('event', word('customEvent.name'))}
           <details>
-            <summary>Event payload (optional)</summary>
+            <summary>
+              <Say word={word('customEvent.payloadHeading')} />
+            </summary>
             <ValueField
-              label="Payload"
+              names={PAYLOAD}
               value={params['payload'] ?? null}
               // Core sends a stored null: a cleared payload is no payload.
               onChange={(value) => write({ payload: value ?? undefined })}
@@ -215,7 +229,7 @@ export function ActionFields({
         </>
       )
     case 'halt':
-      return text('reason', 'Reason (optional)', true)
+      return text('reason', word('stop.reason'), true)
     default:
       return null
   }
@@ -288,13 +302,31 @@ const VALUE_TYPES: Record<string, { label: Word; start: JsonValue }> = {
   object: { label: word('valueType.group'), start: {} },
 }
 
+/** What the value editor calls the value it holds. */
+interface ValueNames {
+  value: Word
+  type: Word
+  clear: Word
+}
+
+const VALUE: ValueNames = {
+  value: word('actionValue.value'),
+  type: word('actionValue.valueType'),
+  clear: word('actionValue.clearValue'),
+}
+const PAYLOAD: ValueNames = {
+  value: word('actionValue.payload'),
+  type: word('actionValue.payloadType'),
+  clear: word('actionValue.clearPayload'),
+}
+
 function ValueTypePicker({
   label,
   chosen,
   locked,
   onPick,
 }: {
-  label: string
+  label: Word
   chosen: string
   locked: boolean
   onPick: (type: string) => void
@@ -305,7 +337,7 @@ function ValueTypePicker({
   )
   return (
     <label>
-      {label} type
+      <Say word={label} />
       <select value={chosen} disabled={locked} onChange={(e) => onPick(e.target.value)}>
         {offered.map(([type, { label: name }]) => (
           <WordOption key={type} value={type} word={name} />
@@ -316,7 +348,7 @@ function ValueTypePicker({
 }
 
 interface ValueProps {
-  label: string
+  label: Word
   value: JsonValue
   onChange: (value: JsonValue) => void
 }
@@ -327,22 +359,25 @@ function OptionSelect({
   options,
   onChange,
 }: ValueProps & { options: PropOption[] }): ReactNode {
+  const { say } = useWording()
   const optionIndex = optionIndexOf(options, value)
   return (
     <label>
-      {label}
+      <Say word={label} />
       <select
-        aria-label={label}
+        aria-label={say(label)}
         value={value === null ? '' : optionIndex < 0 ? 'unknown' : String(optionIndex)}
         onChange={(e) =>
           onChange(e.target.value === '' ? null : options[Number(e.target.value)]!.value)
         }
       >
-        <option value="">No value</option>
+        <WordOption value="" word={word('actionValue.none')} />
         {value !== null && optionIndex < 0 && (
-          <option value="unknown" disabled>
-            Current value: {JSON.stringify(value)}
-          </option>
+          <WordOption
+            value="unknown"
+            disabled
+            word={word('actionValue.current', { value: JSON.stringify(value) })}
+          />
         )}
         {options.map((option, index) => (
           <option key={index} value={String(index)}>
@@ -355,21 +390,24 @@ function OptionSelect({
 }
 
 function BooleanValue({ label, value, onChange }: ValueProps): ReactNode {
+  const { say } = useWording()
   return (
     <label>
-      {label}
+      <Say word={label} />
       <select
-        aria-label={label}
+        aria-label={say(label)}
         value={value === null ? '' : typeof value === 'boolean' ? String(value) : 'unknown'}
         onChange={(e) => onChange(e.target.value === '' ? null : e.target.value === 'true')}
       >
-        <option value="">No value</option>
-        <option value="true">Yes</option>
-        <option value="false">No</option>
+        <WordOption value="" word={word('actionValue.none')} />
+        <WordOption value="true" word={word('answer.yes')} />
+        <WordOption value="false" word={word('answer.no')} />
         {value !== null && typeof value !== 'boolean' && (
-          <option value="unknown" disabled>
-            Current value: {JSON.stringify(value)}
-          </option>
+          <WordOption
+            value="unknown"
+            disabled
+            word={word('actionValue.current', { value: JSON.stringify(value) })}
+          />
         )}
       </select>
     </label>
@@ -377,13 +415,13 @@ function BooleanValue({ label, value, onChange }: ValueProps): ReactNode {
 }
 
 function ValueField({
-  label = 'Value',
+  names = VALUE,
   kind,
   value,
   options = [],
   onChange,
 }: {
-  label?: string
+  names?: ValueNames
   kind?: string
   value: JsonValue
   options?: PropOption[]
@@ -396,6 +434,7 @@ function ValueField({
     setSeenType(inferred)
     setChosen(inferred)
   }
+  const label = names.value
   const type = kind ?? chosen
   const rawEditing = useContext(RawEditing)
   const locked = useLocked(value, options)
@@ -403,7 +442,7 @@ function ValueField({
     <>
       {!kind && (
         <ValueTypePicker
-          label={label}
+          label={names.type}
           chosen={chosen}
           locked={locked}
           onPick={(type) => {
@@ -420,8 +459,13 @@ function ValueField({
         <BooleanValue label={label} value={value} onChange={onChange} />
       ) : isJsonKind(type) && !rawEditing ? (
         <p className="fs-rules__note">
-          {value !== null && 'Current value: ' + JSON.stringify(value) + '. '}A list or object is
-          entered as JSON, and editing that is turned off here.
+          <Say
+            word={
+              value === null
+                ? word('actionValue.jsonOff')
+                : word('actionValue.jsonOffWithValue', { value: JSON.stringify(value) })
+            }
+          />
         </p>
       ) : (
         <DraftValue label={label} value={value} kind={type} onChange={onChange} />
@@ -438,11 +482,37 @@ function ValueField({
             )
           }}
         >
-          Clear {label.toLowerCase()}
+          <Say word={names.clear} />
         </button>
       )}
     </>
   )
+}
+
+function notANumber(
+  value: number,
+  {
+    min,
+    max,
+    integer,
+  }: { min?: number | undefined; max?: number | undefined; integer?: boolean | undefined },
+): Word | undefined {
+  if (min !== undefined && value < min) return word('actionValue.tooSmall', { limit: min })
+  if (max !== undefined && value > max) return word('actionValue.tooLarge', { limit: max })
+  if (integer ? Number.isInteger(value) : Number.isFinite(value)) return undefined
+  return word(integer ? 'actionValue.notWhole' : 'actionValue.notNumber')
+}
+
+function readJson(draft: string, isList: boolean): { value: JsonValue } | { reason: Word } {
+  let value: JsonValue
+  try {
+    value = JSON.parse(draft) as JsonValue
+  } catch {
+    return { reason: word(isList ? 'actionValue.notJsonList' : 'actionValue.notJsonObject') }
+  }
+  return value === null || (isList ? Array.isArray(value) : isRecord(value))
+    ? { value }
+    : { reason: word(isList ? 'actionValue.notList' : 'actionValue.notObject') }
 }
 
 function DraftValue({
@@ -456,7 +526,7 @@ function DraftValue({
   readOnly,
   language,
 }: {
-  label: string
+  label: Word
   value: JsonValue
   kind: string
   onChange: (value: JsonValue) => void
@@ -467,8 +537,10 @@ function DraftValue({
   /** The language the value is written in, for the form's own words. */
   language?: string
 }): ReactNode {
+  const { attrs, say } = useWording()
   const id = useId()
   const json = isJsonKind(kind)
+  const name = json ? word('actionValue.asJson', { value: label }) : label
   const serialized = json
     ? JSON.stringify(value, null, 2)
     : value === null
@@ -476,50 +548,38 @@ function DraftValue({
       : typeof value === 'object'
         ? JSON.stringify(value)
         : String(value)
-  const commit = (draft: string, { badInput }: { badInput: boolean }): RenameResult => {
-    if (badInput) return { ok: false, reason: 'Enter a valid number.' }
-    try {
-      let next: JsonValue
-      if (json) {
-        try {
-          next = JSON.parse(draft) as JsonValue
-        } catch {
-          throw new Error(
-            kind === 'array' ? 'Enter a valid JSON list.' : 'Enter a valid JSON object.',
-          )
-        }
-      } else {
-        next = kind === 'number' ? (draft === '' ? null : Number(draft)) : draft
-      }
-      if (kind === 'number') {
-        if (typeof next === 'number' && min !== undefined && next < min)
-          throw new Error('Enter a valid number of at least ' + String(min) + '.')
-        if (typeof next === 'number' && max !== undefined && next > max)
-          throw new Error('Enter a valid number of at most ' + String(max) + '.')
-        if (
-          (next !== null && (typeof next !== 'number' || !Number.isFinite(next))) ||
-          (integer && (typeof next !== 'number' || !Number.isInteger(next)))
-        )
-          throw new Error(integer ? 'Enter a whole number.' : 'Enter a valid number.')
-      }
-      if (json && next !== null && (kind === 'array' ? !Array.isArray(next) : !isRecord(next)))
-        throw new Error(kind === 'array' ? 'Enter a JSON list.' : 'Enter a JSON object.')
-      onChange(next)
+  const commit = (draft: string, { badInput }: { badInput: boolean }): DraftResult => {
+    if (badInput) return { ok: false, reason: word('actionValue.notNumber') }
+    if (json) {
+      const read = readJson(draft, kind === 'array')
+      if ('reason' in read) return { ok: false, reason: read.reason }
+      onChange(read.value)
       return { ok: true }
-    } catch (problem) {
-      return {
-        ok: false,
-        reason: problem instanceof Error ? problem.message : 'Enter valid JSON.',
-      }
     }
+    if (kind !== 'number') {
+      onChange(draft)
+      return { ok: true }
+    }
+    if (draft === '') {
+      if (integer) return { ok: false, reason: word('actionValue.notWhole') }
+      onChange(null)
+      return { ok: true }
+    }
+    const reason = notANumber(Number(draft), { min, max, integer })
+    if (reason) return { ok: false, reason }
+    onChange(Number(draft))
+    return { ok: true }
   }
+  // Text in the box is the author's, which the mark of a missing word would cover.
+  const named =
+    kind === 'number' || serialized === ''
+      ? attrs({ 'aria-label': name })
+      : { 'aria-label': say(name) }
   const shared = {
     id,
     value: serialized,
     // An `aria-label` is read in its element's own language, so a field with one is named by its label alone.
-    ...(language === undefined
-      ? { 'aria-label': label + (json ? ' (JSON)' : '') }
-      : { lang: language }),
+    ...(language === undefined ? named : { lang: language }),
     keepRefused: true,
     readOnly,
     hintId: readOnly ? id + '-read-only' : undefined,
@@ -528,8 +588,7 @@ function DraftValue({
   return (
     <>
       <label>
-        {label}
-        {json ? ' (JSON)' : ''}
+        <Say word={name} />
         {json || kind === 'multiline' ? (
           <DraftInput {...shared} className={json ? 'fs-code__area' : undefined} rows={4} />
         ) : (

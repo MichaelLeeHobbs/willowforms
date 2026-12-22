@@ -346,18 +346,9 @@ const INTERFACE_TEXT = {
 }
 
 /** Panels whose words have not moved to the table yet (issue 801). Only ever remove a line. */
-const WORDS_NOT_MOVED = [
-  'ActionFields',
-  'Actions',
-  'Canvas',
-  'FormSettings',
-  'FriendlyStyle',
-  'ParamsInput',
-  'PreviewData',
-  'SelectionLayer',
-  'StyleTab',
-  'names',
-].map((name) => `packages/designer/src/panels/${name}.{ts,tsx}`)
+const WORDS_NOT_MOVED = ['Canvas', 'PreviewData', 'SelectionLayer'].map(
+  (name) => `packages/designer/src/panels/${name}.{ts,tsx}`,
+)
 
 const KIT_PROP_HELPERS = {
   selector: declaresAtModuleScope([
@@ -686,7 +677,14 @@ export default tseslint.config(
       'vitest/expect-expect': [
         'error',
         {
-          assertFunctionNames: ['expect', 'expectTypeOf', 'expectNoEnglish', 'expectInspected'],
+          assertFunctionNames: [
+            'expect',
+            'expectTypeOf',
+            'expectNoEnglish',
+            'expectInspected',
+            'expectActing',
+            'expectStyled',
+          ],
         },
       ],
       '@typescript-eslint/no-non-null-assertion': 'off',
