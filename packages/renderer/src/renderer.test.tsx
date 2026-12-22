@@ -566,10 +566,10 @@ describe('two forms on one page', () => {
   it('contains a styled form by a rule in the same sheet, and leaves an unstyled one alone', () => {
     const { container } = render(
       <>
-        <FormRenderer document={styled()} kit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
         <FormRenderer
           document={documentOf([field('email')])}
-          kit={kit}
+          rendererKit={kit}
           data={{}}
           onChange={() => undefined}
         />
@@ -591,7 +591,7 @@ describe('two forms on one page', () => {
   it('keeps a field in place when the form gains its first styling', () => {
     const plain = documentOf([field('email')])
     const drawn = (document: FormDocument): ReactNode => (
-      <FormRenderer document={document} kit={kit} data={{}} onChange={() => undefined} />
+      <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />
     )
     const { container, rerender } = render(drawn(plain))
     const before = container.querySelector('[data-fs-key="email"]')
