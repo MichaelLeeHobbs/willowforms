@@ -216,6 +216,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The suite imports the packages' built output.
+      - name: Build
+        run: pnpm build
+
       # `--with-deps`: the runner image lacks libraries WebKit needs.
       - name: Install the browser
         run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
