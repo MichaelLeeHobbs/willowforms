@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDocument, indexKit, instantiate } from '@willowforms/core'
-import type { FormDocument, Kit } from '@willowforms/core'
+import { MAX_TREE_DEPTH, createDocument, indexKit, instantiate } from '@willowforms/core'
+import type { ComponentNode, FormDocument, Kit } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { Designer } from '../packages/designer/src/Designer.js'
+import { wouldNestTooDeep } from '../packages/designer/src/nesting.js'
 
 const broken: Kit = {
   ...htmlKit,
@@ -182,5 +183,105 @@ describe("WORK-SHELL-10: a kit's defaultRenderWhen that throws when a component 
     fireEvent.click(dismiss)
 
     expect(document.activeElement).toBe(shell)
+  })
+})
+
+describe('WORK-SHELL-15: an edit that would nest the form too deep', () => {
+  /**
+   * `full` is a container at the limit, so nothing fits inside it, and `next` is beside it. `pair`
+   * is beside their container, which has room for `pair` but not for what `pair` holds.
+   */
+  const atLimit = (): FormDocument => {
+    const pair: ComponentNode = {
+      key: 'pair',
+      type: 'Box',
+      props: {},
+      children: [{ key: 'held', type: 'Box', props: {}, children: [] }],
+    }
+    let below: ComponentNode[] = [
+      { key: 'full', type: 'Box', props: {}, children: [] },
+      { key: 'next', type: 'TextField', props: {}, schema: { type: 'string', validations: [] } },
+    ]
+    for (let depth = MAX_TREE_DEPTH - 1; depth > 0; depth -= 1) {
+      const level = { key: 'level' + String(depth), type: 'Box', props: {}, children: below }
+      below = depth === MAX_TREE_DEPTH - 1 ? [level, pair] : [level]
+    }
+    const document = createDocument('Deep', 'deep')
+    document.root.children = below
+    return document
+  }
+
+  const openWith = (document: FormDocument): Harness => {
+    let latest = document
+    const { container } = render(
+      <Designer
+        initialDocument={document}
+        kit={htmlKit}
+        rendererKit={htmlRendererKit}
+        onChange={(next) => {
+          latest = next
+        }}
+      />,
+    )
+    const shell = container.querySelector<HTMLElement>('.fs-shell')
+    if (!shell) throw new Error('no shell')
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+    return { shell, latest: () => latest }
+  }
+
+  const row = (shell: HTMLElement, key: string): HTMLElement => {
+    const found = shell.querySelector<HTMLElement>(`[data-fs-tree-row="${key}"]`)
+    if (!found) throw new Error('no row ' + key)
+    return found
+  }
+
+  const limit = 'a form can nest at most ' + String(MAX_TREE_DEPTH) + ' components deep.'
+
+  it('says so when a component is added, and clears once one fits', () => {
+    const { shell, latest } = openWith(atLimit())
+    const before = latest()
+    fireEvent.click(row(shell, 'full'))
+
+    fireEvent.click(within(palette()).getByRole('button', { name: 'Text field' }))
+    expect(alertIn(shell)?.textContent).toBe('Text field could not be added: ' + limit)
+    expect(latest()).toBe(before)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+    fireEvent.click(row(shell, 'level1'))
+    fireEvent.click(within(palette()).getByRole('button', { name: 'Text field' }))
+    expect(alertIn(shell)).toBeNull()
+    expect(latest()).not.toBe(before)
+  })
+
+  // `next` itself would be too deep; `pair` would fit, and only what it holds would not.
+  it.each(['next', 'pair'])('says so when %s is moved', (key) => {
+    const { shell, latest } = openWith(atLimit())
+    const before = latest()
+
+    fireEvent.keyDown(row(shell, key), { key: 'ArrowRight', altKey: true })
+
+    expect(alertIn(shell)?.textContent).toBe(key + ' could not be moved: ' + limit)
+    expect(latest()).toBe(before)
+  })
+
+  it('is not the reason a form whose root holds no components takes none', () => {
+    const document = createDocument('Bare', 'bare')
+    delete document.root.children
+    const { shell, latest } = openWith(document)
+
+    fireEvent.click(within(palette()).getByRole('button', { name: 'Text field' }))
+
+    expect(alertIn(shell)?.textContent).toBe(
+      'Text field could not be added: the form itself holds no components.',
+    )
+    expect(latest()).toBe(document)
+  })
+
+  it('is not the reason a component stays in the place it already holds', () => {
+    const { root } = atLimit()
+    const parent = 'level' + String(MAX_TREE_DEPTH - 1)
+    expect(wouldNestTooDeep(root, 'next', 'full')).toBe(true)
+    expect(wouldNestTooDeep(root, 'next', parent)).toBe(false)
+    expect(wouldNestTooDeep(root, parent, 'full')).toBe(false)
   })
 })
