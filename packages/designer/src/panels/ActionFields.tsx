@@ -14,8 +14,11 @@ import type {
 import type { RenameResult } from '../store.js'
 import { focusAfter } from '../focus.js'
 import { DraftInput } from './DraftInput.js'
-import { FIELD_TYPE_NAMES, ownText, withText } from './names.js'
+import { ownText, withText } from './names.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
+import { WordOption } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
 interface Target {
   address: string
@@ -277,12 +280,12 @@ const optionIndexOf = (options: PropOption[], value: JsonValue): number =>
   options.findIndex((option) => JSON.stringify(option.value) === JSON.stringify(value))
 
 /** The types an untyped value can take, with what each starts from. */
-const VALUE_TYPES: Record<string, { label: string; start: JsonValue }> = {
-  string: { label: FIELD_TYPE_NAMES.string, start: '' },
-  number: { label: FIELD_TYPE_NAMES.number, start: 0 },
-  boolean: { label: FIELD_TYPE_NAMES.boolean, start: false },
-  array: { label: FIELD_TYPE_NAMES.array + ' (JSON)', start: [] },
-  object: { label: FIELD_TYPE_NAMES.object + ' (JSON)', start: {} },
+const VALUE_TYPES: Record<string, { label: Word; start: JsonValue }> = {
+  string: { label: word('valueType.text'), start: '' },
+  number: { label: word('valueType.number'), start: 0 },
+  boolean: { label: word('valueType.yesNo'), start: false },
+  array: { label: word('valueType.list'), start: [] },
+  object: { label: word('valueType.group'), start: {} },
 }
 
 function ValueTypePicker({
@@ -304,10 +307,8 @@ function ValueTypePicker({
     <label>
       {label} type
       <select value={chosen} disabled={locked} onChange={(e) => onPick(e.target.value)}>
-        {offered.map(([type, { label: text }]) => (
-          <option key={type} value={type}>
-            {text}
-          </option>
+        {offered.map(([type, { label: name }]) => (
+          <WordOption key={type} value={type} word={name} />
         ))}
       </select>
     </label>

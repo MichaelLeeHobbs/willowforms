@@ -28,7 +28,12 @@ export interface Word {
 }
 
 /** A value that is itself interface text is passed as a `Word`, so that it is translated and marked. */
-type Fill = string | number | Word
+type Fill = string | number | Word | Listed
+
+/** Several names, joined as the language joins a list. */
+export interface Listed {
+  readonly allOf: readonly (string | Word)[]
+}
 
 /** Interface text, the author's or the kit's own text, or a run of both. */
 export type Message = string | Word | readonly (string | Word)[]
@@ -107,6 +112,18 @@ function templateOf(entry: unknown, plurals: Intl.PluralRules, count: unknown): 
 
 const ENGLISH_PLURALS = pluralsOf('en')
 
+/** Where `Intl` has no list rules for the language, commas alone: a borrowed "and" would be English. */
+function listFormatOf(language: string): Intl.ListFormat {
+  // `en-GB` writes no comma before the last "and".
+  const wanted = language === 'en' ? 'en-GB' : language
+  try {
+    if (Intl.ListFormat.supportedLocalesOf(wanted).length > 0) return new Intl.ListFormat(wanted)
+  } catch {
+    // Not a language tag.
+  }
+  return new Intl.ListFormat('en-GB', { type: 'unit' })
+}
+
 export function wordingOf({ language, words }: DesignerWording): Wording {
   const plurals = pluralsOf(language)
   const fallback = isEnglish(language) ? language : 'en'
@@ -127,13 +144,23 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
       : { template: own, language }
   }
 
-  const partsOf = ({ values }: Word, template: string): Part[] =>
+  const valueParts = (name: string, value: Fill, used: string): Part[] => {
+    if (typeof value === 'number') return [{ name, value: String(value) }]
+    if (typeof value === 'string' || isWord(value)) return [{ name, value }]
+    const { allOf } = value
+    return listFormatOf(used)
+      .formatToParts(allOf.map((_, at) => String(at)))
+      .map((part) =>
+        part.type === 'element' ? { name, value: allOf[Number(part.value)] ?? '' } : part.value,
+      )
+  }
+
+  const partsOf = ({ values }: Word, template: string, used: string): Part[] =>
     // A name with no value stays as written, as in `fillText`, so a translator's typo shows.
-    template.split(/\{(\w+)\}/).map((piece, at) => {
-      if (at % 2 === 0) return piece
+    template.split(/\{(\w+)\}/).flatMap((piece, at): Part[] => {
+      if (at % 2 === 0) return [piece]
       const value = Object.hasOwn(values, piece) ? values[piece] : undefined
-      if (value === undefined) return '{' + piece + '}'
-      return { name: piece, value: typeof value === 'number' ? String(value) : value }
+      return value === undefined ? ['{' + piece + '}'] : valueParts(piece, value, used)
     })
 
   const isolate = (parts: Part[]): Part[] =>
@@ -143,7 +170,7 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
 
   const sentence = (word: Word, inEnglish = false): Sentence => {
     const { template, language: used } = read(word, inEnglish)
-    const parts = partsOf(word, template)
+    const parts = partsOf(word, template, used)
     return { parts: rightToLeft && used === language ? isolate(parts) : parts, language: used }
   }
 
@@ -174,7 +201,10 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
     directionOf: (used) => (rightToLeft && used === language ? 'rtl' : 'ltr'),
     sentence: (word) => sentence(word),
     say: (message) => sayIn(message, false),
-    textForForm: (word) => plain(partsOf(word, read(word).template), false),
+    textForForm: (word) => {
+      const { template, language: used } = read(word)
+      return plain(partsOf(word, template, used), false)
+    },
     attrs: (given) => {
       const inEnglish = Object.values(given)
         .flatMap(wordsIn)
@@ -190,6 +220,6 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
   } as Wording
 }
 
-export const isWord = (message: Exclude<Message, string>): message is Word => 'key' in message
+export const isWord = (value: object): value is Word => 'key' in value
 
 export const ENGLISH_WORDING = wordingOf({ language: 'en', words: {} })

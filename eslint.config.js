@@ -349,26 +349,15 @@ const INTERFACE_TEXT = {
 const WORDS_NOT_MOVED = [
   'ActionFields',
   'Actions',
-  'Binding',
   'Canvas',
-  'ConditionEditor',
   'DocumentDialog',
-  'EvaluatorNote',
   'FormSettings',
   'FriendlyStyle',
-  'GuardRow',
-  'ImageSource',
-  'Inspector',
-  'ListLabelTranslations',
-  'OptionsEditor',
   'ParamsInput',
   'PreviewData',
-  'Properties',
-  'Rules',
   'SelectionLayer',
   'StyleTab',
   'names',
-  'rawEditing',
 ].map((name) => `packages/designer/src/panels/${name}.{ts,tsx}`)
 
 const KIT_PROP_HELPERS = {
@@ -695,7 +684,12 @@ export default tseslint.config(
       // the jest-shaped default rule rejects.
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
       // `pnpm typecheck` is what runs an expectTypeOf.
-      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectTypeOf'] }],
+      'vitest/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: ['expect', 'expectTypeOf', 'expectNoEnglish', 'expectInspected'],
+        },
+      ],
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

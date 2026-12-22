@@ -41,6 +41,10 @@ import { InLanguage } from './InLanguage.js'
 import { heldAsJson, RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, freshKey, keysInUse, textFor } from './translations.js'
 import type { DesignerApi, RenameResult } from '../store.js'
+import { kitLanguage } from '../language.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { isEnglish, word } from '../words/words.js'
+import type { Message, Word } from '../words/words.js'
 
 export interface PropertiesProps {
   api: DesignerApi
@@ -48,17 +52,21 @@ export interface PropertiesProps {
 }
 
 export function Properties({ api, kit }: PropertiesProps): ReactNode {
+  const { language: interfaceLanguage } = useWording()
   const node = api.selectedNode
 
   if (!node) {
     return (
       <section className="fs-properties">
-        <p className="fs-empty">Select a component on the canvas to edit its properties.</p>
+        <p className="fs-empty">
+          <Say word={word('properties.noSelection')} />
+        </p>
       </section>
     )
   }
 
   const def = indexKit(kit).get(node.type)
+  const nameLanguage = kitLanguage(kit, interfaceLanguage)
   const props = def?.props ?? []
   const main = props.filter((prop) => (prop.section ?? 'main') === 'main')
   const advanced = props.filter((prop) => prop.section === 'advanced')
@@ -67,7 +75,7 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
   return (
     <section className="fs-properties">
-      <h2 className="fs-panel__heading" lang={def && kit.language}>
+      <h2 className="fs-panel__heading" lang={def && nameLanguage}>
         {def?.label ?? node.type}
       </h2>
 
@@ -85,18 +93,22 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
 
       <GuardRow
         key={node.key + ':renderWhen'}
-        label="Show when"
-        subject="Show when"
-        unrecognised="Always (unrecognised rule)"
-        expressionLabel="Show when"
-        withoutEvaluator="it resolves to nothing, which hides the component."
+        label={word('showWhen.label')}
+        subject={word('showWhen.label')}
+        unrecognised={word('showWhen.unrecognised')}
+        expressionName={word('expression.name', { subject: word('showWhen.label') })}
+        evaluatorNote={word('evaluator.showWhen')}
         value={node.renderWhen}
         dataKeys={withoutOwn(scopes.form, node)}
         {...(scopes.row ? { rowDataKeys: withoutOwn(scopes.row, node) } : {})}
         onChange={(next) => api.setRenderWhen(node.key, next)}
       />
 
-      {!def && <p className="fs-empty">Type {node.type} is not in the active kit.</p>}
+      {!def && (
+        <p className="fs-empty">
+          <Say word={word('properties.notInKit', { type: node.type })} />
+        </p>
+      )}
 
       <PropRows
         api={api}
@@ -104,19 +116,21 @@ export function Properties({ api, kit }: PropertiesProps): ReactNode {
         schemas={main}
         scopes={scopes}
         defaults={def?.defaultProps}
-        nameLanguage={kit.language}
+        nameLanguage={nameLanguage}
       />
 
       {advanced.length > 0 && (
         <details className="fs-advanced">
-          <summary>Advanced</summary>
+          <summary>
+            <Say word={word('properties.advanced')} />
+          </summary>
           <PropRows
             api={api}
             node={node}
             schemas={advanced}
             scopes={scopes}
             defaults={def?.defaultProps}
-            nameLanguage={kit.language}
+            nameLanguage={nameLanguage}
           />
         </details>
       )}
@@ -143,7 +157,9 @@ function DataKeyField({
 
   return (
     <div className="fs-prop-row">
-      <label htmlFor={idBase + '-fs-prop-datakey'}>Data key</label>
+      <label htmlFor={idBase + '-fs-prop-datakey'}>
+        <Say word={word('dataKey.label')} />
+      </label>
       <DraftInput
         id={idBase + '-fs-prop-datakey'}
         value={value}
@@ -153,9 +169,13 @@ function DataKeyField({
         onCommit={onCommit}
       />
       <p id={idBase + '-fs-prop-datakey-hint'} className="fs-prop-row__hint">
-        {overridden
-          ? 'Submitted as ' + value + ' rather than ' + nodeKey + '.'
-          : 'The name this answer takes in submitted data. Defaults to the key.'}
+        <Say
+          word={
+            overridden
+              ? word('dataKey.submittedAs', { dataKey: value, component: nodeKey })
+              : word('dataKey.hint')
+          }
+        />
       </p>
     </div>
   )
@@ -176,7 +196,9 @@ function KeyField({
 
   return (
     <div className="fs-prop-row">
-      <label htmlFor={idBase + '-fs-prop-key'}>Key</label>
+      <label htmlFor={idBase + '-fs-prop-key'}>
+        <Say word={word('componentKey.label')} />
+      </label>
       <DraftInput id={idBase + '-fs-prop-key'} value={value} normalize={trim} onCommit={onRename} />
     </div>
   )
@@ -246,7 +268,7 @@ function missingText(
   props: Record<string, PropValue>,
   defaults: Record<string, JsonValue> | undefined,
   document: Pick<FormDocument, 'translations' | 'defaultLanguage'>,
-): string | undefined {
+): Word | undefined {
   const waiver = schema.requiredUnless
   if (waiver === undefined) return undefined
   const own = props[schema.name]
@@ -260,8 +282,8 @@ function missingText(
   const off = props[waiver]
   if (off === undefined ? defaults?.[waiver] === true : off.kind !== 'static' || off.value === true)
     return undefined
-  const waiverLabel = schemas.find((other) => other.name === waiver)?.label ?? waiver
-  return schema.label + ' is empty. Fill it in, or turn on ' + waiverLabel + '.'
+  const alternative = schemas.find((other) => other.name === waiver)?.label ?? waiver
+  return word('property.missing', { property: schema.label, alternative })
 }
 
 /**
@@ -289,6 +311,8 @@ function seedProps(
 
 interface PropRowProps {
   schema: PropSchema
+  /** The designer's own name for the property, in place of the schema's label. */
+  label?: Word | undefined
   /** The component whose property this is; the options editor reads its Radio items. */
   node?: ComponentNode | undefined
   value: PropValue | undefined
@@ -306,14 +330,16 @@ interface PropRowProps {
   onChange: (value: PropValue | undefined) => void
   onTranslate: (language: string, key: string, text: string) => void
   batch: (run: () => void) => void
-  missing?: string | undefined
+  missing?: Message | undefined
+  /** In English, as core's default messages are. */
   placeholder?: string | undefined
-  /** The language of the schema's own label, hint and options, when that is not English. */
+  /** The language of the schema's own label, hint and options, when that is not the interface's. */
   nameLanguage?: string | undefined
 }
 
 export function PropRow({
   schema,
+  label: ownLabel,
   node,
   value,
   defaultValue,
@@ -332,6 +358,8 @@ export function PropRow({
   placeholder,
   nameLanguage,
 }: PropRowProps): ReactNode {
+  const { say, language: interfaceLanguage } = useWording()
+  const label = ownLabel ?? schema.label
   const idBase = useId()
   const id = idBase + '-fs-prop-' + schema.name
   const hintId = schema.hint ? id + '-hint' : undefined
@@ -346,8 +374,10 @@ export function PropRow({
     value?.kind === 'static' ? value.value : value?.kind === undefined ? defaultValue : undefined
   // Only the author can say that the text is still what the translation should read (CONF-PROP-12).
   const [offer, setOffer] = useState({ key: '', text: '' })
-  // A placeholder takes the box's language, and the one an empty box shows is the designer's.
-  const ownWords = schema.localizable && !(placeholder && !raw) ? { lang: defaultLanguage } : {}
+  // A placeholder takes the box's language, and only an empty box shows it.
+  const placeholderLanguage = isEnglish(interfaceLanguage) ? {} : { lang: 'en' }
+  const ownWords =
+    placeholder && !raw ? placeholderLanguage : schema.localizable ? { lang: defaultLanguage } : {}
   const set = (v: JsonValue): void => onChange({ kind: 'static', value: v })
   const json = schema.editor === 'json'
   const rawEditing = useContext(RawEditing)
@@ -365,6 +395,7 @@ export function PropRow({
     <BindingKindPicker
       id={id + '-mode'}
       schema={schema}
+      name={label}
       value={value}
       translationSeed={
         translationSeed ?? freshKey(translationKey(componentKey, schema.name), taken)
@@ -379,17 +410,24 @@ export function PropRow({
     />
   )
   const reset = locked ? null : (
-    <ClearButton label={schema.label} editorId={id} onClear={() => onChange(undefined)} />
+    <ClearButton property={label} editorId={id} onClear={() => onChange(undefined)} />
   )
 
   const name = (
     <>
-      <InLanguage language={nameLanguage}>{schema.label}</InLanguage>
+      {typeof label === 'string' ? (
+        <InLanguage language={nameLanguage}>{label}</InLanguage>
+      ) : (
+        <Say word={label} />
+      )}
       {isSet && (
         <>
           {/* ARIA prohibits aria-label on a span with no role, so the word is hidden text. */}
           <span className="fs-prop-row__dot" aria-hidden="true" />
-          <span className="fs-visually-hidden"> (modified)</span>
+          <span className="fs-visually-hidden">
+            {' '}
+            <Say word={word('property.modified')} />
+          </span>
         </>
       )}
     </>
@@ -414,9 +452,9 @@ export function PropRow({
           {value.kind === 'computed' ? (
             <ComputedEditor
               id={id}
-              label={schema.label}
+              name={word('expression.name', { subject: label })}
               value={value}
-              withoutEvaluator="it resolves to nothing rather than throwing, so the component still renders."
+              evaluatorNote={word('evaluator.property')}
               onChange={onChange}
             />
           ) : value.kind === 'i18n' ? (
@@ -435,7 +473,7 @@ export function PropRow({
           ) : (
             <ConditionEditor
               id={id}
-              subject={schema.label}
+              subject={label}
               value={value.condition}
               dataKeys={dataKeys}
               rowDataKeys={rowDataKeys}
@@ -445,7 +483,7 @@ export function PropRow({
         </div>
         {missing && (
           <p id={id + '-missing'} className="fs-prop-row__hint is-error">
-            {missing}
+            <Say word={missing} />
           </p>
         )}
       </div>
@@ -512,7 +550,7 @@ export function PropRow({
                   set(optionValue(schema.options ?? [], e.target.value))
             }
           >
-            <option value="">(default)</option>
+            <WordOption value="" word={word('property.default')} />
             {schema.options?.map((o) => (
               <option key={jsonToString(o.value)} value={jsonToString(o.value)} lang={nameLanguage}>
                 {o.label}
@@ -548,7 +586,7 @@ export function PropRow({
           <ColorInput
             id={id}
             hintId={described}
-            label={schema.label}
+            label={say(label)}
             value={typeof raw === 'string' ? raw : ''}
             onChange={(next) => {
               set(next)
@@ -583,7 +621,7 @@ export function PropRow({
         {labels && (
           <ListLabelTranslations
             id={id + '-labels'}
-            name={schema.label}
+            name={label}
             seed={translationKey(componentKey, schema.name)}
             entries={labels}
             languages={languages}
@@ -599,7 +637,7 @@ export function PropRow({
       {isSet && !wide && reset}
       {missing && (
         <p id={id + '-missing'} className="fs-prop-row__hint is-error">
-          {missing}
+          <Say word={missing} />
         </p>
       )}
       {schema.hint && (
@@ -612,19 +650,20 @@ export function PropRow({
 }
 
 function ClearButton({
-  label,
+  property,
   editorId,
   onClear,
 }: {
-  label: string
+  property: string | Word
   editorId: string
   onClear: () => void
 }): ReactNode {
+  const { attrs } = useWording()
   return (
     <button
       type="button"
       className="fs-prop-row__clear"
-      aria-label={'Reset ' + label}
+      {...attrs({ 'aria-label': word('property.resetNamed', { property }) })}
       onClick={(event) => {
         const row = event.currentTarget.closest('.fs-prop-row')
         // The row can go too, when this kit has no editor for the property.
@@ -632,7 +671,7 @@ function ClearButton({
         focusAfter(onClear, () => [row?.querySelector('[id="' + editorId + '"]'), row, group])
       }}
     >
-      Reset
+      <Say word={word('property.reset')} />
     </button>
   )
 }
@@ -685,7 +724,7 @@ function JsonEditor({
           try {
             next = JSON.parse(text) as JsonValue
           } catch {
-            return { ok: false, reason: 'Enter valid JSON.' }
+            return { ok: false, reason: word('json.invalid') }
           }
           onChange(next)
           return { ok: true }
@@ -719,11 +758,9 @@ function IconEditor({
         value={known ? value : ''}
         onChange={(e) => onChange(e.target.value)}
       >
-        <option value="">(none)</option>
+        <WordOption value="" word={word('icon.none')} />
         {ICON_NAMES.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
+          <WordOption key={name} value={name} word={word(`icon.${name}`)} />
         ))}
       </select>
     </div>
@@ -754,7 +791,7 @@ function CodeEditor({
         onChange={(e) => onChange(e.target.value)}
       />
       <p className="fs-code__count">
-        {lines} {lines === 1 ? 'line' : 'lines'}
+        <Say word={word('code.lines', { count: lines })} />
       </p>
     </div>
   )

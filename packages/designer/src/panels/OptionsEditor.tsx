@@ -12,6 +12,7 @@ import {
 import { DraftInput } from './DraftInput.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
 
 export function OptionsEditor({
@@ -33,6 +34,7 @@ export function OptionsEditor({
   language?: string
   onChange: (value: JsonValue) => void
 }): ReactNode {
+  const { say, textForForm } = useWording()
   const [order, setOrder] = useState('fixed')
   const serialized = JSON.stringify(value)
   const [seen, setSeen] = useState(serialized)
@@ -65,7 +67,9 @@ export function OptionsEditor({
       aria-labelledby={labelledBy}
       aria-describedby={hintId}
     >
-      <label htmlFor={id + '-order'}>Order</label>
+      <label htmlFor={id + '-order'}>
+        <Say word={word('choice.order')} />
+      </label>
       <select
         id={id + '-order'}
         value={order}
@@ -83,18 +87,22 @@ export function OptionsEditor({
           }
         }}
       >
-        <option value="fixed">Fixed / manual</option>
-        <option value="az">Alphabetical A–Z</option>
-        <option value="za">Alphabetical Z–A</option>
+        <WordOption value="fixed" word={word('choice.fixed')} />
+        <WordOption value="az" word={word('choice.ascending')} />
+        <WordOption value="za" word={word('choice.descending')} />
       </select>
       {entries.length === 0 && (
-        <p className="fs-prop-row__hint">Add the choices people can select.</p>
+        <p className="fs-prop-row__hint">
+          <Say word={word('choice.none')} />
+        </p>
       )}
       {entries.map((entry, index) => (
         <fieldset key={index} className="fs-options-editor__row">
-          <legend>Option {index + 1}</legend>
+          <legend>
+            <Say word={word('choice.number', { number: index + 1 })} />
+          </legend>
           <label>
-            Label
+            <Say word={word('choice.label')} />
             <input
               lang={language}
               value={entry.label}
@@ -119,7 +127,9 @@ export function OptionsEditor({
                 key={direction}
                 type="button"
                 disabled={!entries[index + direction]}
-                aria-label={`Move option ${index + 1} ${direction < 0 ? 'up' : 'down'}`}
+                aria-label={say(
+                  word(direction < 0 ? 'choice.moveUp' : 'choice.moveDown', { number: index + 1 }),
+                )}
                 onClick={() => {
                   const next = [...entries]
                   const other = next[index + direction]!
@@ -144,10 +154,11 @@ export function OptionsEditor({
         onClick={() => {
           let name = `option${entries.length + 1}`
           while (entries.some((entry) => jsonToString(entry.value) === name)) name += '_'
-          save([...entries, { label: `Option ${entries.length + 1}`, value: name }])
+          const label = textForForm(word('starterText.choice', { number: entries.length + 1 }))
+          save([...entries, { label, value: name }])
         }}
       >
-        + Add option
+        <Say word={word('choice.add')} />
       </button>
     </div>
   )
@@ -175,7 +186,7 @@ function OptionValue({
   return (
     <>
       <label>
-        Value type
+        <Say word={word('choice.valueType')} />
         <select
           value={type}
           disabled={locked}
@@ -192,33 +203,35 @@ function OptionValue({
             )
           }}
         >
-          <option value="string">Text</option>
-          <option value="number">Number</option>
-          <option value="boolean">Yes / No</option>
-          <option value="null">Empty</option>
-          {type === 'object' && <option value="object">JSON</option>}
+          <WordOption value="string" word={word('valueType.text')} />
+          <WordOption value="number" word={word('valueType.number')} />
+          <WordOption value="boolean" word={word('valueType.yesNo')} />
+          <WordOption value="null" word={word('valueType.empty')} />
+          {type === 'object' && <WordOption value="object" word={word('valueType.json')} />}
         </select>
       </label>
       {type === 'boolean' ? (
         <label>
-          Value
+          <Say word={word('choice.value')} />
           <select
             value={jsonToString(value)}
             onChange={(event) => onChange(event.target.value === 'true')}
           >
-            <option value="false">No</option>
-            <option value="true">Yes</option>
+            <WordOption value="false" word={word('answer.no')} />
+            <WordOption value="true" word={word('answer.yes')} />
           </select>
         </label>
       ) : type === 'string' ? (
         <label>
-          Value
+          <Say word={word('choice.value')} />
           <input value={jsonToString(value)} onChange={(event) => onChange(event.target.value)} />
         </label>
       ) : (
         type !== 'null' && (
           <>
-            <label htmlFor={id}>Value</label>
+            <label htmlFor={id}>
+              <Say word={word('choice.value')} />
+            </label>
             <DraftInput
               key={type}
               id={id}
@@ -231,8 +244,7 @@ function OptionValue({
                 if (type === 'number' ? !Number.isFinite(parsed) : parsed === undefined)
                   return {
                     ok: false,
-                    reason:
-                      type === 'number' ? 'Enter a finite number.' : 'Enter a valid JSON value.',
+                    reason: word(type === 'number' ? 'choice.notNumber' : 'choice.notJson'),
                   }
                 if (JSON.stringify(parsed) !== JSON.stringify(value)) onChange(parsed as JsonValue)
                 return { ok: true }
