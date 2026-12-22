@@ -722,7 +722,7 @@ function useKeyboardShortcuts(
       }
 
       const backspaceIsSafe =
-        target.classList.contains('fs-shell') || Boolean(target.closest('[data-fs-tree-row]'))
+        target.classList.contains('fs-shell') || target.matches('[data-fs-tree-row]')
 
       if (event.key === 'Backspace' && !backspaceIsSafe) return
 

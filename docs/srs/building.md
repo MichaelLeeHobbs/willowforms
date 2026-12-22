@@ -65,7 +65,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-SEL-24 | The system shall offer, in the selection toolbar, buttons that move the selected component past its neighbouring sibling, up and down.       | P2  | Test   | Proposed |
 
 - BUILD-SEL-01: source: docs/spec/05-canvas.md "Selection"; packages/designer/src/panels/Canvas.test.tsx "walks up from a nested element to the component that owns it"; e2e/canvas.spec.ts "clicking a component on the canvas selects it and shows its properties".
-- BUILD-SEL-02: source: docs/spec/05-canvas.md "One CSS rule reaches into kit components". No behavioural test found; packages/designer/src/designer.css.test.ts only allows the rule.
+- BUILD-SEL-02: source: docs/spec/05-canvas.md "One CSS rule reaches into kit components".
 - BUILD-SEL-03: source: docs/spec/05-canvas.md "A click is a selection gesture, not an interaction"; e2e/canvas.spec.ts "clicking a select does not open its dropdown" and the test named for it, which clicks a checkbox.
 - BUILD-SEL-04: source: e2e/canvas.spec.ts "selecting a field does not type into it, and the keystrokes reach the shell"; packages/designer/src/panels/Canvas.test.tsx "does not reach the kit input when focus is already inside it"; docs/spec/05-canvas.md "A click is a selection gesture, not an interaction" ("non-navigational `keydown` in the capture phase, before the kit's components see them").
 - BUILD-SEL-05, BUILD-SEL-06, BUILD-SEL-08: source: docs/spec/05-canvas.md "Selection"; e2e/canvas.spec.ts "the selection frame sits on the component it selected"; packages/designer/src/panels/Canvas.test.tsx "draws a hover frame for the component under the pointer".
@@ -119,7 +119,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-DND-12, BUILD-DND-13: source: docs/spec/05-canvas.md "Resolving a drop on the tree"; e2e/tree-drag.spec.ts "a row dragged onto a container row moves inside it" and "a container is not dropped into its own child".
 - BUILD-DND-14: source: e2e/repeater.spec.ts "a field dropped into a repeater lands in the authored row, once"; packages/designer/src/dnd.test.ts "a drop into the second row of a repeater". Tests are the only source.
 - BUILD-DND-15: source: docs/spec/05-canvas.md "Release"; docs/spec/04-shell.md "Keyboard"; e2e/canvas.spec.ts "Escape abandons a drag without changing the document".
-- BUILD-DND-16: source: e2e/canvas.spec.ts "a palette drag released off the canvas adds nothing"; packages/designer/src/drag.test.ts "commits nothing when no zone claims the release". Tests are the only source.
+- BUILD-DND-16: source: e2e/canvas.spec.ts "a palette drag released off the canvas adds nothing"; packages/designer/src/drag.test.ts "commits nothing when no zone claims the release". What counts as outside: docs/spec/05-canvas.md "Release".
 - BUILD-DND-17: source: packages/designer/src/drag.test.ts "a drag the browser takes away". A test is the only source.
 - BUILD-DND-18: source: docs/spec/05-canvas.md "Release".
 - BUILD-DND-19: source: docs/spec/05-canvas.md "Gaps" ("Mid-drag scrolling"); e2e/canvas-scroll.spec.ts.

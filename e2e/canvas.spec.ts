@@ -1,7 +1,19 @@
 // Needs real layout: jsdom gives every rectangle zero size.
 
 import { prop } from '../packages/core/src/index.js'
-import { dragFrom, dragOnto, expect, formOf, openForm, stableBox, test } from './harness.js'
+import type { ComponentNode } from '../packages/core/src/index.js'
+import {
+  TALL,
+  applyDocument,
+  dragFrom,
+  dragOnto,
+  dragOver,
+  expect,
+  formOf,
+  openForm,
+  stableBox,
+  test,
+} from './harness.js'
 
 test('clicking a component on the canvas selects it and shows its properties', async ({
   designer,
@@ -55,6 +67,92 @@ test('BUILD-PAL-15: a palette click puts a question ahead of the Send button', a
     .toEqual([...before.slice(0, -1), 'checkbox', 'submit'])
 })
 
+for (const kit of ['mui', 'html']) {
+  test(`BUILD-SEL-02: clicking a disabled component on the ${kit} canvas selects it and not its parent`, async ({
+    designer,
+  }) => {
+    const { page } = designer
+    await page.getByLabel('Kit', { exact: true }).selectOption(kit)
+    const disabled = (key: string, type: string): ComponentNode => ({
+      key,
+      type,
+      props: { label: prop(key), disabled: prop(true) },
+    })
+    const children = [
+      disabled('answer', 'TextField'),
+      disabled('agree', 'Checkbox'),
+      disabled('send', 'Button'),
+    ]
+    await applyDocument(page, formOf({ key: 'group', type: 'Stack', props: {}, children }))
+
+    for (const [key, control] of [
+      ['answer', designer.node('answer').getByRole('textbox')],
+      ['agree', designer.node('agree').getByRole('checkbox')],
+      ['send', page.locator('[data-fs-key="send"]:is(button), [data-fs-key="send"] button')],
+    ] as const) {
+      await expect(control).toBeDisabled()
+      const box = await stableBox(control)
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue(key)
+    }
+
+    // A drag let go over the control it began on selects nothing, as with an enabled one.
+    const box = await stableBox(designer.node('answer').getByRole('textbox'))
+    await page.mouse.move(box.x + 40, box.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 60, box.y + 14, { steps: 4 })
+    await expect(page.locator('.fs-drag-label')).toBeVisible()
+    await page.mouse.up()
+    await expect(page.locator('.fs-drag-label')).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('send')
+
+    // Nor one that Escape abandoned, or a right press after a press that ended off the canvas.
+    await page.mouse.move(box.x + 40, box.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 60, box.y + 14, { steps: 4 })
+    await expect(page.locator('.fs-drag-label')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.fs-drag-label')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('send')
+
+    await page.mouse.move(box.x + 40, box.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(2, 2)
+    await page.mouse.up()
+    await page.mouse.click(box.x + 40, box.y + 8, { button: 'right' })
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('send')
+  })
+}
+
+test('BUILD-SEL-08: hover and selection marks move nothing in the form', async ({ designer }) => {
+  const { page } = designer
+  const surface = page.locator('.fs-canvas__surface')
+  // From the form's own corner, so a canvas that scrolls to show a selection is not a change.
+  const layout = (): Promise<unknown> =>
+    surface.evaluate((element) => {
+      const corner = element.querySelector('[data-fs-key]')!.getBoundingClientRect()
+      return {
+        scroll: [element.scrollWidth, element.scrollHeight],
+        boxes: [...element.querySelectorAll<HTMLElement>('[data-fs-key]')].map((each) => {
+          const box = each.getBoundingClientRect()
+          return [each.dataset['fsKey'], box.x - corner.x, box.y - corner.y, box.width, box.height]
+        }),
+      }
+    })
+  await expect(page.locator('.fs-selection')).toHaveCount(0)
+  const before = await layout()
+
+  for (const key of ['heading', 'firstName', 'name', 'message', 'submit']) {
+    await designer.node(key).hover()
+    await expect(page.locator('.fs-selection--hover')).toBeVisible()
+    expect(await layout(), 'hovering ' + key).toEqual(before)
+    await designer.node(key).click()
+    await expect(page.locator('.fs-selection--active')).toBeVisible()
+    expect(await layout(), 'selecting ' + key).toEqual(before)
+  }
+})
+
 test('the selection frame sits on the component it selected', async ({ designer }) => {
   await designer.node('email').click()
 
@@ -69,7 +167,43 @@ test('the selection frame sits on the component it selected', async ({ designer 
   expect(Math.abs(frame.height - node.height)).toBeLessThanOrEqual(1)
 })
 
-test('the frame follows the component when the canvas scrolls', async ({ designer }) => {
+test('BUILD-SEL-07: the frame follows the component when the canvas resizes', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await designer.node('message').click()
+  const followed = async (): Promise<number> => {
+    const frame = await page.locator('.fs-selection--active').boundingBox()
+    const node = await designer.node('message').boundingBox()
+    if (!frame || !node) return Infinity
+    return Math.max(
+      ...(['x', 'y', 'width', 'height'] as const).map((side) => Math.abs(frame[side] - node[side])),
+    )
+  }
+
+  for (const [what, resize] of [
+    ['the window', () => page.setViewportSize({ width: 1060, height: 720 })],
+    [
+      'a pane',
+      () => page.getByRole('button', { name: 'Hide Component properties', exact: true }).click(),
+    ],
+    ['the device', () => page.getByRole('button', { name: 'Mobile', exact: true }).click()],
+  ] as const) {
+    const before = await stableBox(designer.node('message'))
+    await resize()
+    await expect
+      .poll(async () => {
+        const now = await stableBox(designer.node('message'))
+        return Math.abs(now.x - before.x) + Math.abs(now.width - before.width)
+      }, what + ' moved nothing')
+      .toBeGreaterThan(20)
+    await expect.poll(followed, what).toBeLessThanOrEqual(1)
+  }
+})
+
+test('BUILD-SEL-07: the frame follows the component when the canvas scrolls', async ({
+  designer,
+}) => {
   await designer.page.setViewportSize({ width: 1280, height: 420 })
 
   const surface = designer.page.locator('.fs-canvas__surface')
@@ -154,24 +288,40 @@ test('clicking a select does not open its dropdown', async ({ designer }) => {
   await expect(designer.page.locator('.MuiPopover-root, .MuiMenu-root')).toHaveCount(0)
 })
 
-test('dragging from the palette drops the component where the bar showed', async ({ designer }) => {
+test('BUILD-DND-05: dragging from the palette drops the component where the bar showed', async ({
+  designer,
+}) => {
+  await designer.page.setViewportSize(TALL)
   await designer.openTab('Components')
   const before = await designer.rootChildren()
   expect(before).not.toContain('checkbox')
 
-  await dragOnto(
-    designer.page,
-    designer.page.getByRole('button', { name: 'Checkbox', exact: true }),
-    designer.node('email'),
-    'top',
-  )
+  const middle = (box: { y: number; height: number }): number => box.y + box.height / 2
 
-  await expect
-    .poll(async () => (await designer.rootChildren()).indexOf('checkbox'))
-    .toBe(before.indexOf('email'))
+  for (const [key, where, index] of [
+    ['email', 'top', before.indexOf('email')],
+    ['email', 'bottom', before.indexOf('email') + 1],
+    ['website', 'bottom', before.indexOf('website') + 1],
+  ] as const) {
+    await dragOver(
+      designer.page,
+      designer.page.getByRole('button', { name: 'Checkbox', exact: true }),
+      designer.node(key),
+      where,
+    )
+    const bar = middle(await stableBox(designer.page.locator('.fs-drop--bar')))
+    let above = 0
+    for (const child of before) if (middle(await stableBox(designer.node(child))) < bar) above += 1
+    expect(above, 'the bar at the ' + where + ' of ' + key).toBe(index)
+    await designer.page.mouse.up()
+
+    await expect.poll(async () => (await designer.rootChildren()).indexOf('checkbox')).toBe(above)
+    await designer.undo()
+  }
 })
 
 test('dragging a component on the canvas moves it', async ({ designer }) => {
+  await designer.page.setViewportSize(TALL)
   await dragOnto(designer.page, designer.node('heading'), designer.node('submit'), 'bottom')
 
   await expect.poll(async () => (await designer.rootChildren()).at(-1)).toBe('heading')
@@ -430,7 +580,7 @@ test('WORK-SHELL-06: a modal of the host covers every overlay the designer draws
   await page.mouse.up()
 })
 
-test('a palette drag released off the canvas adds nothing', async ({ designer }) => {
+test('BUILD-DND-16: a palette drag released off the canvas adds nothing', async ({ designer }) => {
   /*
    * The half jsdom cannot check. `Canvas.test.tsx` drives this gesture and can only
    * assert that the label appeared and went away again: every rectangle there is zero,

@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test'
 
 import { MAX_TREE_DEPTH } from '../packages/core/src/index.js'
 import { deepForm } from '../test/deep-form.js'
-import { STORAGE_KEY, dragOnto, expect, previewForm, test } from './harness.js'
+import { TALL, STORAGE_KEY, dragOnto, expect, previewForm, test } from './harness.js'
 
 const LAST = 'field' + String(MAX_TREE_DEPTH)
 
@@ -53,6 +53,7 @@ test('WORK-SHELL-15: a tree drop that would nest too deep says why and moves not
     key: STORAGE_KEY,
     text: JSON.stringify(document),
   })
+  await page.setViewportSize(TALL)
   await page.goto('/')
   await page.getByRole('tab', { name: 'Tree' }).click()
   const row = (key: string): Locator => page.locator(`[data-fs-tree-row="${key}"]`)

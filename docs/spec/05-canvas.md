@@ -59,6 +59,8 @@ the designer marked. It makes no appearance decision: it restores a default that
 took away. That is the bar any future exception has to clear; the only other one is the scrollbar reset
 in [11-theming.md](11-theming.md#scrollbars).
 
+A browser also sends no click from a disabled control, whatever its CSS. So on the canvas the release of a press on one selects its component, as a click would.
+
 ### Selection toolbar
 
 **Status: built.** A small toolbar on the selection frame: move up, move down, duplicate, add a sibling, and remove. It is omitted on the root, which has no siblings to sit among and cannot be removed; buttons that all refused would be worse than no toolbar.
@@ -164,12 +166,11 @@ a tree zone that believed nothing was being dragged failed to exclude it from it
 
 ### Release
 
-On release the controller asks each zone, in turn, where the drop lands. The first to claim it wins; the
-canvas and the tree cannot both be under the pointer.
+On release the controller asks each zone, in turn, where the drop lands. The first to claim it wins.
 
-Zones measure the DOM **at release**, not from a snapshot taken earlier. A React pointer handler always
-runs before the window listener that records the drag, so any snapshot it took is one event behind, and a
-quick flick from the palette followed by an immediate release was silently dropped on the floor.
+A zone claims only a point over the part of it that shows: not one past the edge of whatever scrolls or clips it, and not one under a drawer or the tree's own move buttons. So the canvas and the tree are never both under the pointer, even in a narrow shell, where the tree's drawer lies over the canvas, and a release over the toolbar, a tab or the other pane leaves the form unchanged. The drop indicator follows the same rule, so a drop lands where it showed.
+
+Zones measure the DOM **at release**, not from the snapshot the indicator uses. That one is taken only once a drag has begun and React has drawn it, so a quick flick from the palette followed by an immediate release would find none, or one from before the last scroll.
 
 Escape abandons a drag. The release that follows is not treated as a click.
 
@@ -244,4 +245,4 @@ component regardless, which is what keeps that from being a hole.
 
 **Keyboard authoring.** The Tree selects, rearranges, duplicates, and removes components; palette buttons and property panels complete the keyboard workflow. Tree and canvas selection stay synchronized. Direct selection of rendered canvas nodes remains a pointer interaction, and a second keyboard selection system is not planned. This does not relax keyboard access to authoring operations or to the form's native controls in Preview.
 
-**Mid-drag scrolling — built.** Scrolling or resizing refreshes the measured drop candidates and their origin, even when the pointer is stationary. Release still measures afresh.
+**Mid-drag scrolling — built.** Scrolling or resizing the canvas or the tree refreshes its measured drop candidates and their origin, even when the pointer is stationary, and whether or not the window itself changes size. Release still measures afresh.

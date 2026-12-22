@@ -240,6 +240,57 @@ describe('canvas selection', () => {
   })
 })
 
+it('BUILD-SEL-02: leaves the text of a disabled group to its click, and selects by its control on release', () => {
+  const Group = ({ nodeProps }: NodeRendererProps): ReactNode => (
+    <fieldset {...nodeProps} disabled>
+      <legend>Size</legend>
+      <input type="radio" disabled aria-label="Small" />
+    </fieldset>
+  )
+  const { container } = render(
+    <Designer
+      initialDocument={makeDocument()}
+      kit={kit}
+      rendererKit={{ ...rendererKit, renderers: { ...rendererKit.renderers, Field: Group } }}
+    />,
+  )
+  const pressAndRelease = (target: HTMLElement): void => {
+    fireEvent.pointerDown(target, { button: 0, pointerId: 1 })
+    fireEvent.pointerUp(target, { button: 0, pointerId: 1 })
+  }
+  const selected = (): Element | null => container.querySelector('.fs-selection--active')
+
+  // The browser sends the text's click after this, so selecting here too would announce it twice.
+  pressAndRelease(screen.getAllByText('Size')[0]!)
+  expect(selected()).toBeNull()
+
+  pressAndRelease(screen.getAllByRole('radio', { name: 'Small' })[0]!)
+  expect(screen.getByLabelText<HTMLInputElement>('Key').value).toBe('first')
+})
+
+it('BUILD-SEL-11: shows one selected component on the canvas, in the tree and in the Inspector', async () => {
+  const { user, view, node } = setup()
+  const selected = (): unknown => ({
+    canvas: [...view.container.querySelectorAll('.fs-selection--active')].map(
+      (each) => within(each as HTMLElement).getByRole('button', { name: /^Duplicate/ }).ariaLabel,
+    ),
+    tree: screen
+      .getAllByRole('treeitem', { selected: true })
+      .map((row) => row.dataset['fsTreeRow']),
+    inspector: screen.getByLabelText<HTMLInputElement>('Key').value,
+  })
+  const only = (key: string): unknown => ({
+    canvas: ['Duplicate ' + key],
+    tree: [key],
+    inspector: key,
+  })
+
+  await user.click(node('second'))
+  expect(selected(), 'chosen on the canvas').toEqual(only('second'))
+  await user.click(view.container.querySelector('[data-fs-tree-row="first"]')!)
+  expect(selected(), 'chosen in the tree').toEqual(only('first'))
+})
+
 describe('drag and drop wiring', () => {
   it('swallows the click that ends a real drag', async () => {
     const { user, node, frame, keys } = setup()
@@ -391,6 +442,46 @@ describe('a component a condition hides', () => {
     expect(screen.getByDisplayValue('Second')).toBeTruthy()
   })
 
+  it.each([
+    ['its own condition', { inner: true }],
+    ['the condition of a container round it', { outer: true }],
+    ['the condition of a container further out', { far: true }],
+    ['nothing', {}],
+    ['only the component beside it', { beside: true }],
+  ])(
+    'BUILD-CANV-06: says whether the selection is hidden, by %s',
+    (_by, hides: Record<string, boolean>) => {
+      const document = makeDocument()
+      const guard = (of: string): Pick<ComponentNode, 'renderWhen'> =>
+        hides[of] ? { renderWhen: conditional().root.children![1]!.renderWhen! } : {}
+      const child = (of: string): ComponentNode => ({
+        key: of,
+        type: 'Field',
+        props: {},
+        ...guard(of),
+      })
+      const middle: ComponentNode = {
+        key: 'outer',
+        type: 'Screen',
+        props: {},
+        ...guard('outer'),
+        children: [child('inner'), child('beside')],
+      }
+      document.root.children = [
+        { key: 'far', type: 'Screen', props: {}, ...guard('far'), children: [middle] },
+      ]
+      const view = render(
+        <Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />,
+      )
+      fireEvent.click(view.container.querySelector('[data-fs-key="inner"]')!)
+
+      const hidden = Object.keys(hides).some((of) => of !== 'beside')
+      expect(view.container.querySelector('.fs-selection__label')?.textContent).toBe(
+        hidden ? 'Field · Hidden in preview' : 'Field',
+      )
+    },
+  )
+
   it('leaves the canvas in preview, which is what a user would see', () => {
     const view = open()
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
@@ -434,6 +525,21 @@ describe('a component a condition hides', () => {
       view.container.querySelector('[data-fs-key="first"]')?.hasAttribute('data-fs-hidden'),
     ).toBe(false)
   })
+})
+
+it('BUILD-CANV-11: guides an author of an empty form, by pointer and by keyboard', () => {
+  const guide = (children: ComponentNode[]): string | null | undefined => {
+    const document = makeDocument()
+    document.root.children = children
+    const view = render(<Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />)
+    const canvas = within(view.container).getByRole('main', { name: 'Form canvas' })
+    return within(canvas).queryByText('Start building your form')?.parentElement?.textContent
+  }
+
+  const shown = guide([])
+  expect(shown).toMatch(/Click a component in the palette or drag it onto the canvas/)
+  expect(shown).toMatch(/Tree tab .* with your keyboard/)
+  expect(guide(makeDocument().root.children!)).toBeUndefined()
 })
 
 describe('a document with steps', () => {
@@ -482,6 +588,24 @@ describe('a document with steps', () => {
       'two',
       'three',
     ])
+  })
+
+  it('BUILD-CANV-10: offers a switcher only from the second step the conditions name', () => {
+    const switcher = (names: string[]): HTMLElement | null => {
+      const document = makeDocument()
+      document.root.children = names.map((name, index) => ({
+        ...step(name, field('field' + String(index), 'Field', false)),
+        key: 'part' + String(index),
+      }))
+      const view = render(
+        <Designer initialDocument={document} kit={kit} rendererKit={rendererKit} />,
+      )
+      return within(view.container).queryByLabelText('Step')
+    }
+
+    expect(switcher(['one'])).toBeNull()
+    expect(switcher(['one', 'one']), 'two parts of one step').toBeNull()
+    expect(switcher(['one', 'two'])).not.toBeNull()
   })
 
   it('shows no switcher for a form that declares no steps', () => {

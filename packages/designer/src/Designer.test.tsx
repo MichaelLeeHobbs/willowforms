@@ -409,6 +409,61 @@ describe('the Preview button', () => {
   })
 })
 
+it('BUILD-UNDO-12: keeps view changes out of the undo history', async () => {
+  const { user, shell, latest } = setup()
+  const before = latest()
+  const undo = screen.getByRole('button', { name: 'Undo' })
+  const press = (name: string): Promise<void> => user.click(screen.getByRole('button', { name }))
+  const right = screen.getByLabelText('Component properties')
+  const divider = screen.getByRole('separator', { name: 'Resize Component properties' })
+
+  // Each hands back what it changed, so that no view change here is one that did nothing.
+  const views: Record<string, () => boolean | Promise<boolean>> = {
+    selection: async () => {
+      await user.click(screen.getByRole('tab', { name: 'Tree' }))
+      await user.click(shell.querySelector('[data-fs-tree-row="email"]')!)
+      return screen.getByLabelText<HTMLInputElement>('Key').value === 'email'
+    },
+    viewport: async () => {
+      await press('Mobile')
+      return shell.querySelector('.fs-canvas__frame')?.getAttribute('data-fs-viewport') === 'mobile'
+    },
+    theme: async () => {
+      await user.selectOptions(screen.getByLabelText('Designer theme'), 'dark')
+      return shell.getAttribute('data-fs-theme') === 'dark'
+    },
+    'canvas size': async () => {
+      await press('Fixed size')
+      const group = within(screen.getByRole('group', { name: 'Fixed canvas size' }))
+      await user.selectOptions(group.getByLabelText('Size'), 'a4')
+      return shell.querySelector<HTMLElement>('.fs-canvas__frame')?.style.width === '794px'
+    },
+    'pane size': () => {
+      const was = right.style.width
+      fireEvent.keyDown(divider, { key: 'ArrowLeft' })
+      return right.style.width !== was
+    },
+    'a hidden pane': async () => {
+      await press('Hide Component properties')
+      return right.hidden === true
+    },
+    'the canvas language': async () => {
+      await user.selectOptions(screen.getByLabelText('Canvas language'), 'fr')
+      return shell.querySelector('[data-fs-key="email"]')?.textContent === 'Courriel'
+    },
+    preview: async () => {
+      await press('Preview')
+      await press('Back to editing')
+      return true
+    },
+  }
+  for (const [name, change] of Object.entries(views)) {
+    expect(await change(), name + ' did not change').toBe(true)
+    expect(undo.getAttribute('aria-disabled'), name).toBe('true')
+  }
+  expect(latest()).toBe(before)
+})
+
 describe('the undo and redo shortcuts', () => {
   async function withAnEdit(): Promise<Harness> {
     const harness = setup()
