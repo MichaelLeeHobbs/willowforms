@@ -21,7 +21,7 @@ for (const kit of ['mui', 'html']) {
   test(`WORK-SHELL-05: ${kit} changes preview page without scrolling a taller host page`, async ({
     page,
   }) => {
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.addStyleTag({
       content: 'html, body { height: auto; overflow: visible } body { padding-bottom: 2000px }',
     })
