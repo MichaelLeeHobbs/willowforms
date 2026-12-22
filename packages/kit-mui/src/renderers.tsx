@@ -695,16 +695,18 @@ function ButtonGroupNode({ props, nodeProps, children }: NodeRendererProps): Rea
 }
 
 /*
- * Forced colours repaint every background in the page's own colour, and Material UI draws a switch's
- * thumb and a progress bar with nothing else.
+ * Forced colours repaint every background in the page's own colour. Material UI draws a progress bar
+ * with nothing else, and Material UI 7.0 a switch.
  */
 const FORCED_SWITCH = {
   '@media (forced-colors: active)': {
     '& .MuiSwitch-thumb': {
       forcedColorAdjust: 'none',
+      boxSizing: 'border-box',
       backgroundColor: 'CanvasText',
       border: '2px solid Canvas',
     },
+    '& .Mui-disabled .MuiSwitch-thumb': { backgroundColor: 'GrayText' },
     // Doubled to outweigh the opacity Material UI gives a track that is on or disabled.
     '&& .MuiSwitch-switchBase + .MuiSwitch-track': {
       forcedColorAdjust: 'none',
@@ -714,6 +716,7 @@ const FORCED_SWITCH = {
       opacity: 1,
     },
     '&& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'Highlight' },
+    '&& .MuiSwitch-switchBase.Mui-disabled + .MuiSwitch-track': { borderColor: 'GrayText' },
   },
 }
 const FORCED_LINEAR = {

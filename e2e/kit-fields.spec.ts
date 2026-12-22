@@ -51,7 +51,7 @@ for (const kit of ['html', 'mui']) {
     const field = (type: string): Locator => page.locator(`[data-fs-key="${type}"]`)
     const beneath = async (type: string, message: Locator): Promise<void> => {
       const controls = field(type).locator(
-        ':is(input, textarea, select, [role="combobox"]):not([aria-hidden="true"])',
+        ':is(input, textarea, select, button, [role="combobox"]):not([aria-hidden="true"])',
       )
       const bottoms = await controls.evaluateAll((all) =>
         all.map((each) => each.getBoundingClientRect().bottom),

@@ -15,7 +15,7 @@ import {
 
 async function systemColours(
   page: Page,
-): Promise<{ canvas: string; text: string; highlight: string }> {
+): Promise<{ canvas: string; text: string; highlight: string; disabled: string }> {
   const system = await page.evaluate(() => {
     const probe = document.createElement('div')
     probe.style.setProperty('forced-color-adjust', 'none')
@@ -28,11 +28,12 @@ async function systemColours(
       canvas: read('Canvas'),
       text: read('CanvasText'),
       highlight: read('Highlight'),
+      disabled: read('GrayText'),
     }
     probe.remove()
     return colours
   })
-  expect(new Set(Object.values(system)).size, 'the system colours are not distinct').toBe(3)
+  expect(new Set(Object.values(system)).size, 'the system colours are not distinct').toBe(4)
   return system
 }
 
@@ -87,7 +88,7 @@ test('the designer keeps its selected, pressed, current and drop states under fo
   await expect(align).toHaveCSS('background-color', highlight)
 })
 
-/** A Switch and a Progress bar filled to 40%, under forced colours. */
+/** A Switch, a disabled one and a Progress bar filled to 40%, under forced colours. */
 async function switchAndProgress(page: Page, kit: string): Promise<void> {
   await page.emulateMedia({ forcedColors: 'active' })
   await previewForm(
@@ -98,6 +99,12 @@ async function switchAndProgress(page: Page, kit: string): Promise<void> {
         key: 'subscribe',
         type: 'Switch',
         props: { label: prop('Subscribe') },
+        schema: { type: 'boolean', validations: [] },
+      },
+      {
+        key: 'locked',
+        type: 'Switch',
+        props: { label: prop('Locked'), disabled: prop(true) },
         schema: { type: 'boolean', validations: [] },
       },
       { key: 'upload', type: 'Progress', props: { label: prop('Upload'), value: prop(40) } },
@@ -127,6 +134,10 @@ test('A11Y-VIS-08: mui keeps a switch and a progress bar visible under forced co
   await expect(track).toHaveCSS('opacity', '1')
   await expect(thumb).toHaveCSS('background-color', system.text)
   expect((await stableBox(thumb)).x).toBeGreaterThan(off + 10)
+
+  const locked = page.locator('[data-fs-key="locked"]')
+  await expect(locked.locator('.MuiSwitch-track')).toHaveCSS('border-top-color', system.disabled)
+  await expect(locked.locator('.MuiSwitch-thumb')).toHaveCSS('background-color', system.disabled)
 
   const progress = page.getByRole('progressbar', { name: 'Upload' })
   await expect(progress).toHaveCSS('background-color', system.canvas)

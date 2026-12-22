@@ -28,7 +28,14 @@ import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import { Icon } from '../packages/designer/src/Icon.js'
-import { FormUnderTest, KITS, documentOf, failOnCaughtErrors } from './kits.js'
+import {
+  Answering,
+  FormUnderTest,
+  KITS,
+  documentOf,
+  failOnCaughtErrors,
+  pickOption,
+} from './kits.js'
 
 failOnCaughtErrors()
 
@@ -245,23 +252,7 @@ const toggle = (element: HTMLElement): void => {
   fireEvent.click(must(element, 'input[type="checkbox"]', 'checkbox'))
 }
 
-const chooseTwo = (element: HTMLElement): void => {
-  const native = element.querySelector<HTMLSelectElement>('select')
-  if (native) {
-    const option = [...native.options].find((o) => o.textContent === 'Two')
-    if (!option) throw new Error('the select never offered the option this drives')
-    fireEvent.change(native, { target: { value: option.value } })
-    return
-  }
-  fireEvent.mouseDown(must(element, '[role="combobox"]', 'select control'))
-  const listed = screen.getAllByRole('option').find((o) => o.textContent === 'Two')
-  if (!listed) throw new Error('the listbox never opened, so nothing was chosen')
-  fireEvent.click(listed)
-}
-
-const pickTwo = (element: HTMLElement): void => {
-  fireEvent.click(within(element).getByLabelText('Two'))
-}
+const pickTwo = (element: HTMLElement): void => pickOption(element, 'Two')
 
 type Answer = {
   props?: Record<string, JsonValue>
@@ -276,7 +267,7 @@ const ENTERED: Record<string, Answer> = {
   DatePicker: { enter: enterText('2026-09-02'), is: '2026-09-02' },
   Checkbox: { enter: toggle, is: true },
   Switch: { enter: toggle, is: true },
-  Select: { props: { options: TWO_CHOICES }, enter: chooseTwo, is: 2 },
+  Select: { props: { options: TWO_CHOICES }, enter: pickTwo, is: 2 },
   RadioGroup: { props: { options: TWO_CHOICES }, enter: pickTwo, is: 2 },
 }
 
@@ -853,59 +844,12 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
     { label: 'List', value: [3] },
   ]
 
-  function Answering({
-    renderers,
+  const asking = (type: string, options = OPTIONS): ComponentNode => ({
+    key: 'target',
     type,
-    seen,
-    options = OPTIONS,
-  }: {
-    renderers: RendererKit
-    type: 'Select' | 'RadioGroup'
-    seen: JsonValue[]
-    options?: JsonValue
-  }): ReactElement {
-    const [data, setData] = useState<FormData>({})
-    const node: ComponentNode = {
-      key: 'target',
-      type,
-      props: { label: prop('Pick'), options: prop(options) },
-      schema: { type: 'object', validations: [] },
-    }
-    return (
-      <FormUnderTest
-        document={documentOf(node)}
-        rendererKit={renderers}
-        data={data}
-        onChange={(address, value) => {
-          if (address === 'target') seen.push(value)
-          setData((current) => applyChange(current, address, value))
-        }}
-      />
-    )
-  }
-
-  function choose(element: HTMLElement, label: string): void {
-    const native = element.querySelector<HTMLSelectElement>('select')
-    if (native) {
-      const option = [...native.options].find((o) => o.textContent === label)
-      if (!option) throw new Error('the select never offered ' + label)
-      fireEvent.change(native, { target: { value: option.value } })
-      return
-    }
-    const combobox = element.querySelector<HTMLElement>('[role="combobox"]')
-    if (combobox) {
-      fireEvent.mouseDown(combobox)
-      const listed = screen.getAllByRole('option').find((o) => o.textContent === label)
-      if (!listed) throw new Error('the listbox never offered ' + label)
-      fireEvent.click(listed)
-      return
-    }
-    const radio = [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
-      (input) => input.closest('label')?.textContent === label,
-    )
-    if (!radio) throw new Error('no radio labelled ' + label)
-    fireEvent.click(radio)
-  }
+    props: { label: prop('Pick'), options: prop(options) },
+    schema: { type: 'object', validations: [] },
+  })
 
   function shown(element: HTMLElement): string {
     const native = element.querySelector<HTMLSelectElement>('select')
@@ -926,15 +870,17 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
     '$name $type submits and shows the object or array chosen',
     ({ type, renderers }) => {
       const seen: JsonValue[] = []
-      const { container } = render(<Answering renderers={renderers} type={type} seen={seen} />)
+      const { container } = render(
+        <Answering renderers={renderers} node={asking(type)} seen={seen} />,
+      )
       const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
       if (!element) throw new Error(type + ' did not render')
 
-      choose(element, 'Beta')
+      pickOption(element, 'Beta')
       expect(shown(element)).toBe('Beta')
-      choose(element, 'List')
+      pickOption(element, 'List')
       expect(shown(element)).toBe('List')
-      choose(element, 'Alpha')
+      pickOption(element, 'Alpha')
       expect(shown(element)).toBe('Alpha')
       expect(seen).toEqual([{ b: 2 }, [3], { a: 1 }])
     },
@@ -950,14 +896,14 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
       ]
       const seen: JsonValue[] = []
       const { container } = render(
-        <Answering renderers={renderers} type={type} seen={seen} options={options} />,
+        <Answering renderers={renderers} node={asking(type, options)} seen={seen} />,
       )
       const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
       if (!element) throw new Error(type + ' did not render')
 
       expect(['None', 'Blank', 'Yes']).not.toContain(shown(element))
       for (const { label } of options) {
-        choose(element, label)
+        pickOption(element, label)
         expect(shown(element)).toBe(label)
       }
       expect(seen).toEqual([null, '', 'y'])
@@ -975,13 +921,13 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
       ]
       const seen: JsonValue[] = []
       const { container } = render(
-        <Answering renderers={renderers} type={type} seen={seen} options={options} />,
+        <Answering renderers={renderers} node={asking(type, options)} seen={seen} />,
       )
       const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
       if (!element) throw new Error(type + ' did not render')
 
       for (const { label } of options) {
-        choose(element, label)
+        pickOption(element, label)
         expect(shown(element)).toBe(label)
       }
       expect(seen).toEqual(['1', 1, true, 'true'])
@@ -990,61 +936,33 @@ describe('FILL-ANS-07: a choice whose value is an object or array', () => {
 
   it.each(KITS)('$name Select submits nothing for its placeholder', ({ renderers }) => {
     const seen: JsonValue[] = []
-    const { container } = render(<Answering renderers={renderers} type="Select" seen={seen} />)
+    const { container } = render(
+      <Answering renderers={renderers} node={asking('Select')} seen={seen} />,
+    )
     const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
     if (!element) throw new Error('Select did not render')
 
-    choose(element, 'Beta')
-    choose(element, 'Choose…')
+    pickOption(element, 'Beta')
+    pickOption(element, 'Choose…')
     expect(seen).toEqual([{ b: 2 }, ''])
   })
 })
 
 describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
-  function Answering({
-    renderers,
-    options,
-    seen,
-    saved = {},
-  }: {
-    renderers: RendererKit
-    options: JsonValue
-    seen: JsonValue[]
-    saved?: FormData
-  }): ReactElement {
-    const [data, setData] = useState<FormData>(saved)
-    const node: ComponentNode = {
-      key: 'target',
-      type: 'RadioGroup',
-      props: { label: prop('Pick'), options: prop(options) },
-      schema: { type: 'string', validations: [] },
-      children: [
-        { key: 'item', type: 'RadioItem', props: { label: prop('Item'), value: prop('1') } },
-      ],
-    }
-    return (
-      <FormUnderTest
-        document={documentOf(node)}
-        rendererKit={renderers}
-        data={data}
-        onChange={(address, value) => {
-          if (address === 'target') seen.push(value)
-          setData((current) => applyChange(current, address, value))
-        }}
-      />
-    )
-  }
+  const asking = (options: JsonValue): ComponentNode => ({
+    key: 'target',
+    type: 'RadioGroup',
+    props: { label: prop('Pick'), options: prop(options) },
+    schema: { type: 'string', validations: [] },
+    children: [
+      { key: 'item', type: 'RadioItem', props: { label: prop('Item'), value: prop('1') } },
+    ],
+  })
 
   const radios = (element: HTMLElement): HTMLInputElement[] => [
     ...element.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
   ]
   const labelOf = (input: HTMLInputElement): string => input.closest('label')?.textContent ?? ''
-
-  function choose(element: HTMLElement, label: string): void {
-    const radio = radios(element).find((input) => labelOf(input) === label)
-    if (!radio) throw new Error('no radio labelled ' + label)
-    fireEvent.click(radio)
-  }
 
   const checked = (element: HTMLElement): string[] =>
     radios(element)
@@ -1052,7 +970,9 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
       .map(labelOf)
 
   function open(renderers: RendererKit, options: JsonValue, seen: JsonValue[]): HTMLElement {
-    const { container } = render(<Answering renderers={renderers} options={options} seen={seen} />)
+    const { container } = render(
+      <Answering renderers={renderers} node={asking(options)} seen={seen} />,
+    )
     const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
     if (!element) throw new Error('RadioGroup did not render')
     return element
@@ -1060,12 +980,7 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
 
   it.each(KITS)('$name shows a text answer saved beside the number 1', ({ renderers }) => {
     const { container } = render(
-      <Answering
-        renderers={renderers}
-        options={[{ label: 'Number', value: 1 }]}
-        seen={[]}
-        saved={{ target: '1' }}
-      />,
+      <Answering renderers={renderers} node={asking([{ label: 'Number', value: 1 }])} saved="1" />,
     )
 
     // Both radios answer alike and share a name, so the browser marks one of them.
@@ -1078,11 +993,11 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
       const seen: JsonValue[] = []
       const element = open(renderers, [{ label: 'A' }, { label: 'B' }], seen)
 
-      choose(element, 'Item')
+      pickOption(element, 'Item')
       expect(checked(element)).toEqual(['Item'])
-      choose(element, 'B')
+      pickOption(element, 'B')
       expect(checked(element)).toEqual(['B'])
-      choose(element, 'Item')
+      pickOption(element, 'Item')
       expect(checked(element)).toEqual(['Item'])
 
       expect(seen[0]).toBe('1')
@@ -1101,9 +1016,9 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
       ]
       const element = open(renderers, options, seen)
 
-      choose(element, 'Item')
+      pickOption(element, 'Item')
       expect(checked(element)).toEqual(['Item'])
-      choose(element, 'B')
+      pickOption(element, 'B')
       expect(checked(element)).toEqual(['B'])
 
       expect(seen).toEqual(['1', { b: 2 }])
@@ -1116,7 +1031,7 @@ describe('FILL-ANS-09: a Radio item spelled like an option position', () => {
       const seen: JsonValue[] = []
       const element = open(renderers, [{ label: 'One', value: 1 }], seen)
 
-      choose(element, 'Item')
+      pickOption(element, 'Item')
       expect(seen).toEqual([1])
     },
   )
@@ -1156,21 +1071,24 @@ describe('a control holding a value that is not a string', () => {
     expect(VALUE_CASES).toHaveLength(KITS.length * TEXTUAL.length)
   })
 
-  it.each(VALUE_CASES)('CAT-INP-08: %s holding %j shows it', (_what, held, renderers, type, text) => {
-    const { container } = render(
-      <FormUnderTest
-        document={documentOf(holding(type, 'string'))}
-        rendererKit={renderers}
-        data={{ target: held }}
-        revealHidden
-        onChange={() => undefined}
-      />,
-    )
+  it.each(VALUE_CASES)(
+    'CAT-INP-08: %s holding %j shows it',
+    (_what, held, renderers, type, text) => {
+      const { container } = render(
+        <FormUnderTest
+          document={documentOf(holding(type, 'string'))}
+          rendererKit={renderers}
+          data={{ target: held }}
+          revealHidden
+          onChange={() => undefined}
+        />,
+      )
 
-    const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
-    const field = element?.querySelector('input, textarea') ?? element
-    expect((field as HTMLInputElement | null)?.value).toBe(text)
-  })
+      const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
+      const field = element?.querySelector('input, textarea') ?? element
+      expect((field as HTMLInputElement | null)?.value).toBe(text)
+    },
+  )
 })
 
 describe('a document value a kit puts somewhere structural', () => {

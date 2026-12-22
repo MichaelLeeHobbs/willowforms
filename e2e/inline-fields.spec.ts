@@ -37,8 +37,7 @@ for (const kit of ['html', 'mui']) {
       const control = field.locator(kit === 'html' ? 'input, select' : '.MuiInputBase-root')
       return Math.round((await control.boundingBox())!.width)
     }
-    for (const { key, drawn: expected } of cases)
-      expect(await drawn(key), key).toBe(expected)
+    for (const { key, drawn: expected } of cases) expect(await drawn(key), key).toBe(expected)
   })
 
   test(`${kit} inline fields keep labels, control widths, errors, and keyboard input usable`, async ({

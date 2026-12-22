@@ -2,64 +2,34 @@
 /** What each standard kit's fields report as an answer, and how they show one they are given. */
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import { applyChange, prop } from '@willowforms/core'
-import type { FormData, JsonValue } from '@willowforms/core'
-import type { RendererKit } from '@willowforms/renderer'
-import { useState } from 'react'
-import type { ReactElement } from 'react'
+import { prop } from '@willowforms/core'
+import type { ComponentNode, JsonValue } from '@willowforms/core'
 import { describe, expect, it } from 'vitest'
-import { documentOf, failOnCaughtErrors, FormUnderTest, KITS } from './kits.js'
+import { Answering, failOnCaughtErrors, KITS, offeredIn, pickOption } from './kits.js'
 
 failOnCaughtErrors()
 
-/** One field labelled Question, on a page that keeps its answers. */
-function Asking({
-  renderers,
-  type,
-  props = {},
-  saved,
-  seen = [],
-}: {
-  renderers: RendererKit
-  type: string
-  props?: Record<string, JsonValue>
-  saved?: JsonValue
-  seen?: JsonValue[]
-}): ReactElement {
-  const [data, setData] = useState<FormData>(saved === undefined ? {} : { answer: saved })
-  return (
-    <FormUnderTest
-      document={documentOf({
-        key: 'answer',
-        type,
-        props: Object.fromEntries(
-          Object.entries({ label: 'Question', ...props }).map(([name, value]) => [
-            name,
-            prop(value),
-          ]),
-        ),
-        schema: { type: 'string', validations: [] },
-      })}
-      rendererKit={renderers}
-      data={data}
-      onChange={(address, value) => {
-        seen.push(value)
-        setData((now) => applyChange(now, address, value))
-      }}
-    />
-  )
-}
+const LABEL = 'Question'
 
 const type = (box: HTMLElement, value: string): void => {
   fireEvent.change(box, { target: { value } })
 }
 
-describe.each(KITS)('$name', ({ renderers }) => {
+describe.each(KITS)('$name', ({ kit, renderers }) => {
+  const asking = (type: string, props: Record<string, JsonValue> = {}): ComponentNode => ({
+    key: 'answer',
+    type,
+    props: Object.fromEntries(
+      Object.entries({ label: LABEL, ...props }).map(([name, value]) => [name, prop(value)]),
+    ),
+    schema: { type: kit.components.find((def) => def.type === type)!.dataType!, validations: [] },
+  })
+
   describe('a typed answer', () => {
     it("CAT-INP-03: reports a Text area's lines exactly as entered", () => {
       const seen: JsonValue[] = []
-      render(<Asking renderers={renderers} type="TextArea" seen={seen} />)
-      const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Question' })
+      render(<Answering renderers={renderers} node={asking('TextArea')} seen={seen} />)
+      const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: LABEL })
       const entered = '  First line \n\n\tThird line\n'
 
       type(box, entered)
@@ -73,8 +43,8 @@ describe.each(KITS)('$name', ({ renderers }) => {
       { field: 'DatePicker', entered: '2026-03-04', answer: '2026-03-04' },
     ])('CAT-INP-06: reports a cleared $field as unanswered', ({ field, entered, answer }) => {
       const seen: JsonValue[] = []
-      render(<Asking renderers={renderers} type={field} seen={seen} />)
-      const box = screen.getByLabelText<HTMLInputElement>('Question')
+      render(<Answering renderers={renderers} node={asking(field)} seen={seen} />)
+      const box = screen.getByLabelText<HTMLInputElement>(LABEL)
 
       type(box, entered)
       type(box, '')
@@ -88,18 +58,17 @@ describe.each(KITS)('$name', ({ renderers }) => {
     it('CAT-CHO-03: offers its placeholder first, chosen until an option is picked', () => {
       const seen: JsonValue[] = []
       render(
-        <Asking
+        <Answering
           renderers={renderers}
-          type="Select"
-          props={{ placeholder: 'Pick a size', options: ['Small', 'Large'] }}
+          node={asking('Select', { placeholder: 'Pick a size', options: ['Small', 'Large'] })}
           seen={seen}
         />,
       )
 
-      expect(offered('Select')).toEqual(['Pick a size', 'Small', 'Large'])
+      expect(offeredIn(document.body)).toEqual(['Pick a size', 'Small', 'Large'])
       expect(screen.getByRole('option', { selected: true }).textContent).toBe('Pick a size')
-      pick('Select', 'Large')
-      expect(offered('Select')[0]).toBe('Pick a size')
+      pickOption(document.body, 'Large')
+      expect(offeredIn(document.body)[0]).toBe('Pick a size')
       expect(screen.getByRole('option', { selected: true }).textContent).toBe('Large')
       expect(seen).toEqual(['Large'])
     })
@@ -109,22 +78,22 @@ describe.each(KITS)('$name', ({ renderers }) => {
     it('CAT-CHO-09: offers and reports the options it can read', () => {
       const seen: JsonValue[] = []
       const options = [null, 'Bare text', [], { label: 'Labelled', value: 7 }, { label: {} }]
-      render(<Asking renderers={renderers} type={field} props={{ options }} seen={seen} />)
+      render(<Answering renderers={renderers} node={asking(field, { options })} seen={seen} />)
 
-      expect(offered(field)).toEqual(expect.arrayContaining(['Bare text', 'Labelled']))
-      pick(field, 'Labelled')
-      pick(field, 'Bare text')
+      expect(offeredIn(document.body)).toEqual(expect.arrayContaining(['Bare text', 'Labelled']))
+      pickOption(document.body, 'Labelled')
+      pickOption(document.body, 'Bare text')
       expect(seen).toEqual([7, 'Bare text'])
     })
 
     it.each([{ options: 'Small, Large' }, { options: { small: 'Small' } }, { options: null }])(
       'CAT-CHO-09: is still drawn when its options are $options',
       ({ options }) => {
-        render(<Asking renderers={renderers} type={field} props={{ options }} />)
+        render(<Answering renderers={renderers} node={asking(field, { options })} />)
 
         const role = field === 'Select' ? 'combobox' : 'radiogroup'
         expect(screen.getAllByRole(role, { name: /Question/ })).toHaveLength(1)
-        expect(offered(field)).toEqual(field === 'Select' ? ['Choose…'] : [])
+        expect(offeredIn(document.body)).toEqual(field === 'Select' ? ['Choose…'] : [])
       },
     )
   })
@@ -133,16 +102,15 @@ describe.each(KITS)('$name', ({ renderers }) => {
     { field: 'Checkbox', role: 'checkbox' },
     { field: 'Switch', role: 'switch' },
   ])('a $field', ({ field, role }) => {
-    const isOn = (): boolean =>
-      screen.getByRole<HTMLInputElement>(role, { name: 'Question' }).checked
+    const isOn = (): boolean => screen.getByRole<HTMLInputElement>(role, { name: LABEL }).checked
 
     it('CAT-CHO-11, A11Y-FORM-18: reports true when turned on and false when turned off', () => {
       const seen: JsonValue[] = []
-      render(<Asking renderers={renderers} type={field} seen={seen} />)
+      render(<Answering renderers={renderers} node={asking(field)} seen={seen} />)
 
-      fireEvent.click(screen.getByRole(role, { name: 'Question' }))
+      fireEvent.click(screen.getByRole(role, { name: LABEL }))
       expect(isOn()).toBe(true)
-      fireEvent.click(screen.getByRole(role, { name: 'Question' }))
+      fireEvent.click(screen.getByRole(role, { name: LABEL }))
       expect(isOn()).toBe(false)
       expect(seen).toEqual([true, false])
     })
@@ -157,33 +125,13 @@ describe.each(KITS)('$name', ({ renderers }) => {
       { saved: [true], on: false },
     ])('CAT-CHO-12: is shown on ($on) for a stored $saved', ({ saved, on }) => {
       render(
-        <Asking renderers={renderers} type={field} {...(saved === undefined ? {} : { saved })} />,
+        <Answering
+          renderers={renderers}
+          node={asking(field)}
+          {...(saved === undefined ? {} : { saved })}
+        />,
       )
       expect(isOn()).toBe(on)
     })
   })
 })
-
-type OptionField = 'Select' | 'RadioGroup'
-
-/** Opens Material UI's menu, whose options are not in the page until then. */
-function optionsOf(field: OptionField): HTMLElement[] {
-  if (field === 'RadioGroup') return screen.queryAllByRole('radio')
-  const listed = screen.queryAllByRole('option')
-  if (listed.length > 0) return listed
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: /Question/ }))
-  return screen.getAllByRole('option')
-}
-
-const labelOf = (option: HTMLElement): string | null | undefined =>
-  option instanceof HTMLInputElement ? option.labels?.[0]?.textContent : option.textContent
-
-const offered = (field: OptionField): (string | null | undefined)[] => optionsOf(field).map(labelOf)
-
-function pick(field: OptionField, label: string): void {
-  const option = optionsOf(field).find((each) => labelOf(each) === label)
-  if (!option) throw new Error('Never offered ' + label)
-  const select = option.closest('select')
-  if (select) type(select, (option as HTMLOptionElement).value)
-  else fireEvent.click(option)
-}

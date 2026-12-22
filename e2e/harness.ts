@@ -124,18 +124,21 @@ export function formOf(...children: ComponentNode[]): FormDocument {
   return document
 }
 
+const ANSWERS: Record<string, string> = {
+  TextField: 'string',
+  TextArea: 'string',
+  NumberField: 'number',
+  DatePicker: 'date',
+  Select: 'string',
+  RadioGroup: 'string',
+  Checkbox: 'boolean',
+  Switch: 'boolean',
+  Repeater: 'array',
+}
+
 /** One required field of every type with helper text, keyed by its type. */
 export const requiredFields = (): ComponentNode[] =>
-  [
-    'TextField',
-    'TextArea',
-    'NumberField',
-    'DatePicker',
-    'Select',
-    'RadioGroup',
-    'Checkbox',
-    'Switch',
-  ].map((type) => ({
+  Object.entries(ANSWERS).map(([type, answer]) => ({
     key: type,
     type,
     props: {
@@ -143,10 +146,7 @@ export const requiredFields = (): ComponentNode[] =>
       helperText: prop('Hint for ' + type),
       ...(type === 'RadioGroup' ? { options: prop(['One', 'Two']) } : {}),
     },
-    schema: {
-      type: type === 'Checkbox' || type === 'Switch' ? 'boolean' : 'string',
-      validations: [{ key: 'required' }],
-    },
+    schema: { type: answer, validations: [{ key: 'required' }] },
   }))
 
 /** Opens a document in the designer's Preview, drawn by one of the two kits. */

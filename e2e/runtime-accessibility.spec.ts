@@ -25,16 +25,13 @@ for (const kit of ['html', 'mui']) {
       const answers = form.getByRole('textbox', { name: 'Repeated answer' })
       await expect(answers).toHaveCount(2)
       await answers.nth(0).fill('First row')
-      await answers.nth(0).press('Tab')
-      await expect(
-        form.getByRole('button', { name: 'Remove Repeater question item 1' }),
-      ).toBeFocused()
-      await page.keyboard.press('Tab')
-      await expect(answers.nth(1)).toBeFocused()
-      await page.keyboard.press('Tab')
-      await expect(
-        form.getByRole('button', { name: 'Remove Repeater question item 2' }),
-      ).toBeFocused()
+      const picks = form.getByRole('checkbox', { name: 'Repeated pick' })
+      const remove = (item: number): ReturnType<typeof form.getByRole> =>
+        form.getByRole('button', { name: `Remove Repeater question item ${String(item)}` })
+      for (const next of [picks.nth(0), remove(1), answers.nth(1), picks.nth(1), remove(2)]) {
+        await page.keyboard.press('Tab')
+        await expect(next).toBeFocused()
+      }
       await expect(answers.nth(0)).toHaveAccessibleDescription('Instructions for this row')
       await expect(answers.nth(1)).toHaveAccessibleDescription('Instructions for this row')
       await expect(form.getByRole('radiogroup', { name: 'RadioGroup question' })).toBeVisible()
@@ -97,6 +94,7 @@ for (const kit of ['html', 'mui']) {
     { theme: 'light', density: 'comfortable' },
     { theme: 'dark', density: 'comfortable' },
     { theme: 'light', density: 'compact' },
+    { theme: 'dark', density: 'compact' },
   ] as const) {
     test(`A11Y-VIS-12, A11Y-FORM-25, CAT-LAY-18: ${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches, in reading order, at ${density} density`, async ({
       page,

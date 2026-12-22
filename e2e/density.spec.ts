@@ -5,10 +5,13 @@ import { audit, formOf, previewForm, requiredFields, transitionsEnd } from './ha
 import type { Locator } from '@playwright/test'
 
 for (const kit of ['html', 'mui']) {
-  test(`CAT-LAY-18: ${kit} compact density hides no label, helper text or error`, async ({ page }) => {
+  test(`CAT-LAY-18: ${kit} compact density hides no label, helper text or error`, async ({
+    page,
+  }) => {
     const document = formOf(...requiredFields())
     document.root.props['density'] = prop('compact')
     await previewForm(page, kit, document)
+    await expect(page.locator('[data-fs-key="root"]')).toHaveAttribute('data-fs-density', 'compact')
 
     // Text hidden for the eye alone still has a box, of one pixel or clipped to nothing.
     const legible = async (text: Locator): Promise<void> => {
@@ -28,13 +31,22 @@ for (const kit of ['html', 'mui']) {
     const field = (type: string): Locator => page.locator(`[data-fs-key="${type}"]`)
     for (const type of types) {
       // Material UI repeats a label, hidden, inside the outline it cuts a gap in.
-      await legible(field(type).getByText(type + ' question').first())
+      await legible(
+        field(type)
+          .getByText(type + ' question')
+          .first(),
+      )
       await legible(field(type).getByText('Hint for ' + type))
     }
+    for (const option of ['One', 'Two']) await legible(field('RadioGroup').getByText(option))
     await page.getByRole('button', { name: 'Validate', exact: true }).click()
     await transitionsEnd(page)
     for (const type of types) {
-      await legible(field(type).getByText(type + ' question').first())
+      await legible(
+        field(type)
+          .getByText(type + ' question')
+          .first(),
+      )
       await legible(field(type).getByRole('alert'))
     }
   })
