@@ -210,6 +210,7 @@ function StackNode({ props, nodeProps, children }: NodeRendererProps): ReactNode
 // placeholder row for an empty list on the canvas. Add or remove a row by writing the whole list.
 function RepeaterNode({
   node,
+  required = isRequired(node),
   itemLimits: limits = itemLimits(node),
   props,
   nodeProps,
@@ -220,6 +221,7 @@ function RepeaterNode({
 }: NodeRendererProps): ReactNode {
   const id = useId()
   const messageId = id + '-message'
+  const title = str(props['label'])
   const name = str(props['label'], node.dataKey ?? node.key)
   const rows = Array.isArray(value) ? value : []
   const renderedRows = Children.toArray(children)
@@ -232,13 +234,21 @@ function RepeaterNode({
     >
       <Stack
         role="group"
-        aria-label={name}
+        {...(title ? { 'aria-labelledby': id + '-label' } : { 'aria-label': name })}
         direction="column"
         sx={{ gap: px(num(props['gap'], GAP)) }}
         aria-describedby={messageId}
       >
+        {title && (
+          <FormLabel component="div" id={id + '-label'} required={required}>
+            {title}
+          </FormLabel>
+        )}
         {renderedRows.map((row, index) => (
-          <Stack key={index} sx={{ gap: 1 }}>
+          <Stack
+            key={index}
+            sx={{ gap: 1, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}
+          >
             {row}
             {index < rows.length && (
               <Button
@@ -275,9 +285,11 @@ function RepeaterNode({
 }
 
 function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps): ReactNode {
+  const positionId = useId()
   return (
     <Stack
       {...nodeProps}
+      {...(navigation ? { role: 'group', 'aria-labelledby': positionId } : {})}
       style={backgroundImageStyle(props)}
       direction="column"
       sx={{ gap: px(num(props['gap'], GAP)) }}
@@ -297,7 +309,7 @@ function StepNode({ props, nodeProps, children, navigation }: NodeRendererProps)
           >
             {str(props['backText'], STEP_TEXT.backText)}
           </Button>
-          <Typography component="span" variant="body2" aria-live="polite">
+          <Typography id={positionId} component="span" variant="body2" aria-live="polite">
             {fillText(str(props['positionText'], STEP_TEXT.positionText), {
               number: String(navigation.position),
             })}
