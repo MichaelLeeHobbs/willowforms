@@ -1050,14 +1050,15 @@ describe('a control holding a value that is not a string', () => {
     schema: { type: dataType as 'string', validations: [] },
   })
 
-  // Not `DatePicker`: a `type="date"` input clears a value that is not a date,
-  // whatever the kit hands it.
   const TEXTUAL: [string, JsonValue, string][] = [
     ['TextField', 30, '30'],
     ['TextField', false, 'false'],
     ['TextArea', 0, '0'],
     ['TextArea', true, 'true'],
     ['NumberField', 2.5, '2.5'],
+    ['NumberField', true, 'true'],
+    ['DatePicker', 20260304, '20260304'],
+    ['DatePicker', false, 'false'],
   ]
 
   const VALUE_CASES = KITS.flatMap(({ name, kit, renderers }) =>
