@@ -10,6 +10,8 @@ preview and in Node on a server, so a form's rules are written once and cannot d
 npm install @willowforms/core@beta
 ```
 
+In the browser, `validateForm` finds what to show the respondent:
+
 ```ts
 import { validateForm } from '@willowforms/core'
 import type { FormData, FormDocument } from '@willowforms/core'
