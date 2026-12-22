@@ -10,7 +10,7 @@ const OPTIONAL_TEXT = [
 
 for (const kit of ['html', 'mui']) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`${kit} ${theme} runtime catalogue has accessible names, descriptions, and browser markup`, async ({
+    test(`A11Y-FORM-25: ${kit} ${theme} runtime catalogue has accessible names, descriptions, and browser markup`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: theme })
@@ -31,6 +31,10 @@ for (const kit of ['html', 'mui']) {
       ).toBeFocused()
       await page.keyboard.press('Tab')
       await expect(answers.nth(1)).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(
+        form.getByRole('button', { name: 'Remove Repeater question item 2' }),
+      ).toBeFocused()
       await expect(answers.nth(0)).toHaveAccessibleDescription('Instructions for this row')
       await expect(answers.nth(1)).toHaveAccessibleDescription('Instructions for this row')
       await expect(form.getByRole('radiogroup', { name: 'RadioGroup question' })).toBeVisible()
@@ -87,8 +91,14 @@ for (const kit of ['html', 'mui']) {
           'axe never reached ' + text,
         ).toBe(true)
     })
+  }
 
-    test(`A11Y-VIS-12: ${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches`, async ({
+  for (const { theme, density } of [
+    { theme: 'light', density: 'comfortable' },
+    { theme: 'dark', density: 'comfortable' },
+    { theme: 'light', density: 'compact' },
+  ] as const) {
+    test(`A11Y-VIS-12, A11Y-FORM-25, CAT-LAY-18: ${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches, in reading order, at ${density} density`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: theme })
@@ -96,6 +106,10 @@ for (const kit of ['html', 'mui']) {
         localStorage.setItem('willowforms.playground.kit', kit)
       }, kit)
       await page.goto('/?example=catalogue')
+      if (density === 'compact') {
+        await page.getByRole('tab', { name: 'Settings', exact: true }).click()
+        await page.getByRole('combobox', { name: 'Form density' }).selectOption(density)
+      }
       await page.getByRole('button', { name: 'Preview', exact: true }).click()
       const form = page.locator('[data-fs-key="root"]')
       await form.getByRole('button', { name: 'Add Repeater question' }).click()
@@ -161,6 +175,13 @@ for (const kit of ['html', 'mui']) {
       await scratch.close()
 
       const names = stops.map(({ name }) => name)
+      const backwards = stops.slice(1).flatMap((stop, at) => {
+        const before = stops[at]!
+        const below = stop.y >= before.y + before.height
+        const beside = stop.y + stop.height > before.y && stop.x > before.x
+        return below || beside ? [] : [before.name + ' then ' + stop.name]
+      })
+      expect(backwards, 'Tab went against the reading order').toEqual([])
       for (const control of [
         'TextField question',
         'Checkbox question',

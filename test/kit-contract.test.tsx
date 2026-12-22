@@ -1211,11 +1211,17 @@ describe('a control holding a value that is not a string', () => {
 
   // Not `DatePicker`: a `type="date"` input clears a value that is not a date,
   // whatever the kit hands it.
-  const TEXTUAL = ['TextField', 'TextArea', 'NumberField']
+  const TEXTUAL: [string, JsonValue, string][] = [
+    ['TextField', 30, '30'],
+    ['TextField', false, 'false'],
+    ['TextArea', 0, '0'],
+    ['TextArea', true, 'true'],
+    ['NumberField', 2.5, '2.5'],
+  ]
 
   const VALUE_CASES = KITS.flatMap(({ name, kit, renderers }) =>
-    TEXTUAL.filter((type) => kit.components.some((def) => def.type === type)).map(
-      (type) => [name + ' ' + type, renderers, type] as const,
+    TEXTUAL.filter(([type]) => kit.components.some((def) => def.type === type)).map(
+      ([type, held, text]) => [name + ' ' + type, held, renderers, type, text] as const,
     ),
   )
 
@@ -1224,12 +1230,12 @@ describe('a control holding a value that is not a string', () => {
     expect(VALUE_CASES).toHaveLength(KITS.length * TEXTUAL.length)
   })
 
-  it.each(VALUE_CASES)('%s shows it', (_what, renderers, type) => {
+  it.each(VALUE_CASES)('CAT-INP-08: %s holding %j shows it', (_what, held, renderers, type, text) => {
     const { container } = render(
       <FormUnderTest
         document={documentOf(holding(type, 'string'))}
         rendererKit={renderers}
-        data={{ target: 30 }}
+        data={{ target: held }}
         revealHidden
         onChange={() => undefined}
       />,
@@ -1237,7 +1243,7 @@ describe('a control holding a value that is not a string', () => {
 
     const element = container.querySelector<HTMLElement>('[data-fs-key="target"]')
     const field = element?.querySelector('input, textarea') ?? element
-    expect((field as HTMLInputElement | null)?.value).toBe('30')
+    expect((field as HTMLInputElement | null)?.value).toBe(text)
   })
 })
 

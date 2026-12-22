@@ -219,7 +219,7 @@ test('the JSON dialog traps focus and closes on Escape', async ({ designer }) =>
   await expect(dialog).toBeHidden()
 })
 
-test('Control+D duplicates a component beside itself and focuses the copy', async ({
+test('A11Y-KBD-11: Control+D duplicates a component beside itself and focuses the copy', async ({
   designer,
 }) => {
   const before = await designer.rootChildren()
@@ -233,10 +233,7 @@ test('Control+D duplicates a component beside itself and focuses the copy', asyn
   expect(children[original + 1]).toMatch(/^website\d$/)
 
   await expect(designer.page.locator('[aria-live="polite"]')).toContainText(/website duplicated as/)
-  await expect(designer.page.locator('[data-fs-tree-row][tabindex="0"]')).toHaveAttribute(
-    'data-fs-tree-row',
-    children[original + 1] as string,
-  )
+  await expect(designer.row(children[original + 1]!)).toBeFocused()
 })
 
 test('Control+D refuses the root rather than nesting a screen in itself', async ({ designer }) => {
@@ -297,6 +294,34 @@ test('Escape clears a selection made by clicking a field on the canvas', async (
   await designer.page.keyboard.press('Escape')
 
   await expect(designer.page.locator('.fs-selection--active')).toHaveCount(0)
+})
+
+test('A11Y-KBD-02: Tab and Shift+Tab go into, through and out of the designer and its canvas components', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const place = (): Promise<string> =>
+    page.evaluate(() => {
+      const at = document.activeElement
+      if (!at?.closest('.fs-shell')) return 'page'
+      return at.closest('[data-fs-key]') ? 'component' : 'designer'
+    })
+  /** The places focus passes through, until it is back outside the designer. */
+  const walk = async (key: string): Promise<string[]> => {
+    const places = [await place()]
+    for (let presses = 0; presses < 300; presses++) {
+      await page.keyboard.press(key)
+      const now = await place()
+      if (now !== places.at(-1)) places.push(now)
+      if (now === 'page' && places.length > 1) return places
+    }
+    throw new Error('Focus never left the designer: ' + places.join(', '))
+  }
+
+  // From the document, as after clicking into the page.
+  await page.locator('body').click({ position: { x: 2, y: 2 } })
+  expect(await walk('Tab')).toEqual(['page', 'designer', 'component', 'designer', 'page'])
+  expect(await walk('Shift+Tab')).toEqual(['page', 'designer', 'component', 'designer', 'page'])
 })
 
 test('Tab walks the shell from the top, and the shell itself is not a stop', async ({

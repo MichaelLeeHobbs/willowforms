@@ -685,6 +685,35 @@ function ButtonGroupNode({ props, nodeProps, children }: NodeRendererProps): Rea
   )
 }
 
+/*
+ * Forced colours repaint every background in the page's own colour, and Material UI draws a switch's
+ * thumb and a progress bar with nothing else.
+ */
+const FORCED_SWITCH = {
+  '@media (forced-colors: active)': {
+    '& .MuiSwitch-thumb': {
+      forcedColorAdjust: 'none',
+      backgroundColor: 'CanvasText',
+      border: '2px solid Canvas',
+    },
+    '& .MuiSwitch-switchBase + .MuiSwitch-track': {
+      forcedColorAdjust: 'none',
+      boxSizing: 'border-box',
+      border: '1px solid CanvasText',
+      backgroundColor: 'Canvas',
+      opacity: 1,
+    },
+    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'Highlight' },
+  },
+}
+const FORCED_LINEAR = {
+  '@media (forced-colors: active)': {
+    outline: '1px solid CanvasText',
+    outlineOffset: '-1px',
+    '& .MuiLinearProgress-bar': { forcedColorAdjust: 'none', backgroundColor: 'Highlight' },
+  },
+}
+
 function SwitchNode({
   node,
   required = isRequired(node),
@@ -711,9 +740,12 @@ function SwitchNode({
                 ? {}
                 : { ...focusRing(theme, -2), borderRadius: 999 },
               ...STILL_RIPPLE,
+              ...FORCED_SWITCH,
             })}
             slotProps={{
               input: {
+                // The oldest Material UI this kit supports leaves it a checkbox.
+                role: 'switch',
                 'aria-describedby': messageId,
                 ...(error ? { 'aria-invalid': true } : {}),
                 ...requiredInput(required),
@@ -909,7 +941,7 @@ function ProgressNode({ props, nodeProps }: NodeRendererProps): ReactNode {
     </Box>
   ) : (
     <Box {...nodeProps}>
-      <LinearProgress {...shared} {...(determinate ? {} : { sx: STILL_LINEAR })} />
+      <LinearProgress {...shared} sx={{ ...FORCED_LINEAR, ...(determinate ? {} : STILL_LINEAR) }} />
     </Box>
   )
 }

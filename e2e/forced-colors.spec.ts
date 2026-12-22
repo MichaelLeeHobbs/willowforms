@@ -2,8 +2,16 @@
 
 import type { Locator, Page } from '@playwright/test'
 
-import { createDocument, prop } from '../packages/core/src/index.js'
-import { STORAGE_KEY, dragOver, expect, test } from './harness.js'
+import { prop } from '../packages/core/src/index.js'
+import {
+  dragOver,
+  expect,
+  formOf,
+  previewForm,
+  stableBox,
+  test,
+  transitionsEnd,
+} from './harness.js'
 
 async function systemColours(
   page: Page,
@@ -79,30 +87,58 @@ test('the designer keeps its selected, pressed, current and drop states under fo
   await expect(align).toHaveCSS('background-color', highlight)
 })
 
-test('a switch and a progress bar still show their state under forced colours', async ({
+/** A Switch and a Progress bar filled to 40%, under forced colours. */
+async function switchAndProgress(page: Page, kit: string): Promise<void> {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await previewForm(
+    page,
+    kit,
+    formOf(
+      {
+        key: 'subscribe',
+        type: 'Switch',
+        props: { label: prop('Subscribe') },
+        schema: { type: 'boolean', validations: [] },
+      },
+      { key: 'upload', type: 'Progress', props: { label: prop('Upload'), value: prop(40) } },
+    ),
+  )
+}
+
+test('A11Y-VIS-08: mui keeps a switch and a progress bar visible under forced colours', async ({
   page,
 }) => {
-  const formDocument = createDocument('Forced colours', 'forced-colours')
-  formDocument.root.children = [
-    {
-      key: 'subscribe',
-      type: 'Switch',
-      props: { label: prop('Subscribe') },
-      schema: { type: 'boolean', validations: [] },
-    },
-    { key: 'upload', type: 'Progress', props: { label: prop('Upload'), value: prop(40) } },
-  ]
-  await page.addInitScript(
-    ({ key, text }) => {
-      localStorage.setItem(key, text)
-      localStorage.setItem('willowforms.playground.kit', 'html')
-    },
-    { key: STORAGE_KEY, text: JSON.stringify(formDocument) },
-  )
-  await page.emulateMedia({ forcedColors: 'active' })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await switchAndProgress(page, 'mui')
+  const system = await systemColours(page)
+  const field = page.locator('[data-fs-key="subscribe"]')
+  const track = field.locator('.MuiSwitch-track')
+  const thumb = field.locator('.MuiSwitch-thumb')
+  const toggle = page.getByRole('switch', { name: 'Subscribe' })
 
+  await expect(track).toHaveCSS('background-color', system.canvas)
+  await expect(track).toHaveCSS('border-top-color', system.text)
+  await expect(track).toHaveCSS('opacity', '1')
+  await expect(thumb).toHaveCSS('background-color', system.text)
+  const off = (await stableBox(thumb)).x
+
+  await toggle.check()
+  await transitionsEnd(page)
+  await expect(track).toHaveCSS('background-color', system.highlight)
+  await expect(track).toHaveCSS('opacity', '1')
+  await expect(thumb).toHaveCSS('background-color', system.text)
+  expect((await stableBox(thumb)).x).toBeGreaterThan(off + 10)
+
+  const progress = page.getByRole('progressbar', { name: 'Upload' })
+  await expect(progress).toHaveCSS('background-color', system.canvas)
+  await expect(progress).toHaveCSS('outline-color', system.text)
+  const fill = progress.locator('.MuiLinearProgress-bar')
+  await expect(fill).toHaveCSS('background-color', system.highlight)
+})
+
+test('A11Y-VIS-08: a switch and a progress bar still show their state under forced colours', async ({
+  page,
+}) => {
+  await switchAndProgress(page, 'html')
   const system = await systemColours(page)
 
   const track = page.locator('[data-fs-key="subscribe"] .fsh-switch__track')
