@@ -55,6 +55,7 @@ export function OptionsEditor({
   return (
     <div
       className="fs-options-editor"
+      data-fs-removes=""
       role="group"
       aria-labelledby={labelledBy}
       aria-describedby={hintId}
@@ -133,6 +134,7 @@ export function OptionsEditor({
       ))}
       <button
         type="button"
+        data-fs-add=""
         onClick={() => {
           let name = `option${entries.length + 1}`
           while (entries.some((entry) => jsonToString(entry.value) === name)) name += '_'

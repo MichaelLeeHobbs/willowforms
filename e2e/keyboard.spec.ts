@@ -1,6 +1,6 @@
 // Where focus lands and the real tab order need a browser; jsdom only proves handlers fire.
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, stableBox, test } from './harness.js'
 
@@ -199,6 +199,30 @@ test("a row's Remove button hands focus to the next row", async ({ designer }) =
 
   await expect.poll(() => designer.rootChildren()).not.toContain('website')
   await expect(designer.row(next)).toBeFocused()
+})
+
+test('A11Y-KBD-17: removing rules from the keyboard keeps focus in the list, and Reset in its field', async ({
+  designer,
+}) => {
+  const panel = designer.page.getByRole('complementary', { name: 'Component properties' })
+  const button = (name: string): Locator => panel.getByRole('button', { name, exact: true })
+  await designer.select('email')
+  await designer.openTab('Rules')
+
+  await button('Remove Required').focus()
+  await designer.page.keyboard.press('Enter')
+  await expect(button('Remove Required')).toHaveCount(0)
+  await expect(button('Remove Email')).toBeFocused()
+
+  await designer.page.keyboard.press('Enter')
+  await expect(button('Remove Email')).toHaveCount(0)
+  await expect(panel.getByLabel('Add a rule')).toBeFocused()
+
+  await designer.openTab('Properties')
+  await button('Reset Label').focus()
+  await designer.page.keyboard.press('Enter')
+  await expect(button('Reset Label')).toHaveCount(0)
+  await expect(panel.getByRole('textbox', { name: 'Label', exact: true })).toBeFocused()
 })
 
 test('the inspector tabs are reachable and navigable by keyboard', async ({ designer }) => {

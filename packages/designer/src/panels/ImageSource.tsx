@@ -146,6 +146,8 @@ export function ImageSource({
             setError('')
             setFailed('')
             onChange('')
+            // The button goes with the image, and focus would go with it.
+            document.getElementById(id)?.focus()
           }}
         >
           <Icon name="trash" size={13} />

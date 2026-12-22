@@ -156,7 +156,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
         const places = ordinals(labels)
         const pick = pickFor(event)
         return (
-          <section key={event} className="fs-actions__event">
+          <section key={event} className="fs-actions__event" data-fs-removes="">
             <h3 className="fs-rules__heading">
               {event} <span className="fs-rules__count">{refs.length}</span>
             </h3>
@@ -196,6 +196,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
             )}
             <div className="fs-rules__add">
               <select
+                data-fs-add=""
                 aria-label={`Action for ${event}`}
                 value={pick}
                 onChange={(change) =>

@@ -468,7 +468,7 @@ export function ConditionEditor({
       )}
 
       {'conditions' in value && (
-        <div className="fs-condition__nested">
+        <div className="fs-condition__nested" data-fs-removes="">
           {/*
            * Keyed by index: the only local state below is a draft that re-syncs
            * from props, and content keys would remount and drop focus on every
@@ -509,6 +509,7 @@ export function ConditionEditor({
           })}
           <button
             type="button"
+            data-fs-add=""
             disabled={rowDataKeys?.[0] === undefined && dataKeys[0] === undefined}
             onClick={() => {
               const seed =

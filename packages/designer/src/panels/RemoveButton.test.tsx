@@ -3,8 +3,13 @@
  */
 
 import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { ReactNode } from 'react'
+import type { Condition, FormDocument, Kit } from '@willowforms/core'
+import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
+import { Designer } from '../Designer.js'
 import { Icon } from '../Icon.js'
 import { RemoveButton } from './RemoveButton.js'
 
@@ -15,4 +20,217 @@ it('draws the trash icon and names what it removes', () => {
   const button = screen.getByRole('button', { name: 'Remove Required' })
   expect(button.innerHTML).toBe(trash)
   expect(button.className).toBe('fs-remove fs-rule__remove')
+})
+
+function Node({ nodeProps, children }: NodeRendererProps): ReactNode {
+  return <div {...nodeProps}>{children}</div>
+}
+
+const kit: Kit = {
+  id: 'focus-test',
+  label: 'Focus test',
+  components: [
+    {
+      type: 'Field',
+      label: 'Field',
+      group: 'inputs',
+      dataBound: true,
+      dataType: 'string',
+      defaultProps: {},
+      props: [
+        { name: 'label', label: 'Label', editor: 'string', localizable: true },
+        { name: 'dense', label: 'Dense', editor: 'boolean' },
+        { name: 'options', label: 'Options', editor: 'options' },
+      ],
+      events: ['onChange'],
+    },
+  ],
+}
+const rendererKit: RendererKit = { id: 'focus-test', renderers: { Screen: Node, Field: Node } }
+
+const filled = (dataKey: string): Condition => ({
+  op: 'notEmpty',
+  value: { kind: 'ref', dataKey },
+})
+
+/** `others` are the answers a condition of the email field can read. */
+function makeDocument(others = ['phone']): FormDocument {
+  return {
+    version: '1',
+    id: 'focus',
+    name: 'Focus',
+    root: {
+      key: 'root',
+      type: 'Screen',
+      props: {},
+      children: [
+        {
+          key: 'email',
+          dataKey: 'email',
+          type: 'Field',
+          props: {
+            label: { kind: 'i18n', key: 'email_label' },
+            dense: { kind: 'static', value: true },
+            options: {
+              kind: 'static',
+              value: ['a', 'b', 'c'].map((value) => ({ label: value, value })),
+            },
+          },
+          renderWhen: {
+            kind: 'condition',
+            condition: { op: 'and', conditions: ['x', 'y', 'z'].map(filled) },
+          },
+          schema: {
+            type: 'string',
+            validations: [
+              {
+                key: 'required',
+                when: {
+                  kind: 'condition',
+                  condition: { op: 'and', conditions: [filled('x')] },
+                },
+              },
+              { key: 'minLength', value: 2 },
+              { key: 'maxLength', value: 9 },
+            ],
+          },
+          events: {
+            onChange: ['validate', 'halt', 'emit'].map((name) => ({
+              type: 'builtin',
+              name,
+              params: {},
+            })),
+          },
+        },
+        ...others.map((key) => ({
+          key,
+          dataKey: key,
+          type: 'Field',
+          props: {},
+          schema: { type: 'string' as const },
+        })),
+      ],
+    },
+    actions: Object.fromEntries(
+      ['first', 'second', 'third'].map((name) => [name, { name, body: '', params: {} }]),
+    ),
+    languages: ['en', 'fr', 'de'].map((code) => ({ code, name: code + ' name', bidi: 'ltr' })),
+    defaultLanguage: 'en',
+    translations: {},
+    settings: {},
+  }
+}
+
+async function setup(
+  tab: string,
+  initial = makeDocument(),
+): Promise<ReturnType<typeof userEvent.setup>> {
+  const user = userEvent.setup()
+  render(<Designer initialDocument={initial} kit={kit} rendererKit={rendererKit} />)
+  if (tab !== 'Settings') {
+    await user.click(screen.getByRole('tab', { name: 'Tree' }))
+    await user.click(screen.getByRole('treeitem', { name: /^email/ }))
+  }
+  await user.click(screen.getByRole('tab', { name: tab }))
+  return user
+}
+
+const focused = (): string | null => {
+  const element = document.activeElement
+  if (!(element instanceof HTMLElement) || element === document.body) return null
+  const { labels } = element as HTMLInputElement
+  return element.getAttribute('aria-label') ?? labels?.[0]?.textContent ?? element.textContent
+}
+
+describe('A11Y-KBD-17: focus after removing an item from a list', () => {
+  it.each<[list: string, tab: string, presses: [remove: string, next: string][]]>([
+    [
+      'rules',
+      'Rules',
+      [
+        ['Required', 'Remove Minimum length'],
+        ['Maximum length', 'Remove Minimum length'],
+        ['Minimum length', 'Add a rule'],
+      ],
+    ],
+    ['conditions of a rule', 'Rules', [['Required condition 1', 'Add condition']]],
+    [
+      'actions',
+      'Actions',
+      [
+        ['Validate form on onChange', 'Remove Stop actions on onChange'],
+        ['Emit event on onChange', 'Remove Stop actions on onChange'],
+        ['Stop actions on onChange', 'Action for onChange'],
+      ],
+    ],
+    [
+      'choices',
+      'Properties',
+      [
+        ['option 1', 'Remove option 1'],
+        ['option 2', 'Remove option 1'],
+        ['option 1', '+ Add option'],
+      ],
+    ],
+    [
+      'conditions',
+      'Properties',
+      [
+        ['Show when condition 1', 'Remove Show when condition 1'],
+        ['Show when condition 2', 'Remove Show when condition 1'],
+        ['Show when condition 1', 'Add condition'],
+      ],
+    ],
+    [
+      'code actions',
+      'Settings',
+      [
+        ['first', 'Remove second'],
+        ['third', 'Remove second'],
+        ['second', 'New code action name'],
+      ],
+    ],
+    // The last language cannot be removed, so its button takes no focus.
+    [
+      'languages',
+      'Settings',
+      [
+        ['en name', 'Remove fr name'],
+        ['de name', 'Default language, fr name'],
+      ],
+    ],
+  ])('%s: to the next one, the one before, or what adds one', async (_list, tab, presses) => {
+    const user = await setup(tab)
+    for (const [remove, next] of presses) {
+      screen.getByRole('button', { name: 'Remove ' + remove }).focus()
+      await user.keyboard('{Enter}')
+      expect(focused(), 'after removing ' + remove).toBe(next)
+    }
+  })
+})
+
+it('A11Y-KBD-17: focuses the group itself when nothing is left to compare, so nothing can be added', async () => {
+  const user = await setup('Properties', makeDocument([]))
+  for (const left of [3, 2, 1]) {
+    screen.getByRole('button', { name: 'Remove Show when condition ' + String(left) }).focus()
+    await user.keyboard('{Enter}')
+  }
+
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add condition' }).disabled).toBe(
+    true,
+  )
+  expect(focused()).toBe('Comparison')
+})
+
+describe('A11Y-KBD-18: focus after Reset', () => {
+  it.each([
+    ['Label', 'Label'],
+    ['Dense', 'Dense'],
+  ])('goes to the editor of %s', async (label, editor) => {
+    const user = await setup('Properties')
+    screen.getByRole('button', { name: 'Reset ' + label }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('button', { name: 'Reset ' + label })).toBeNull()
+    expect(focused()).toBe(editor)
+  })
 })

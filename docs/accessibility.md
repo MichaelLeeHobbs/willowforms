@@ -96,6 +96,8 @@ people already know it, and the Tree tab names the keys above its rows. Without 
 
 Nothing needs a drag either (WCAG 2.5.7). Buttons below the tree make the same four moves for the selected component, the canvas toolbar offers Move up and Move down, and each pane ends in Narrower and Wider buttons.
 
+Removing something never drops focus. After a rule, an action, a condition, a choice, a language or a code action is removed, focus goes to the next one's Remove button, or the one before, or the control that adds one. After Reset or Remove image it goes to the property's own editor.
+
 ## Screen readers
 
 - The structure tree is a real `role="tree"` with `aria-level`, `aria-selected`, and `aria-expanded`.
