@@ -10,6 +10,7 @@ import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
 import { describeDuplicate } from './keyboard.js'
 import { spokenNames } from './language.js'
+import { NESTING_LIMIT, whyNotAdded, wouldNestTooDeep } from './nesting.js'
 import {
   DEFAULT_FIXED_SIZE,
   FixedCanvasControls,
@@ -101,7 +102,16 @@ export function Designer({
   const [announcement, announce] = useAnnouncement()
 
   // Through `useAnnouncement`, so the same failure twice in a row is read out again.
-  const [addError, setAddError] = useAnnouncement()
+  const [refusal, setRefusal] = useAnnouncement()
+
+  const refuse = useCallback(
+    (reason: string) => {
+      setRefusal(reason)
+      // An open drawer covers the message.
+      setDrawer(undefined)
+    },
+    [setRefusal],
+  )
 
   /**
    * A kit's `defaultRenderWhen` can throw, and the add then leaves the document unchanged. The
@@ -112,22 +122,33 @@ export function Designer({
     (label: string, add: () => boolean): boolean => {
       try {
         const done = add()
-        if (done) setAddError('')
+        if (done) setRefusal('')
+        else refuse(label + ' could not be added: ' + whyNotAdded(api.document.root))
         return done
       } catch (error) {
-        setAddError(
+        refuse(
           label +
             ' could not be added: ' +
             (error instanceof Error ? error.message : String(error)),
         )
-        setDrawer(undefined)
         setTimeout(() => {
           throw error
         })
         return false
       }
     },
-    [setAddError],
+    [api, refuse, setRefusal],
+  )
+
+  const moveComponent = useCallback(
+    (key: string, parentKey: string, index?: number): boolean => {
+      const done = api.moveComponent(key, parentKey, index)
+      if (done) setRefusal('')
+      else if (wouldNestTooDeep(api.document.root, key, parentKey))
+        refuse(key + ' could not be moved: ' + NESTING_LIMIT)
+      return done
+    },
+    [api, refuse, setRefusal],
   )
 
   const commitDrop = useCallback(
@@ -140,11 +161,11 @@ export function Designer({
         ) {
           announce(source.def.label + ' added to ' + target.parentKey + '.')
         }
-      } else if (api.moveComponent(source.key, target.parentKey, target.index)) {
+      } else if (moveComponent(source.key, target.parentKey, target.index)) {
         announce(source.key + ' moved into ' + target.parentKey + '.')
       }
     },
-    [added, api, announce],
+    [added, api, announce, moveComponent],
   )
 
   const selectFromCanvas = useCallback(
@@ -291,15 +312,15 @@ export function Designer({
           </button>
         </nav>
       )}
-      {addError !== '' && (
+      {refusal !== '' && (
         <div className="fs-add-error">
           <p className="fs-add-error__text" role="alert">
-            {addError}
+            {refusal}
           </p>
           <button
             type="button"
             onClick={() => {
-              setAddError('')
+              setRefusal('')
               // The button unmounts with the strip, which would leave focus, and the shortcuts, on the page.
               shellRef.current?.focus({ preventScroll: true })
             }}
@@ -332,6 +353,7 @@ export function Designer({
             rawEditing={rawEditing}
             drag={drag}
             announce={announce}
+            onMove={moveComponent}
             onAdd={(def) => {
               if (added(def.label, () => api.addComponent(def, api.selectedKey))) {
                 announce(def.label + ' added.')

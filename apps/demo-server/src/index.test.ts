@@ -363,6 +363,33 @@ describe('what a client reads back from each route', () => {
   })
 })
 
+describe('the name a request is addressed to', () => {
+  restoreAroundEach()
+
+  const at = (host: string, method = 'GET'): Response | Promise<Response> =>
+    app.request(new Request('http://' + host + '/api/forms/deep', { method }))
+
+  it.each(['localhost', '127.0.0.1', 'localhost:5181', '127.0.0.1:9000'])(
+    'is answered at %s',
+    async (host) => {
+      expect((await at(host)).status).toBe(200)
+    },
+  )
+
+  it.each(['forms.example', 'localhost.example:5181', '127.0.0.1.example'])(
+    'is refused at %s, and nothing is changed',
+    async (host) => {
+      const response = await at(host, 'DELETE')
+
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({
+        error: 'This server answers only at localhost or 127.0.0.1',
+      })
+      expect(await storedIds()).toEqual(['deep'])
+    },
+  )
+})
+
 describe('a body larger than the limit', () => {
   const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
   const total = 64

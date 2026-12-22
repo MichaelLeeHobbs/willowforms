@@ -21,5 +21,9 @@ export function rulesOf(node: ComponentNode): ValidationRule[] {
   return Array.isArray(rules) ? rules : []
 }
 
-/** How deep a tree core walks; `validateDocument` refuses a document nested deeper. */
-export const MAX_TREE_DEPTH = 500
+/**
+ * How deep a tree core walks; `validateDocument` refuses a document nested deeper. The most both
+ * kits, the designer and a production server render draw whole with room to spare: each level costs
+ * many stack frames, and React's server rendering can leave out what overflows without an error.
+ */
+export const MAX_TREE_DEPTH = 24

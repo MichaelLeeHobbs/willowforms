@@ -144,7 +144,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-TREE-13 | The system shall duplicate the focused component, directly after itself, when the author presses Ctrl or Cmd with D on its tree row. | P1  | Test   | Accepted |
 | BUILD-TREE-14 | The system should offer a Remove button on every tree row except the root's.                                                         | P2  | Test   | Accepted |
 | BUILD-TREE-15 | The system shall not remove, move or duplicate the form's root.                                                                      | P1  | Test   | Accepted |
-| BUILD-TREE-16 | The system shall refuse an addition, move or duplicate that would nest components more than 500 deep.                                | P2  | Test   | Proposed |
+| BUILD-TREE-16 | The system shall refuse an addition, move or duplicate that would nest components more than 24 deep.                                 | P2  | Test   | Proposed |
 | BUILD-TREE-17 | The system shall show on each tree row, beside the key, the words on the component and the name the palette gives it.                | P2  | Test   | Proposed |
 
 - BUILD-TREE-01: source: docs/spec/04-shell.md "Tabbed left pane"; docs/spec/05-canvas.md "A conditional component on the canvas" (a hidden node "is a row here"); docs/accessibility.md "Screen readers".
@@ -158,7 +158,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-TREE-13: source: docs/spec/04-shell.md "Keyboard"; docs/spec/05-canvas.md "Selection toolbar"; e2e/keyboard.spec.ts "Control+D duplicates a component beside itself and focuses the copy". Where focus goes afterwards belongs to `A11Y`.
 - BUILD-TREE-14: source: e2e/remove-buttons.spec.ts "a Remove button makes no tree row taller, and stays inside its row"; packages/designer/src/panels/Tree.tsx. Tests and code are the only source.
 - BUILD-TREE-15: source: docs/spec/04-shell.md "Keyboard" (duplicate refused on the root); docs/spec/05-canvas.md "Selection toolbar" (the root "cannot be removed"); packages/designer/src/keyboard.test.ts "never moves the root"; e2e/keyboard.spec.ts "Control+D refuses the root rather than nesting a screen in itself"; packages/designer/src/Designer.test.tsx "Delete on the root removes nothing, says nothing and keeps the selection".
-- BUILD-TREE-16: source: discovered while fixing issue 610, where a move could build a form that DOC-LOAD-16 refuses to load.
+- BUILD-TREE-16: source: discovered while fixing issue 610, where a move could build a form that DOC-LOAD-16 refuses to load. Its limit is the one Proposed DOC-LOAD-19 gives.
 
 ## Undo (UNDO)
 

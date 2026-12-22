@@ -78,9 +78,11 @@ The host and its kits are trusted application code (`docs/THREAT_MODEL.md`), so 
 | SEC-LIM-08 | The system shall show the author why a pattern is refused.                                       | P1  | Test     | Accepted |
 | SEC-LIM-09 | The system shall treat a condition nested more than 200 levels deep as one it cannot read.       | P2  | Test     | Accepted |
 | SEC-LIM-10 | The system shall reject an answer longer than 4096 Unicode code points under a pattern rule.     | P1  | Test     | Proposed |
+| SEC-LIM-11 | The system shall report an error for a part of a form nested more than 24 components deep.       | P1  | Test     | Proposed |
 
 - SEC-LIM-01, SEC-LIM-03: source: docs/spec/08-validation.md "The API".
 - SEC-LIM-02: source: packages/core/src/validation.test.ts "the row limit on the projection". A test is the only source.
 - SEC-LIM-04, SEC-LIM-05, SEC-LIM-06, SEC-LIM-07, SEC-LIM-08: source: docs/spec/08-validation.md "Every failure degrades rather than throws"; docs/THREAT_MODEL.md "Required controls".
 - SEC-LIM-09: source: packages/core/src/condition.ts (`MAX_CONDITION_DEPTH`). No document states the limit.
 - SEC-LIM-10: source: issue 575. Replaces SEC-LIM-07 if accepted: its "characters" did not say what one is, and the code counted UTF-16 code units, so 2049 emoji were refused where VAL-RULE-22 counts 2049. The build counts code points, for SEC-LIM-05's 1024 too.
+- SEC-LIM-11: source: docs/spec/08-validation.md "The API"; e2e/deep-form.spec.ts. Replaces SEC-LIM-03 if accepted, as DOC-LOAD-19 does DOC-LOAD-16.
