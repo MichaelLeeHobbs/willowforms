@@ -781,7 +781,7 @@ describe('documentation links', () => {
     expect(broken).toEqual([])
   })
 
-  it('the index lists every page in docs, so none is left for a reader to guess at', () => {
+  it('the index lists every page directly in docs and in docs/reviews, so a reader is told what each is for', () => {
     const index = read('docs/README.md')
     const linked = [...index.matchAll(/\]\(([^)#\s]+\.md)\)/g)].map(
       (match) => 'docs/' + (match[1] ?? ''),

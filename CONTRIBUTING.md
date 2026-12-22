@@ -27,7 +27,7 @@ A change keeps all of these. The first three are checked by lint or CSS tests.
 7. A contract is not weakened to fit the code. Where it is unclear, the contract is settled first.
 8. An imported document crosses one validation boundary, `loadDocument`, before anything uses it.
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) gives the reasons.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/decisions.md](docs/decisions.md) give the reasons.
 
 ## Before a pull request
 

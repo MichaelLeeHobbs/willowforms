@@ -92,6 +92,6 @@ These affect anyone who built from the repository before this release.
 - The designer's own interface is in English only. The labels, help text and messages of the forms it makes can be translated.
 - Renaming a component's key or answer name does not update expressions or action parameters that read it.
 - JSON Schema export is one-way and lossy: it cannot carry conditional rules, rules that compare fields, or custom code. `validateForm` is the authority on whether an answer is valid.
-- WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes and a code action does not run. The designer and its preview use none.
+- WillowForms runs no author-written code itself. Without an evaluator from the host, a computed value is empty, a custom rule passes, a rule whose condition is an expression is skipped and a code action does not run. A component shown by an expression stays hidden, and validation leaves out its answers and those of everything inside it. The designer and its preview use none.
 
 [0.1.0-beta.0]: https://github.com/MichaelLeeHobbs/willowforms/releases/tag/v0.1.0-beta.0

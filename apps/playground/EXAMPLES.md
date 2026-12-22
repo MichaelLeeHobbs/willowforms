@@ -43,6 +43,6 @@ Its Grid and Box layouts, inline field labels, ruled sections, Cambria headings,
 
 For paper-oriented forms, choose **Fixed size** beside Desktop, Tablet, and Mobile. Letter, Legal, A4, and A3 presets support portrait and landscape, with custom pixel dimensions available. These are authoring guides; content can extend past the page boundary. Printing, pagination, and PDF output are future work. The desktop character sheet does not automatically shrink to fit a paper preset.
 
-If you have opened an older version, choose **Reset example → Reset design** in the header to load the updated design. Export any edits you want to retain first. Preview hides authoring panels automatically; use **Diagnostics** when you want to inspect answers and errors.
+If you have opened an older version, choose **Reset example → Reset design** in the header to load the updated design. Export any edits you want to retain first. A draft saved before the example was renamed does not open under its new name. Preview hides authoring panels automatically; use **Diagnostics** when you want to inspect answers and errors.
 
 The example includes attribution to the [System Reference Document 5.2.1](https://www.dndbeyond.com/srd), available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). That attribution is part of the form document and remains in exported designs.
