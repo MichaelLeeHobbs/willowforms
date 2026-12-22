@@ -25,7 +25,7 @@ export interface ExampleForm {
 export const EXAMPLES: ExampleForm[] = [
   {
     id: characterSheet.id,
-    title: 'D&D character sheet',
+    title: 'Fantasy character sheet',
     description:
       'A desktop character folio: abilities, all 18 skills, combat, inventory, spells, backstory, and a session journal.',
     category: 'Adventure',

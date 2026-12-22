@@ -179,10 +179,10 @@ test('filters, closes with Escape, and fits the example gallery on a narrow scre
 })
 
 for (const kit of ['mui', 'html']) {
-  test(`${kit} previews the D&D character sheet and retains answers between its pages`, async ({
+  test(`${kit} previews the fantasy character sheet and retains answers between its pages`, async ({
     page,
   }) => {
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
     const form = page.locator('[data-fs-key="root"]')
