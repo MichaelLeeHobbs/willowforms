@@ -94,6 +94,19 @@ export function moveTarget(
   return { parentKey: parent.parentKey, index: parent.index + 1 }
 }
 
+/** One step in a direction, however it was asked for, and what the live region says of it. */
+export function nudge(
+  treeRows: FlatNode[],
+  key: string,
+  direction: Direction,
+  isContainer: (type: string) => boolean,
+  move: (key: string, parentKey: string, index: number) => boolean,
+): { moved: boolean; said: string } {
+  const target = moveTarget(treeRows, key, direction, isContainer)
+  const moved = target !== undefined && move(key, target.parentKey, target.index)
+  return { moved, said: moved ? describeMove(key, direction) : key + ' cannot move that way.' }
+}
+
 export function describeMove(key: string, direction: Direction): string {
   switch (direction) {
     case 'up':

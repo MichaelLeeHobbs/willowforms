@@ -35,6 +35,7 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 | WORK-PANE-25 | The system shall offer no resize divider for a pane that is collapsed or hidden.                                                  | P2  | Test   | Accepted |
 | WORK-PANE-26 | The system shall show a reopened pane at the width it had before it was collapsed.                                                | P2  | Test   | Accepted |
 | WORK-PANE-27 | The system shall restore each side pane's width and collapsed or open state, as they were before Preview, when Preview is left.   | P1  | Test   | Accepted |
+| WORK-PANE-28 | The system shall let an author widen or narrow each side pane by 40 pixels with a single click.                                   | P2  | Test   | Proposed |
 
 - WORK-PANE-01: source: docs/spec/04-shell.md "Layout"; e2e/layout.spec.ts "pane handles remove the panes from layout and restore them" and "WORK-PANE-01". A configurable arrangement is out of scope (docs/spec/11-theming.md "What is not themeable").
 - WORK-PANE-02: source: docs/spec/04-shell.md "Tabbed left pane"; e2e/keyboard.spec.ts "the left pane tabs are reachable and navigable by keyboard". The tablist's keyboard behaviour belongs to `A11Y`.
@@ -52,6 +53,7 @@ What undo does is `BUILD-UNDO`; the palette and the structure tree are `BUILD-PA
 - WORK-PANE-23, WORK-PANE-24: source: docs/spec/04-shell.md "Resizable panes" ("Invalid preferences are ignored, and unavailable storage leaves resizing functional for the session"); e2e/panel-resize.spec.ts "invalid saved widths recover and resizing survives blocked storage".
 - WORK-PANE-25, WORK-PANE-26: source: docs/spec/04-shell.md "Resizable panes" ("collapse and Preview preserve saved widths, and hidden panels have no resize handle"); e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form".
 - WORK-PANE-27: source: docs/spec/04-shell.md "Narrow layouts and Preview" ("Returning to editing restores those preferences"); e2e/focused-preview.spec.ts "Preview preserves editing panels and keeps diagnostics optional"; e2e/panel-resize.spec.ts "both panel widths persist across reload, kits, preview, collapse, and smaller windows without changing the form". That Preview hides the panes, and where focus lands on leaving it, belong to `PREV` and `A11Y`.
+- WORK-PANE-28: source: issue 751, WCAG 2.2 success criterion 2.5.7 (A11Y-TGT-01); docs/spec/04-shell.md "Resizable panes".
 
 ## Toolbar (BAR)
 

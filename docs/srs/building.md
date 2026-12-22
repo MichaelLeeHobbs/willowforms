@@ -62,6 +62,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-SEL-21 | The system shall place a new component of the selected component's type, set up with the kit's defaults, directly after it on Add a sibling. | P2  | Test   | Accepted |
 | BUILD-SEL-22 | The system shall remove the selected component and its contents when the author chooses Remove in the selection toolbar.                     | P2  | Test   | Accepted |
 | BUILD-SEL-23 | The system shall label the selection frame with the name the palette gives the component.                                                    | P2  | Test   | Proposed |
+| BUILD-SEL-24 | The system shall offer, in the selection toolbar, buttons that move the selected component past its neighbouring sibling, up and down.       | P2  | Test   | Proposed |
 
 - BUILD-SEL-01: source: docs/spec/05-canvas.md "Selection"; packages/designer/src/panels/Canvas.test.tsx "walks up from a nested element to the component that owns it"; e2e/canvas.spec.ts "clicking a component on the canvas selects it and shows its properties".
 - BUILD-SEL-02: source: docs/spec/05-canvas.md "One CSS rule reaches into kit components". No behavioural test found; packages/designer/src/designer.css.test.ts only allows the rule.
@@ -81,6 +82,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-SEL-21: source: docs/spec/05-canvas.md "Selection toolbar"; e2e/canvas.spec.ts "add a sibling makes a fresh component, not a copy".
 - BUILD-SEL-22: source: docs/spec/05-canvas.md "Selection toolbar"; e2e/canvas.spec.ts "the toolbar removes the selected component".
 - BUILD-SEL-23: source: issue 708, where the palette said Date picker and the canvas DatePicker. It says how BUILD-SEL-05 names a type. e2e/canvas.spec.ts "clicking a component on the canvas selects it and shows its properties".
+- BUILD-SEL-24: source: issue 751; docs/spec/05-canvas.md "Selection toolbar". It adds to BUILD-SEL-15, and with BUILD-TREE-18 gives the single-pointer route WCAG 2.2 success criterion 2.5.7 asks for (A11Y-TGT-01).
 
 ## Drag and drop (DND)
 
@@ -146,6 +148,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-TREE-15 | The system shall not remove, move or duplicate the form's root.                                                                      | P1  | Test   | Accepted |
 | BUILD-TREE-16 | The system shall refuse an addition, move or duplicate that would nest components more than 24 deep.                                 | P2  | Test   | Proposed |
 | BUILD-TREE-17 | The system shall show on each tree row, beside the key, the words on the component and the name the palette gives it.                | P2  | Test   | Proposed |
+| BUILD-TREE-18 | The system shall offer, beside the structure tree, buttons that move the selected component as Alt and each arrow key do.            | P2  | Test   | Proposed |
 
 - BUILD-TREE-01: source: docs/spec/04-shell.md "Tabbed left pane"; docs/spec/05-canvas.md "A conditional component on the canvas" (a hidden node "is a row here"); docs/accessibility.md "Screen readers".
 - BUILD-TREE-02, BUILD-TREE-03, BUILD-TREE-04: source: docs/accessibility.md "Keyboard"; e2e/keyboard.spec.ts "arrows walk the tree and step into containers" and "Home and End reach the ends"; packages/designer/src/keyboard.test.ts "focusTarget".
@@ -159,6 +162,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-TREE-14: source: e2e/remove-buttons.spec.ts "a Remove button makes no tree row taller, and stays inside its row"; packages/designer/src/panels/Tree.tsx. Tests and code are the only source.
 - BUILD-TREE-15: source: docs/spec/04-shell.md "Keyboard" (duplicate refused on the root); docs/spec/05-canvas.md "Selection toolbar" (the root "cannot be removed"); packages/designer/src/keyboard.test.ts "never moves the root"; e2e/keyboard.spec.ts "Control+D refuses the root rather than nesting a screen in itself"; packages/designer/src/Designer.test.tsx "Delete on the root removes nothing, says nothing and keeps the selection".
 - BUILD-TREE-16: source: discovered while fixing issue 610, where a move could build a form that DOC-LOAD-16 refuses to load. Its limit is the one Proposed DOC-LOAD-19 gives.
+- BUILD-TREE-18: source: issue 751; docs/accessibility.md "Keyboard".
 
 ## Undo (UNDO)
 

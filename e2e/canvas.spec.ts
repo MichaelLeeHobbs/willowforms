@@ -255,6 +255,46 @@ test('the selection frame carries a toolbar, and the root does not', async ({ de
   await expect(designer.page.locator('.fs-selection__toolbar')).toHaveCount(0)
 })
 
+test('BUILD-SEL-24: the toolbar stays on the canvas, and in view as it moves a component', async ({
+  designer,
+}) => {
+  const { page } = designer
+  await page.setViewportSize({ width: 1280, height: 420 })
+  await page.addStyleTag({
+    content: '[data-fs-key="email"] { width: 40px } [data-fs-key="message"] { min-height: 500px }',
+  })
+  const toolbar = page.locator('.fs-selection__toolbar')
+  const surface = page.locator('.fs-canvas__surface')
+  const fits = async (): Promise<void> => {
+    const view = await stableBox(surface)
+    const box = await stableBox(toolbar)
+    expect(box.width).toBeGreaterThan(60)
+    expect(box.x).toBeGreaterThanOrEqual(view.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width)
+    expect(box.y).toBeGreaterThanOrEqual(view.y)
+    expect(box.y + box.height).toBeLessThanOrEqual(view.y + view.height)
+  }
+  await designer.select('email')
+  await fits()
+
+  const before = await designer.rootChildren()
+  const down = toolbar.getByRole('button', { name: 'Move down email' })
+  for (let at = before.indexOf('email'); at < before.length - 1; at += 1) {
+    await down.click()
+    await expect.poll(async () => (await designer.rootChildren()).indexOf('email')).toBe(at + 1)
+    await fits()
+  }
+  await expect(down).toHaveAttribute('aria-disabled', 'true')
+  await expect(down).toBeFocused()
+
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl'
+  })
+  await designer.select('heading')
+  await designer.select('email')
+  await fits()
+})
+
 test('the toolbar is clickable, despite sitting on a frame that is not', async ({ designer }) => {
   await designer.node('email').click()
   const before = await designer.rootChildren()
