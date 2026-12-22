@@ -194,6 +194,10 @@ The same reference-kit suite drives these fixtures outside the per-kit block, so
 | Step navigation draws the position, Back and Next the renderer passes         | A kit that worked out its own position would count the branches the renderer skipped      |
 | A `Button` click dispatches its actions once, as one batch                    | The host acts on the batch; a second dispatch runs every effect twice                     |
 | A field event fires once, beside the ordinary data change                     | An event in place of the change loses the answer; one fired twice runs its effects twice  |
+| Every data-bound control raises one `onChange` for one answer                 | An author's action on that control silently does nothing, or runs twice                   |
+| A new answer from the host raises nothing                                     | An action that sets a value would raise the event that runs it again                      |
+| A `Button` or `Link` raises `onClick` for a click and for Enter               | A `Link` that only navigates drops the action the author put on it                        |
+| An event in a `Repeater` row names that row in its address                    | An action that writes back would change another person's row                              |
 | A control that declares `onFocus` or `onBlur` raises it                       | A declared event that never fires is an author's action that silently does nothing        |
 | A `Button` click reaches the host's action evaluator                          | A click that stops short leaves a code action the author wrote doing nothing              |
 | A `Repeater` draws its label once, above its rows, and names its group by it  | Without it a respondent sees an Add button and no word of what the list is for            |

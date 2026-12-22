@@ -48,6 +48,7 @@ import { useDragSnapshot } from '../snapshot.js'
 import type { DesignerApi } from '../store.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { PreviewData } from './PreviewData.js'
+import { BUILTIN_NAMES } from './names.js'
 import { bundleFor } from './translations.js'
 
 const NO_ERRORS: FormErrors = Object.freeze({})
@@ -290,7 +291,7 @@ export function Canvas({
           notes.push(`Event “${effect.event}” requested. Preview only; no data was sent.`)
         else if (effect.kind !== 'emit' && effect.kind !== 'validate')
           notes.push(
-            `Action “${effect.kind}” is for the website to carry out; Preview did not apply it.`,
+            `Action “${BUILTIN_NAMES[effect.kind]}” is for the website to carry out; Preview did not apply it.`,
           )
       }
       setActionNote(notes.join(' '))

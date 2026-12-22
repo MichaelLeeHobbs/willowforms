@@ -196,7 +196,7 @@ function OperandField({
       >
         <option value="ref">Field</option>
         <option value="literal">Value</option>
-        <option value="context">Context</option>
+        <option value="context">Website value</option>
       </select>
 
       <label className="fs-visually-hidden" htmlFor={id}>

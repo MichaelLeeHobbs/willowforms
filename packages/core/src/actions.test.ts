@@ -3,7 +3,8 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
 
 import { jsonShape, runActions } from './actions.js'
-import type { ActionRef, CodeAction } from './types.js'
+import type { ActionEvaluator } from './actions.js'
+import type { ActionRef, CodeAction, Effect, JsonValue } from './types.js'
 
 const invocation = { event: 'onClick' as const, nodeKey: 'submit', address: 'items[2].submit' }
 
@@ -21,6 +22,40 @@ describe('runActions', () => {
         { kind: 'announce', message: 'Ready' },
       ],
     })
+  })
+
+  it.each<[string, string, NonNullable<ActionRef['params']>, Effect]>([
+    [
+      'ACT-EFF-02: to clear the answer at an address',
+      'clearValue',
+      { address: 'items[2].note' },
+      { kind: 'clearValue', address: 'items[2].note' },
+    ],
+    [
+      'ACT-EFF-03: to move focus to a component, by its key',
+      'focus',
+      { nodeKey: 'email' },
+      { kind: 'focus', nodeKey: 'email' },
+    ],
+    ['ACT-EFF-06: to validate the whole form', 'validate', {}, { kind: 'validate' }],
+    [
+      'ACT-EFF-06: to validate one scope',
+      'validate',
+      { scope: 'contact' },
+      { kind: 'validate', scope: 'contact' },
+    ],
+  ])('asks the host, for %s', (_what, name, params, effect) => {
+    expect(runActions([{ type: 'builtin', name, params }], {}, {}, invocation)).toEqual({
+      ok: true,
+      effects: [effect],
+    })
+  })
+
+  it('ACT-EFF-13: asks the host to set the context value at a path', () => {
+    const params = { path: 'theme', value: 'dark' }
+    expect(
+      runActions([{ type: 'builtin', name: 'setContext', params }], {}, {}, invocation),
+    ).toEqual({ ok: true, effects: [{ kind: 'setContext', path: 'theme', value: 'dark' }] })
   })
 
   it('runs code only through the injected action evaluator', () => {
@@ -49,11 +84,65 @@ describe('runActions', () => {
     )
   })
 
-  it('skips code actions when no evaluator is supplied', () => {
+  it("ACT-CODE-04: lets a reference's parameters override the action's defaults for that run", () => {
+    const actions = { greet: { name: 'greet', body: '', params: { tone: 'plain', lang: 'en' } } }
+    const evaluate = vi.fn<ActionEvaluator>(() => [])
+    runActions(
+      [
+        { type: 'code', name: 'greet', params: { tone: 'warm' } },
+        { type: 'code', name: 'greet' },
+      ],
+      actions,
+      {},
+      invocation,
+      { evaluate },
+    )
+
+    expect(evaluate.mock.calls.map(([, , , params]) => params)).toEqual([
+      { tone: 'warm', lang: 'en' },
+      { tone: 'plain', lang: 'en' },
+    ])
+  })
+
+  it.each<[string, unknown]>([
+    ['one effect outside a list', { kind: 'announce', message: 'Hi' }],
+    ['nothing', undefined],
+    ['null', null],
+    ['text', 'announce'],
+    ['an object with a length', { length: 0 }],
+  ])('ACT-CODE-05: refuses an evaluator that returns %s', (_what, returned) => {
+    const result = runActions(
+      [{ type: 'code', name: 'go' }],
+      { go: { name: 'go', body: '', params: {} } },
+      {},
+      invocation,
+      { evaluate: () => returned as JsonValue },
+    )
+    expect(result).toEqual({
+      ok: false,
+      error: 'Code action did not return an effect list.',
+      action: 'go',
+    })
+  })
+
+  it('ACT-CODE-06: skips only the code action when no evaluator is supplied', () => {
     const actions = { prepare: { name: 'prepare', body: 'return []', params: {} } }
-    expect(runActions([{ type: 'code', name: 'prepare' }], actions, {}, invocation)).toEqual({
+    const announce = (message: string): ActionRef => ({
+      type: 'builtin',
+      name: 'announce',
+      params: { message },
+    })
+    const refs: ActionRef[] = [
+      announce('Before'),
+      { type: 'code', name: 'prepare' },
+      announce('After'),
+    ]
+    expect(runActions(refs, actions, {}, invocation)).toEqual({
       ok: true,
-      effects: [],
+      effects: [
+        { kind: 'announce', message: 'Before' },
+        { kind: 'announce', message: 'After' },
+      ],
     })
   })
 

@@ -2,9 +2,11 @@ import { expect, test } from '@playwright/test'
 import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
-  test(`${kit}: center and format the D&D heading without opening CSS`, async ({ page }) => {
+  test(`${kit}: center and format the character sheet heading without opening CSS`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1600, height: 1000 })
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     const heading = page.locator('[data-fs-key="heading"]')
     await heading.click()

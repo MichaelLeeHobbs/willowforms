@@ -6,18 +6,18 @@ For your own layouts, try **Starting layouts** in the Components tab. Each prese
 
 The following links use the default development port. On another deployment, keep the `?example=…` query string and replace the origin.
 
-| Example                                                                     | What to explore                                                                                                                                                  |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [D&D character sheet](http://localhost:5180/?example=dnd-character-sheet)   | Main play sheet plus five supporting pages: all six abilities and eighteen skills, combat, equipment, classes, features, spellcasting, backstory, and a journal. |
-| [Contact request](http://localhost:5180/?example=contact-request)           | A compact starting point with contact details, a topic, and a message.                                                                                           |
-| [Event registration](http://localhost:5180/?example=event-registration)     | Attendance options, conditional in-person details, accessibility needs, and repeatable guests.                                                                   |
-| [Customer feedback](http://localhost:5180/?example=customer-feedback)       | Ratings and a reply address that becomes required only when follow-up is requested.                                                                              |
-| [Job application](http://localhost:5180/?example=job-application)           | Three pages with contact details, repeatable experience, interests, and availability.                                                                            |
-| [Project brief](http://localhost:5180/?example=project-brief)               | Three pages covering the project, scope, deliverables, budget, and success criteria.                                                                             |
-| [Expense report](http://localhost:5180/?example=expense-report)             | Repeatable expenses with dates, categories, amounts, receipt references, and an acknowledgement.                                                                 |
-| [Volunteer signup](http://localhost:5180/?example=volunteer-signup)         | Interests, repeatable availability, skills, and support needs.                                                                                                   |
-| [Equipment inspection](http://localhost:5180/?example=equipment-inspection) | Inspection checks that ask for the issues found once any check needs attention.                                                                                  |
-| [Bilingual workshop](http://localhost:5180/?example=workshop-enrollment)    | English and French labels, introductory text, and validation messages. Switch the canvas language before entering Preview.                                       |
+| Example                                                                           | What to explore                                                                                                                                                  |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Fantasy character sheet](http://localhost:5180/?example=fantasy-character-sheet) | Main play sheet plus five supporting pages: all six abilities and eighteen skills, combat, equipment, classes, features, spellcasting, backstory, and a journal. |
+| [Contact request](http://localhost:5180/?example=contact-request)                 | A compact starting point with contact details, a topic, and a message.                                                                                           |
+| [Event registration](http://localhost:5180/?example=event-registration)           | Attendance options, conditional in-person details, accessibility needs, and repeatable guests.                                                                   |
+| [Customer feedback](http://localhost:5180/?example=customer-feedback)             | Ratings and a reply address that becomes required only when follow-up is requested.                                                                              |
+| [Job application](http://localhost:5180/?example=job-application)                 | Three pages with contact details, repeatable experience, interests, and availability.                                                                            |
+| [Project brief](http://localhost:5180/?example=project-brief)                     | Three pages covering the project, scope, deliverables, budget, and success criteria.                                                                             |
+| [Expense report](http://localhost:5180/?example=expense-report)                   | Repeatable expenses with dates, categories, amounts, receipt references, and an acknowledgement.                                                                 |
+| [Volunteer signup](http://localhost:5180/?example=volunteer-signup)               | Interests, repeatable availability, skills, and support needs.                                                                                                   |
+| [Equipment inspection](http://localhost:5180/?example=equipment-inspection)       | Inspection checks that ask for the issues found once any check needs attention.                                                                                  |
+| [Bilingual workshop](http://localhost:5180/?example=workshop-enrollment)          | English and French labels, introductory text, and validation messages. Switch the canvas language before entering Preview.                                       |
 
 One more example is not in the gallery: [Component catalogue](http://localhost:5180/?example=catalogue) renders every component with its text properties set, including placeholders and card and alert titles. The browser accessibility test audits it. A contrast run needs a window tall enough that the preview does not scroll, because text outside the visible canvas is not measured. The catalogue keeps no saved draft, so it always shows every current component.
 
@@ -33,7 +33,7 @@ Preview answers are temporary. Switching examples, resetting an example, or relo
 
 ## Character sheet scope
 
-The D&D example is a detailed editable record sheet. It includes repeatable classes, attacks, features, resources, inventory, spells, connections, quests, and session notes. The spellcasting page can be enabled for characters who use spells and records slots for levels one through nine, Pact Magic, preparation, components, and casting details.
+The fantasy character sheet is a detailed editable record sheet. It includes repeatable classes, attacks, features, resources, inventory, spells, connections, quests, and session notes. The spellcasting page can be enabled for characters who use spells and records slots for levels one through nine, Pact Magic, preparation, components, and casting details.
 
 Players enter modifiers, totals, progression, and resource counts themselves. The sheet demonstrates ordinary form fields, conditions, repeaters, validation, and page navigation; it does not implement a rules engine or calculate a legal character build. Spell and feature descriptions are personal notes rather than a bundled rules database.
 
@@ -43,6 +43,6 @@ Its Grid and Box layouts, inline field labels, ruled sections, Cambria headings,
 
 For paper-oriented forms, choose **Fixed size** beside Desktop, Tablet, and Mobile. Letter, Legal, A4, and A3 presets support portrait and landscape, with custom pixel dimensions available. These are authoring guides; content can extend past the page boundary. Printing, pagination, and PDF output are future work. The desktop character sheet does not automatically shrink to fit a paper preset.
 
-If you have opened an older version, choose **Reset example → Reset design** in the header to load the updated design. Export any edits you want to retain first. Preview hides authoring panels automatically; use **Diagnostics** when you want to inspect answers and errors.
+If you have opened an older version, choose **Reset example → Reset design** in the header to load the updated design. Export any edits you want to retain first. A draft saved before the example was renamed does not open under its new name. Preview hides authoring panels automatically; use **Diagnostics** when you want to inspect answers and errors.
 
 The example includes attribution to the [System Reference Document 5.2.1](https://www.dndbeyond.com/srd), available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). That attribution is part of the form document and remains in exported designs.

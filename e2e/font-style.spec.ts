@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 for (const kit of ['html', 'mui']) {
-  test(`${kit}: font controls style the D&D heading, preserve decorations, and follow device overrides`, async ({
+  test(`${kit}: font controls style the character sheet heading, preserve decorations, and follow device overrides`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 1000 })
-    await page.goto('/?example=dnd-character-sheet')
+    await page.goto('/?example=fantasy-character-sheet')
     await page.getByLabel('Kit', { exact: true }).selectOption(kit)
     const heading = page.locator('[data-fs-key="heading"]')
     const original = await heading.evaluate((element) => ({
