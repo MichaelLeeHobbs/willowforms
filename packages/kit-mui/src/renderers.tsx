@@ -705,14 +705,15 @@ const FORCED_SWITCH = {
       backgroundColor: 'CanvasText',
       border: '2px solid Canvas',
     },
-    '& .MuiSwitch-switchBase + .MuiSwitch-track': {
+    // Doubled to outweigh the opacity Material UI gives a track that is on or disabled.
+    '&& .MuiSwitch-switchBase + .MuiSwitch-track': {
       forcedColorAdjust: 'none',
       boxSizing: 'border-box',
       border: '1px solid CanvasText',
       backgroundColor: 'Canvas',
       opacity: 1,
     },
-    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'Highlight' },
+    '&& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'Highlight' },
   },
 }
 const FORCED_LINEAR = {

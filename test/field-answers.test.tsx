@@ -85,14 +85,7 @@ describe.each(KITS)('$name', ({ renderers }) => {
   })
 
   describe('a Select', () => {
-    const chosen = (): string | null | undefined => {
-      const select = screen.getByRole('combobox', { name: /Question/ })
-      return select instanceof HTMLSelectElement
-        ? select.selectedOptions[0]?.textContent
-        : select.textContent
-    }
-
-    it('CAT-CHO-03: offers its placeholder first, and shows it until an option is picked', () => {
+    it('CAT-CHO-03: offers its placeholder first, chosen until an option is picked', () => {
       const seen: JsonValue[] = []
       render(
         <Asking
@@ -103,10 +96,11 @@ describe.each(KITS)('$name', ({ renderers }) => {
         />,
       )
 
-      expect(chosen()).toBe('Pick a size')
       expect(offered('Select')).toEqual(['Pick a size', 'Small', 'Large'])
+      expect(screen.getByRole('option', { selected: true }).textContent).toBe('Pick a size')
       pick('Select', 'Large')
-      expect(chosen()).toBe('Large')
+      expect(offered('Select')[0]).toBe('Pick a size')
+      expect(screen.getByRole('option', { selected: true }).textContent).toBe('Large')
       expect(seen).toEqual(['Large'])
     })
   })
@@ -163,21 +157,17 @@ describe.each(KITS)('$name', ({ renderers }) => {
       { saved: [true], on: false },
     ])('CAT-CHO-12: is shown on ($on) for a stored $saved', ({ saved, on }) => {
       render(
-        <Asking
-          renderers={renderers}
-          type={field}
-          {...(saved === undefined ? {} : { saved })}
-        />,
+        <Asking renderers={renderers} type={field} {...(saved === undefined ? {} : { saved })} />,
       )
       expect(isOn()).toBe(on)
     })
   })
 })
 
-type Choice = 'Select' | 'RadioGroup'
+type OptionField = 'Select' | 'RadioGroup'
 
 /** Opens Material UI's menu, whose options are not in the page until then. */
-function choices(field: Choice): HTMLElement[] {
+function optionsOf(field: OptionField): HTMLElement[] {
   if (field === 'RadioGroup') return screen.queryAllByRole('radio')
   const listed = screen.queryAllByRole('option')
   if (listed.length > 0) return listed
@@ -185,15 +175,15 @@ function choices(field: Choice): HTMLElement[] {
   return screen.getAllByRole('option')
 }
 
-const labelOf = (choice: HTMLElement): string | null | undefined =>
-  choice instanceof HTMLInputElement ? choice.labels?.[0]?.textContent : choice.textContent
+const labelOf = (option: HTMLElement): string | null | undefined =>
+  option instanceof HTMLInputElement ? option.labels?.[0]?.textContent : option.textContent
 
-const offered = (field: Choice): (string | null | undefined)[] => choices(field).map(labelOf)
+const offered = (field: OptionField): (string | null | undefined)[] => optionsOf(field).map(labelOf)
 
-function pick(field: Choice, label: string): void {
-  const choice = choices(field).find((each) => labelOf(each) === label)
-  if (!choice) throw new Error('Never offered ' + label)
-  const select = choice.closest('select')
-  if (select) type(select, (choice as HTMLOptionElement).value)
-  else fireEvent.click(choice)
+function pick(field: OptionField, label: string): void {
+  const option = optionsOf(field).find((each) => labelOf(each) === label)
+  if (!option) throw new Error('Never offered ' + label)
+  const select = option.closest('select')
+  if (select) type(select, (option as HTMLOptionElement).value)
+  else fireEvent.click(option)
 }

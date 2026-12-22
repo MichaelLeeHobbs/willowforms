@@ -67,7 +67,7 @@ for (const kit of ['html', 'mui']) {
     }
     await page.getByRole('button', { name: 'Validate', exact: true }).click()
     for (const type of types) {
-      await expect(field(type).getByText('Hint for ' + type, { exact: true })).toHaveCount(0)
+      await expect(field(type)).not.toContainText('Hint for')
       await expect(field(type).getByRole('alert')).toContainText(/required/i)
       await beneath(type, field(type).getByRole('alert'))
     }
