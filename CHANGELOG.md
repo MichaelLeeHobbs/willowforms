@@ -77,7 +77,7 @@ These affect anyone who built from the repository before this release.
 - `validateAcross` and `submittedAcross` throw a `RangeError` when given no scopes, where they reported a form nobody had checked as valid. A form with no steps passes one scope, `[{ context }]`.
 - Embedded image data must start with the bytes of a PNG, JPEG, WebP or GIF file, not only declare one of those types.
 - Validation accepts a `date` answer only as a calendar date written `YYYY-MM-DD`, what a date input writes; other text fails with `INVALID_TYPE`.
-- `validateForm`, `validateField`, `validateAcross` and `applyRule` report an error as `{ code, message, limit? }` instead of its message alone, so a host can translate or reword one by its `code`. `FormRenderer`'s `errors` takes that result, plain text, or both.
+- `validateForm`, `validateField`, `validateAcross` and `applyRule` report an error as `{ code, message, limit?, field? }` instead of its message alone, so a host can translate or reword one by its `code`. `limit` is the bound the answer missed, and `field` is the label of the question a `matches` or `after` rule compared it with. `FormRenderer`'s `errors` takes that result, plain text, or both.
 - Default messages for length, item and number rules name the limit, and `{limit}` in an author's message is replaced by it.
 - Default messages for Matches field and After field name the other field by its label, and `{field}` in an author's message is replaced by it.
 - A rule's message of only spaces counts as no message, so its default shows, and the Rules tab does not store one. It showed as a blank error.

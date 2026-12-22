@@ -1,6 +1,6 @@
 /**
  * Core's validators, reporting each error's message alone, for tests about which answers fail
- * and what a respondent reads. A test about codes or limits calls core's own.
+ * and what a respondent reads. A test about codes, limits or compared fields calls core's own.
  */
 
 import * as core from '@willowforms/core'
