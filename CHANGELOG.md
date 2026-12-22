@@ -68,6 +68,7 @@ These affect anyone who built from the repository before this release.
 - `validateForm`, `validateField`, `validateAcross` and `applyRule` report an error as `{ code, message, limit? }` instead of its message alone, so a host can translate or reword one by its `code`. `FormRenderer`'s `errors` takes that result, plain text, or both.
 - Default messages for length, item and number rules name the limit, and `{limit}` in an author's message is replaced by it.
 - Default messages for Matches field and After field name the other field by its label, and `{field}` in an author's message is replaced by it.
+- A rule's message of only spaces counts as no message, so its default shows, and the Rules tab does not store one. It showed as a blank error.
 - `submittedAcross` keeps every answer of a repeater's row when its fields are split between steps. It kept only those of the first step that showed the repeater.
 - `submittedData` keeps the answers of every component that shares an answer name with a repeater: two repeaters add their fields to the same rows, and a field that asks for the whole list keeps it. The last one used to replace the others.
 - Validation refuses a `date` answer outside the field's `min` and `max` properties, which limited only the browser's calendar. JSON Schema export reports each as a loss.

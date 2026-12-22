@@ -161,7 +161,7 @@ Three of these degrade towards failing rather than passing, and they are the one
 **Status: built.** Each rule has a default in `DEFAULT_MESSAGES`. The default for a length, item or number rule names its limit, such as "Enter 40 or less.", so nobody has to guess how long is long enough. An override may be a legacy plain
 string or a `PropValue`. The Rules tab authors custom static text or a translation key and edits every
 language beside the rule. Validation receives the active language bundle through `EvalOptions.messages`;
-a missing translation shows its key, while an empty or unreadable custom message falls back to the rule
+a missing or blank translation shows its key, while an empty, blank or unreadable custom message falls back to the rule
 default. Computed messages run only through the host evaluator and otherwise use the default.
 
 The default for `matches` and `after` names the field it compares with by its label, such as Must match "Password". `validateForm` reads the label, `label` or else `text`, as fixed text or in the active language. With no label it can read, with a translated label that has no text in the `messages` it was given, with two fields of one answer name labelled differently, or from `applyRule` and `validateField`, which are not given the form, the default is "Values do not match." or "Must be later." `{field}` in an author's message for either rule is replaced the same way, and stays as written where there is no label.

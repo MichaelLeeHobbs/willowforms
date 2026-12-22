@@ -740,6 +740,30 @@ describe('rules editor', () => {
     expect(within(email).queryByRole('button', { name: 'Reset Message' })).toBeNull()
   })
 
+  it('VAL-MSG-09: reads a message of only spaces as the default, and does not store one', async () => {
+    const { user, view, selectRow, openRules, latest } = setup([
+      { key: 'required', message: '  ' },
+      { key: 'email', message: { kind: 'static', value: '  ' } },
+      { key: 'url' },
+    ])
+
+    await selectRow('email')
+    await openRules()
+    const [required, email, url] = ruleRows(view.container)
+    for (const row of [required, email]) {
+      expect(messageBox(row).value).toBe('')
+      expect(within(row).queryByRole('button', { name: 'Reset Message' })).toBeNull()
+    }
+
+    await user.type(messageBox(url), ' ')
+    expect(rulesAt(latest(), 'email')?.[2]).toEqual({ key: 'url' })
+    await user.type(messageBox(url), 'A link')
+    expect(rulesAt(latest(), 'email')?.[2]).toEqual({
+      key: 'url',
+      message: { kind: 'static', value: 'A link' },
+    })
+  })
+
   it('names a stored expression message in the picker rather than offering it as text', async () => {
     const { selectRow, openRules } = setup([
       { key: 'required', message: { kind: 'computed', expression: "'Needed'" } },

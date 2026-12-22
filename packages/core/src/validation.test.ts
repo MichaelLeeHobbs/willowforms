@@ -1214,6 +1214,21 @@ describe('branches this file used to leave unexecuted', () => {
       expect(check({ key: 'required', message: '' }, '')).toBe(DEFAULT_MESSAGES.required)
     })
 
+    it.each<[string, NonNullable<ValidationRule['message']>]>([
+      ['plain text', ' \n '],
+      ['static text', { kind: 'static', value: '   ' }],
+      ['a translation key', { kind: 'i18n', key: '   ' }],
+      ['a computed text', { kind: 'computed', expression: 'blank' }],
+    ])('VAL-MSG-09: reads only spaces in %s as no message', (_, message) => {
+      expect(applyRule({ key: 'required', message }, '', {}, { evaluate: () => '   ' })).toBe(
+        DEFAULT_MESSAGES.required,
+      )
+    })
+
+    it('keeps the spaces around a message that says something', () => {
+      expect(check({ key: 'required', message: ' Needed. ' }, '')).toBe(' Needed. ')
+    })
+
     it('reaches validateForm, which is where it mattered', () => {
       const errors = validateForm(root([field('email', [{ key: 'required', message: '' }])]), {})
 
@@ -1243,9 +1258,14 @@ describe('branches this file used to leave unexecuted', () => {
     })
 
     it('shows a missing translation key instead of hiding the failure', () => {
-      expect(
-        applyRule({ key: 'required', message: { kind: 'i18n', key: 'required_message' } }, '', {}),
-      ).toBe('required_message')
+      const rule: ValidationRule = {
+        key: 'required',
+        message: { kind: 'i18n', key: 'required_message' },
+      }
+      expect(applyRule(rule, '', {})).toBe('required_message')
+      expect(applyRule(rule, '', {}, { messages: { required_message: '  ' } })).toBe(
+        'required_message',
+      )
     })
 
     it('resolves a computed message only through the injected evaluator', () => {
@@ -2040,7 +2060,11 @@ describe('submittedAcross', () => {
 
   it('leaves out an answer that no one step asks for, in the form and in a row', () => {
     const never = (key: string): ComponentNode => on('one', on('two', field(key)))
-    const people = listOf('peopleList', 'people', [field('nm'), never('age')])
+    // The list itself belongs to step one, and one of its fields to step two.
+    const people: ComponentNode = {
+      ...step('one', []),
+      ...listOf('peopleList', 'people', [field('nm'), on('two', field('age'))]),
+    }
     const answered = { top: 'x', people: [{ nm: 'Ann', age: '3' }] }
 
     expect(submittedAcross(screen(never('top'), people), answered, scopes)).toEqual({

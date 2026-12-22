@@ -83,10 +83,12 @@ Limits that bound the work a submission can cause belong to `SEC`.
 | VAL-MSG-06 | The system shall report the default message when the author's message is empty or unreadable.                   | P1  | Test   | Accepted |
 | VAL-MSG-07 | The system shall report the default message for a computed message when the host supplies no evaluator.         | P2  | Test   | Accepted |
 | VAL-MSG-08 | The system shall name the question a rule compares an answer with, by its label, in the rule's default message. | P2  | Test   | Proposed |
+| VAL-MSG-09 | The system shall report the default message when the author's message holds only spaces.                        | P2  | Test   | Proposed |
 
 - VAL-MSG-01: source: docs/spec/08-validation.md "The API".
 - VAL-MSG-02, VAL-MSG-03, VAL-MSG-04, VAL-MSG-05, VAL-MSG-06, VAL-MSG-07: source: docs/spec/08-validation.md "Messages".
 - VAL-MSG-08: source: issue 763; docs/spec/08-validation.md "Messages". A question with no label is not named.
+- VAL-MSG-09: source: issue 773; docs/spec/08-validation.md "Messages". VAL-MSG-06 does not say whether spaces count as empty.
 
 ## Server parity (SRV)
 

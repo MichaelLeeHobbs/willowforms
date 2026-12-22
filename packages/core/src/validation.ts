@@ -345,6 +345,10 @@ function limitOf(rule: ValidationRule): number | undefined {
   }
 }
 
+/** The text as written, unless it is empty or only spaces. */
+const wordsIn = (text: unknown): string | undefined =>
+  typeof text === 'string' && text.trim() ? text : undefined
+
 type ComparisonRule = Extract<ValidationRule, { field: string }>
 
 /** The label of the field a rule compares with, where the caller knows the form. */
@@ -368,22 +372,19 @@ function checkRule(
 
   const textOr = (fallback: string): string => {
     const message = rule.message
-    if (typeof message === 'string') return message || fallback
+    if (typeof message === 'string') return wordsIn(message) ?? fallback
     if (!message || typeof message !== 'object') return fallback
 
-    if (message.kind === 'static') {
-      return typeof message.value === 'string' && message.value ? message.value : fallback
-    }
+    if (message.kind === 'static') return wordsIn(message.value) ?? fallback
     if (message.kind === 'i18n') {
-      if (typeof message.key !== 'string' || !message.key) return fallback
-      const text: unknown = translated(message.key, options.messages)
-      return typeof text === 'string' && text ? text : message.key
+      const key = wordsIn(message.key)
+      if (key === undefined) return fallback
+      return wordsIn(translated(key, options.messages)) ?? key
     }
     if (message.kind === 'computed' && options.evaluate) {
       try {
         const scoped = expressionData(data, options.row)
-        const resolved = options.evaluate(message.expression, scoped, options.context)
-        return typeof resolved === 'string' && resolved ? resolved : fallback
+        return wordsIn(options.evaluate(message.expression, scoped, options.context)) ?? fallback
       } catch {
         return fallback
       }

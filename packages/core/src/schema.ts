@@ -5,7 +5,6 @@
 
 import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, labelOf, rulesOf } from './nodes.js'
 import { FIELD_TYPES, flatten, walk } from './tree.js'
-import { isRecord } from './guards.js'
 import {
   dateBoundsOf,
   EMAIL,
@@ -20,13 +19,7 @@ import {
   offersOptions,
   patternProblem,
 } from './validation.js'
-import type {
-  ComponentNode,
-  FieldSchema,
-  FormDocument,
-  PropValue,
-  ValidationRule,
-} from './types.js'
+import type { ComponentNode, FieldSchema, FormDocument, ValidationRule } from './types.js'
 
 export interface JsonSchemaProperty {
   type?: string
