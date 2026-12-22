@@ -1,5 +1,5 @@
 import { isRecord } from './guards.js'
-import type { ComponentNode, ValidationRule } from './types.js'
+import type { ComponentNode, PropValue, ValidationRule } from './types.js'
 
 export function isRowScope(node: ComponentNode): boolean {
   return node?.schema?.type === 'array' && Array.isArray(node.children)
@@ -14,6 +14,16 @@ export function childNodesOf(node: ComponentNode): ComponentNode[] {
 /** Form data is keyed by this, never by `node.key`. */
 export function dataKeyOf(node: ComponentNode): string {
   return node.dataKey ?? node.key
+}
+
+/** The text that names a component to a person, as its kit draws it. Own properties only. */
+export function labelOf(node: ComponentNode): PropValue | undefined {
+  const props: unknown = node.props
+  if (!isRecord(props)) return undefined
+  const held = props as Record<string, PropValue | undefined>
+  const own = (name: string): PropValue | undefined =>
+    Object.hasOwn(held, name) ? held[name] : undefined
+  return own('label') ?? own('text')
 }
 
 export function rulesOf(node: ComponentNode): ValidationRule[] {
