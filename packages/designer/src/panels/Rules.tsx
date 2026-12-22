@@ -1,6 +1,7 @@
 import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
 import type {
+  ComponentNode,
   FieldSchema,
   JsonValue,
   KeyScopes,
@@ -11,10 +12,13 @@ import type {
 } from '@willowforms/core'
 import {
   DEFAULT_MESSAGES,
+  dataKeyOf,
+  findNode,
   isReadableRule,
   keyScopesFor,
   languagesOf,
   matchesFieldType,
+  pathTo,
   patternProblem,
   schemaPattern,
 } from '@willowforms/core'
@@ -252,7 +256,12 @@ export function Rules({ api }: RulesProps): ReactNode {
   const comparable: KeyScopes = scopes.row
     ? { form: scopes.form, row: withoutOwn(scopes.row, node) }
     : { form: withoutOwn(scopes.form, node) }
-  const firstCompared = firstOf(comparable)
+  // A list never equals or follows an answer inside it.
+  const around = answersAround(api.document.root, node.key)
+  const firstCompared = firstOf({
+    ...comparable,
+    form: comparable.form.filter((dataKey) => !around.has(dataKey)),
+  })
   const ruleOption = ({ key, label }: RuleDef): ReactNode => {
     const lacksField = isComparison(key) && !firstCompared
     return (
@@ -393,6 +402,16 @@ function firstOf({ form, row }: KeyScopes): { field: string; scope?: 'row' } | u
   const [inRow] = row ?? []
   if (inRow !== undefined) return { field: inRow, scope: 'row' }
   return form[0] === undefined ? undefined : { field: form[0] }
+}
+
+function answersAround(root: ComponentNode, key: string): Set<string> {
+  return new Set(
+    pathTo(root, key)
+      .slice(0, -1)
+      .flatMap((at) => findNode(root, at) ?? [])
+      .filter((node) => node.schema)
+      .map(dataKeyOf),
+  )
 }
 
 function isComparison(key: ValidationKey): key is 'matches' | 'after' {

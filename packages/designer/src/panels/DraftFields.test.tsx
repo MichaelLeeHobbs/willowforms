@@ -233,15 +233,16 @@ describe('a size that a shorthand sets', () => {
   })
 })
 
-describe('stored styling with a quote left open', () => {
-  const css = { any: 'font-size: 12px; font-family: "Arial' }
-  const openStyle = (): ReturnType<typeof open> => open('Style', { ...field(), css })
+describe('stored styling with a quote or bracket left open', () => {
+  const quoted = 'font-size: 12px; font-family: "Arial'
 
   it.each([
-    ['size', 'Component width', '20'],
-    ['color', 'Text color', 'blue'],
-  ])('keeps a refused %s in its box and says why', (_what, label, typed) => {
-    const { latest } = openStyle()
+    ['size', 'a quote', 'Component width', '20', quoted],
+    ['size', 'a parenthesis', 'Component width', '20', 'height: calc(1px'],
+    ['size', 'a square bracket', 'Component width', '20', 'grid-template-columns: [start'],
+    ['color', 'a quote', 'Text color', 'blue', quoted],
+  ])('keeps a refused %s in its box and says why, over %s', (_what, _over, label, typed, any) => {
+    const { latest } = open('Style', { ...field(), css: { any } })
     const box = screen.getByLabelText<HTMLInputElement>(label)
 
     fireEvent.change(box, { target: { value: typed } })
@@ -251,7 +252,7 @@ describe('stored styling with a quote left open', () => {
     expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
       'Close the quotes and brackets in Advanced CSS first.',
     )
-    expect(latest().root.children?.[0]?.css).toEqual(css)
+    expect(latest().root.children?.[0]?.css).toEqual({ any })
 
     fireEvent.keyDown(box, { key: 'Escape' })
     expect(box.value).toBe('')
@@ -259,12 +260,24 @@ describe('stored styling with a quote left open', () => {
   })
 
   it('keeps showing the stored unit when another is refused', () => {
-    openStyle()
+    open('Style', { ...field(), css: { any: quoted } })
     const unit = screen.getByLabelText<HTMLSelectElement>('Text size unit')
 
     fireEvent.change(unit, { target: { value: 'rem' } })
 
     expect(unit.value).toBe('px')
+  })
+
+  it('does not hide a size set for one device when the quote is in the styling for every width', () => {
+    const { latest } = open('Style', { ...field(), css: { any: quoted } })
+    fireEvent.change(screen.getByLabelText('Applies to'), { target: { value: 'mobile' } })
+    const width = screen.getByLabelText<HTMLInputElement>('Component width')
+
+    fireEvent.change(width, { target: { value: '20' } })
+    fireEvent.blur(width)
+
+    expect(latest().root.children?.[0]?.css).toEqual({ any: quoted, mobile: 'width: 20px' })
+    expect(width.value).toBe('20')
   })
 })
 

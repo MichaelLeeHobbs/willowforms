@@ -42,7 +42,8 @@ export function FriendlyStyle({
   const resolve = (layer: string): CSSStyleDeclaration | undefined => {
     if (typeof document === 'undefined') return undefined
     const style = document.createElement('span').style
-    style.cssText = base + ';' + layer
+    // The renderer leaves a refused base out, and an open quote in it would hide this layer.
+    style.cssText = (safeDeclarations(base) ?? '') + ';' + layer
     return style
   }
   const css = resolve(text)

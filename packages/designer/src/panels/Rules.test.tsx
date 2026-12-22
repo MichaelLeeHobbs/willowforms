@@ -559,21 +559,34 @@ describe('rules editor', () => {
       expect(offered()).toEqual(['form:', 'form:end'])
     })
 
-    it('cannot be asked for while the form has no other field', async () => {
-      const { selectRow, openRules } = setup()
+    it.each([
+      ['the form has no other field', (email: ComponentNode) => [email]],
+      [
+        'only the list around it is left',
+        (email: ComponentNode) => [
+          { key: 'people', type: 'Box', props: {}, schema: { type: 'array' }, children: [email] },
+        ],
+      ],
+    ] satisfies [string, (email: ComponentNode) => ComponentNode[]][])(
+      'cannot be asked for while %s',
+      async (_when, childrenWith) => {
+        const document = makeDocument()
+        document.root.children = childrenWith(document.root.children![0]!)
+        const { selectRow, openRules } = setup([], document)
 
-      await selectRow('email')
-      await openRules()
+        await selectRow('email')
+        await openRules()
 
-      const disabled = within(screen.getByLabelText('Add a rule'))
-        .getAllByRole<HTMLOptionElement>('option')
-        .filter((option) => option.disabled)
-        .map((option) => option.textContent)
-      expect(disabled).toEqual([
-        'Matches field (needs another field)',
-        'After field (needs another field)',
-      ])
-    })
+        const disabled = within(screen.getByLabelText('Add a rule'))
+          .getAllByRole<HTMLOptionElement>('option')
+          .filter((option) => option.disabled)
+          .map((option) => option.textContent)
+        expect(disabled).toEqual([
+          'Matches field (needs another field)',
+          'After field (needs another field)',
+        ])
+      },
+    )
 
     it('is shown when a stored rule names the field itself', async () => {
       const { selectRow, openRules } = setup([{ key: 'after', field: 'email' }])

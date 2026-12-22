@@ -158,16 +158,19 @@ function normaliseName(name: string): string {
   return trimmed.startsWith('--') ? trimmed : trimmed.toLowerCase()
 }
 
+const CLOSER: Partial<Record<string, string>> = { '(': ')', '[': ']', '{': '}' }
+
 /** `limit` caps the number of splits, not pieces, so a value keeps its own `:`. */
 function splitTop(text: string, separator: string, limit = Infinity): [...string[], string] {
   const parts: string[] = []
   let start = 0
-  let depth = 0
+  const closers: string[] = []
   let quote: string | undefined
   let splits = 0
 
   for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i]
+    const ch = text.charAt(i)
+    const closer = CLOSER[ch]
     if (quote !== undefined) {
       if (ch === '\\') i += 1
       else if (ch === quote) quote = undefined
@@ -176,9 +179,9 @@ function splitTop(text: string, separator: string, limit = Infinity): [...string
     // A backslash escapes the next character anywhere in CSS, not only in strings.
     if (ch === '\\') i += 1
     else if (ch === '"' || ch === "'") quote = ch
-    else if (ch === '(') depth += 1
-    else if (ch === ')') depth = Math.max(0, depth - 1)
-    else if (ch === separator && depth === 0 && splits < limit) {
+    else if (closer) closers.push(closer)
+    else if (ch === closers.at(-1)) closers.pop()
+    else if (ch === separator && closers.length === 0 && splits < limit) {
       parts.push(text.slice(start, i))
       start = i + 1
       splits += 1

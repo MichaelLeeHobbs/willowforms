@@ -39,7 +39,7 @@ These affect anyone who built from the repository before this release.
 - JSON Schema export no longer adds `contentEncoding: base64` to `file` fields.
 - `loadDocument` and `validateDocument` report a rule, condition operator, event, action, setting or other name this version does not define, or a later document `version`, under the new `unsupported` code instead of `malformed`, so a host can tell a document from a newer WillowForms from a broken one.
 - Clicking a component in the palette adds it directly after the selected component, where it went to the end of that component's container. With a container or nothing selected it still goes to the end, but ahead of a last part that only submits the form.
-- The Rules tab lets an author add a Matches field or After field rule only when there is another field to compare with. On a form's only field it added a rule that named no field, which refused every answer.
+- The Rules tab lets an author add a Matches field or After field rule only when there is another field to compare with. On a form's only field it added a rule that named no field, which refused every answer but an empty one.
 - A size or color typed in the Style tab over styling with an unclosed quote or bracket stays in its box with the reason it was refused. The size vanished, and the color looked saved.
 - Clicking a checkbox, switch or radio button on the editing canvas no longer ticks it.
 - The structure tree and the pickers for conditions, rules and actions show a component's label beside its key. The tree and the canvas selection frame name a component as the palette does, `Text field` where they said `TextField`, and the Data type list reads Text, Number, Yes / No, Date, List, Group and File.
