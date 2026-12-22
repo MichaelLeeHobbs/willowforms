@@ -181,7 +181,7 @@ function DialogBody({ document, rawEditing, onClose, onReplace }: DialogBodyProp
             type="button"
             className="fs-dialog__close"
             onClick={onClose}
-            {...attrs({ 'aria-label': word('json.close') })}
+            {...attrs({ 'aria-label': word('dialog.close') })}
           >
             &times;
           </button>
