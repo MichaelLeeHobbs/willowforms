@@ -154,7 +154,7 @@ Authoring a tablet rule with no way to see a tablet is writing blind. See
 
 The Style tab leads with plain controls for text alignment (Left, Center, Right), Bold, Italic, Underline, Strikethrough, font family, text size, text color, and component width. Font families are familiar local font stacks with fallbacks; the selector loads no remote fonts. Existing custom stacks remain visible and editable through Advanced CSS. Text size offers a number and unit, including relative units. Underline and strikethrough can be toggled independently. Spacing offers separate Top, Right, Bottom, and Left sizes for inside and outside spacing. Background and border controls provide a color picker, thickness, appearance, and corner rounding. Sizes use numeric inputs with explicit units; authors do not need to learn CSS shorthand. Text alignment positions content within a component; whole-component placement uses the parent layout's alignment properties.
 
-Raw declarations and shorthand inputs live in a collapsed **Advanced CSS** section for experienced authors and AI-assisted editing. Both interfaces edit the same `node.css` string. Friendly controls read shorthand declarations and device overrides, preserve unrelated declarations and text decorations, and leave unsupported values visible as custom values rather than silently replacing them. Individual spacing edits affect only the chosen side. Border appearance controls apply to all four sides. Clearing a size removes that explicit longhand override, revealing any shorthand or inherited base value. Clearing the border thickness also removes the appearance set beside it when no shorthand or base thickness is left, since a border with an appearance and no thickness is drawn at the browser's own.
+Raw declarations and shorthand inputs live in a collapsed **Advanced CSS** section for experienced authors and AI-assisted editing. Both interfaces edit the same `node.css` string. Friendly controls read shorthand declarations and device overrides, preserve unrelated declarations and text decorations, and leave unsupported values visible as custom values rather than silently replacing them. That covers an alignment or a format the buttons cannot say exactly, such as `text-align: start` or a weight of 600; a shorthand holding `var()` or `env()`, which CSS cannot split into the sides and parts the controls show; and a logical property such as `padding-inline`, shown whole on each side it can set. The form's language decides which side a line starts on, so where the two ends differ a side names both, such as `4px or padding-inline-end: 12px`. Entering a border thickness leaves an appearance the control cannot read as it is. Individual spacing edits affect only the chosen side. Border appearance controls apply to all four sides, and show a border or corner rounding that differs by side as a custom value naming each side. Clearing a size removes that explicit longhand override, revealing any shorthand or inherited base value. Clearing the border thickness also removes the appearance set beside it when no shorthand or base thickness is left, since a border with an appearance and no thickness is drawn at the browser's own.
 
 A control that holds one value is judged on that value alone, so it takes no `;` or `!`, and a declaration already refused elsewhere in the layer does not stop it. While the layer holds one, none of the layer is applied, and the note under the raw box names the properties at fault. A quote or bracket left open would take in whatever is written after it, so until it is closed a size or color typed here is refused, and stays in its box with the reason.
 
@@ -169,7 +169,7 @@ prevent, one form at a time.
 
 The text is **declarations only**, applied scoped to the element carrying `data-fs-key`. `{`, `}`, `<`,
 `@`, `\` and the CSS comment delimiters `/*` and `*/` are refused, as is a block whose quotes or brackets are not all
-closed, in order, that has a line break inside quotes, or that calls `url()`, `src()`, `image()`, `image-set()`, `element()`, `cross-fade()` or `filter()`. The first four characters are
+closed, in order, that has a line break inside quotes, that calls `url()`, `src()`, `image()`, `image-set()`, `element()`, `cross-fade()` or `filter()`, or that sets `view-transition-name`, which draws the component above the page while the host runs a view transition. The first four characters are
 how a component's styling would end its own block and reach the page, leave CSS through `</style>`, or
 open an `@import`; the backslash is how it would spell one of them anyway, since `\3c` is `<` to a CSS
 parser; and a comment delimiter is how it would swallow the rules after it -- these blocks share one
@@ -197,6 +197,13 @@ two copies of React on one page, would share it. Two forms can share a scope onl
 are the same text, so each brings the other only rules it already has; the digest is cryptographic so a
 hostile document cannot choose a stylesheet that matches another form's. The value is the same on the
 server and the client, so hydration keeps it, and it changes when the form's styling changes.
+
+A styled form also stays inside its own box. The renderer draws every form in one `data-fs-form` element, and
+when the document has any `css` its stylesheet gives that element `contain: paint`, `overflow: auto` and `min-height: min-content`:
+nothing the form draws, a fixed position, a negative margin or a shadow included, appears outside it, and
+content wider than the form scrolls there. The element carries no key, so no authored rule reaches it. It has the form's writing direction, so wide content scrolls the way the form reads, and it keeps its content's height in a host's flex column. Two
+effects follow. `position: fixed` and `position: sticky` are relative to the form, not the window, and a focus
+ring needs room inside the form, which both kits' Screen padding gives unless an author removes it.
 
 What an author can still do is style that one element, which is the blast radius they can reason about.
 

@@ -4,24 +4,23 @@ import type {
   ComponentNode,
   FieldSchema,
   JsonValue,
-  KeyScopes,
   PropSchema,
   PropValue,
   ValidationKey,
   ValidationRule,
 } from '@willowforms/core'
+import type { KeyScopes } from '@willowforms/core/internal'
 import {
   DEFAULT_MESSAGES,
   dataKeyOf,
   findNode,
-  isReadableRule,
-  keyScopesFor,
+  isEmpty,
   languagesOf,
   matchesFieldType,
-  pathTo,
   patternProblem,
   schemaPattern,
 } from '@willowforms/core'
+import { isReadableRule, keyScopesFor, pathTo } from '@willowforms/core/internal'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { encodeRef, useAnswerName } from './answers.js'
@@ -718,10 +717,11 @@ const MESSAGE: PropSchema = {
   computable: false,
 }
 
-/** Core reads an empty message as the default, so the row shows it unset. */
+/** Core reads an empty or blank message as the default, so the row shows it unset. */
 function messageValue(message: ValidationRule['message']): PropValue | undefined {
-  if (typeof message === 'string') return message ? { kind: 'static', value: message } : undefined
-  return message?.kind === 'static' && message.value === '' ? undefined : message
+  if (typeof message === 'string')
+    return isEmpty(message) ? undefined : { kind: 'static', value: message }
+  return message?.kind === 'static' && isEmpty(message.value) ? undefined : message
 }
 
 function RuleMessage({
@@ -763,7 +763,7 @@ function RuleMessage({
       onTranslate={onTranslate}
       batch={batch}
       onChange={(next) => {
-        if (next !== undefined && !(next.kind === 'static' && next.value === '')) {
+        if (next !== undefined && !(next.kind === 'static' && isEmpty(next.value))) {
           onChange({ ...rule, message: next })
           return
         }

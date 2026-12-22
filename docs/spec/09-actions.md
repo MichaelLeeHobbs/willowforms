@@ -9,6 +9,14 @@ WillowForms never evaluates stored action source. A host that wants code actions
 `ActionEvaluator` backed by a sandbox with no ambient page, network, or server capabilities. The source
 must not be passed to `eval`, `Function`, or an equivalent main-realm executor.
 
+### A sandbox that fits
+
+Both evaluators, this one and the `Evaluator` for expressions, are synchronous: they return the result, not a promise. An expression decides what is visible and whether an answer is valid, so it runs while the form is drawn and inside `validateForm`, and neither can wait.
+
+What fits is a JavaScript engine compiled to WebAssembly and run in the page's own thread, such as QuickJS, with the engine's own interrupt handler and memory limit set for every call. It has no page, network or server objects unless the host adds them, and the same engine runs on the server, so both sides reach one verdict. Loading the engine is asynchronous, so load it before drawing the form with an evaluator: until one is passed, code actions are skipped, computed properties are empty, components with computed visibility are hidden and `custom` rules pass. On a server, do not let a limit the engine hits pass for an expression that merely failed: [08-validation.md](08-validation.md#one-call) says how.
+
+A Web Worker or a sandboxed cross-origin iframe does not fit. Both answer through `postMessage`, which is asynchronous, so neither can implement these signatures. [decisions.md](../decisions.md#author-controlled-code) records why the signatures stay synchronous.
+
 Built-in actions need no evaluator. Code actions are skipped when no evaluator is supplied, without
 throwing or preventing the rest of the form from rendering.
 
@@ -85,7 +93,7 @@ do not synthesize component events, which prevents action loops inside the rende
 ```tsx
 <FormRenderer
   document={document}
-  kit={kit}
+  rendererKit={rendererKit}
   data={data}
   onChange={(address, value) => setData((current) => applyChange(current, address, value))}
   evaluateAction={sandbox.evaluateAction}
@@ -103,7 +111,7 @@ evaluator failures, and invalid evaluator output without throwing through the fo
 
 Hosts can give buttons application meanings with the built-in `emit` action, for example `{ type: 'builtin', name: 'emit', params: { event: 'submit' } }` on `onClick`. The renderer delivers this through `onEffects`; it does not submit an HTML form, validate automatically, or make a network request. Event names such as `submit`, `saveDraft`, and `cancel` are host conventions. The host frontend validates, projects the submitted data, calls its API, and handles pending, success, and failure states. The backend validates again using its trusted form definition and context. See the typechecked [submission example](../../examples/usage.tsx).
 
-Designer Preview supplies a limited demonstration handler. A `validate` effect checks every declared `context.step` value, regardless of the optional host-specific scope; `emit` with event `submit` performs the same check and reports a simulated submission only when valid. A form whose step list reaches `MAX_CONTEXT_VALUES` is never reported valid, because Preview cannot check every step it names; see [Preview](05-canvas.md#preview). Invalid answers reveal errors and select the first page containing errors. The check includes the answer that raised the event, so a field's own `onChange` action is checked with its new value. Neither operation sends or saves data. Other emitted event names and `announce` messages are displayed; other effects are reported as requiring a host handler and are not applied, each under the name the Actions tab gives it. Action errors are reported visibly. This is Preview policy, not a change to the renderer or core effect contract.
+Designer Preview supplies a limited demonstration handler. A `validate` effect checks every declared `context.step` value, regardless of the optional host-specific scope; `emit` with event `submit` performs the same check and reports a simulated submission only when valid. A form whose step list reaches `MAX_CONTEXT_VALUES` is never reported valid, because Preview cannot check every step it names; see [Preview](05-canvas.md#preview). Invalid answers reveal errors and select the first page containing errors. The check includes the answer that raised the event, so a field's own `onChange` action is checked with its new value. Neither operation sends or saves data. Other emitted event names and `announce` messages are displayed; other effects are reported as requiring a host handler and are not applied, each under the name the Actions tab gives it. Preview runs no code: a code action is reported by its name as one the website runs, and the event's other actions are still handled as above. Action errors are reported visibly. This is Preview policy, not a change to the renderer or core effect contract.
 
 ### Inspector
 

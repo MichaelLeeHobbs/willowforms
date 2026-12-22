@@ -151,6 +151,7 @@ without somebody saying so:
   pointer-events: auto;
 }
 
+.fs-canvas__surface [data-fs-form],
 .fs-canvas__surface [data-fs-key] {
   scrollbar-color: ...;
   scrollbar-width: ...;
@@ -178,6 +179,6 @@ Computed properties, custom validation rules, and code actions all execute autho
 In a single-user designer that is fine. In any multi-user deployment it is remote code execution by
 design.
 
-Core deliberately does not ship an evaluator. The host injects one and owns the sandbox (worker or
-iframe with a restricted global). Nothing in this repo should ever add a convenience `eval`-backed
+Core deliberately does not ship an evaluator. The host injects one and owns the sandbox: a synchronous
+in-thread engine with its own time and memory limits ([A sandbox that fits](spec/09-actions.md#a-sandbox-that-fits)). Nothing in this repo should ever add a convenience `eval`-backed
 default, because the convenience would be indistinguishable from the vulnerability.

@@ -116,7 +116,7 @@ const CASES: Case[] = [
   {
     what: 'the designer importing core and the renderer (control)',
     path: fixture('designer', 'designer_allowed', 'ts'),
-    code: "import { flatten } from '@willowforms/core'\nimport { str } from '@willowforms/renderer'\nexport const both = [flatten, str]\n",
+    code: "import { flatten } from '@willowforms/core'\nimport { rowsOf } from '@willowforms/core/internal'\nimport { str } from '@willowforms/renderer'\nexport const all = [flatten, rowsOf, str]\n",
     rule: null,
   },
   {
@@ -124,7 +124,7 @@ const CASES: Case[] = [
     path: fixture('renderer', 'renderer_kit', 'ts'),
     code: "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
     rule: 'no-restricted-imports',
-    says: 'The renderer imports only @willowforms/core',
+    says: 'The renderer imports only @willowforms/core and its internal entry',
   },
   {
     what: 'the renderer reaching a kit through a dynamic import',
@@ -142,8 +142,15 @@ const CASES: Case[] = [
   {
     what: 'the renderer importing core (control)',
     path: fixture('renderer', 'renderer_allowed', 'ts'),
-    code: "import { flatten } from '@willowforms/core'\nexport const f = flatten\n",
+    code: "import { flatten } from '@willowforms/core'\nimport { rowsOf } from '@willowforms/core/internal'\nexport const f = [flatten, rowsOf]\n",
     rule: null,
+  },
+  {
+    what: 'a kit importing what core keeps for the renderer and the designer',
+    path: fixture('kit-html', 'kit_core_internal', 'ts'),
+    code: "import { rowsOf } from '@willowforms/core/internal'\nexport const r = rowsOf\n",
+    rule: 'no-restricted-imports',
+    says: 'by their entry files',
   },
   {
     what: 'a kit importing another kit',
@@ -524,7 +531,7 @@ const CASES: Case[] = [
     path: fixture('renderer', 'renderer_child_nodes_copy', 'ts'),
     code: 'export function childNodesOf(v: { children?: unknown[] }): unknown[] {\n  return v.children ?? []\n}\n',
     rule: 'no-restricted-syntax',
-    says: 'childNodesOf and jsonToString from @willowforms/core',
+    says: 'childNodesOf from @willowforms/core/internal',
   },
   {
     what: 'the designer redeclaring the clipboard writer',

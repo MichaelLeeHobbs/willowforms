@@ -6,6 +6,8 @@ import type {
   ReactNode,
 } from 'react'
 import type {
+  ActionEvaluator,
+  ActionInvocation,
   Device,
   Effect,
   FormContext,
@@ -17,18 +19,17 @@ import type {
 import {
   MAX_CONTEXT_VALUES,
   applyChange,
-  addressOf,
   autoValidateKeys,
   dataKeyOf,
   decodeAddress,
   contextValues,
   findNode,
-  findParent,
   indexKit,
   jsonToString,
   same,
   validateForm,
 } from '@willowforms/core'
+import { addressOf, findParent } from '@willowforms/core/internal'
 import { FormRenderer, focusFirstError } from '@willowforms/renderer'
 import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 
@@ -68,10 +69,10 @@ export interface CanvasProps {
   onNudge: (key: string, direction: Direction) => void
   /** A view preference, never stored in the document. */
   viewport: Viewport
-  fixedSize?: { width: number; height: number }
-  /** Language tag the canvas renders in. Omitted means the document's default. */
-  language?: string
-  nonce?: string
+  fixedSize: { width: number; height: number } | undefined
+  /** Language tag the canvas renders in. Undefined means the document's default. */
+  language: string | undefined
+  nonce: string | undefined
 }
 
 /**
@@ -319,6 +320,29 @@ export function Canvas({
     [preview, checkAnswers, current, setActionNote],
   )
 
+  /**
+   * Runs no code: an effect list that only says so keeps the event's other actions working, where
+   * no evaluator would skip the action without a word.
+   */
+  const reported = useRef<{ invocation?: ActionInvocation; at: number }>({ at: 0 })
+  const evaluateAction = useCallback<ActionEvaluator>(
+    (_body, _data, _context, _params, invocation) => {
+      // One run passes the same invocation to each of the event's code actions, in their order.
+      const at = reported.current.invocation === invocation ? reported.current.at + 1 : 0
+      reported.current = { invocation, at }
+      const refs = findNode(api.document.root, invocation.nodeKey)?.events?.[invocation.event] ?? []
+      const name = refs.filter((ref) => ref.type === 'code')[at]?.name
+      const subject = name === undefined ? 'A code action' : `Code action “${name}”`
+      return [
+        {
+          kind: 'announce',
+          message: subject + ' is for the website to run; Preview did not run it.',
+        },
+      ]
+    },
+    [api.document.root],
+  )
+
   // Unlike an action, stays on a step that has an error: docs/spec/05-canvas.md, "Preview".
   const onValidate = useCallback(() => {
     const { invalidSteps, note } = checkAnswers()
@@ -460,14 +484,14 @@ export function Canvas({
     () => (
       <FormRenderer
         document={api.document}
-        kit={rendererKit}
+        rendererKit={rendererKit}
         data={data}
         errors={errors}
         revealHidden={editing}
-        {...(context ? { context } : {})}
-        {...(preview && current !== undefined
-          ? {
-              navigation: {
+        context={context}
+        navigation={
+          preview && current !== undefined
+            ? {
                 path: 'step',
                 // Before the step changes: the renderer focuses the step it opens, and can
                 // scroll the host page to it, only while nothing else has focus.
@@ -475,14 +499,16 @@ export function Canvas({
                   stepSelectRef.current?.focus({ preventScroll: true })
                   setStep(value)
                 },
-              },
-            }
-          : {})}
+              }
+            : undefined
+        }
         onChange={onChange}
-        {...(preview ? { onEffects, onActionError } : {})}
-        {...(language ? { language } : {})}
+        evaluateAction={preview ? evaluateAction : undefined}
+        onEffects={preview ? onEffects : undefined}
+        onActionError={preview ? onActionError : undefined}
+        language={language}
         device={viewport}
-        {...(nonce === undefined ? {} : { nonce })}
+        nonce={nonce}
       />
     ),
     [
@@ -496,6 +522,7 @@ export function Canvas({
       preview,
       current,
       onChange,
+      evaluateAction,
       onEffects,
       onActionError,
       language,
@@ -511,6 +538,7 @@ export function Canvas({
           type="button"
           onClick={() => {
             onPreview(!preview)
+            if (preview) setStep(undefined)
             setDiagnostics(false)
             setValidated(false)
             setActionNote('')

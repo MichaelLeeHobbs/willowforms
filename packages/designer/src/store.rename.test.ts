@@ -114,6 +114,50 @@ describe('renaming answer references', () => {
     ])
   })
 
+  it('CONF-KEY-09: leaves expressions and action parameters that spell the old name alone', () => {
+    const document = createDocument('Computed', 'computed')
+    const kept: Pick<ComponentNode, 'props' | 'renderWhen' | 'events'> = {
+      props: { label: { kind: 'computed', expression: 'data.email' } },
+      renderWhen: { kind: 'computed', expression: 'data.email !== ""' },
+      events: {
+        onChange: [
+          { type: 'builtin', name: 'setValue', params: { address: 'email', value: 'email' } },
+          { type: 'builtin', name: 'focus', params: { nodeKey: 'email' } },
+          { type: 'code', name: 'send', params: { email: 'data.email' } },
+        ],
+      },
+    }
+    const custom: ValidationRule = {
+      key: 'custom',
+      expression: 'data.email === value',
+      when: { kind: 'computed', expression: 'data.email' },
+    }
+    document.root.children = [
+      { ...field('email'), ...kept },
+      {
+        ...field('confirmation'),
+        ...kept,
+        schema: { type: 'string', validations: [custom, { key: 'matches', field: 'email' }] },
+      },
+    ]
+    const actions = { send: { name: 'send', body: 'data.email', params: { to: 'email' } } }
+    document.actions = actions
+    const { result } = renderHook(() => useDesigner(document))
+    act(() => {
+      result.current.renameKey('email', 'contactEmail')
+    })
+    const { root } = result.current.document
+    const confirmation = findNode(root, 'confirmation')
+    expect(confirmation).toMatchObject(kept)
+    expect(confirmation?.schema?.validations).toEqual([
+      custom,
+      { key: 'matches', field: 'contactEmail' },
+    ])
+    expect(result.current.document.actions).toEqual(actions)
+    expect(findNode(root, 'email')).toBeUndefined()
+    expect(findNode(root, 'contactEmail')).toMatchObject(kept)
+  })
+
   it('renames beside a field whose rules hold an entry that is not an object', () => {
     const document = createDocument('Broken rules', 'broken')
     const rules = [null, { key: 'matches', field: 'email' }] as unknown as ValidationRule[]

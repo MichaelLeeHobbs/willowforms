@@ -161,8 +161,10 @@ Three of these degrade towards failing rather than passing, and they are the one
 **Status: built.** Each rule has a default in `DEFAULT_MESSAGES`. The default for a length, item or number rule names its limit, such as "Enter 40 or less.", so nobody has to guess how long is long enough. An override may be a legacy plain
 string or a `PropValue`. The Rules tab authors custom static text or a translation key and edits every
 language beside the rule. Validation receives the active language bundle through `EvalOptions.messages`;
-a missing translation shows its key, while an empty or unreadable custom message falls back to the rule
+a missing or blank translation shows its key, while an empty, blank or unreadable custom message falls back to the rule
 default. Computed messages run only through the host evaluator and otherwise use the default.
+
+The default for `matches` and `after` names the field it compares with by its label, such as Must match "Password". `validateForm` reads the label, `label` or else `text`, as fixed text or in the active language. With no label it can read, with a translated label that has no text in the `messages` it was given, with two fields of one answer name labelled differently, or from `applyRule` and `validateField`, which are not given the form, the default is "Values do not match." or "Must be later." `{field}` in an author's message for either rule is replaced the same way, and stays as written where there is no label.
 
 `{limit}` in the message of a `minLength`, `maxLength`, `minItems`, `maxItems`, `min` or `max` rule is replaced by the rule's bound, whether the message is the default, plain text, a translation or computed, so "At most {limit} hours" keeps step when the limit changes. The Rules tab shows the default, braces included, as the message's placeholder. A length or item bound is named as the whole count the form enforces, so `minLength: 2.5` reads 3. Any other placeholder, and `{limit}` under a rule with no limit, stays as written. A bound that is not a number refuses every answer and has no limit to name, so its default is `UNREADABLE_RULE`, and its error carries the rule's code with no `limit`.
 
@@ -171,7 +173,7 @@ The defaults are English. A host that shows a form in another language, or wants
 ```ts
 interface FormError {
   code: FormErrorCode // the rule's key, or one of the codes below
-  message: string // ready to show, with the limit written in
+  message: string // ready to show, with the limit or the compared field's label written in
   limit?: number | string // the bound a length, item, number or date check compared with
 }
 ```
@@ -298,12 +300,44 @@ A rule that silently never fires is worse than one that visibly cannot run.
 ## Server parity
 
 **Status: built**, and demonstrated by `apps/demo-server`, which is five routes over a JSON file whose
-only purpose is to prove that a form's rules are one rule set, run in both places. `document` below is a
+only purpose is to prove that a form's rules are one rule set, run in both places.
+
+### One call
+
+`prepareDocument(value, { context, evaluate, language })` is the whole gate, and what a server should use. It loads the document, refuses one this server cannot check in full, and otherwise returns a `submit` that validates every step and gives back only the answers the form asked for:
+
+```ts
+import { prepareDocument } from '@willowforms/core'
+
+const prepared = prepareDocument(stored, { context: { user: { role: session.role } } })
+if (!prepared.ok) return respond(422, prepared.refusal)
+
+const result = prepared.submit(await request.json())
+if (!result.ok) return respond(422, { errors: result.errors })
+await save(result.data)
+```
+
+| `refusal.reason`  | Also holds   | What it means                                                                                      |
+| ----------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `invalid`         | `errors`     | `loadDocument` refused it                                                                          |
+| `too-many-steps`  | `limit`      | It names as many steps as `contextValues` can list, so some may be missing from the list           |
+| `unlisted-steps`  | `components` | A condition reads `step` other than to compare it with fixed values, so the steps cannot be listed |
+| `missing-context` | `paths`      | A condition reads context the server did not pass, so a question could be skipped                  |
+| `needs-evaluator` | `components` | An expression decides something here and no `evaluate` was passed                                  |
+
+- Prepare the document for each request, with that respondent's context. Prepare it as well when it arrives, and refuse it then, so nobody fills in a form whose submit would be refused. `submit` reads the document and context it was prepared with, so do not change either in between.
+- The context comes from the server's own session, never from the request. A `step` in it is ignored: every step the document lists is checked, and so is a step it does not list, for a page shown when the step is not one of them.
+- `submit` reads a body that is not an object as no answers, so a required question still refuses it.
+- `evaluate` must be synchronous ([09-actions.md](09-actions.md#a-sandbox-that-fits)). `submit` throws a `TypeError` for one that returns a promise, which would otherwise pass every custom rule.
+- An expression that throws hides its component or drops its value, as it does in the browser, so a sandbox that throws when it hits a limit, or before it is ready, would drop a question. Have `evaluate` record that it did, and refuse the submission if it has. What an expression reads of `step` is not listed: name each step in a condition too.
+- `language` chooses whose messages and translated date limits apply. The document's default language stands in for one it has no translations for.
+
+The rest of this section is what that call does and why, for a host that composes the pieces itself. `document` below is a
 `loadDocument` result: a server takes stored and uploaded documents through the same boundary as any import.
 
 ### The single-scope case
 
-A form with no steps validates once, and this is the whole of it:
+A form with no steps validates once:
 
 ```ts
 import { missingContext, submittedData, validateForm } from '@willowforms/core'
@@ -359,6 +393,8 @@ if (Object.keys(errors).length > 0) return respond(422, { errors })
 
 const payload = submittedAcross(document.root, submitted, scopes)
 ```
+
+These scopes cover the steps the document compares with a fixed value, which are the only ones the renderer's own navigation reaches. A host that moves `step` anywhere else has pages this recipe does not check; `prepareDocument` checks them or refuses the document.
 
 Six things in that are load-bearing. The fifth, the fallback scope, fails loudly; each of the others has its own silent failure:
 

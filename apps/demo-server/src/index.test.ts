@@ -656,6 +656,24 @@ describe('the steps a form names', () => {
     expect(await storedIds()).toEqual(['deep'])
   })
 
+  it('VAL-SRV-11: refuses on PUT a form that asks only whether there is a step', async () => {
+    const page: ComponentNode = {
+      ...step(1, 'one'),
+      renderWhen: {
+        kind: 'condition',
+        condition: { op: 'truthy', value: { kind: 'context', path: 'step' } },
+      },
+    }
+
+    const response = await put('stepped', withSteps([page]))
+
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({
+      error: 'This form reads the step in a way this server cannot check',
+      components: ['step1'],
+    })
+  })
+
   it('VAL-SRV-05: still takes a form naming one step fewer than the limit', async () => {
     expect((await submitTo(withSteps(named(MAX_CONTEXT_VALUES - 1)), '{}')).status).toBe(200)
   })
@@ -771,6 +789,16 @@ describe('a store holding something that is not a document', () => {
     await withJunk()
     try {
       expect((await app.request('/api/forms/' + id)).status).toBe(404)
+    } finally {
+      await restore()
+    }
+  })
+
+  it.each(Object.keys(JUNK))('has no form %s to delete', async (id) => {
+    await withJunk()
+    try {
+      expect((await app.request('/api/forms/' + id, { method: 'DELETE' })).status).toBe(404)
+      expect(await readFile(store, 'utf8')).toBe(JSON.stringify(JUNK))
     } finally {
       await restore()
     }

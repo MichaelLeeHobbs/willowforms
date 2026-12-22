@@ -376,7 +376,7 @@ contextValues(root, path): JsonValue[]
 ```
 
 `validateAcross` runs the existing walk once per environment and merges. Steps partition the tree, so a
-key appears under at most one of them and the merge has nothing to resolve.
+key appears under at most one of them and the merge has nothing to resolve. `submittedAcross` walks the form once and keeps an answer that any of the scopes asks for, so a row whose fields are split between steps is submitted whole.
 
 `contextValues` is how the flow is read **out of the document**. A step is a container shown when
 `context.step` equals its own name, so the steps are the names the document compares that path against.
