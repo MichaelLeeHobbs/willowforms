@@ -39,11 +39,12 @@ The checks behind the tables were:
 
 ## The gaps
 
-| Criterion               | Surface  | Gap                                                                                                                         | Issue                                                          |
-| ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 2.2.2 Pause, stop, hide | Forms    | A Progress with no value moves for as long as it is shown, and stops only for a person whose system asks for reduced motion | None: an author chooses to show it                             |
-| 3.1.2 Language of parts | Designer | The form's own words, or a kit's, inside a picker or an announcement are read as English                                    | None: an option or an announcement can carry one language only |
-| 3.1.2 Language of parts | Forms    | Built-in English text that a form does not translate is marked with the form's language                                     | None: the author or host supplies the translation              |
+| Criterion                    | Surface  | Gap                                                                                                                         | Issue                                                          |
+| ---------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1.3.5 Identify input purpose | Forms    | No autofill purpose is offered for a password or a payment card                                                             | None: no standard component masks what is typed                |
+| 2.2.2 Pause, stop, hide      | Forms    | A Progress with no value moves for as long as it is shown, and stops only for a person whose system asks for reduced motion | None: an author chooses to show it                             |
+| 3.1.2 Language of parts      | Designer | The form's own words, or a kit's, inside a picker or an announcement are read as English                                    | None: an option or an announcement can carry one language only |
+| 3.1.2 Language of parts      | Forms    | Built-in English text that a form does not translate is marked with the form's language                                     | None: the author or host supplies the translation              |
 
 ## Perceivable
 
