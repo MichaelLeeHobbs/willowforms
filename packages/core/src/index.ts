@@ -35,6 +35,7 @@ export type {
   PropSchema,
 } from './kit.js'
 export { groupKit, indexKit } from './kit.js'
+export { AUTOFILL_PURPOSES, autofillPurpose } from './autofill.js'
 
 export {
   isEmpty,

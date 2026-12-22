@@ -55,6 +55,8 @@ kit renders against the other. One property's values differ: `Button.variant` is
 or `text` here and `solid`, `outline` or `plain` there, and each kit accepts the other's names, so a
 button keeps its emphasis across kits. Every other property means the same thing in both.
 
+The kit follows your Material UI theme. It draws three things more strongly than Material UI's defaults, which fall under the 3:1 contrast WCAG asks for: a resting field's outline, an off Switch's track and a light warning Alert's icon. Your theme's own colours for them win. [Theming](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/11-theming.md) shows how to set them.
+
 To write a kit of your own, start from `@willowforms/kit-html`, which has no component-library dependency. [The kit contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/02-kit-contract.md#writing-your-own-kit) lists what a kit must satisfy.
 
 MIT.

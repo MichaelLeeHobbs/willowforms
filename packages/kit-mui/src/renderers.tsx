@@ -29,6 +29,8 @@ import type { CSSObject, Theme } from '@mui/material/styles'
 import { REPEATER_TEXT, SEVERITY_TEXT, STEP_TEXT, muiKit } from './definitions.js'
 import { DensityTheme } from './DensityTheme.js'
 import { FormDirection } from './FormDirection.js'
+import { RestingTheme } from './RestingTheme.js'
+import { hostRings, paletteOf } from './theme-parts.js'
 
 import {
   isRecord,
@@ -45,6 +47,7 @@ import {
   safeStyleValue,
 } from '@willowforms/core'
 import {
+  autofillProps,
   bool,
   changed,
   fillText,
@@ -53,6 +56,7 @@ import {
   numberInputValue,
   requiredProps,
   str,
+  useRowFocus,
 } from '@willowforms/renderer'
 import type { NodeRenderer, NodeRendererProps, RendererKit } from '@willowforms/renderer'
 
@@ -82,11 +86,7 @@ const alertWhenError = (error: string | undefined): { role?: 'alert' } =>
 // too few to 3:1 against the unfocused control. The theme's text colour holds 3:1 against the
 // theme's own surfaces, whatever its brand colours. A host theme that turns on MUI's
 // `focusVisible` draws its own ring, so the kit draws none.
-// MUI 7.0's `Theme` does not declare the `vars` that `cssVariables` adds.
-const focusText = (theme: Theme & { vars?: { palette: { text: { primary: string } } } }): string =>
-  (theme.vars ?? theme).palette.text.primary
-// The option arrived in MUI 9; the oldest supported peer's Theme has no such member.
-const hostRings = (theme: Theme): boolean => 'focusVisible' in theme && Boolean(theme.focusVisible)
+const focusText = (theme: Theme): string => paletteOf(theme).text.primary
 const focusRing = (theme: Theme, offset: number): CSSObject =>
   hostRings(theme) ? {} : { outline: `2px solid ${focusText(theme)}`, outlineOffset: offset }
 // Material UI 7 loops these for as long as they show, and 9 stops them only when the host's theme
@@ -225,6 +225,7 @@ function RepeaterNode({
   const name = str(props['label'], node.dataKey ?? node.key)
   const rows = Array.isArray(value) ? value : []
   const renderedRows = Children.toArray(children)
+  const { list, addButton, removing } = useRowFocus(rows.length)
   return (
     <Stack
       {...nodeProps}
@@ -233,6 +234,7 @@ function RepeaterNode({
       sx={{ gap: px(num(props['gap'], GAP)) }}
     >
       <Stack
+        ref={list}
         role="group"
         {...(title ? { 'aria-labelledby': id + '-label' } : { 'aria-label': name })}
         direction="column"
@@ -260,7 +262,10 @@ function RepeaterNode({
                   label: name,
                   number: String(index + 1),
                 })}
-                onClick={() => onChange(rows.filter((_, other) => other !== index))}
+                onClick={(event) => {
+                  removing(event.currentTarget)
+                  onChange(rows.filter((_, other) => other !== index))
+                }}
               >
                 {str(props['removeText'], REPEATER_TEXT.removeText)}
               </Button>
@@ -269,6 +274,7 @@ function RepeaterNode({
         ))}
       </Stack>
       <Button
+        ref={addButton}
         type="button"
         size="small"
         sx={RING_ON_FOCUS}
@@ -361,6 +367,7 @@ function TextFieldNode({
       fullWidth
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
+      {...autofillProps(props['autocomplete'])}
       sx={[READABLE_PLACEHOLDER, FIELD_RING]}
       multiline={bool(props['multiline'])}
       required={required}
@@ -470,6 +477,7 @@ function SelectNode({
       id={id}
       select
       fullWidth
+      {...autofillProps(props['autocomplete'])}
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
 
@@ -657,6 +665,7 @@ function TextAreaNode({
       rows={num(props['rows'], 4)}
       label={str(props['label'])}
       placeholder={str(props['placeholder'])}
+      {...autofillProps(props['autocomplete'])}
       sx={[READABLE_PLACEHOLDER, FIELD_RING]}
       required={required}
       disabled={bool(props['disabled'])}
@@ -827,6 +836,7 @@ function DatePickerNode({
       fullWidth
       sx={FIELD_RING}
       type="date"
+      {...autofillProps(props['autocomplete'])}
       required={required}
       label={str(props['label'])}
       disabled={bool(props['disabled'])}
@@ -1021,10 +1031,14 @@ export const muiRendererKit: RendererKit = {
               rendered
             )
           const dir = input.nodeProps.dir
-          return dir === undefined ? (
-            sized
-          ) : (
-            <FormDirection rtl={dir === 'rtl'}>{sized}</FormDirection>
+          return (
+            <RestingTheme>
+              {dir === undefined ? (
+                sized
+              ) : (
+                <FormDirection rtl={dir === 'rtl'}>{sized}</FormDirection>
+              )}
+            </RestingTheme>
           )
         },
       ]

@@ -55,7 +55,7 @@ export function TextFieldNode({ nodeProps, value, onChange }: NodeRendererProps)
 value that is an object renders as `[object Object]` straight into the input, which is a form the user
 cannot correct by typing.
 
-For the other props, the package exports the readers both in-repo kits use: `str`, `num`, `bool`, `numberInputValue`, `requiredProps`, `changed`, `fillText` and `headingLevel`. `str(props['label'], 'Field')` renders a number as its text and falls back on an empty or missing value; `num` falls back on `NaN` and `Infinity`. Pass a number input `numberInputValue(value)`, not a string: React rewrites a string-valued number input while someone types a decimal. `headingLevel(props['level'])` returns a `HeadingLevel`, `h1` to `h6`, and `h2` for anything else, so a document's `level` never becomes a `script` or `iframe` tag.
+For the other props, the package exports the readers both in-repo kits use: `str`, `num`, `bool`, `numberInputValue`, `requiredProps`, `autofillProps`, `changed`, `fillText`, `headingLevel` and `useRowFocus`. `str(props['label'], 'Field')` renders a number as its text and falls back on an empty or missing value; `num` falls back on `NaN` and `Infinity`. Pass a number input `numberInputValue(value)`, not a string: React rewrites a string-valued number input while someone types a decimal. `headingLevel(props['level'])` returns a `HeadingLevel`, `h1` to `h6`, and `h2` for anything else, so a document's `level` never becomes a `script` or `iframe` tag. `useRowFocus(rows.length)` keeps keyboard focus in a list when a row is removed: put its `list` ref on the group round the rows and its `addButton` ref on the Add button, and call its `removing` with the pressed Remove button.
 
 ### Addresses in a document are untrusted
 

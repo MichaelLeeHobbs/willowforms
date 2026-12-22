@@ -1,4 +1,4 @@
-import { jsonToString } from '@willowforms/core'
+import { autofillPurpose, jsonToString } from '@willowforms/core'
 import type { JsonValue } from '@willowforms/core'
 import type { NodeEventHandlers } from './index.js'
 
@@ -19,6 +19,12 @@ export const numberInputValue = (v: JsonValue | undefined): number | string =>
 /** ARIA exposes required state without enabling a second, browser-owned validator. */
 export const requiredProps = (required: boolean): { 'aria-required'?: true } =>
   required ? { 'aria-required': true } : {}
+
+/** A field's `autocomplete` property for its control, or nothing for a value no kit offers. */
+export const autofillProps = (value: unknown): { autoComplete?: string } => {
+  const purpose = autofillPurpose(value)
+  return purpose ? { autoComplete: purpose } : {}
+}
 
 export const bool = (v: unknown): boolean => v === true
 
