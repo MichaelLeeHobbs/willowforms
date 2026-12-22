@@ -17,10 +17,9 @@ import {
   isEmpty,
   languagesOf,
   matchesFieldType,
-  patternProblem,
   schemaPattern,
 } from '@willowforms/core'
-import { isReadableRule, keyScopesFor, pathTo } from '@willowforms/core/internal'
+import { isReadableRule, keyScopesFor, pathTo, whyPatternRefused } from '@willowforms/core/internal'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { encodeRef, useAnswerName } from './answers.js'
@@ -29,61 +28,55 @@ import { translationKey } from './Binding.js'
 import { PropRow, withoutOwn } from './Properties.js'
 import { FIELD_TYPE_NAMES } from './names.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
-import { numbered, ordinals } from './text.js'
+import { numberedWord, ordinals } from './text.js'
 import { freshKey, keysInUse } from './translations.js'
 import { DraftInput } from './DraftInput.js'
 import { GuardRow } from './GuardRow.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RemoveButton } from './RemoveButton.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { word, wordOf } from '../words/words.js'
+import type { Message, Word } from '../words/words.js'
 
 type Parameter = 'none' | 'number' | 'text' | 'expression' | 'field'
 
 interface RuleDef {
   key: ValidationKey
-  label: string
   parameter: Parameter
-  hint?: string
   /** The data types docs/spec/08-validation.md applies it to. Absent: every one. */
   types?: FieldSchema['type'][]
 }
 
-const NOT_EXPORTED =
-  "Exported JSON Schema cannot read this pattern's syntax, so it leaves the pattern out. Write it in syntax RE2 and every JavaScript engine read, such as \\p{L} for \\pL, [Aa] for (?i)a or (?i:a), and $ for \\z."
-
 const RULES: RuleDef[] = [
-  { key: 'required', label: 'Required', parameter: 'none' },
-  { key: 'minLength', label: 'Minimum length', parameter: 'number', types: ['string', 'array'] },
-  { key: 'maxLength', label: 'Maximum length', parameter: 'number', types: ['string', 'array'] },
-  { key: 'minItems', label: 'Minimum items', parameter: 'number', types: ['array'] },
-  { key: 'maxItems', label: 'Maximum items', parameter: 'number', types: ['array'] },
-  { key: 'min', label: 'Minimum', parameter: 'number', types: ['number'] },
-  { key: 'max', label: 'Maximum', parameter: 'number', types: ['number'] },
-  { key: 'matches', label: 'Matches field', parameter: 'field' },
+  { key: 'required', parameter: 'none' },
+  { key: 'minLength', parameter: 'number', types: ['string', 'array'] },
+  { key: 'maxLength', parameter: 'number', types: ['string', 'array'] },
+  { key: 'minItems', parameter: 'number', types: ['array'] },
+  { key: 'maxItems', parameter: 'number', types: ['array'] },
+  { key: 'min', parameter: 'number', types: ['number'] },
+  { key: 'max', parameter: 'number', types: ['number'] },
+  { key: 'matches', parameter: 'field' },
   {
     key: 'after',
-    label: 'After field',
     parameter: 'field',
     types: ['string', 'date', 'number'],
   },
   {
     key: 'pattern',
-    label: 'Pattern',
     parameter: 'text',
-    hint: 'Regular expression',
     types: ['string'],
   },
-  { key: 'email', label: 'Email', parameter: 'none', types: ['string'] },
-  { key: 'url', label: 'URL', parameter: 'none', types: ['string'] },
-  { key: 'uuid', label: 'UUID', parameter: 'none', types: ['string'] },
+  { key: 'email', parameter: 'none', types: ['string'] },
+  { key: 'url', parameter: 'none', types: ['string'] },
+  { key: 'uuid', parameter: 'none', types: ['string'] },
   {
     key: 'custom',
-    label: 'Custom expression',
     parameter: 'expression',
-    hint: 'JavaScript returning true when the value is valid',
   },
 ]
 
-const BY_KEY = new Map(RULES.map((r) => [r.key, r]))
+const KNOWN = new Set<string | undefined>(RULES.map((r) => r.key))
+const isKnown = (key: string | undefined): key is ValidationKey => KNOWN.has(key)
 
 const FIELD_TYPES: FieldSchema['type'][] = [
   'string',
@@ -140,72 +133,79 @@ function usable(rule: unknown): rule is ValidationRule {
   return true
 }
 
-function unrecognisedName(rule: unknown): {
-  known: string | undefined
-  name: string
-  shown: string | undefined
-} {
+/** Whether the panel knows the rule, though it cannot draw it. */
+const isNamed = (rule: unknown): boolean => isReadableRule(rule) && isKnown(keyOf(rule))
+
+function ruleName(rule: unknown): Word {
   const key = keyOf(rule)
-  const known = !isReadableRule(rule) ? undefined : BY_KEY.get(key as ValidationKey)?.label
-  return {
-    known,
-    name: known ?? 'Unrecognised rule',
-    shown: known === undefined && key ? key : undefined,
-  }
+  if (isReadableRule(rule) && isKnown(key)) return word(`ruleName.${key}`)
+  return key ? word('ruleName.unrecognisedNamed', { rule: key }) : word('ruleName.unrecognised')
 }
 
-function ruleName(rule: unknown): string {
-  if (usable(rule)) return BY_KEY.get(rule.key)?.label ?? rule.key
-  const { name, shown } = unrecognisedName(rule)
-  return shown === undefined ? name : name + ' ' + shown
+// The options editor's Value type choices, in its order.
+const KINDS = ['string', 'number', 'boolean', 'object'] as const
+type Kind = (typeof KINDS)[number]
+const KIND_NAMES: Record<Kind, Word> = {
+  string: word('dataType.mixText'),
+  number: word('dataType.mixNumber'),
+  boolean: word('dataType.mixYesNo'),
+  object: word('dataType.mixJson'),
 }
-
-// The options editor's Value type choices, lower-cased and in its order.
-const KINDS = ['text', 'number', 'yes / no', 'JSON']
-const KIND_NAMES: Record<string, string> = { string: 'text', number: 'number', boolean: 'yes / no' }
 
 // The note is the Data type select's description, read out on every focus.
 const MAX_NAMED = 5
 
-const kindOf = (value: JsonValue): string => KIND_NAMES[typeof value] ?? 'JSON'
-
-function shown(value: JsonValue): string {
-  if (typeof value === 'string') return '“' + value + '”'
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+function optionName(value: JsonValue): string | Word {
+  if (typeof value === 'string') return word('quote.text', { text: value })
+  if (typeof value === 'boolean') return word(value ? 'answer.yes' : 'answer.no')
   return JSON.stringify(value)
-}
-
-function listed(words: string[]): string {
-  return words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1)
 }
 
 /** Each choice it names fails core's type check on submit, so its respondent is stuck. */
 function refusedOptionsNote(
   type: FieldSchema['type'],
   values: JsonValue[] | undefined,
-): string | undefined {
-  const refused = [...new Set(values?.filter((c) => !matchesFieldType(type, c)).map(shown))]
-  if (!values || refused.length === 0) return undefined
-  const present = new Set(values.map(kindOf))
-  const kinds = KINDS.filter((kind) => present.has(kind))
-  const mix =
-    kinds.length > 1 ? `The choices mix ${listed(kinds)}, so no data type accepts them all. ` : ''
-  const who = refused.length > 1 ? 'one' : 'it'
-  const name = FIELD_TYPES.includes(type) ? FIELD_TYPE_NAMES[type] : type
+): Message | undefined {
+  const refused = [
+    ...new Map(
+      values
+        ?.filter((option) => !matchesFieldType(type, option))
+        .map((option) => [JSON.stringify(option), optionName(option)]),
+    ).values(),
+  ]
+  const [first] = refused
+  if (!values || first === undefined) return undefined
+  const present = new Set<string>(values.map((value) => typeof value))
+  const kinds = KINDS.filter((kind) => present.has(kind)).map((kind) => KIND_NAMES[kind])
+  const name = FIELD_TYPES.includes(type) ? FIELD_TYPE_NAMES[type] : String(type)
   const named =
     refused.length > MAX_NAMED
-      ? [...refused.slice(0, MAX_NAMED - 1), `${refused.length - MAX_NAMED + 1} more`]
+      ? [
+          ...refused.slice(0, MAX_NAMED - 1),
+          word('dataType.moreChoices', { count: refused.length - MAX_NAMED + 1 }),
+        ]
       : refused
-  return `${mix}The ${name} data type refuses ${listed(named)}: anyone who picks ${who} cannot submit the form.`
+  const refuses =
+    refused.length > 1
+      ? word('dataType.refusesSeveral', { type: name, choices: { allOf: named } })
+      : word('dataType.refusesOne', { type: name, choice: first })
+  return kinds.length > 1
+    ? [word('dataType.choicesMixed', { kinds: { allOf: kinds } }), ' ', refuses]
+    : refuses
 }
 
 export function Rules({ api }: RulesProps): ReactNode {
+  const { say } = useWording()
   const idBase = useId()
   const rawEditing = useContext(RawEditing)
   const node = api.selectedNode
 
   if (!node) {
-    return <p className="fs-empty">Select a component to edit its validation.</p>
+    return (
+      <p className="fs-empty">
+        <Say word={word('rules.noSelection')} />
+      </p>
+    )
   }
 
   const schema = node.schema
@@ -214,8 +214,10 @@ export function Rules({ api }: RulesProps): ReactNode {
     return (
       <div className="fs-rules">
         <p className="fs-empty">
-          <strong>{node.key}</strong> holds no form data, so it has nothing to validate. Layout and
-          display components never appear in submitted data.
+          <Say
+            word={word('rules.noData', { component: node.key })}
+            wrap={{ component: 'strong' }}
+          />
         </p>
       </div>
     )
@@ -242,7 +244,7 @@ export function Rules({ api }: RulesProps): ReactNode {
   // A known rule the panel cannot draw counts as applied, so a second one is not offered.
   const used = new Set(stored.map(keyOf))
   const failsEmpty = stored.some((rule) => !isReadableRule(rule))
-  const ordinal = ordinals(stored.map(ruleName))
+  const ordinal = ordinals(stored.map((rule) => say(ruleName(rule))))
   const taken = keysInUse(api.document)
   // Every rule but `custom` is idempotent, so offering a second one is noise.
   const addable = RULES.filter((r) => (r.key === 'custom' ? rawEditing : !used.has(r.key)))
@@ -261,19 +263,25 @@ export function Rules({ api }: RulesProps): ReactNode {
     ...comparable,
     form: comparable.form.filter((dataKey) => !around.has(dataKey)),
   })
-  const ruleOption = ({ key, label }: RuleDef): ReactNode => {
+  const ruleOption = ({ key }: RuleDef): ReactNode => {
     const lacksField = isComparison(key) && !firstCompared
+    const rule = word(`ruleName.${key}`)
     return (
-      <option key={key} value={key} disabled={lacksField}>
-        {label + (lacksField ? ' (needs another field)' : '')}
-      </option>
+      <WordOption
+        key={key}
+        value={key}
+        disabled={lacksField}
+        word={lacksField ? word('rules.needsField', { rule }) : rule}
+      />
     )
   }
 
   return (
     <div className="fs-rules" data-fs-removes="">
       <div className="fs-prop-row">
-        <label htmlFor={idBase + '-fs-field-type'}>Data type</label>
+        <label htmlFor={idBase + '-fs-field-type'}>
+          <Say word={word('dataType.label')} />
+        </label>
         <select
           id={idBase + '-fs-field-type'}
           value={typeListed ? schema.type : UNLISTED}
@@ -281,32 +289,35 @@ export function Rules({ api }: RulesProps): ReactNode {
           aria-describedby={typeNote}
         >
           {!typeListed && (
-            <option value={UNLISTED}>
-              {schema.type === undefined ? '(none)' : 'Other: ' + String(schema.type)}
-            </option>
+            <WordOption
+              value={UNLISTED}
+              word={
+                schema.type === undefined
+                  ? word('dataType.none')
+                  : word('dataType.other', { type: String(schema.type) })
+              }
+            />
           )}
           {FIELD_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {FIELD_TYPE_NAMES[type]}
-            </option>
+            <WordOption key={type} value={type} word={FIELD_TYPE_NAMES[type]} />
           ))}
         </select>
         {repeats && (
           <p id={idBase + '-fs-field-type-note'} className="fs-prop-row__hint">
-            This component repeats its contents once per row because it holds a list. Changing the
-            type away from List stops that, and any condition inside that reads &ldquo;this
-            row&rdquo; will read nothing.
+            <Say word={word('dataType.repeats')} />
           </p>
         )}
         {refusedNote && (
           <p id={idBase + '-fs-field-type-refused'} className="fs-prop-row__hint">
-            {refusedNote}
+            <Say word={refusedNote} />
           </p>
         )}
       </div>
 
       <div className="fs-prop-row">
-        <label htmlFor={idBase + '-fs-auto-validate'}>Validate while typing</label>
+        <label htmlFor={idBase + '-fs-auto-validate'}>
+          <Say word={word('rules.whileTyping')} />
+        </label>
         <input
           id={idBase + '-fs-auto-validate'}
           type="checkbox"
@@ -316,11 +327,14 @@ export function Rules({ api }: RulesProps): ReactNode {
       </div>
 
       <h3 className="fs-rules__heading">
-        Rules <span className="fs-rules__count">{stored.length}</span>
+        <Say word={word('rules.heading')} />{' '}
+        <span className="fs-rules__count">{stored.length}</span>
       </h3>
 
       {stored.length === 0 ? (
-        <p className="fs-empty">No rules yet. This field accepts any value.</p>
+        <p className="fs-empty">
+          <Say word={word('rules.none')} />
+        </p>
       ) : (
         <ul className="fs-rules__list">
           {stored.map((rule, at) =>
@@ -364,14 +378,16 @@ export function Rules({ api }: RulesProps): ReactNode {
 
       {!used.has('required') && stored.length > 0 && !failsEmpty && (
         <p className="fs-rules__note">
-          Without a <strong>Required</strong> rule this field stays valid while empty. Every other
-          rule passes on an empty value.
+          <Say
+            word={word('rules.mayBeEmpty', { rule: word('ruleName.required') })}
+            wrap={{ rule: 'strong' }}
+          />
         </p>
       )}
 
       <div className="fs-rules__add">
         <label className="fs-visually-hidden" htmlFor={idBase + '-fs-add-rule'}>
-          Add a rule
+          <Say word={word('rules.add')} />
         </label>
         <select
           id={idBase + '-fs-add-rule'}
@@ -387,10 +403,10 @@ export function Rules({ api }: RulesProps): ReactNode {
             write({ validations: [...stored, makeRule(key)] })
           }}
         >
-          <option value="">Add a rule…</option>
+          <WordOption value="" word={word('rules.choose')} />
           {addable.filter(suits).map(ruleOption)}
           {unsuited.length > 0 && (
-            <optgroup label="For other data types">{unsuited.map(ruleOption)}</optgroup>
+            <optgroup label={say(word('rules.otherTypes'))}>{unsuited.map(ruleOption)}</optgroup>
           )}
         </select>
       </div>
@@ -429,36 +445,30 @@ function UnrecognisedRow({
 }): ReactNode {
   const nameId = useId()
   const rawEditing = useContext(RawEditing)
-  const { known, name, shown } = unrecognisedName(rule)
-  const guardClause =
+  const guarded =
     !!rule && typeof rule === 'object' && (rule as { when?: unknown }).when !== undefined
-      ? ' while it applies'
-      : ''
+  const name = numberedWord(ruleName(rule), ordinal)
+  const why = isNamed(rule)
+    ? word(guarded ? 'rule.valueUnreadableGuarded' : 'rule.valueUnreadable')
+    : guarded
+      ? word(rawEditing ? 'rule.unreadableGuardedCorrectable' : 'rule.unreadableGuarded')
+      : word(rawEditing ? 'rule.unreadableCorrectable' : 'rule.unreadable')
 
   return (
     <li className="fs-rule">
       <div role="group" aria-labelledby={nameId}>
         <div className="fs-rule__head">
           <span id={nameId} className="fs-rule__name">
-            {name}
-            {shown !== undefined && (
-              <>
-                {' '}
-                <code>{shown}</code>
-              </>
-            )}
-            {ordinal !== undefined && ' ' + String(ordinal)}
+            <Say word={name} wrap={{ rule: 'code' }} />
           </span>
           <RemoveButton
             className="fs-rule__remove"
-            name={numbered(ruleName(rule), ordinal)}
+            label={word('rule.remove', { rule: name })}
             onClick={onRemove}
           />
         </div>
         <p className="fs-rule__note">
-          {known === undefined
-            ? `Every answer fails this rule${guardClause}, because the form cannot read it. Remove it${rawEditing ? ', or correct it in Form JSON' : ''}.`
-            : `Every answer that is not empty fails this rule${guardClause}, because its value cannot be read. Remove it and add it again.`}
+          <Say word={why} />
         </p>
       </div>
     </li>
@@ -551,10 +561,10 @@ function RuleRow({
 }: RuleRowProps): ReactNode {
   const idBase = useId()
   const readOnly = !useContext(RawEditing)
-  const def = BY_KEY.get(rule.key)
+  const { say } = useWording()
   const id = idBase + '-fs-rule-' + String(index)
-  const label = numbered(ruleName(rule), ordinal)
-  const problem = rule.key === 'pattern' ? patternProblem(rule.value) : undefined
+  const label = numberedWord(ruleName(rule), ordinal)
+  const problem = rule.key === 'pattern' ? whyPatternRefused(rule.value) : undefined
   const unread = rule.key === 'pattern' && !problem && schemaPattern(rule.value) === undefined
 
   return (
@@ -562,14 +572,20 @@ function RuleRow({
       <div role="group" aria-labelledby={id + '-name'}>
         <div className="fs-rule__head">
           <span id={id + '-name'} className="fs-rule__name">
-            {label}
+            <Say word={label} />
           </span>
-          <RemoveButton className="fs-rule__remove" name={label} onClick={onRemove} />
+          <RemoveButton
+            className="fs-rule__remove"
+            label={word('rule.remove', { rule: label })}
+            onClick={onRemove}
+          />
         </div>
 
         {isNumeric(rule) && (
           <div className="fs-prop-row">
-            <label htmlFor={id + '-value'}>Value</label>
+            <label htmlFor={id + '-value'}>
+              <Say word={word('rule.value')} />
+            </label>
             <NumberField
               id={id + '-value'}
               value={rule.value}
@@ -580,7 +596,9 @@ function RuleRow({
 
         {rule.key === 'pattern' && (
           <div className="fs-prop-row">
-            <label htmlFor={id + '-value'}>{def?.hint ?? 'Value'}</label>
+            <label htmlFor={id + '-value'}>
+              <Say word={word('rule.pattern')} />
+            </label>
             <input
               id={id + '-value'}
               type="text"
@@ -593,11 +611,11 @@ function RuleRow({
             />
             {problem ? (
               <p id={id + '-value-error'} className="fs-prop-row__error" role="alert">
-                {problem}
+                <Say word={wordOf(problem)} />
               </p>
             ) : unread ? (
               <p id={id + '-value-export'} className="fs-prop-row__hint">
-                {NOT_EXPORTED}
+                <Say word={word('rule.patternNotExported', { portable: '\\p{L}' })} />
               </p>
             ) : null}
           </div>
@@ -605,7 +623,9 @@ function RuleRow({
 
         {rule.key === 'custom' && (
           <div className="fs-prop-row">
-            <label htmlFor={id + '-expression'}>Expression</label>
+            <label htmlFor={id + '-expression'}>
+              <Say word={word('rule.expression')} />
+            </label>
             <textarea
               id={id + '-expression'}
               aria-describedby={
@@ -613,14 +633,11 @@ function RuleRow({
               }
               readOnly={readOnly}
               rows={2}
-              placeholder={def?.hint}
+              placeholder={say(word('rule.expressionHint'))}
               value={rule.expression}
               onChange={(e) => onChange({ ...rule, expression: e.target.value })}
             />
-            <EvaluatorNote
-              fieldId={id + '-expression'}
-              withoutEvaluator="the rule passes rather than throwing, so it never fails a form on its own."
-            />
+            <EvaluatorNote fieldId={id + '-expression'} note={word('evaluator.rule')} />
             {readOnly && <ReadOnlyNote id={id + '-read-only'} what="expressions" />}
           </div>
         )}
@@ -643,11 +660,11 @@ function RuleRow({
         />
 
         <GuardRow
-          label="Apply when"
+          label={word('applyWhen.label')}
           subject={label}
-          unrecognised="Always (unrecognised guard)"
-          expressionLabel="Guard"
-          withoutEvaluator="the rule is skipped, so it never fails a form."
+          unrecognised={word('applyWhen.unrecognised')}
+          expressionName={word('applyWhen.expression')}
+          evaluatorNote={word('evaluator.applyWhen')}
           value={rule.when}
           dataKeys={dataKeys}
           rowDataKeys={rowDataKeys}
@@ -679,14 +696,20 @@ function CompareWith({
   const field = typeof rule.field === 'string' ? rule.field : ''
   const listed = scope === 'row' ? (comparable.row ?? []) : comparable.form
   const option = (of: AnswerScope, key: string): ReactNode => (
-    <option key={encodeRef(of, key)} value={encodeRef(of, key)}>
-      {of === 'row' ? 'This row' : 'Form'}: {answerName(of, key)}
-    </option>
+    <WordOption
+      key={encodeRef(of, key)}
+      value={encodeRef(of, key)}
+      word={word(of === 'row' ? 'rule.fieldInRow' : 'rule.fieldInForm', {
+        field: answerName(of, key),
+      })}
+    />
   )
 
   return (
     <div className="fs-prop-row">
-      <label htmlFor={id}>Compare with</label>
+      <label htmlFor={id}>
+        <Say word={word('rule.compareWith')} />
+      </label>
       <select
         id={id}
         value={encodeRef(scope, field)}
@@ -701,7 +724,7 @@ function CompareWith({
           }
         }}
       >
-        <option value="form:">Choose a field…</option>
+        <WordOption value="form:" word={word('rule.chooseField')} />
         {field && !listed.includes(field) && option(scope, field)}
         {comparable.form.map((key) => option('form', key))}
         {comparable.row?.map((key) => option('row', key))}
@@ -712,7 +735,7 @@ function CompareWith({
 
 const MESSAGE: PropSchema = {
   name: 'message',
-  label: 'Message',
+  label: 'message',
   editor: 'string',
   localizable: true,
   computable: false,
@@ -751,6 +774,7 @@ function RuleMessage({
   return (
     <PropRow
       schema={MESSAGE}
+      label={word('rule.message')}
       value={messageValue(rule.message)}
       defaultValue={undefined}
       placeholder={DEFAULT_MESSAGES[rule.key]}

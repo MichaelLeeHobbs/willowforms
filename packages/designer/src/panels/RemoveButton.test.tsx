@@ -12,10 +12,13 @@ import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
 import { Designer } from '../Designer.js'
 import { Icon } from '../Icon.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 
 it('draws the trash icon and names what it removes', () => {
   const trash = render(<Icon name="trash" size={13} />).container.innerHTML
-  render(<RemoveButton name="Required" className="fs-rule__remove" />)
+  render(
+    <RemoveButton label={word('rule.remove', { rule: 'Required' })} className="fs-rule__remove" />,
+  )
 
   const button = screen.getByRole('button', { name: 'Remove Required' })
   expect(button.innerHTML).toBe(trash)

@@ -2,12 +2,14 @@ import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react'
 
 import { focusAfter } from '../focus.js'
 import { Icon } from '../Icon.js'
+import { useWording } from '../words/Say.js'
+import type { Word } from '../words/words.js'
 
 export interface RemoveButtonProps extends Omit<
   ComponentPropsWithoutRef<'button'>,
   'aria-label' | 'children' | 'type'
 > {
-  name: string
+  label: Word
 }
 
 const LIST = '[data-fs-removes]'
@@ -24,7 +26,8 @@ function removesOf(list: Element): HTMLElement[] {
  * `data-fs-removes`, focus goes on to the next item's button. When none is left it goes to the
  * control marked `data-fs-add`, or to the first control there. Elsewhere the caller moves it.
  */
-export function RemoveButton({ name, className, onClick, ...rest }: RemoveButtonProps): ReactNode {
+export function RemoveButton({ label, className, onClick, ...rest }: RemoveButtonProps): ReactNode {
+  const { attrs } = useWording()
   const remove = (event: MouseEvent<HTMLButtonElement>): void => {
     const button = event.currentTarget
     const list = button.closest(LIST)
@@ -45,7 +48,7 @@ export function RemoveButton({ name, className, onClick, ...rest }: RemoveButton
       onClick={remove}
       type="button"
       className={'fs-remove' + (className ? ' ' + className : '')}
-      aria-label={'Remove ' + name}
+      {...attrs({ 'aria-label': label })}
     >
       <Icon name="trash" size={13} />
     </button>

@@ -4,17 +4,21 @@ import type { ComponentDef, Kit, PaletteGroup } from '@willowforms/core'
 import { groupKit } from '@willowforms/core/internal'
 
 import { Icon } from '../Icon.js'
+import { kitLanguage } from '../language.js'
 import { availablePresets } from '../presets.js'
 import type { AuthoringPreset } from '../presets.js'
+import { Say, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
-const GROUP_LABELS: Record<PaletteGroup, string> = {
-  inputs: 'Inputs',
-  selection: 'Selection',
-  layout: 'Layout',
-  display: 'Display',
-  feedback: 'Feedback',
-  navigation: 'Navigation',
-  custom: 'Custom',
+const GROUP_LABELS: Record<PaletteGroup, Word> = {
+  inputs: word('palette.inputs'),
+  selection: word('palette.selection'),
+  layout: word('palette.layout'),
+  display: word('palette.display'),
+  feedback: word('palette.feedback'),
+  navigation: word('palette.navigation'),
+  custom: word('palette.custom'),
 }
 
 export interface PaletteProps {
@@ -39,13 +43,14 @@ export function Palette({
   onDragStart,
   consumeClick,
 }: PaletteProps): ReactNode {
+  const { say, language } = useWording()
   const idBase = useId()
   const [presetsOpen, setPresetsOpen] = useState(false)
   const groups = useMemo(() => groupKit(kit), [kit])
   const presets = useMemo(() => availablePresets(kit), [kit])
   const matchingPresets = onAddPreset
     ? presets.filter((preset) =>
-        (preset.label + ' ' + preset.description)
+        say([preset.label, ' ', preset.description])
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
       )
@@ -68,21 +73,23 @@ export function Palette({
     <section className="fs-palette">
       <div className="fs-palette__search">
         <label className="fs-visually-hidden" htmlFor={idBase + '-fs-palette-search'}>
-          Search components
+          <Say word={word('palette.search')} />
         </label>
         <input
           id={idBase + '-fs-palette-search'}
           type="search"
-          placeholder="Search components"
+          placeholder={say(word('palette.search'))}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
         />
       </div>
 
       {matchingPresets.length > 0 && (
-        <section aria-label="Starting layouts">
+        <section aria-label={say(word('startingLayout.group'))}>
           {query.trim() ? (
-            <h3 className="fs-palette__group-title">Starting layouts</h3>
+            <h3 className="fs-palette__group-title">
+              <Say word={word('startingLayout.group')} />
+            </h3>
           ) : (
             <button
               className="fs-palette__disclosure"
@@ -91,7 +98,7 @@ export function Palette({
               aria-controls={idBase + '-presets'}
               onClick={() => setPresetsOpen((open) => !open)}
             >
-              <Icon name="chevron" /> Starting layouts
+              <Icon name="chevron" /> <Say word={word('startingLayout.group')} />
               <span aria-hidden="true">{matchingPresets.length}</span>
             </button>
           )}
@@ -111,8 +118,12 @@ export function Palette({
               >
                 <Icon name={preset.icon} />
                 <span>
-                  <span id={idBase + '-' + preset.id}>{preset.label}</span>
-                  <small id={idBase + '-' + preset.id + '-hint'}>{preset.description}</small>
+                  <span id={idBase + '-' + preset.id}>
+                    <Say word={preset.label} />
+                  </span>
+                  <small id={idBase + '-' + preset.id + '-hint'}>
+                    <Say word={preset.description} />
+                  </small>
                 </span>
               </button>
             ))}
@@ -122,9 +133,13 @@ export function Palette({
 
       {filtered.length === 0 && matchingPresets.length === 0 ? (
         <p className="fs-empty">
-          {groups.length === 0
-            ? 'This kit declares no components.'
-            : 'No components match “' + query + '”.'}
+          <Say
+            word={
+              groups.length === 0
+                ? word('palette.empty')
+                : word('palette.noMatch', { search: query })
+            }
+          />
         </p>
       ) : (
         filtered.map((group) => (
@@ -135,7 +150,7 @@ export function Palette({
             aria-labelledby={idBase + '-group-' + group.group}
           >
             <h3 id={idBase + '-group-' + group.group} className="fs-palette__group-title">
-              {GROUP_LABELS[group.group] ?? group.group}
+              <Say word={GROUP_LABELS[group.group] ?? group.group} />
             </h3>
             <div className="fs-palette__items">
               {group.components.map((def) => (
@@ -151,10 +166,10 @@ export function Palette({
                     if (event.button !== 0) return
                     onDragStart(def, event)
                   }}
-                  title={'Add ' + def.label + ', or drag it onto the canvas'}
+                  title={say(word('palette.add', { component: def.label }))}
                 >
                   {def.icon ? <Icon name={def.icon} /> : null}
-                  <span lang={kit.language}>{def.label}</span>
+                  <span lang={kitLanguage(kit, language)}>{def.label}</span>
                 </button>
               ))}
             </div>

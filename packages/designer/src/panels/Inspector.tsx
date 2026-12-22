@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Device, Kit } from '@willowforms/core'
 
 import type { DesignerApi } from '../store.js'
+import { word } from '../words/words.js'
 import { AnswerTexts, YesNoAnswers, answerTexts, yesNoAnswers } from './answers.js'
 import { Properties } from './Properties.js'
 import { RawEditing } from './rawEditing.js'
@@ -15,10 +16,10 @@ import type { TabDef } from './Tabs.js'
 type TabId = 'properties' | 'style' | 'actions' | 'rules'
 
 const TABS: TabDef<TabId>[] = [
-  { id: 'properties', label: 'Properties' },
-  { id: 'style', label: 'Style' },
-  { id: 'actions', label: 'Actions' },
-  { id: 'rules', label: 'Rules' },
+  { id: 'properties', label: word('inspector.properties') },
+  { id: 'style', label: word('inspector.style') },
+  { id: 'actions', label: word('inspector.actions') },
+  { id: 'rules', label: word('inspector.rules') },
 ]
 
 export interface InspectorProps {
@@ -38,7 +39,7 @@ export function Inspector({ api, kit, rawEditing, device, onDevice }: InspectorP
 
   return (
     <section className="fs-inspector">
-      <Tabs label="Component inspector" tabs={TABS} active={active} onSelect={setActive}>
+      <Tabs label={word('inspector.tabs')} tabs={TABS} active={active} onSelect={setActive}>
         <RawEditing.Provider value={rawEditing}>
           <YesNoAnswers.Provider value={yesNo}>
             <AnswerTexts.Provider value={texts}>

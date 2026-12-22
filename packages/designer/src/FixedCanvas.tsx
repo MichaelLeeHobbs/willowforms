@@ -3,16 +3,18 @@ import type { ReactNode } from 'react'
 import type { Device } from '@willowforms/core'
 
 import { DraftInput } from './panels/DraftInput.js'
-import type { RenameResult } from './store.js'
+import type { DraftResult } from './panels/DraftInput.js'
+import { Say, WordOption, useWording } from './words/Say.js'
+import { word } from './words/words.js'
 
 const MIN_SIZE = 100
 const MAX_SIZE = 10000
 
 const PAPER_SIZES = {
-  letter: { label: 'Letter (8.5 × 11 in)', width: 816, height: 1056 },
-  legal: { label: 'Legal (8.5 × 14 in)', width: 816, height: 1344 },
-  a4: { label: 'A4 (210 × 297 mm)', width: 794, height: 1123 },
-  a3: { label: 'A3 (297 × 420 mm)', width: 1123, height: 1587 },
+  letter: { label: word('fixedSize.letter'), width: 816, height: 1056 },
+  legal: { label: word('fixedSize.legal'), width: 816, height: 1344 },
+  a4: { label: word('fixedSize.a4'), width: 794, height: 1123 },
+  a3: { label: word('fixedSize.a3'), width: 1123, height: 1587 },
 }
 
 export interface FixedCanvasSize {
@@ -47,20 +49,23 @@ export function FixedCanvasControls({
   size: FixedCanvasSize
   onChange: (size: FixedCanvasSize) => void
 }): ReactNode {
+  const { say } = useWording()
   const id = useId()
   const dimensions = fixedDimensions(size)
-  const commit = (axis: 'width' | 'height', draft: string): RenameResult => {
+  const commit = (axis: 'width' | 'height', draft: string): DraftResult => {
     const value = Math.round(Number(draft))
     // An empty or unreadable number box reports '', which is 0 here and so out of range.
     if (value < MIN_SIZE || value > MAX_SIZE) {
-      return { ok: false, reason: `Use a whole number from ${MIN_SIZE} to ${MAX_SIZE}.` }
+      return { ok: false, reason: word('fixedSize.outOfRange', { min: MIN_SIZE, max: MAX_SIZE }) }
     }
     onChange({ ...size, [axis]: value })
     return { ok: true }
   }
   return (
-    <div className="fs-fixed-canvas" role="group" aria-label="Fixed canvas size">
-      <label htmlFor={id + '-paper'}>Size</label>
+    <div className="fs-fixed-canvas" role="group" aria-label={say(word('fixedSize.group'))}>
+      <label htmlFor={id + '-paper'}>
+        <Say word={word('fixedSize.paper')} />
+      </label>
       <select
         id={id + '-paper'}
         value={size.preset}
@@ -73,18 +78,16 @@ export function FixedCanvasControls({
         }
       >
         {Object.entries(PAPER_SIZES).map(([value, paper]) => (
-          <option key={value} value={value}>
-            {paper.label}
-          </option>
+          <WordOption key={value} value={value} word={paper.label} />
         ))}
-        <option value="custom">Custom</option>
+        <WordOption value="custom" word={word('fixedSize.custom')} />
       </select>
       {size.preset === 'custom' ? (
         <>
           {(['width', 'height'] as const).map((axis) => (
             <div key={axis} className="fs-fixed-canvas__size">
               <label htmlFor={id + '-' + axis}>
-                {axis === 'width' ? 'Width (px)' : 'Height (px)'}
+                <Say word={word(axis === 'width' ? 'fixedSize.width' : 'fixedSize.height')} />
               </label>
               <DraftInput
                 id={id + '-' + axis}
@@ -99,7 +102,9 @@ export function FixedCanvasControls({
         </>
       ) : (
         <>
-          <label htmlFor={id + '-orientation'}>Orientation</label>
+          <label htmlFor={id + '-orientation'}>
+            <Say word={word('fixedSize.orientation')} />
+          </label>
           <select
             id={id + '-orientation'}
             value={size.landscape ? 'landscape' : 'portrait'}
@@ -107,15 +112,17 @@ export function FixedCanvasControls({
               onChange({ ...size, landscape: event.target.value === 'landscape' })
             }
           >
-            <option value="portrait">Portrait</option>
-            <option value="landscape">Landscape</option>
+            <WordOption value="portrait" word={word('fixedSize.portrait')} />
+            <WordOption value="landscape" word={word('fixedSize.landscape')} />
           </select>
         </>
       )}
       <span>
-        {dimensions.width} × {dimensions.height} px
+        <Say word={word('fixedSize.dimensions', { ...dimensions })} />
       </span>
-      <small>Content can extend beyond the page outline.</small>
+      <small>
+        <Say word={word('fixedSize.hint')} />
+      </small>
     </div>
   )
 }

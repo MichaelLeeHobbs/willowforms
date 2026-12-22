@@ -1,13 +1,16 @@
 import { useCallback, useId, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
+import { Say, useWording } from '../words/Say.js'
+import type { Message } from '../words/words.js'
+
 export interface TabDef<Id extends string> {
   id: Id
-  label: string
+  label: Message
 }
 
 export interface TabsProps<Id extends string> {
-  label: string
+  label: Message
   tabs: TabDef<Id>[]
   active: Id
   onSelect: (id: Id) => void
@@ -25,6 +28,7 @@ export function Tabs<Id extends string>({
   children,
   aside,
 }: TabsProps<Id>): ReactNode {
+  const { say } = useWording()
   const base = useId()
   const strip = useRef<HTMLDivElement>(null)
 
@@ -67,7 +71,7 @@ export function Tabs<Id extends string>({
   )
 
   const tablist = (
-    <div className="fs-tabs" role="tablist" aria-label={label} ref={strip}>
+    <div className="fs-tabs" role="tablist" aria-label={say(label)} ref={strip}>
       {tabs.map((tab, index) => (
         <button
           key={tab.id}
@@ -78,11 +82,11 @@ export function Tabs<Id extends string>({
           {...(active === tab.id ? { 'aria-controls': panelId(tab.id) } : {})}
           tabIndex={active === tab.id ? 0 : -1}
           className={'fs-tabs__tab' + (active === tab.id ? ' is-active' : '')}
-          data-label={tab.label}
+          data-label={say(tab.label)}
           onClick={() => onSelect(tab.id)}
           onKeyDown={(event) => onKeyDown(event, index)}
         >
-          {tab.label}
+          <Say word={tab.label} />
         </button>
       ))}
     </div>

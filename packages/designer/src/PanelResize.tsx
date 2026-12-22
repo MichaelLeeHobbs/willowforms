@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { isRecord } from '@willowforms/core'
 
+import { Say, useWording } from './words/Say.js'
+import { word } from './words/words.js'
+import type { Message, Word } from './words/words.js'
+
 type Side = 'left' | 'right'
 type Widths = Partial<Record<Side, number>>
 const STORAGE_KEY = 'willowforms.designer.panel-widths.v1'
@@ -87,8 +91,8 @@ function rightward(side: Side, handle: HTMLElement): 1 | -1 {
   return (side === 'left') === mirrored ? -1 : 1
 }
 
-export const paneName = (side: Side): string =>
-  side === 'left' ? 'Components and structure' : 'Component properties'
+export const paneName = (side: Side): Word =>
+  word(side === 'left' ? 'pane.structure' : 'pane.properties')
 
 /** A pane's width and the widest it can be: as last observed, and measured now. */
 function usePaneSize(ref: RefObject<HTMLElement | null>, controls: string): [Size, () => Size] {
@@ -124,34 +128,41 @@ export function PaneWidth({
   side: Side
   controls: string
   onResize: (width: number, save: boolean) => void
-  announce: (message: string) => void
+  announce: (message: Message) => void
 }): ReactNode {
+  const { say } = useWording()
+  const pane = paneName(side)
   const ref = useRef<HTMLDivElement>(null)
   const [size, currentSize] = usePaneSize(ref, controls)
   const step = (by: number): void => {
     const { width, max } = currentSize()
     const next = clamp(width + by, max)
     if (next !== width) onResize(next, true)
-    announce(paneName(side) + ' is ' + String(next) + ' pixels wide.')
+    announce(word('pane.resized', { pane, count: next }))
   }
   return (
-    <div ref={ref} className="fs-pane-width" role="group" aria-label={'Width of ' + paneName(side)}>
+    <div
+      ref={ref}
+      className="fs-pane-width"
+      role="group"
+      aria-label={say(word('pane.width', { pane }))}
+    >
       <button
         type="button"
         // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
-        aria-label={'Make ' + paneName(side) + ' narrower'}
+        aria-label={say(word('pane.makeNarrower', { pane }))}
         aria-disabled={size.width <= MIN_WIDTH}
         onClick={() => step(-BIG_STEP)}
       >
-        Narrower
+        <Say word={word('pane.narrower')} />
       </button>
       <button
         type="button"
-        aria-label={'Make ' + paneName(side) + ' wider'}
+        aria-label={say(word('pane.makeWider', { pane }))}
         aria-disabled={size.width >= size.max}
         onClick={() => step(BIG_STEP)}
       >
-        Wider
+        <Say word={word('pane.wider')} />
       </button>
     </div>
   )
@@ -168,6 +179,7 @@ export function PanelResize({
   preferred: number | undefined
   onResize: (width: number | undefined, save: boolean) => void
 }): ReactNode {
+  const { attrs } = useWording()
   const ref = useRef<HTMLDivElement>(null)
   const [size, currentSize] = usePaneSize(ref, controls)
   const drag = useRef<
@@ -204,14 +216,16 @@ export function PanelResize({
       className="fs-panel-resize"
       role="separator"
       tabIndex={0}
-      aria-label={'Resize ' + paneName(side)}
+      {...attrs({
+        'aria-label': word('pane.resize', { pane: paneName(side) }),
+        'aria-valuetext': word('pane.pixels', { count: size.width }),
+        title: word('pane.resizeHint'),
+      })}
       aria-orientation="vertical"
       aria-controls={controls}
       aria-valuemin={MIN_WIDTH}
       aria-valuemax={size.max}
       aria-valuenow={size.width}
-      aria-valuetext={String(size.width) + ' pixels'}
-      title="Drag or use Left/Right arrows to resize. Enter or double-click resets width."
       onDoubleClick={() => onResize(undefined, true)}
       onPointerDown={(event) => {
         if (event.button !== 0 || drag.current) return

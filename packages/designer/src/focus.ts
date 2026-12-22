@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 
+// eslint-disable-next-line words/no-restricted-syntax -- a CSS selector.
 const CONTROLS = 'button, input, select, textarea, summary'
 
 /**

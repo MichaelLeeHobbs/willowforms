@@ -991,7 +991,13 @@ describe('a section that calls itself planned is still planned', () => {
    * needle is a string whose presence in the product disproves the claim. `null`
    * means there is nothing to look for yet, and `because` must say why.
    */
-  const DISPROOF: Record<string, { needle: string | null; because: string }> = {}
+  const DISPROOF: Record<string, { needle: string | null; because: string }> = {
+    "12-api.md: The designer's own words": {
+      needle: 'ENGLISH_WORDS',
+      because:
+        'the English table is exported, which is the last step of making the words replaceable',
+    },
+  }
 
   function claims(): string[] {
     const found: string[] = []

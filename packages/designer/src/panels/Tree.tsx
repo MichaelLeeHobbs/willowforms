@@ -15,14 +15,42 @@ import type { Locate } from '../dropZone.js'
 import { originOf, toLocal, visiblePart } from '../geometry.js'
 import { describeDuplicate, focusTarget, moveTarget, nudge } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
+import { kitLanguage } from '../language.js'
+import { Say, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Message, Word } from '../words/words.js'
 import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
-const MOVES: { direction: Direction; label: string }[] = [
-  { direction: 'up', label: 'Up' },
-  { direction: 'down', label: 'Down' },
-  { direction: 'right', label: 'In' },
-  { direction: 'left', label: 'Out' },
+const MOVES: {
+  direction: Direction
+  label: Word
+  name: (component: string | undefined) => Word
+}[] = [
+  {
+    direction: 'up',
+    label: word('tree.up'),
+    name: (component) =>
+      component ? word('tree.moveUp', { component }) : word('tree.moveUpNothing'),
+  },
+  {
+    direction: 'down',
+    label: word('tree.down'),
+    name: (component) =>
+      component ? word('tree.moveDown', { component }) : word('tree.moveDownNothing'),
+  },
+  {
+    direction: 'right',
+    label: word('tree.in'),
+    name: (component) =>
+      component ? word('tree.moveIn', { component }) : word('tree.moveInNothing'),
+  },
+  {
+    direction: 'left',
+    label: word('tree.out'),
+    name: (component) =>
+      component ? word('tree.moveOut', { component }) : word('tree.moveOutNothing'),
+  },
 ]
 
 export interface TreeProps {
@@ -37,7 +65,7 @@ export interface TreeProps {
 
   onMove: (key: string, parentKey: string, index: number) => boolean
   onDuplicate: (key: string) => string | undefined
-  announce: (message: string) => void
+  announce: (message: Message) => void
   drag: DragController
 }
 
@@ -54,6 +82,7 @@ export function Tree({
   announce,
   drag,
 }: TreeProps): ReactNode {
+  const { say, language: interfaceLanguage } = useWording()
   const listRef = useRef<HTMLUListElement>(null)
   const movesRef = useRef<HTMLDivElement>(null)
   const hintId = useId()
@@ -164,12 +193,12 @@ export function Tree({
       const def = defs.get(node.type)
       return {
         type: def?.label ?? node.type,
-        typeLanguage: def && kit.language,
+        typeLanguage: def && kitLanguage(kit, interfaceLanguage),
         text: textOf(node),
         language,
       }
     },
-    [defs, kit.language, textOf, language],
+    [defs, kit, interfaceLanguage, textOf, language],
   )
 
   const removeTreeRow = useCallback(
@@ -180,7 +209,7 @@ export function Tree({
       const after = (beyond === -1 ? undefined : treeRows[beyond]) ?? treeRows[position - 1]
 
       if (!onRemove(node.key)) return
-      announce(node.key + ' removed.')
+      announce(word('component.removed', { component: node.key }))
       if (after) focusTreeRowSoon(after.node.key)
     },
     [announce, focusTreeRowSoon, onRemove, treeRows],
@@ -226,7 +255,7 @@ export function Tree({
         // The browser's own Ctrl+D adds a bookmark.
         event.preventDefault()
         if (node.key === root.key) {
-          announce('The root cannot be duplicated.')
+          announce(word('component.rootNotDuplicated'))
           return
         }
         const copy = onDuplicate(node.key)
@@ -263,12 +292,11 @@ export function Tree({
   return (
     <section className="fs-tree">
       <p id={hintId} className="fs-tree__hint">
-        Select a row here, then press Alt (Option on a Mac) and an arrow key to move it, or use the
-        buttons below.
+        <Say word={word('tree.hint')} />
       </p>
       <ul
         role="tree"
-        aria-label="Structure tree"
+        aria-label={say(word('tree.name'))}
         aria-describedby={hintId}
         className="fs-tree__list"
         ref={listRef}
@@ -301,20 +329,20 @@ export function Tree({
       <div
         className="fs-tree__moves"
         role="group"
-        aria-label="Move the selected component"
+        aria-label={say(word('tree.moves'))}
         ref={movesRef}
       >
-        {MOVES.map(({ direction, label }) => (
+        {MOVES.map(({ direction, label, name }) => (
           <button
             key={direction}
             type="button"
-            aria-label={'Move ' + label.toLowerCase() + (movable ? ' ' + movable : '')}
+            aria-label={say(name(movable))}
             // Not `disabled`, which would drop focus, and the shortcuts, at the last step or
             // when Delete takes the component away.
             aria-disabled={!movable || !moveTarget(treeRows, movable, direction, isContainer)}
             onClick={() => movable && step(movable, direction)}
           >
-            {label}
+            <Say word={label} />
           </button>
         ))}
       </div>
@@ -401,7 +429,7 @@ function TreeItem({
         {!isRoot && (
           <RemoveButton
             className="fs-tree__remove"
-            name={node.key}
+            label={word('component.remove', { component: node.key })}
             tabIndex={-1}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {

@@ -2,12 +2,17 @@ import { MAX_TREE_DEPTH, findNode, flatten } from '@willowforms/core'
 import { pathTo } from '@willowforms/core/internal'
 import type { ComponentNode } from '@willowforms/core'
 
-// Each says why an edit was refused, to follow what could not be done.
-export const NESTING_LIMIT = `a form can nest at most ${String(MAX_TREE_DEPTH)} components deep.`
+import { word } from './words/words.js'
+import type { Word } from './words/words.js'
+
+export const movedTooDeep = (component: string): Word =>
+  word('component.notMovedTooDeep', { component, count: MAX_TREE_DEPTH })
 
 /** An addition is placed in a container, so only a root that is none refuses it for another reason. */
-export function whyNotAdded(root: ComponentNode): string {
-  return Array.isArray(root.children) ? NESTING_LIMIT : 'the form itself holds no components.'
+export function notAdded(component: string | Word, root: ComponentNode): Word {
+  return Array.isArray(root.children)
+    ? word('component.notAddedTooDeep', { component, count: MAX_TREE_DEPTH })
+    : word('component.notAddedNoContainer', { component })
 }
 
 /** Tells a move `moveNode` refused for its depth from one that asked for the place the node is in. */

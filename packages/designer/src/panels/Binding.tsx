@@ -12,6 +12,9 @@ import { DraftInput } from './DraftInput.js'
 import { EvaluatorNote, evaluatorNoteId } from './EvaluatorNote.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { bundleFor, textFor } from './translations.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
 export type BindingKind = PropValue['kind']
 
@@ -31,16 +34,18 @@ export function kindsFor(schema: PropSchema, rawEditing = true): BindingKind[] {
   return kinds
 }
 
-const KIND_LABELS: Record<BindingKind, string> = {
-  static: 'Value',
-  computed: 'Expression',
-  i18n: 'Translation',
-  condition: 'Condition',
+const KIND_LABELS: Record<BindingKind, Word> = {
+  static: word('binding.value'),
+  computed: word('binding.expression'),
+  i18n: word('binding.translation'),
+  condition: word('binding.condition'),
 }
 
 export interface BindingKindPickerProps {
   id: string
   schema: PropSchema
+  /** What the property is called. */
+  name: string | Word
   value: PropValue | undefined
   /** The key a switch to a translation starts with: `freshKey` over `translationKey`. */
   translationSeed: string
@@ -55,6 +60,7 @@ export interface BindingKindPickerProps {
 export function BindingKindPicker({
   id,
   schema,
+  name,
   value,
   translationSeed,
   firstDataKey,
@@ -72,7 +78,7 @@ export function BindingKindPicker({
   return (
     <div className="fs-binding__kind">
       <label className="fs-visually-hidden" htmlFor={id}>
-        {schema.label} binding
+        <Say word={word('binding.choose', { property: name })} />
       </label>
       <select
         id={id}
@@ -112,13 +118,12 @@ export function BindingKindPicker({
         }}
       >
         {kinds.map((kind) => (
-          <option
+          <WordOption
             key={kind}
             value={kind}
             disabled={kind === 'condition' && kind !== current && !firstDataKey}
-          >
-            {KIND_LABELS[kind] ?? 'Other: ' + String(kind)}
-          </option>
+            word={KIND_LABELS[kind] ?? word('binding.other', { kind: String(kind) })}
+          />
         ))}
       </select>
     </div>
@@ -127,35 +132,38 @@ export function BindingKindPicker({
 
 export interface ComputedEditorProps {
   id: string
-  label?: string
+  /** The box's name. */
+  name: Word
   value: Extract<PropValue, { kind: 'computed' }>
-  withoutEvaluator: string
+  evaluatorNote: Word
   onChange: (value: PropValue) => void
 }
 
 export function ComputedEditor({
   id,
   value,
-  label,
-  withoutEvaluator,
+  name,
+  evaluatorNote,
   onChange,
 }: ComputedEditorProps): ReactNode {
+  const { attrs } = useWording()
   const readOnly = !useContext(RawEditing)
   return (
     <>
       <textarea
         id={id}
         className="fs-binding__expression"
-        aria-label={(label ? label + ' ' : '') + 'expression'}
+        {...attrs({ 'aria-label': name })}
         aria-describedby={evaluatorNoteId(id) + (readOnly ? ' ' + id + '-read-only' : '')}
         readOnly={readOnly}
         rows={2}
         spellCheck={false}
+        // eslint-disable-next-line words/no-restricted-syntax -- an example of code, the same in every language.
         placeholder="data.firstName + ' ' + data.lastName"
         value={value.expression}
         onChange={(e) => onChange({ kind: 'computed', expression: e.target.value })}
       />
-      <EvaluatorNote fieldId={id} withoutEvaluator={withoutEvaluator} />
+      <EvaluatorNote fieldId={id} note={evaluatorNote} />
       {readOnly && <ReadOnlyNote id={id + '-read-only'} what="expressions" />}
     </>
   )
@@ -190,6 +198,7 @@ function TranslationKeyField({
   translations: Record<string, Record<string, string>>
   onRename: (next: string, carried: [string, string][]) => void
 }): ReactNode {
+  const { attrs } = useWording()
   const commit = (trimmed: string): RenameResult => {
     if (!trimmed) return { ok: false, reason: '' }
 
@@ -208,7 +217,7 @@ function TranslationKeyField({
     <DraftInput
       id={id}
       className="fs-binding__key"
-      aria-label="Translation key"
+      {...attrs({ 'aria-label': word('translation.key') })}
       value={value}
       normalize={(draft) => draft.trim()}
       onCommit={commit}
@@ -261,7 +270,11 @@ export function TranslationEditor({
               <div className="fs-binding__language-head">
                 {/* The tag for a nameless language, so every control has a label (docs/accessibility.md). */}
                 <label htmlFor={fieldId}>{names[at]}</label>
-                {tag === defaultLanguage && <span className="fs-binding__default">default</span>}
+                {tag === defaultLanguage && (
+                  <span className="fs-binding__default">
+                    <Say word={word('translation.default')} />
+                  </span>
+                )}
               </div>
               <input
                 id={fieldId}
@@ -283,7 +296,7 @@ export function TranslationEditor({
                     document.getElementById(fieldId)?.focus()
                   }}
                 >
-                  Use “{offer}”
+                  <Say word={word('translation.use', { text: offer })} />
                 </button>
               )}
             </li>
@@ -292,8 +305,7 @@ export function TranslationEditor({
       </ul>
 
       <p className="fs-prop-row__hint">
-        An untranslated key renders as the key itself, which makes a gap obvious rather than showing
-        an empty label. Languages are managed on the Settings tab.
+        <Say word={word('translation.hint')} />
       </p>
     </>
   )

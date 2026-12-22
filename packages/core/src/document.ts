@@ -1,8 +1,8 @@
 import type { FormDocument } from './types.js'
 import { jsonShape } from './actions.js'
 import { isPlainObject, isRecord } from './guards.js'
-import { validateDocument } from './tree.js'
-import type { StructuralError } from './tree.js'
+import { documentProblems, toStructuralError, wrong } from './tree.js'
+import type { DocumentProblem, StructuralError } from './tree.js'
 
 export const CURRENT_DOCUMENT_VERSION: FormDocument['version'] = '1'
 
@@ -11,6 +11,9 @@ const DOCUMENT_VALUE_LIMIT = 1_000_000
 
 export type DocumentLoadResult =
   { ok: true; document: FormDocument } | { ok: false; errors: StructuralError[] }
+
+export type DocumentReading =
+  { ok: true; document: FormDocument } | { ok: false; problems: DocumentProblem[] }
 
 type DocumentRecord = Record<string, unknown>
 type Migration = (document: DocumentRecord) => DocumentRecord
@@ -62,33 +65,27 @@ function normalize(value: unknown): unknown {
 
 /** Never mutates its input. */
 export function loadDocument(value: unknown): DocumentLoadResult {
+  const read = readDocument(value)
+  return read.ok ? read : { ok: false, errors: read.problems.map(toStructuralError) }
+}
+
+export function readDocument(value: unknown): DocumentReading {
+  const refused = (problem: DocumentProblem['problem']): DocumentReading => ({
+    ok: false,
+    problems: [{ code: 'malformed', problem }],
+  })
   try {
     const candidate = normalize(migrate(value))
     const shape = jsonShape(candidate, DOCUMENT_VALUE_LIMIT)
     if (shape === 'too-large') {
-      return {
-        ok: false,
-        errors: [
-          {
-            code: 'malformed',
-            message: `A form document cannot contain more than ${DOCUMENT_VALUE_LIMIT.toLocaleString('en-US')} JSON values.`,
-          },
-        ],
-      }
+      const limit = DOCUMENT_VALUE_LIMIT.toLocaleString('en-US')
+      return refused(wrong('documentProblem.tooLarge', { limit }))
     }
-    if (shape !== 'json') {
-      return {
-        ok: false,
-        errors: [{ code: 'malformed', message: 'A form document must contain only JSON values.' }],
-      }
-    }
-    const errors = validateDocument(candidate)
-    if (errors.length > 0) return { ok: false, errors }
+    if (shape !== 'json') return refused(wrong('documentProblem.notJson'))
+    const problems = documentProblems(candidate)
+    if (problems.length > 0) return { ok: false, problems }
     return { ok: true, document: candidate as FormDocument }
   } catch {
-    return {
-      ok: false,
-      errors: [{ code: 'malformed', message: 'The form document could not be read safely.' }],
-    }
+    return refused(wrong('documentProblem.unsafe'))
   }
 }

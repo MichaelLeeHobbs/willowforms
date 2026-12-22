@@ -120,6 +120,61 @@ const CASES: Case[] = [
     rule: null,
   },
   {
+    what: 'the designer writing text between tags',
+    path: fixture('designer', 'words_text', 'tsx'),
+    code: `export const X = (): unknown => <p>Remove</p>\n`,
+    rule: 'words/no-restricted-syntax',
+    says: 'words/english.ts',
+  },
+  {
+    what: 'the designer writing a name in an attribute',
+    path: fixture('designer', 'words_attribute', 'tsx'),
+    code: `export const X = (): unknown => <button aria-label="remove" />\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer writing a name glued in an attribute',
+    path: fixture('designer', 'words_attribute_glued', 'tsx'),
+    code: `export const X = ({ name }: { name: string }): unknown => <button title={'remove ' + name} />\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer writing a string drawn as a child',
+    path: fixture('designer', 'words_child', 'tsx'),
+    code: `export const X = ({ on }: { on: boolean }): unknown => <p>{on ? 'on' : 'off'}</p>\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer writing a sentence held as data',
+    path: fixture('designer', 'words_prose', 'tsx'),
+    code: `export const HINT = 'cannot be moved'\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer gluing a word onto a name it announces',
+    path: fixture('designer', 'words_glued', 'ts'),
+    code: `export const said = (key: string): string => key + ' removed.'\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer gluing a word onto a name in a template',
+    path: fixture('designer', 'words_template', 'ts'),
+    code: 'export const said = (key: string): string => `${key} removed`\n',
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer writing a capitalised label held as data',
+    path: fixture('designer', 'words_label', 'tsx'),
+    code: `export const LABELS = { up: 'Up' }\n`,
+    rule: 'words/no-restricted-syntax',
+  },
+  {
+    what: 'the designer writing words from the table, a class and a compared value (control)',
+    path: fixture('designer', 'words_allowed', 'tsx'),
+    code: `import { Say, useWording } from './words/Say.js'\nimport { word } from './words/words.js'\n\nexport function X({ side }: { side: string }): unknown {\n  const { say } = useWording()\n  return (\n    <p className={'fs-hint' + (side ? ' is-open' : '')} title={say(word('toolbar.undo'))}>\n      <Say word={word(side === 'Left' ? 'toolbar.undo' : 'toolbar.redo')} />\n    </p>\n  )\n}\n`,
+    rule: null,
+  },
+  {
     what: 'the renderer importing a kit',
     path: fixture('renderer', 'renderer_kit', 'ts'),
     code: "import { muiKit } from '@willowforms/kit-mui'\nexport const k = muiKit\n",
@@ -408,7 +463,7 @@ const CASES: Case[] = [
       "import type { ReactNode } from 'react'\n" +
       'export function Probe(props: { value: number }): ReactNode {\n' +
       '  const read = useCallback(() => props.value, [])\n' +
-      '  return <button onClick={read}>x</button>\n' +
+      '  return <button onClick={read}>1</button>\n' +
       '}\n',
     rule: 'react-hooks/exhaustive-deps',
     alone: true,

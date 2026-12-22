@@ -13,6 +13,7 @@ import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
 import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 
 /** The room the toolbar and name label take above a frame, by their rules in designer.css. */
 const CHROME = 36
@@ -232,7 +233,7 @@ export function SelectionLayer({
               </button>
               <RemoveButton
                 className="is-danger"
-                name={selectedKey ?? 'component'}
+                label={word('component.remove', { component: selectedKey ?? 'component' })}
                 title="Remove"
                 onClick={actions.onRemove}
               />

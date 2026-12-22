@@ -5,6 +5,8 @@ import { MAX_EMBEDDED_IMAGE_BYTES } from '@willowforms/core/internal'
 
 import { useAnnouncement } from '../announce.js'
 import { Icon } from '../Icon.js'
+import { Say, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
 
 export function ImageSource({
   id,
@@ -17,6 +19,7 @@ export function ImageSource({
   value: string
   onChange: (value: string) => void
 }): ReactNode {
+  const { attrs } = useWording()
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
   const [error, setError] = useAnnouncement()
@@ -35,21 +38,24 @@ export function ImageSource({
     setDraft(value)
     setError('')
   }
+  const preview = attrs({ alt: word('image.preview') })
   const edited = draft.trim() !== value.trim()
   const embedded = /^data:/i.test(value) && !edited
   const source = safeImageSource(value)
   const problem =
     error ||
-    (edited
-      ? ''
-      : value && !source
-        ? 'Use an http/https address, a relative path, or an embedded PNG, JPEG, WebP, or GIF up to 2 MiB.'
-        : failed === source && source
-          ? 'The image could not be loaded. Check its address or choose another file.'
-          : '')
+    (edited ? (
+      ''
+    ) : value && !source ? (
+      <Say word={word('image.notAllowed')} />
+    ) : failed === source && source ? (
+      <Say word={word('image.notLoaded')} />
+    ) : (
+      ''
+    ))
   const commit = (): void => {
     if (draft.trim() && !safeImageSource(draft)) {
-      setError('Use an image URL or embed a PNG, JPEG, WebP, or GIF up to 2 MiB.')
+      setError(word('image.badAddress'))
       return
     }
     setError('')
@@ -63,9 +69,10 @@ export function ImageSource({
         ref={address}
         id={id}
         type="text"
-        value={embedded ? 'Embedded image' : draft}
+        {...(embedded
+          ? attrs({ value: word('image.embedded') })
+          : { value: draft, ...(draft ? {} : attrs({ placeholder: word('image.placeholder') })) })}
         readOnly={embedded}
-        placeholder="https://… or /images/logo.svg"
         aria-invalid={!!problem}
         aria-describedby={
           problem ? id + '-error' : id + '-source-hint' + (hintId ? ' ' + hintId : '')
@@ -94,14 +101,15 @@ export function ImageSource({
         <div className="fs-image-source__preview">
           <img
             src={source}
-            alt="Preview"
+            {...preview}
+            alt={preview.alt}
             onError={() => setFailed(source)}
             onLoad={() => setFailed('')}
           />
         </div>
       )}
       <label className="fs-image-source__file">
-        Embed an image
+        <Say word={word('image.embed')} />
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
@@ -114,19 +122,19 @@ export function ImageSource({
               file.size > MAX_EMBEDDED_IMAGE_BYTES ||
               !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)
             ) {
-              setError('Choose a PNG, JPEG, WebP, or GIF up to 2 MiB. Link to SVG images by URL.')
+              setError(word('image.badFile'))
               return
             }
             const reader = new FileReader()
             reader.onerror = () => {
-              if (current === request.current.version) setError('The file could not be read.')
+              if (current === request.current.version) setError(word('image.unreadable'))
             }
             reader.onload = () => {
               if (current !== request.current.version) return
               const next =
                 typeof reader.result === 'string' ? safeImageSource(reader.result) : undefined
               if (!next) {
-                setError('The file is not a supported image.')
+                setError(word('image.unsupported'))
                 return
               }
               setDraft(next)
@@ -153,14 +161,13 @@ export function ImageSource({
           }}
         >
           <Icon name="trash" size={13} />
-          Remove image
+          <Say word={word('image.remove')} />
         </button>
       )}
       <p id={id + '-source-hint'} className="fs-prop-row__hint">
-        Linked images keep the form small. Embedded images are saved inside the form; no upload is
-        required.
+        <Say word={word('image.hint')} />
       </p>
-      {problem && (
+      {problem !== '' && (
         <p id={id + '-error'} className="fs-prop-row__error" role="alert">
           {problem}
         </p>

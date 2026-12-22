@@ -4,6 +4,9 @@ import type { JsonValue, Language } from '@willowforms/core'
 
 import { spokenNames } from '../language.js'
 import { bundleFor, textFor } from './translations.js'
+import { Say } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
 function keyOf(entry: JsonValue | undefined): string | undefined {
   if (!isRecord(entry) || !Object.hasOwn(entry, 'labelKey')) return undefined
@@ -70,8 +73,8 @@ export function ListLabelTranslations({
   onTranslate,
 }: {
   id: string
-  /** The property's label, so two lists on one component name their controls apart. */
-  name: string
+  /** What the property is called, so two lists on one component name their controls apart. */
+  name: string | Word
   seed: string
   entries: JsonValue[]
   languages: Language[]
@@ -112,12 +115,10 @@ export function ListLabelTranslations({
           checked={on}
           onChange={(event) => onChange(event.target.checked ? keyed() : unkeyed())}
         />{' '}
-        Translate each label in {name}
+        <Say word={word('choice.translate', { property: name })} />
       </label>
       <p id={hintId} className="fs-prop-row__hint">
-        The label is the text in the default language. Another language with no text for an entry
-        shows its label too. Switching this off keeps the text in the document but not its link to
-        the entries.
+        <Say word={word('choice.translateHint')} />
       </p>
       {on &&
         entries.map((entry, at) => {

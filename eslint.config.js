@@ -36,6 +36,10 @@ const ICON_MESSAGE =
 
 const REACT = ['react', 'react-dom']
 
+const NO_RESTRICTED_SYNTAX = /** @type {import('eslint').Rule.RuleModule} */ (
+  builtinRules.get('no-restricted-syntax')
+)
+
 const NODE_BUILTINS = builtinModules.filter((name) => !name.startsWith('node:'))
 
 const NODE_MESSAGE =
@@ -274,6 +278,87 @@ const CORE_SYNTAX = [
   },
 ]
 
+const LETTER = '/[A-Za-z]/'
+
+/**
+ * A capitalised word, two words in a row, a word that ends a sentence or one glued on after a space,
+ * which no key, class name or keyboard key is.
+ */
+const PROSE =
+  '/^(?!fs-|(Home|End|Enter|Escape|Delete|Backspace)$).*((^|[^A-Za-z0-9_.-])[A-Z][a-z]+(?![A-Za-z])|[A-Za-z]{2,}[,;:]? [A-Za-z]{2,}|[a-z]{2}[.!?]$|^ (?!is-|fs-)[a-z]{2})/s'
+
+/** @param {string} regex */
+const textMatching = (regex) =>
+  `:matches(Literal[value=${regex}], TemplateElement[value.raw=${regex}])`
+
+const NAMING_ATTRIBUTES =
+  '/^(aria-label|aria-description|aria-roledescription|aria-valuetext|title|placeholder|alt|label)$/'
+
+const WORD_KEY = ['', 'ConditionalExpression > ', 'TemplateLiteral > ']
+  .map((path) => `CallExpression[callee.name='word'] > ${path}*`)
+  .join(', ')
+
+const COMPARED = 'BinaryExpression[operator=/^([!=]==|in)$/] > *'
+
+/** Strings that hold words or capitals and are never drawn. */
+const NOT_DRAWN = [
+  WORD_KEY,
+  COMPARED,
+  'ImportDeclaration *',
+  'ExportNamedDeclaration > Literal',
+  'TSLiteralType *',
+  "Property[key.name='type'] > Literal",
+  "CallExpression[callee.object.name='console'] *",
+  "JSXAttribute[name.name='className'] *",
+  'CallExpression[callee.property.name=/^(closest|matches|startsWith|querySelector|querySelectorAll)$/] *',
+].join(', ')
+
+const DRAWN_AS_CHILD = [
+  '',
+  'ConditionalExpression > ',
+  'LogicalExpression > ',
+  'BinaryExpression > ',
+  'TemplateLiteral > ',
+  'LogicalExpression > BinaryExpression > ',
+  'LogicalExpression > TemplateLiteral > ',
+  'ConditionalExpression > BinaryExpression > ',
+  'ConditionalExpression > TemplateLiteral > ',
+  'BinaryExpression > ConditionalExpression > ',
+].map(
+  (path) =>
+    `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > ${path}${textMatching(LETTER)}:not(${COMPARED})`,
+)
+
+/**
+ * English written into a designer component, where no host could replace it (docs/spec/12-api.md, "The
+ * designer's own words"). One short lower-case word passes, because it looks like any identifier;
+ * `test/designer-wording.test.tsx` draws the designer in another language and finds that one.
+ */
+const INTERFACE_TEXT = {
+  selector: [
+    `JSXText[value=${LETTER}]`,
+    `JSXAttribute[name.name=${NAMING_ATTRIBUTES}] ${textMatching(LETTER)}:not(${WORD_KEY}, ${COMPARED})`,
+    ...DRAWN_AS_CHILD,
+    `${textMatching(PROSE)}:not(${NOT_DRAWN})`,
+  ].join(', '),
+  message:
+    "The designer's own words can be replaced by a host's: write the sentence in packages/designer/src/words/english.ts and draw it with <Say word={word('…')} />, or with say() or attrs() from useWording() in an attribute. For a string nobody sees, disable this line and say what the string is.",
+}
+
+/** Panels whose words have not moved to the table yet (issue 801). Only ever remove a line. */
+const WORDS_NOT_MOVED = [
+  'ActionFields',
+  'Actions',
+  'Canvas',
+  'FormSettings',
+  'FriendlyStyle',
+  'ParamsInput',
+  'PreviewData',
+  'SelectionLayer',
+  'StyleTab',
+  'names',
+].map((name) => `packages/designer/src/panels/${name}.{ts,tsx}`)
+
 const KIT_PROP_HELPERS = {
   selector: declaresAtModuleScope([
     'str',
@@ -438,9 +523,7 @@ export default tseslint.config(
     plugins: {
       boundary: {
         rules: {
-          'no-restricted-syntax': /** @type {import('eslint').Rule.RuleModule} */ (
-            builtinRules.get('no-restricted-syntax')
-          ),
+          'no-restricted-syntax': NO_RESTRICTED_SYNTAX,
         },
       },
     },
@@ -502,6 +585,19 @@ export default tseslint.config(
       },
       { regex: packagesNamed(ICON_LIBRARIES), message: ICON_MESSAGE },
     ]),
+  },
+
+  {
+    files: ['packages/designer/src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      'packages/designer/src/words/english.ts',
+      ...WORDS_NOT_MOVED,
+    ],
+    // A name of its own, because a later block replaces an earlier one's options for a rule.
+    plugins: { words: { rules: { 'no-restricted-syntax': NO_RESTRICTED_SYNTAX } } },
+    rules: { 'words/no-restricted-syntax': ['error', INTERFACE_TEXT] },
   },
 
   {
@@ -587,7 +683,12 @@ export default tseslint.config(
       // the jest-shaped default rule rejects.
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
       // `pnpm typecheck` is what runs an expectTypeOf.
-      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectTypeOf'] }],
+      'vitest/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: ['expect', 'expectTypeOf', 'expectNoEnglish', 'expectInspected'],
+        },
+      ],
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

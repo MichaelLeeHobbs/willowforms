@@ -14,6 +14,8 @@ import { DraftInput } from './DraftInput.js'
 import { PropRows } from './Properties.js'
 import { RawEditing } from './rawEditing.js'
 import { FriendlyStyle } from './FriendlyStyle.js'
+import { kitLanguage } from '../language.js'
+import { useWording } from '../words/Say.js'
 
 const CONTROLS: { name: string; label: string; placeholder: string }[] = [
   { name: 'padding', label: 'Padding', placeholder: '8px, or 8px 16px' },
@@ -43,6 +45,7 @@ export interface StyleTabProps {
 export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNode {
   const idBase = useId()
   const rawEditing = useContext(RawEditing)
+  const { language: interfaceLanguage } = useWording()
   const node = api.selectedNode
 
   if (!node) {
@@ -76,7 +79,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             schemas={componentProps}
             scopes={scopes}
             defaults={def?.defaultProps}
-            nameLanguage={kit.language}
+            nameLanguage={kitLanguage(kit, interfaceLanguage)}
           />
         </>
       )}
@@ -90,7 +93,7 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             schemas={backgroundProps}
             scopes={scopes}
             defaults={def?.defaultProps}
-            nameLanguage={kit.language}
+            nameLanguage={kitLanguage(kit, interfaceLanguage)}
           />
         </details>
       )}

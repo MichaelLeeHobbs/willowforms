@@ -11,6 +11,7 @@ import type { DesignerApi } from '../store.js'
 import { ParamsInput } from './ParamsInput.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
+import { word } from '../words/words.js'
 
 export interface FormSettingsProps {
   api: DesignerApi
@@ -34,7 +35,7 @@ function CodeActionEditor({
       <div className="fs-action-definition" role="group" aria-label={action.name}>
         <div className="fs-action__head">
           <code>{action.name}</code>
-          <RemoveButton name={action.name} onClick={onRemove} />
+          <RemoveButton label={word('action.remove', { action: action.name })} onClick={onRemove} />
         </div>
         <label>
           Body
@@ -226,7 +227,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
 
                 <RemoveButton
                   className="fs-rule__remove"
-                  name={spoken}
+                  label={word('language.remove', { language: spoken })}
                   // A document with no languages renders every translation as its
                   // raw key, so the last one cannot be removed.
 
@@ -278,7 +279,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         <button type="button" onClick={add}>
           Add language
         </button>
-        {error && (
+        {error !== '' && (
           <p id={idBase + '-fs-language-error'} className="fs-languages__error" role="alert">
             {error}
           </p>
@@ -337,7 +338,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
           </button>
         </div>
       </div>
-      {actionError && (
+      {actionError !== '' && (
         <p id={idBase + '-fs-action-error'} className="fs-languages__error" role="alert">
           {actionError}
         </p>

@@ -4,7 +4,7 @@
  */
 
 export type { ActionRunResult } from './actions.js'
-export { runActions } from './actions.js'
+export { ACTION_PROBLEMS, runActions } from './actions.js'
 export { autofillPurpose } from './autofill.js'
 export type { StyleSheetOptions } from './css.js'
 export {
@@ -14,15 +14,20 @@ export {
   setDeclaration,
   styleSheetFor,
 } from './css.js'
+export type { DocumentReading } from './document.js'
+export { readDocument } from './document.js'
 export { unreadableTag } from './exhaustive.js'
 export { MAX_EMBEDDED_IMAGE_BYTES } from './image.js'
 export { readPath } from './json.js'
+export { KEY_PROBLEMS, whyKeyRefused } from './keys.js'
 export { groupKit } from './kit.js'
 export { childNodesOf } from './nodes.js'
 export { optionItemsOf } from './options.js'
+export type { Place, PlaceholdersIn, Problem } from './problems.js'
 export type { KeyScopes } from './rows.js'
 export {
   NO_ROWS,
+  ROW_PROBLEMS,
   addressOf,
   encodeRow,
   expressionData,
@@ -31,5 +36,13 @@ export {
   rowContext,
   rowsOf,
 } from './rows.js'
-export { findParent, pathTo } from './tree.js'
-export { isReadableRule, isRowScope } from './validation.js'
+export { SCHEMA_LOSSES, schemaLosses } from './schema.js'
+export {
+  DOCUMENT_PROBLEMS,
+  RENAME_PROBLEMS,
+  findParent,
+  pathTo,
+  whyDataKeyNotSet,
+  whyKeyNotRenamed,
+} from './tree.js'
+export { PATTERN_PROBLEMS, isReadableRule, isRowScope, whyPatternRefused } from './validation.js'

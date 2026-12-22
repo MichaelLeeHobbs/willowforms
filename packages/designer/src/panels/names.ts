@@ -1,16 +1,18 @@
 import { isRecord } from '@willowforms/core'
 import type { ComponentNode, Effect, FieldSchema, FormDocument } from '@willowforms/core'
 
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 import { bundleFor, i18nKey, textFor } from './translations.js'
 
-export const FIELD_TYPE_NAMES: Record<FieldSchema['type'], string> = {
-  string: 'Text',
-  number: 'Number',
-  boolean: 'Yes / No',
-  date: 'Date',
-  array: 'List',
-  object: 'Group',
-  file: 'File',
+export const FIELD_TYPE_NAMES: Record<FieldSchema['type'], Word> = {
+  string: word('dataType.text'),
+  number: word('dataType.number'),
+  boolean: word('dataType.yesNo'),
+  date: word('dataType.date'),
+  array: word('dataType.list'),
+  object: word('dataType.group'),
+  file: word('dataType.file'),
 }
 
 export const BUILTIN_NAMES: Record<Effect['kind'], string> = {

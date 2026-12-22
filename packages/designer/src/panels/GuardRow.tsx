@@ -5,18 +5,21 @@ import type { PropValue } from '@willowforms/core'
 import { ComputedEditor } from './Binding.js'
 import { ConditionEditor, guardMode, useNewCondition } from './ConditionEditor.js'
 import { RawEditing } from './rawEditing.js'
+import { Say, WordOption } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
 export interface GuardRowProps {
   /** The row's label, such as Show when or Apply when. */
-  label: string
+  label: Word
   /** What the condition editor's controls are named after. */
-  subject: string
+  subject: string | Word
   /** The select's name for a value it reads as Always but cannot show, so Always clears it. */
-  unrecognised: string
-  /** Prefixes "expression" in the expression box's name. */
-  expressionLabel: string
-  /** Finishes "With no evaluator, …". */
-  withoutEvaluator: string
+  unrecognised: Word
+  /** The expression box's name. */
+  expressionName: Word
+  /** What `EvaluatorNote` says under the expression box. */
+  evaluatorNote: Word
   value: PropValue | undefined
   dataKeys: string[]
   rowDataKeys?: string[] | undefined
@@ -29,8 +32,8 @@ export function GuardRow({
   label,
   subject,
   unrecognised,
-  expressionLabel,
-  withoutEvaluator,
+  expressionName,
+  evaluatorNote,
   value,
   dataKeys,
   rowDataKeys,
@@ -51,7 +54,9 @@ export function GuardRow({
         (mode === 'condition' || mode === 'computed' ? ' fs-prop-row--wide' : '')
       }
     >
-      <label htmlFor={id + '-mode'}>{label}</label>
+      <label htmlFor={id + '-mode'}>
+        <Say word={label} />
+      </label>
       <div className="fs-prop-row__control">
         <select
           id={id + '-mode'}
@@ -73,14 +78,14 @@ export function GuardRow({
             if (first) onChange({ kind: 'condition', condition: newCondition(first) })
           }}
         >
-          <option value="always">Always</option>
-          <option value="never">Never</option>
-          {mode === 'other' && <option value="other">{unrecognised}</option>}
+          <WordOption value="always" word={word('guard.always')} />
+          <WordOption value="never" word={word('guard.never')} />
+          {mode === 'other' && <WordOption value="other" word={unrecognised} />}
           {/* A condition naming no field is false and would hide the component for good. */}
-          <option value="condition" disabled={testable === 0}>
-            A condition
-          </option>
-          {(raw || mode === 'computed') && <option value="computed">An expression</option>}
+          <WordOption value="condition" disabled={testable === 0} word={word('guard.condition')} />
+          {(raw || mode === 'computed') && (
+            <WordOption value="computed" word={word('guard.expression')} />
+          )}
         </select>
 
         {value?.kind === 'condition' && (
@@ -97,9 +102,9 @@ export function GuardRow({
         {value?.kind === 'computed' && (
           <ComputedEditor
             id={id}
-            label={expressionLabel}
+            name={expressionName}
             value={value}
-            withoutEvaluator={withoutEvaluator}
+            evaluatorNote={evaluatorNote}
             onChange={onChange}
           />
         )}
@@ -107,7 +112,7 @@ export function GuardRow({
 
       {testable === 0 && (
         <p id={id + '-hint'} className="fs-prop-row__hint">
-          No other component holds data yet, so there is nothing to test against.
+          <Say word={word('guard.nothingToTest')} />
         </p>
       )}
     </div>

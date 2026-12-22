@@ -1,5 +1,8 @@
 import type { FlatNode } from '@willowforms/core'
 
+import { word } from './words/words.js'
+import type { Word } from './words/words.js'
+
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
 export interface MoveTarget {
@@ -7,8 +10,10 @@ export interface MoveTarget {
   index: number
 }
 
-export function describeDuplicate(key: string, copy: string | undefined): string {
-  return copy ? key + ' duplicated as ' + copy + '.' : key + ' cannot be duplicated.'
+export function describeDuplicate(component: string, copy: string | undefined): Word {
+  return copy
+    ? word('component.duplicated', { component, copy })
+    : word('component.notDuplicated', { component })
 }
 
 const at = (treeRows: FlatNode[], key: string): number =>
@@ -101,21 +106,24 @@ export function nudge(
   direction: Direction,
   isContainer: (type: string) => boolean,
   move: (key: string, parentKey: string, index: number) => boolean,
-): { moved: boolean; said: string } {
+): { moved: boolean; said: Word } {
   const target = moveTarget(treeRows, key, direction, isContainer)
   const moved = target !== undefined && move(key, target.parentKey, target.index)
-  return { moved, said: moved ? describeMove(key, direction) : key + ' cannot move that way.' }
+  return {
+    moved,
+    said: moved ? describeMove(key, direction) : word('component.notMoved', { component: key }),
+  }
 }
 
-export function describeMove(key: string, direction: Direction): string {
+export function describeMove(component: string, direction: Direction): Word {
   switch (direction) {
     case 'up':
-      return key + ' moved up.'
+      return word('component.movedUp', { component })
     case 'down':
-      return key + ' moved down.'
+      return word('component.movedDown', { component })
     case 'right':
-      return key + ' moved into the component above it.'
+      return word('component.movedIn', { component })
     case 'left':
-      return key + ' moved out one level.'
+      return word('component.movedOut', { component })
   }
 }

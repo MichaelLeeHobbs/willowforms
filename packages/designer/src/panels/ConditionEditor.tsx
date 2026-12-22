@@ -7,29 +7,14 @@ import { YesNoAnswers, encodeRef, useAnswerName } from './answers.js'
 import type { AnswerScope } from './answers.js'
 import { DraftInput } from './DraftInput.js'
 import { RemoveButton } from './RemoveButton.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
 const COMPARISONS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'] as const
 const UNARY = ['empty', 'notEmpty', 'truthy', 'falsy'] as const
 const MEMBERSHIP = ['in', 'notIn'] as const
 const GROUPS = ['and', 'or'] as const
-
-const OP_LABELS: Record<Condition['op'], string> = {
-  eq: 'is',
-  ne: 'is not',
-  gt: 'is more than',
-  gte: 'is at least',
-  lt: 'is less than',
-  lte: 'is at most',
-  empty: 'is empty',
-  notEmpty: 'is not empty',
-  truthy: 'is on',
-  falsy: 'is off',
-  in: 'is one of',
-  notIn: 'is none of',
-  and: 'all of',
-  or: 'any of',
-  not: 'not',
-}
 
 type Ref = Extract<Operand, { kind: 'ref' }>
 
@@ -149,7 +134,9 @@ export function guardMode(value: PropValue | undefined): GuardMode {
 
 interface OperandFieldProps {
   id: string
-  label: string
+  label: Word
+  /** The name of the select that says where the value comes from. */
+  sourceLabel: Word
   value: Operand
   dataKeys: string[]
   /** Undefined means no enclosing row; `[]` is a row with no keys. */
@@ -165,11 +152,13 @@ function decodeRef(encoded: string): Ref {
 function OperandField({
   id,
   label,
+  sourceLabel,
   value: raw,
   dataKeys,
   rowDataKeys,
   onChange,
 }: OperandFieldProps): ReactNode {
+  const { say } = useWording()
   const answerName = useAnswerName()
   const value = asOperand(raw)
   const isRef = value.kind === 'ref'
@@ -187,20 +176,20 @@ function OperandField({
   return (
     <div className="fs-condition__operand">
       <label className="fs-visually-hidden" htmlFor={id + '-kind'}>
-        {label} source
+        <Say word={sourceLabel} />
       </label>
       <select
         id={id + '-kind'}
         value={value.kind}
         onChange={(e) => onChange(switchKind(value, e.target.value, dataKeys, rowDataKeys))}
       >
-        <option value="ref">Field</option>
-        <option value="literal">Value</option>
-        <option value="context">Website value</option>
+        <WordOption value="ref" word={word('operand.field')} />
+        <WordOption value="literal" word={word('operand.value')} />
+        <WordOption value="context" word={word('operand.websiteValue')} />
       </select>
 
       <label className="fs-visually-hidden" htmlFor={id}>
-        {label}
+        <Say word={label} />
       </label>
       {isRef && (
         <select
@@ -209,15 +198,22 @@ function OperandField({
           onChange={(e) => onChange(decodeRef(e.target.value))}
         >
           {/* An unknown key is shown as it stands rather than letting the select fall back to the first option. */}
-          {!known && (
-            <option value={encodeRef(scope, value.dataKey)}>{value.dataKey || '(none)'}</option>
-          )}
+          {!known &&
+            (value.dataKey ? (
+              <option value={encodeRef(scope, value.dataKey)}>{value.dataKey}</option>
+            ) : (
+              <WordOption value={encodeRef(scope, '')} word={word('operand.none')} />
+            ))}
           {rowDataKeys === undefined ? (
             dataKeys.map((key) => option(key, 'form'))
           ) : (
             <>
-              <optgroup label="This row">{rowDataKeys.map((key) => option(key, 'row'))}</optgroup>
-              <optgroup label="This form">{dataKeys.map((key) => option(key, 'form'))}</optgroup>
+              <optgroup label={say(word('condition.thisRow'))}>
+                {rowDataKeys.map((key) => option(key, 'row'))}
+              </optgroup>
+              <optgroup label={say(word('condition.thisForm'))}>
+                {dataKeys.map((key) => option(key, 'form'))}
+              </optgroup>
             </>
           )}
         </select>
@@ -225,6 +221,7 @@ function OperandField({
       {isContext && (
         <DraftInput
           id={id}
+          // eslint-disable-next-line words/no-restricted-syntax -- an example of code, the same in every language.
           placeholder="user.role"
           value={value.path}
           onCommit={(path) => {
@@ -322,6 +319,7 @@ function OptionsField({
   options: JsonValue[]
   onCommit: (next: JsonValue[]) => void
 }): ReactNode {
+  const { say } = useWording()
   // A typed null is text everywhere else; here it can be the stored option on that line.
   const holdsNull = options.includes(null)
   const spellLines = (values: JsonValue[]): string =>
@@ -330,12 +328,12 @@ function OptionsField({
   return (
     <>
       <label className="fs-visually-hidden" htmlFor={id}>
-        Options, one per line
+        <Say word={word('condition.options')} />
       </label>
       <DraftInput
         id={id}
         rows={3}
-        placeholder="One value per line"
+        placeholder={say(word('condition.optionsPlaceholder'))}
         value={spellLines(options)}
         normalize={(draft) => spellLines(parseLines(draft, holdsNull))}
         onCommit={(draft) => {
@@ -374,10 +372,10 @@ export interface ConditionEditorProps {
    * names each nested Remove (`Remove Required condition 1.2`), so that no two Remove
    * buttons in one panel share a name: one panel can hold several condition editors.
    */
-  subject: string
+  subject: string | Word
   position?: string | undefined
   /** Names a nested condition's controls as a group. The outermost one's row names it. */
-  group?: string
+  group?: Word
 }
 
 export function ConditionEditor({
@@ -391,6 +389,7 @@ export function ConditionEditor({
   position,
   group,
 }: ConditionEditorProps): ReactNode {
+  const { say } = useWording()
   const yesNo = useContext(YesNoAnswers)
   const newCondition = useNewCondition()
   const value = asCondition(raw)
@@ -398,12 +397,13 @@ export function ConditionEditor({
   const hasValue = 'value' in value
 
   return (
-    <div className="fs-condition" {...(group ? { role: 'group', 'aria-label': group } : {})}>
+    <div className="fs-condition" {...(group ? { role: 'group', 'aria-label': say(group) } : {})}>
       <div className="fs-condition__head">
         {hasLeft && (
           <OperandField
             id={id + '-left'}
-            label="Left"
+            label={word('condition.left')}
+            sourceLabel={word('condition.leftSource')}
             value={value.left}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -413,7 +413,8 @@ export function ConditionEditor({
         {hasValue && (
           <OperandField
             id={id + '-value'}
-            label="Subject"
+            label={word('condition.subject')}
+            sourceLabel={word('condition.subjectSource')}
             value={value.value}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -422,7 +423,7 @@ export function ConditionEditor({
         )}
 
         <label className="fs-visually-hidden" htmlFor={id + '-op'}>
-          Comparison
+          <Say word={word('condition.comparison')} />
         </label>
         <select
           id={id + '-op'}
@@ -431,15 +432,11 @@ export function ConditionEditor({
           onChange={(e) => onChange(morph(value, e.target.value as Condition['op']))}
         >
           {TESTS.map((op) => (
-            <option key={op} value={op}>
-              {OP_LABELS[op]}
-            </option>
+            <WordOption key={op} value={op} word={word(`comparison.${op}`)} />
           ))}
-          <optgroup label="Combine conditions">
+          <optgroup label={say(word('condition.combine'))}>
             {COMBINATIONS.map((op) => (
-              <option key={op} value={op}>
-                {OP_LABELS[op]}
-              </option>
+              <WordOption key={op} value={op} word={word(`comparison.${op}`)} />
             ))}
           </optgroup>
         </select>
@@ -447,7 +444,8 @@ export function ConditionEditor({
         {'right' in value && (
           <OperandField
             id={id + '-right'}
-            label="Right"
+            label={word('condition.right')}
+            sourceLabel={word('condition.rightSource')}
             value={value.right}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
@@ -482,7 +480,7 @@ export function ConditionEditor({
                 id={id + '-' + String(index)}
                 subject={subject}
                 position={at}
-                group={subject + ' condition ' + at}
+                group={word('condition.numbered', { subject, number: at })}
                 value={inner}
                 dataKeys={dataKeys}
                 rowDataKeys={rowDataKeys}
@@ -495,7 +493,7 @@ export function ConditionEditor({
                 remove={
                   <RemoveButton
                     className="fs-condition__remove"
-                    name={subject + ' condition ' + at}
+                    label={word('condition.remove', { subject, number: at })}
                     onClick={() =>
                       onChange({
                         ...value,
@@ -522,7 +520,7 @@ export function ConditionEditor({
               onChange({ ...value, conditions: [...asList(value.conditions), seed] })
             }}
           >
-            Add condition
+            <Say word={word('condition.add')} />
           </button>
         </div>
       )}
@@ -533,7 +531,9 @@ export function ConditionEditor({
             id={id + '-inner'}
             subject={subject}
             position={position}
-            group={(group ?? subject + ' condition') + ', negated'}
+            group={word('condition.negated', {
+              condition: group ?? word('condition.outer', { subject }),
+            })}
             value={value.condition}
             dataKeys={dataKeys}
             rowDataKeys={rowDataKeys}
