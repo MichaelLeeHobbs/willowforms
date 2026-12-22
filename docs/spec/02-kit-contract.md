@@ -12,7 +12,7 @@ metadata half  ->  Kit          from @willowforms/core      pure data, no React
 rendering half ->  RendererKit  from @willowforms/renderer   React components
 ```
 
-A kit package exports both. `@willowforms/kit-mui` exports `muiKit` and `muiRendererKit`;
+The names are the same everywhere: a prop or variable called `kit` holds the metadata half, and `rendererKit` the rendering half. `Designer` takes both; `FormRenderer` takes only `rendererKit`. A kit package exports both. `@willowforms/kit-mui` exports `muiKit` and `muiRendererKit`;
 `@willowforms/kit-html` exports `htmlKit` and `htmlRendererKit`.
 
 The split is the whole design. **The designer imports no kit.** The host passes it both halves: it
@@ -296,6 +296,18 @@ definitions and CSS, with no dependencies beyond React.
 5. Verify the universal integration and accessibility obligations using fixtures for your kit's components. Reuse the relevant cases from `test/kit-contract.test.tsx`; its reference-catalogue and icon expectations are specific to the shipped kits.
 
 `@willowforms/renderer` exports the prop readers both shipped kits use: `str` (display text with a fallback), `num` (a finite number with a fallback), `bool` (only `true` is on), `numberInputValue` (the `value` for a number input: a finite number as a number, anything else as text), `requiredProps` (`aria-required` for a required field), `changed` (report a value to `onChange`, then to the node's `onChange` event), `fillText` (core's: replace `{name}` placeholders in a document's text, leaving unknown ones as written) and `headingLevel` (a Heading's `level` as `h1` to `h6`, and `h2` for anything else). Using them gives a third kit the same answer for a malformed prop as the shipped ones.
+
+`@willowforms/core` exports the rest of what both shipped kits share:
+
+| Helper                                            | What a kit uses it for                                                                                                                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `optionEntry(option, index, options)`             | One entry of an `options` list as `{ label, value }` text for a control. An option that declares no usable value, or repeats an earlier one, gets its position as its value, so every entry can be chosen.          |
+| `optionValue(options, submitted)`                 | The answer for the value a control reported, with its declared type: an option of the number `1` answers `1`, not `'1'`. Give it the same list `optionEntry` read. Text that matches no option comes back as it is. |
+| `selectedOption(options, answer)`                 | The other way: which rendered value shows a stored answer. `''` when none does.                                                                                                                                     |
+| `optionsWithItems(node, options)`                 | A group's options with its Radio items' values added, for a group that draws both.                                                                                                                                  |
+| `isRequired(node, data?, options?)`               | Whether a component is required. A renderer is handed `required` already; use this only where a kit component is drawn without `FormRenderer`. Without `data`, only unconditional rules count.                      |
+| `backgroundImageProps`, `backgroundImageDefaults` | The Style properties of a container that takes a background image, for its `PropSchema[]`, and their `defaultProps`.                                                                                                |
+| `backgroundImageStyle(props)`                     | Those properties as a React inline style, or `{}` for an address `safeImageSource` refuses. Never write its text into a stylesheet.                                                                                 |
 
 Palette icons and property editors are fixed lists: `ComponentDef.icon` takes an `IconName` and `PropSchema.editor` a `PropEditor`, both from `@willowforms/core`. A kit cannot add its own to either. A component without an `icon` shows its label alone in the palette.
 

@@ -3,21 +3,20 @@ import type { ReactNode } from 'react'
 import type {
   FieldSchema,
   JsonValue,
-  KeyScopes,
   PropSchema,
   PropValue,
   ValidationKey,
   ValidationRule,
 } from '@willowforms/core'
+import type { KeyScopes } from '@willowforms/core/internal'
 import {
   DEFAULT_MESSAGES,
-  isReadableRule,
-  keyScopesFor,
   languagesOf,
   matchesFieldType,
   patternProblem,
   schemaPattern,
 } from '@willowforms/core'
+import { isReadableRule, keyScopesFor } from '@willowforms/core/internal'
 import { optionValuesOf } from '../store.js'
 import type { DesignerApi } from '../store.js'
 import { encodeRef, useAnswerName } from './answers.js'

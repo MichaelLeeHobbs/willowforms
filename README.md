@@ -139,7 +139,7 @@ export function Form({ document }: { document: FormDocument }) {
   return (
     <FormRenderer
       document={document}
-      kit={muiRendererKit}
+      rendererKit={muiRendererKit}
       data={data}
       errors={validateForm(document.root, data)}
       onChange={(address, value) => setData((current) => applyChange(current, address, value))}
@@ -167,7 +167,7 @@ export const events: ComponentNode['events'] = {
 
 The typechecked [SubmissionExample](examples/usage.tsx) demonstrates `onEffects`, validation across every page, highlighting errors and moving focus to the first one, preventing duplicate sends, and handling a failed request without losing answers. It accepts a host-provided `save(answers)` function. Use `submittedAcross` to project the payload from the document's active fields; the Preview JSON dialog shows raw current answers, which can still include values from fields subsequently hidden.
 
-The backend must validate again against its stored form definition and trusted context before saving. The [demo server](apps/demo-server/README.md) demonstrates this with `POST /api/forms/:id/submit`; it returns validated answers as a demonstration, rather than storing responses. Its README lists what to replace before using it as a starting point. See the [action contract](docs/spec/09-actions.md) and [multi-page validation contract](docs/spec/08-validation.md) for the complete integration details.
+The backend must validate again against its stored form definition and trusted context before saving, which `prepareDocument` from `@willowforms/core` does in one call. The [demo server](apps/demo-server/README.md) demonstrates this with `POST /api/forms/:id/submit`; it returns validated answers as a demonstration, rather than storing responses. Its README lists what to replace before using it as a starting point. See the [action contract](docs/spec/09-actions.md) and [multi-page validation contract](docs/spec/08-validation.md) for the complete integration details.
 
 ## Design commitments
 

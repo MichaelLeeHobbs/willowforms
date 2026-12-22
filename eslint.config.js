@@ -127,7 +127,7 @@ const SHARED_HELPERS = {
     'GuardRow',
   ]),
   message:
-    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts), expressionData, isReadableRule, childNodesOf and jsonToString from @willowforms/core, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx, ColorInput from designer src/panels/FriendlyStyle.tsx, GuardRow from designer src/panels/GuardRow.tsx.',
+    'Import the shared helper instead of redeclaring it: isRecord (defined in core src/guards.ts) and jsonToString from @willowforms/core, expressionData, isReadableRule and childNodesOf from @willowforms/core/internal, paramsText from designer src/panels/text.ts, nameOf from designer src/language.ts, guardMode from designer src/panels/ConditionEditor.tsx, bundleFor and textFor from designer src/panels/translations.ts, copyText from designer src/clipboard.ts, DraftInput from designer src/panels/DraftInput.tsx, ColorInput from designer src/panels/FriendlyStyle.tsx, GuardRow from designer src/panels/GuardRow.tsx.',
 }
 
 /**
@@ -474,7 +474,7 @@ export default tseslint.config(
           'Invariant 2: @willowforms/designer consumes ComponentDef metadata only. Importing a component library here leaks the kit abstraction.',
       },
       {
-        regex: otherWillowFormsPackages('core', 'renderer'),
+        regex: otherWillowFormsPackages('core', 'core/internal', 'renderer'),
         message:
           'Invariant 2: the designer imports only @willowforms/core and @willowforms/renderer, by their entry files. It must not depend on a specific kit: take a Kit and a RendererKit as props instead.',
       },
@@ -487,7 +487,7 @@ export default tseslint.config(
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: boundary([
       {
-        regex: otherWillowFormsPackages('core'),
+        regex: otherWillowFormsPackages('core', 'core/internal'),
         message:
           'The renderer imports only @willowforms/core, by its entry file: a host passes it a RendererKit as a prop.',
       },
@@ -564,6 +564,8 @@ export default tseslint.config(
       // vitest's expect takes an optional message as a second argument, which
       // the jest-shaped default rule rejects.
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
+      // `pnpm typecheck` is what runs an expectTypeOf.
+      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectTypeOf'] }],
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

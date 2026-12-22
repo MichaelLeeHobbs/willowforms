@@ -1007,16 +1007,19 @@ describe('a section that calls itself planned is still planned', () => {
   })
 })
 
-describe('the server parity section and the server it cites', () => {
+describe('the server parity section, the gate it teaches and the server it cites', () => {
   let cached: Set<string> | undefined
   const imported = (): Set<string> => {
     if (cached) return cached
-    const source = read('apps/demo-server/src/index.ts')
     const names = new Set<string>()
-    for (const block of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*'@willowforms\/core'/g)) {
-      for (const name of (block[1] ?? '').split(',')) {
-        const trimmed = name.replace(/^type\s+/, '').trim()
-        if (trimmed) names.add(trimmed)
+    for (const [file, from] of [
+      ['apps/demo-server/src/index.ts', '@willowforms/core'],
+      ['packages/core/src/prepare.ts', '[.]/[a-z-]+[.]js'],
+    ] as const) {
+      for (const block of read(file).matchAll(
+        new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*'${from}'`, 'g'),
+      )) {
+        for (const name of (block[1] ?? '').split(',')) if (name.trim()) names.add(name.trim())
       }
     }
     cached = names
@@ -1031,37 +1034,45 @@ describe('the server parity section and the server it cites', () => {
     return text.slice(from, next === -1 ? text.length : next)
   }
 
-  it('reads the demo server import block at all', () => {
+  it('reads the import blocks at all', () => {
     const names = imported()
 
     expect(names.size).toBeGreaterThan(3)
-    expect([...names]).toContain('loadDocument')
+    expect([...names]).toEqual(expect.arrayContaining(['prepareDocument', 'validateAcross']))
   })
 
-  const PER_SCOPE = ['validateAcross', 'submittedAcross', 'contextValues', 'missingContext']
+  const PER_SCOPE = [
+    'prepareDocument',
+    'validateAcross',
+    'submittedAcross',
+    'contextValues',
+    'missingContext',
+  ]
 
-  it('names the functions the reference server actually calls', () => {
+  it('names the functions the gate and the reference server actually call', () => {
     const section = parity()
     const names = imported()
     const missing = PER_SCOPE.filter((name) => names.has(name)).filter(
       (name) => !section.includes(name),
     )
 
-    expect(missing, 'the parity section does not mention these, and the server calls them').toEqual(
-      [],
-    )
+    expect(
+      missing,
+      'the parity section does not mention these, and the gate or the server calls them',
+    ).toEqual([])
   })
 
-  it('does not name one the reference server has stopped calling', () => {
+  it('does not name one the gate and the reference server have stopped calling', () => {
     const section = parity()
     const names = imported()
     const stale = PER_SCOPE.filter((name) => section.includes(name)).filter(
       (name) => !names.has(name),
     )
 
-    expect(stale, 'the parity section teaches these and the server no longer imports them').toEqual(
-      [],
-    )
+    expect(
+      stale,
+      'the parity section teaches these and neither the gate nor the server imports them',
+    ).toEqual([])
   })
 
   it('does not offer a function the reference server does not import', () => {

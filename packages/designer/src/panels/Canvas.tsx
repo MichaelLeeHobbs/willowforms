@@ -17,18 +17,17 @@ import type {
 import {
   MAX_CONTEXT_VALUES,
   applyChange,
-  addressOf,
   autoValidateKeys,
   dataKeyOf,
   decodeAddress,
   contextValues,
   findNode,
-  findParent,
   indexKit,
   jsonToString,
   same,
   validateForm,
 } from '@willowforms/core'
+import { addressOf, findParent } from '@willowforms/core/internal'
 import { FormRenderer, focusFirstError } from '@willowforms/renderer'
 import type { ActionDispatch, RendererKit } from '@willowforms/renderer'
 
@@ -64,10 +63,10 @@ export interface CanvasProps {
   drag: DragController
   /** A view preference, never stored in the document. */
   viewport: Viewport
-  fixedSize?: { width: number; height: number }
-  /** Language tag the canvas renders in. Omitted means the document's default. */
-  language?: string
-  nonce?: string
+  fixedSize: { width: number; height: number } | undefined
+  /** Language tag the canvas renders in. Undefined means the document's default. */
+  language: string | undefined
+  nonce: string | undefined
 }
 
 /**
@@ -439,24 +438,20 @@ export function Canvas({
     () => (
       <FormRenderer
         document={api.document}
-        kit={rendererKit}
+        rendererKit={rendererKit}
         data={data}
         errors={errors}
         revealHidden={editing}
-        {...(context ? { context } : {})}
-        {...(preview && current !== undefined
-          ? {
-              navigation: {
-                path: 'step',
-                onNavigate: setStep,
-              },
-            }
-          : {})}
+        context={context}
+        navigation={
+          preview && current !== undefined ? { path: 'step', onNavigate: setStep } : undefined
+        }
         onChange={onChange}
-        {...(preview ? { onEffects, onActionError } : {})}
-        {...(language ? { language } : {})}
+        onEffects={preview ? onEffects : undefined}
+        onActionError={preview ? onActionError : undefined}
+        language={language}
         device={viewport}
-        {...(nonce === undefined ? {} : { nonce })}
+        nonce={nonce}
       />
     ),
     [

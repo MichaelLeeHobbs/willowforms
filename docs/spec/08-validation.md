@@ -298,12 +298,42 @@ A rule that silently never fires is worse than one that visibly cannot run.
 ## Server parity
 
 **Status: built**, and demonstrated by `apps/demo-server`, which is five routes over a JSON file whose
-only purpose is to prove that a form's rules are one rule set, run in both places. `document` below is a
+only purpose is to prove that a form's rules are one rule set, run in both places.
+
+### One call
+
+`prepareDocument(value, { context, evaluate, language })` is the whole gate, and what a server should use. It loads the document, refuses one this server cannot check in full, and otherwise returns a `submit` that validates every step and gives back only the answers the form asked for:
+
+```ts
+import { prepareDocument } from '@willowforms/core'
+
+const prepared = prepareDocument(stored, { context: { user: { role: session.role } } })
+if (!prepared.ok) return respond(422, prepared.refusal)
+
+const result = prepared.submit(await request.json())
+if (!result.ok) return respond(422, { errors: result.errors })
+await save(result.data)
+```
+
+| `refusal.reason`  | Also holds   | What it means                                                                            |
+| ----------------- | ------------ | ---------------------------------------------------------------------------------------- |
+| `invalid`         | `errors`     | `loadDocument` refused it                                                                |
+| `too-many-steps`  | `limit`      | It names as many steps as `contextValues` can list, so some may be missing from the list |
+| `missing-context` | `paths`      | A condition reads context the server did not pass, so a question could be skipped        |
+| `needs-evaluator` | `components` | An expression decides something here and no `evaluate` was passed                        |
+
+- Prepare the document for each request, with that respondent's context. Prepare it as well when it arrives, and refuse it then, so nobody fills in a form whose submit would be refused.
+- The context comes from the server's own session, never from the request. A `step` in it is ignored: every step is checked.
+- `submit` reads a body that is not an object as no answers, so a required question still refuses it.
+- `evaluate` must be synchronous ([09-actions.md](09-actions.md#a-sandbox-that-fits)). `submit` throws a `TypeError` for one that returns a promise, which would otherwise pass every custom rule.
+- `language` chooses whose messages the errors carry, and defaults to the document's own.
+
+The rest of this section is what that call does and why, for a host that composes the pieces itself. `document` below is a
 `loadDocument` result: a server takes stored and uploaded documents through the same boundary as any import.
 
 ### The single-scope case
 
-A form with no steps validates once, and this is the whole of it:
+A form with no steps validates once:
 
 ```ts
 import { missingContext, submittedData, validateForm } from '@willowforms/core'

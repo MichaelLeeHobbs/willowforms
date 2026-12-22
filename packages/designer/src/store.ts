@@ -18,10 +18,8 @@ import type { PresetId } from './presets.js'
 import { bundleFor } from './panels/translations.js'
 import {
   same,
-  childNodesOf,
   duplicateNode,
   findNode,
-  findParent,
   flatten,
   insertNode,
   instantiate,
@@ -38,9 +36,9 @@ import {
   jsonToString,
   optionEntry,
   optionValue,
-  optionItemsOf,
   optionsWithItems,
 } from '@willowforms/core'
+import { childNodesOf, findParent, optionItemsOf } from '@willowforms/core/internal'
 
 export const MAX_HISTORY = 100
 
