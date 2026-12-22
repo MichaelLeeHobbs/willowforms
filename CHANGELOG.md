@@ -100,6 +100,7 @@ These affect anyone who built from the repository before this release.
 - Removing a Repeater row keeps keyboard focus in the list, in both kits. It was lost to the page. A kit of your own can do the same with `useRowFocus` from `@willowforms/renderer`.
 - Both focus moves also work for a form drawn in a shadow root or, after Back and Next, in a frame.
 - Both kits make each row of a Repeater a group with an accessible name, such as "Guest 2", so a screen reader tells the same question in two rows apart. Nothing new is drawn. The Repeater's new Item name property (`rowName`) changes or translates it. A test that finds the list with `getByRole('group')` alone now also finds its rows.
+- A Number field or Date picker that holds an answer of another type, such as `true` or `20260304`, shows it in a text box the person can correct. It drew an empty box while the form kept, and submitted, the old answer. A kit of your own can do the same with `inputType` and `numberAnswer` from `@willowforms/renderer`.
 - A host forces the light or dark palette of an HTML kit form by setting `data-fsh-theme` on an element around it. The attribute worked only on the form's own root element, which the kit draws.
 - `@willowforms/kit-mui` supports Material UI 7 and 9 and no longer declares Material UI 6.
 - `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.

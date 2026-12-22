@@ -22,7 +22,9 @@ import {
   changed,
   fillText,
   headingLevel,
+  inputType,
   num,
+  numberAnswer,
   numberInputValue,
   requiredProps,
   str,
@@ -348,7 +350,7 @@ function NumberFieldNode({
       <input
         id={id}
         className="fsh-input"
-        type="number"
+        type={inputType('number', value)}
         // The browser's default of 1 calls every decimal invalid.
         step="any"
         disabled={bool(props['disabled'])}
@@ -357,9 +359,7 @@ function NumberFieldNode({
         {...requiredProps(required)}
         aria-describedby={id + '-message'}
         onBlur={() => events?.onBlur?.()}
-        onChange={(e) =>
-          changed(onChange, events, e.target.value === '' ? null : Number(e.target.value))
-        }
+        onChange={(e) => changed(onChange, events, numberAnswer(e.target.value))}
       />
     </Field>
   )
@@ -821,7 +821,7 @@ function DatePickerNode({
     >
       <input
         id={id}
-        type="date"
+        type={inputType('date', value)}
         {...autofillProps(props['autocomplete'])}
         className="fsh-input"
         min={str(props['min']) || undefined}

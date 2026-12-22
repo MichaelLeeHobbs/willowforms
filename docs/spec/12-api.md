@@ -523,10 +523,10 @@ down.
 
 ### `@willowforms/renderer`
 
-| For              | Names                                                                                                                                                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rendering a form | `FormRenderer`, `FormRendererProps`, `FormNavigation`, `ActionDispatch`, `ShownErrors`, `focusFirstError`                                                                                                                                                                                |
-| Writing a kit    | `RendererKit`, `NodeRenderer`, `NodeRendererProps`, `NodeAttributes`, `NodeEventHandlers`, `NodeNavigation`, `FormDensity`, `HeadingLevel`, `RowFocus`, `autofillProps`, `bool`, `changed`, `fillText`, `headingLevel`, `num`, `numberInputValue`, `requiredProps`, `str`, `useRowFocus` |
+| For              | Names                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rendering a form | `FormRenderer`, `FormRendererProps`, `FormNavigation`, `ActionDispatch`, `ShownErrors`, `focusFirstError`                                                                                                                                                                                                             |
+| Writing a kit    | `RendererKit`, `NodeRenderer`, `NodeRendererProps`, `NodeAttributes`, `NodeEventHandlers`, `NodeNavigation`, `FormDensity`, `HeadingLevel`, `RowFocus`, `autofillProps`, `bool`, `changed`, `fillText`, `headingLevel`, `inputType`, `num`, `numberAnswer`, `numberInputValue`, `requiredProps`, `str`, `useRowFocus` |
 
 ### `@willowforms/designer`
 
