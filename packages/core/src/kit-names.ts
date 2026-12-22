@@ -39,25 +39,25 @@ function renameKit(kit: Kit, rename: Rename): ComponentDef[] {
   const renamed = <T extends Named>(
     named: T,
     own: string,
-    names: (nameOf: NameOf) => Partial<T>,
+    names: (nameFor: NameOf) => Partial<T>,
   ): T => {
     const left = new Map<string, string>()
-    const nameOf: NameOf = (key, text) => {
+    const nameFor: NameOf = (key, text) => {
       const given = rename({ key, ownKey: own + key, text })
       if (given !== undefined) return given
       if (text !== undefined) left.set(text, nameLanguage(kit, named, text) ?? 'en')
       return text
     }
-    return { ...named, ...names(nameOf), [LEFT_IN]: left }
+    return { ...named, ...names(nameFor), [LEFT_IN]: left }
   }
 
   const renamedProp = (schema: PropSchema, own: string): PropSchema =>
-    renamed(schema, own, (nameOf) => {
-      const label = nameOf('property.' + schema.name, schema.label)
-      const hint = nameOf('hint.' + schema.name, schema.hint)
+    renamed(schema, own, (nameFor) => {
+      const label = nameFor('property.' + schema.name, schema.label)
+      const hint = nameFor('hint.' + schema.name, schema.hint)
       const options = schema.options?.map((option) =>
-        renamed(option, own, (nameOfOption) => ({
-          label: nameOfOption('option.' + schema.name + '.' + valueKey(option), option.label),
+        renamed(option, own, (nameForOption) => ({
+          label: nameForOption('option.' + schema.name + '.' + valueKey(option), option.label),
         })),
       )
       return { label, ...(hint !== undefined && { hint }), ...(options && { options }) }
@@ -83,8 +83,8 @@ function renameKit(kit: Kit, rename: Rename): ComponentDef[] {
   }
 
   return [...indexKit(kit).values()].map((def) =>
-    renamed(def, '', (nameOf) => ({
-      label: nameOf('component.' + def.type, def.label),
+    renamed(def, '', (nameFor) => ({
+      label: nameFor('component.' + def.type, def.label),
       props: def.props.map((schema) => renamedProp(schema, def.type + '.')),
       ...startingText(def),
     })),

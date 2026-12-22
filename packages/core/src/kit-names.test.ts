@@ -116,12 +116,19 @@ describe('withKitNames', () => {
   it('changes nothing else, and leaves the kit it was given alone', () => {
     const before = JSON.stringify(kit)
     const same = withKitNames(kit, { language: 'en', names: kitNames(kit) })
-    expect(JSON.stringify(same)).toBe(JSON.stringify({ ...kit, language: 'en' }))
+    const components = kit.components.map((def) => ({
+      ...def,
+      initialProps: { label: 'Untitled' },
+    }))
+    expect(JSON.stringify(same)).toBe(JSON.stringify({ ...kit, components, language: 'en' }))
     expect(JSON.stringify(kit)).toBe(before)
   })
 
   it('keeps a function a definition holds', () => {
-    const defaultRenderWhen = () => ({ kind: 'static' as const, value: true })
+    const defaultRenderWhen: ComponentDef['defaultRenderWhen'] = () => ({
+      kind: 'static',
+      value: true,
+    })
     const components = [{ ...of(kit, 'Rating'), defaultRenderWhen }]
     const translated = withKitNames({ ...kit, components }, { language: 'de', names: {} })
     expect(of(translated, 'Rating').defaultRenderWhen).toBe(defaultRenderWhen)
@@ -130,7 +137,7 @@ describe('withKitNames', () => {
   it('KIT-CUST-20: starts a new component with the text the table gives', () => {
     const translated = german({ 'Question.text.label': 'Ohne Titel' })
     const { root } = createDocument('Form', 'form')
-    const text = (type: string) => instantiate(of(translated, type), root)!.props['label']
+    const text = (type: string): unknown => instantiate(of(translated, type), root)!.props['label']
     expect(text('Question')).toEqual({ kind: 'static', value: 'Ohne Titel' })
     expect(text('Rating')).toEqual({ kind: 'static', value: 'Untitled' })
     expect(of(translated, 'Rating')).not.toHaveProperty('initialProps')
