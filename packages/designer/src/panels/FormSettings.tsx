@@ -3,7 +3,8 @@
 import { useContext, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { nameOf, spokenNames } from '../language.js'
-import { indexKit, isRecord, keyProblem, languageTag, languagesOf, prop } from '@willowforms/core'
+import { indexKit, isRecord, languageTag, languagesOf, prop } from '@willowforms/core'
+import { whyKeyRefused } from '@willowforms/core/internal'
 import type { CodeAction, Kit, Language } from '@willowforms/core'
 
 import { useAnnouncement } from '../announce.js'
@@ -11,7 +12,8 @@ import type { DesignerApi } from '../store.js'
 import { ParamsInput } from './ParamsInput.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
-import { word } from '../words/words.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { word, wordOf } from '../words/words.js'
 
 export interface FormSettingsProps {
   api: DesignerApi
@@ -38,7 +40,7 @@ function CodeActionEditor({
           <RemoveButton label={word('action.remove', { action: action.name })} onClick={onRemove} />
         </div>
         <label>
-          Body
+          <Say word={word('codeAction.body')} />
           <textarea
             className="fs-code__area"
             rows={6}
@@ -49,7 +51,9 @@ function CodeActionEditor({
           />
         </label>
         {readOnly && <ReadOnlyNote id={paramsId + '-body-note'} what="code" />}
-        <label htmlFor={paramsId}>Default parameters</label>
+        <label htmlFor={paramsId}>
+          <Say word={word('codeAction.parameters')} />
+        </label>
         <ParamsInput
           id={paramsId}
           params={action.params}
@@ -61,6 +65,7 @@ function CodeActionEditor({
 }
 
 export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
+  const { attrs, say } = useWording()
   const idBase = useId()
   const { document } = api
   const supportsDensity =
@@ -86,13 +91,13 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
 
   const addAction = (): void => {
     const nextName = actionName.trim()
-    const problem = keyProblem(nextName)
+    const problem = whyKeyRefused(nextName)
     if (problem) {
-      setActionError(problem)
+      setActionError(wordOf(problem))
       return
     }
     if (Object.hasOwn(actions, nextName)) {
-      setActionError(`${nextName} already exists.`)
+      setActionError(word('codeAction.exists', { action: nextName }))
       return
     }
     api.setCodeActions({ ...actions, [nextName]: { name: nextName, body: '', params: {} } })
@@ -106,9 +111,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
     const parsed = /^([A-Za-z]{2,3})(?:-([A-Za-z]{2}|\d{3}))?$/.exec(raw)
     if (!parsed) {
       setError(
-        raw.split('-').length > 2
-          ? 'A script subtag such as zh-Hans-CN is not supported yet. Use zh or zh-CN.'
-          : 'Enter a language code, such as fr or pt-BR.',
+        word(raw.split('-').length > 2 ? 'language.scriptUnsupported' : 'language.codeNeeded'),
       )
       return
     }
@@ -124,7 +127,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
     }
     const tag = languageTag(language)
     if (languages.some((l) => languageTag(l).toLowerCase() === tag.toLowerCase())) {
-      setError(tag + ' is already in the list.')
+      setError(word('language.exists', { language: tag }))
       return
     }
 
@@ -142,7 +145,9 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
   return (
     <div className="fs-form-settings">
       <div className="fs-prop-row">
-        <label htmlFor={idBase + '-fs-form-name'}>Form name</label>
+        <label htmlFor={idBase + '-fs-form-name'}>
+          <Say word={word('form.name')} />
+        </label>
         <input
           id={idBase + '-fs-form-name'}
           type="text"
@@ -154,7 +159,9 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
 
       {supportsDensity && (
         <div className="fs-prop-row">
-          <label htmlFor={idBase + '-fs-form-density'}>Form density</label>
+          <label htmlFor={idBase + '-fs-form-density'}>
+            <Say word={word('form.density')} />
+          </label>
           <select
             id={idBase + '-fs-form-density'}
             value={density}
@@ -168,15 +175,16 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                 )
             }}
           >
-            <option value="inherit">Set by the website</option>
-            <option value="comfortable">Comfortable</option>
-            <option value="compact">Compact</option>
+            <WordOption value="inherit" word={word('form.densityInherited')} />
+            <WordOption value="comfortable" word={word('form.densityComfortable')} />
+            <WordOption value="compact" word={word('form.densityCompact')} />
           </select>
         </div>
       )}
 
       <h3 className="fs-rules__heading">
-        Languages <span className="fs-rules__count">{languages.length}</span>
+        <Say word={word('language.heading')} />{' '}
+        <span className="fs-rules__count">{languages.length}</span>
       </h3>
 
       <ul className="fs-languages" data-fs-removes="">
@@ -203,15 +211,17 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                   <input
                     type="radio"
                     name={idBase + '-fs-default-language'}
+                    aria-label={say(word('language.defaultNamed', { language: spoken }))}
                     checked={isDefault}
                     onChange={() => api.setLanguages(languages, tag)}
                   />
-                  Default <span className="fs-visually-hidden">language, {spoken}</span>
+                  <Say word={word('language.default')} />
                 </label>
 
                 <label>
                   <input
                     type="checkbox"
+                    aria-label={say(word('language.rightToLeftNamed', { language: spoken }))}
                     checked={language.bidi === 'rtl'}
 
                     onChange={(e) =>
@@ -222,7 +232,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
                       )
                     }
                   />
-                  Right to left<span className="fs-visually-hidden">, {spoken}</span>
+                  <Say word={word('language.rightToLeft')} />
                 </label>
 
                 <RemoveButton
@@ -242,10 +252,13 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
 
       <div className="fs-languages__add">
         <div className="fs-prop-row">
-          <label htmlFor={idBase + '-fs-language-code'}>Code</label>
+          <label htmlFor={idBase + '-fs-language-code'}>
+            <Say word={word('language.code')} />
+          </label>
           <input
             id={idBase + '-fs-language-code'}
             type="text"
+            // eslint-disable-next-line words/no-restricted-syntax -- a language code, the same in every language.
             placeholder="fr"
             value={code}
             // `role="alert"` is read out when it appears; the description lets a
@@ -267,17 +280,19 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
           />
         </div>
         <div className="fs-prop-row">
-          <label htmlFor={idBase + '-fs-language-name'}>Name</label>
+          <label htmlFor={idBase + '-fs-language-name'}>
+            <Say word={word('language.name')} />
+          </label>
           <input
             id={idBase + '-fs-language-name'}
             type="text"
-            placeholder="French"
+            {...(name === '' ? attrs({ placeholder: word('language.namePlaceholder') }) : {})}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
         <button type="button" onClick={add}>
-          Add language
+          <Say word={word('language.add')} />
         </button>
         {error !== '' && (
           <p id={idBase + '-fs-language-error'} className="fs-languages__error" role="alert">
@@ -287,11 +302,11 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
       </div>
 
       <h3 className="fs-rules__heading">
-        Code actions <span className="fs-rules__count">{Object.keys(actions).length}</span>
+        <Say word={word('codeAction.heading')} />{' '}
+        <span className="fs-rules__count">{Object.keys(actions).length}</span>
       </h3>
       <p className="fs-rules__note">
-        WillowForms stores this source but never runs it. The website that shows the form must
-        supply a sandboxed evaluator to run it.
+        <Say word={word('codeAction.hint')} />
       </p>
       <div data-fs-removes="">
         {Object.keys(actions).length > 0 && (
@@ -318,8 +333,10 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         <div className="fs-rules__add">
           <input
             type="text"
-            aria-label="New code action name"
-            placeholder="actionName"
+            {...attrs({
+              'aria-label': word('codeAction.newName'),
+              placeholder: word('codeAction.namePlaceholder'),
+            })}
             value={actionName}
             aria-invalid={actionError ? true : undefined}
             {...(actionError ? { 'aria-describedby': idBase + '-fs-action-error' } : {})}
@@ -334,7 +351,7 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
             }}
           />
           <button type="button" onClick={addAction}>
-            Add action
+            <Say word={word('codeAction.add')} />
           </button>
         </div>
       </div>

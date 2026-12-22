@@ -29,7 +29,7 @@ export interface Word {
 }
 
 /** A value that is itself interface text is passed as a `Word`, so that it is translated and marked. */
-type Fill = string | number | Word | Listed | Place
+export type Fill = string | number | Word | Listed | Place
 
 /** Several names, joined as the language joins a list. `plain` leaves out its "and". */
 interface Listed {

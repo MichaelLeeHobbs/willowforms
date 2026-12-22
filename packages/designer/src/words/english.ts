@@ -42,9 +42,6 @@ export const ENGLISH = {
 
   'message.dismiss': 'Dismiss',
 
-  'action.remove': 'Remove {action}',
-  'language.remove': 'Remove {language}',
-
   'pane.structure': 'Components and structure',
   'pane.properties': 'Component properties',
   'pane.show': 'Show {pane}',
@@ -401,6 +398,239 @@ export const ENGLISH = {
     'Every answer that is not empty fails this rule, because its value cannot be read. Remove it and add it again.',
   'rule.valueUnreadableGuarded':
     'Every answer that is not empty fails this rule while it applies, because its value cannot be read. Remove it and add it again.',
+
+  'action.noSelection': 'Select a component to wire its actions.',
+  'action.noEvents': 'This component does not raise events.',
+  'action.hint':
+    'Choose what happens on each event. The website that shows the form carries the actions out, and must supply a sandboxed evaluator to run code actions.',
+  // {event} is the event's name in code, such as onClick.
+  'action.choose': 'Action for {event}',
+  'action.none': 'Choose an action…',
+  'action.builtIn': 'Built-ins',
+  'action.code': 'Code actions',
+  'action.add': 'Add',
+  'action.onEvent': '{action} on {event}',
+  // {action} is the entry above, or the name of a code action.
+  'action.moveUp': 'Move up {action}',
+  'action.moveDown': 'Move down {action}',
+  'action.remove': 'Remove {action}',
+  'action.advanced': 'Advanced parameters',
+  'action.parameters': 'Parameters',
+  'actionName.setValue': 'Set field value',
+  'actionName.clearValue': 'Clear field value',
+  // Moves the keyboard focus to a component.
+  'actionName.focus': 'Focus component',
+  // Has a screen reader say something.
+  'actionName.announce': 'Announce message',
+  'actionName.setContext': 'Set website value',
+  'actionName.validate': 'Validate form',
+  'actionName.emit': 'Emit event',
+  // The actions after it do not run.
+  'actionName.halt': 'Stop actions',
+  'parameters.notJson': 'Parameters must be valid JSON.',
+  'parameters.notObject': 'Parameters must be a JSON object.',
+
+  'targetField.label': 'Target field',
+  'targetField.none': 'Choose a field…',
+  'targetField.unavailable': 'Unavailable field — {field}',
+  'targetField.locked':
+    'Another target would clear the value, which is JSON, and editing that is turned off here.',
+  'targetField.row': 'Row number',
+  // For a row inside a row: 1 is the outer one.
+  'targetField.rowAtLevel': 'Row number (level {number})',
+  'targetField.rowHint':
+    'Targets a specific row, counted from 1. The website that shows the form decides how to handle a row that does not exist.',
+  'targetField.noFields': 'Add a field to the form to choose a target.',
+  'targetComponent.label': 'Component to focus',
+  'targetComponent.none': 'Choose a component…',
+  'targetComponent.unavailable': 'Unavailable component — {component}',
+  'announcement.message': 'Message',
+  'websiteValue.name': 'Website value name',
+  'websiteValue.hint': 'The website that shows the form decides which names exist.',
+  'validation.scope': 'Validation scope (optional)',
+  'customEvent.name': 'Event name',
+  // The data that goes with the event.
+  'customEvent.payloadHeading': 'Event payload (optional)',
+  // Why the actions after it do not run.
+  'stop.reason': 'Reason (optional)',
+
+  // The value an action sets, and the one it sends with an event.
+  'actionValue.value': 'Value',
+  'actionValue.valueType': 'Value type',
+  'actionValue.clearValue': 'Clear value',
+  'actionValue.payload': 'Payload',
+  'actionValue.payloadType': 'Payload type',
+  'actionValue.clearPayload': 'Clear payload',
+  // {value} is one of the names above, for a box that takes JSON.
+  'actionValue.asJson': '{value} (JSON)',
+  'actionValue.none': 'No value',
+  'actionValue.current': 'Current value: {value}',
+  'actionValue.jsonOff':
+    'A list or object is entered as JSON, and editing that is turned off here.',
+  'actionValue.jsonOffWithValue':
+    'Current value: {value}. A list or object is entered as JSON, and editing that is turned off here.',
+  'actionValue.notNumber': 'Enter a valid number.',
+  'actionValue.notWhole': 'Enter a whole number.',
+  'actionValue.tooSmall': 'Enter a valid number of at least {limit}.',
+  'actionValue.tooLarge': 'Enter a valid number of at most {limit}.',
+  'actionValue.notJsonList': 'Enter a valid JSON list.',
+  'actionValue.notJsonObject': 'Enter a valid JSON object.',
+  // The text is JSON, but of another kind.
+  'actionValue.notList': 'Enter a JSON list.',
+  'actionValue.notObject': 'Enter a JSON object.',
+
+  'form.name': 'Form name',
+  // How closely the form's parts are set.
+  'form.density': 'Form density',
+  'form.densityInherited': 'Set by the website',
+  'form.densityComfortable': 'Comfortable',
+  'form.densityCompact': 'Compact',
+  'language.heading': 'Languages',
+  // The visible name of the choice below it, which must begin with the same words.
+  'language.default': 'Default',
+  'language.defaultNamed': 'Default language, {language}',
+  'language.rightToLeft': 'Right to left',
+  'language.rightToLeftNamed': 'Right to left, {language}',
+  'language.remove': 'Remove {language}',
+  'language.code': 'Code',
+  'language.name': 'Name',
+  'language.namePlaceholder': 'French',
+  'language.add': 'Add language',
+  'language.codeNeeded': 'Enter a language code, such as fr or pt-BR.',
+  'language.scriptUnsupported':
+    'A script subtag such as zh-Hans-CN is not supported yet. Use zh or zh-CN.',
+  'language.exists': '{language} is already in the list.',
+  'codeAction.heading': 'Code actions',
+  'codeAction.hint':
+    'WillowForms stores this source but never runs it. The website that shows the form must supply a sandboxed evaluator to run it.',
+  // The code itself.
+  'codeAction.body': 'Body',
+  'codeAction.parameters': 'Default parameters',
+  'codeAction.newName': 'New code action name',
+  // An example of a name, which holds only letters, numbers and underscores.
+  'codeAction.namePlaceholder': 'actionName',
+  'codeAction.add': 'Add action',
+  'codeAction.exists': '{action} already exists.',
+
+  'style.noSelection': 'Select a component to style it.',
+  // A heading over the settings that this kind of component has of its own.
+  'style.fromComponent': 'From this component',
+  'style.backgroundImage': 'Background image',
+  'style.appearance': 'Appearance',
+  'style.appliesTo': 'Applies to',
+  'style.everyWidth': 'Every width',
+  'style.desktopOnly': 'Desktop only',
+  'style.tabletOnly': 'Tablet only',
+  'style.mobileOnly': 'Mobile only',
+  'style.everyWidthHint':
+    'The base layer, applied at every width. A device overrides it at its own.',
+  'style.deviceHint': 'Overrides the base layer at this width. The canvas is showing it.',
+  // The setting has no value of its own.
+  'style.default': 'Default',
+  'style.custom': 'Custom',
+  'style.other': 'Other: {value}',
+  // Two CSS values: which applies depends on the direction the form's language is read in.
+  'style.either': '{first} or {second}',
+  'style.unit': '{property} unit',
+  'style.notSize': 'Enter a valid size.',
+  'style.notColor': 'Enter a color name or choose a color.',
+  // Opens a color picker. In English {property} is in lower case, because it is inside a sentence.
+  'style.chooseColor': 'Choose {property}',
+  // What is set is CSS that the control above cannot show.
+  'customStyle.value': 'Custom: {value}.',
+  'customStyle.valueAdvanced': 'Custom: {value}. Edit in Advanced CSS.',
+  'customStyle.another': 'Custom: {value}. Choose another to replace it.',
+  'customStyle.anotherAdvanced': 'Custom: {value}. Edit in Advanced CSS or choose another.',
+  'customStyle.size': 'Custom: {value}. Enter a size to replace it.',
+  'customStyle.sizeAdvanced': 'Custom: {value}. Edit in Advanced CSS or enter a size.',
+  'customStyle.color': 'Custom: {value}. Enter a color to replace it.',
+  'customStyle.colorAdvanced': 'Custom: {value}. Edit in Advanced CSS or enter a color.',
+  'textAlign.label': 'Text alignment',
+  'textAlign.left': 'Left',
+  'textAlign.center': 'Center',
+  'textAlign.right': 'Right',
+  'textFormat.label': 'Text formatting',
+  'textFormat.bold': 'Bold',
+  'textFormat.italic': 'Italic',
+  'textFormat.underline': 'Underline',
+  'textFormat.strikethrough': 'Strikethrough',
+  'font.label': 'Font family',
+  'font.default': 'Default font',
+  'font.system': 'System UI',
+  'font.sansSerif': 'Sans serif',
+  'font.serif': 'Serif',
+  'font.monospace': 'Monospace',
+  'font.custom': 'Custom — {font}',
+  'style.textSize': 'Text size',
+  'style.textColor': 'Text color',
+  'style.width': 'Component width',
+  'style.alignmentHint':
+    "Alignment positions text inside the component. Use the parent layout's alignment to position whole components.",
+  'spacing.heading': 'Spacing',
+  // The space between a component's edge and what it holds.
+  'spacing.inside': 'Inside spacing',
+  'spacing.insideTop': 'Inside top',
+  'spacing.insideRight': 'Inside right',
+  'spacing.insideBottom': 'Inside bottom',
+  'spacing.insideLeft': 'Inside left',
+  // The space between a component and its neighbours.
+  'spacing.outside': 'Outside spacing',
+  'spacing.outsideTop': 'Outside top',
+  'spacing.outsideRight': 'Outside right',
+  'spacing.outsideBottom': 'Outside bottom',
+  'spacing.outsideLeft': 'Outside left',
+  'spacing.top': 'Top',
+  'spacing.right': 'Right',
+  'spacing.bottom': 'Bottom',
+  'spacing.left': 'Left',
+  'style.backgroundAndBorder': 'Background and border',
+  'style.backgroundColor': 'Background color',
+  'border.thickness': 'Border thickness',
+  'border.style': 'Border appearance',
+  'border.styleNone': 'None',
+  'border.styleSolid': 'Solid',
+  'border.styleDashed': 'Dashed',
+  'border.styleDotted': 'Dotted',
+  'border.styleDouble': 'Double',
+  'border.color': 'Border color',
+  'border.rounding': 'Corner rounding',
+  // Where the four sides, or the four corners, differ: top 4px.
+  'border.sideValue': '{side} {value}',
+  'border.top': 'top',
+  'border.right': 'right',
+  'border.bottom': 'bottom',
+  'border.left': 'left',
+  'border.topLeft': 'top left',
+  'border.topRight': 'top right',
+  'border.bottomRight': 'bottom right',
+  'border.bottomLeft': 'bottom left',
+
+  'css.heading': 'Advanced CSS',
+  'css.padding': 'Padding',
+  'css.margin': 'Margin',
+  'css.align': 'Align',
+  'css.width': 'Width',
+  'css.background': 'Background',
+  'css.border': 'Border',
+  'css.radius': 'Radius',
+  // Examples of what to type, so all but the word "or" is CSS.
+  'css.paddingExample': '8px, or 8px 16px',
+  'css.marginExample': '0, or 8px auto',
+  'css.text': 'CSS',
+  'css.hint': 'Declarations only, applied to this component. Selectors cannot reach inside it.',
+  'css.unclosedInAdvanced': 'Close the quotes and brackets in Advanced CSS first.',
+  'css.unclosedBelow': 'Close the quotes and brackets in the CSS below first.',
+  'css.unclosed':
+    'This component’s styling has an unclosed quote or bracket, so nothing can be added to it.',
+  'css.valueRefused':
+    'That value cannot be written as CSS: one value may not contain ; or !, and styling may not contain braces, <, @, backslashes, the comment markers /* and */, a line break inside quotes, unclosed quotes or brackets, view-transition-name, or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().',
+  'css.textRefused':
+    'Declarations only, and this will not be applied: styling may not contain braces, <, @, backslashes, the comment markers /* and */, a line break inside quotes, unclosed quotes or brackets, view-transition-name, or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().',
+  'css.notApplied':
+    'None of this styling is applied: styling may not contain braces, <, @, backslashes, the comment markers /* and */, a line break inside quotes, unclosed quotes or brackets, view-transition-name, or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().',
+  // {names} is a list of CSS property names.
+  'css.notAppliedBecause':
+    'None of this styling is applied because of {names}: styling may not contain braces, <, @, backslashes, the comment markers /* and */, a line break inside quotes, unclosed quotes or brackets, view-transition-name, or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().',
 
   // The pictures a component can show, in a list to choose from.
   'icon.none': '(none)',

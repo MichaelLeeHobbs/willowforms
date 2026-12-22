@@ -9,29 +9,39 @@ import {
 } from '@willowforms/core/internal'
 import type { Device, Kit } from '@willowforms/core'
 
-import type { DesignerApi, RenameResult } from '../store.js'
+import type { DesignerApi } from '../store.js'
 import { DraftInput } from './DraftInput.js'
+import type { DraftResult } from './DraftInput.js'
 import { PropRows } from './Properties.js'
 import { RawEditing } from './rawEditing.js'
 import { FriendlyStyle } from './FriendlyStyle.js'
 import { kitLanguage } from '../language.js'
-import { useWording } from '../words/Say.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 
-const CONTROLS: { name: string; label: string; placeholder: string }[] = [
-  { name: 'padding', label: 'Padding', placeholder: '8px, or 8px 16px' },
-  { name: 'margin', label: 'Margin', placeholder: '0, or 8px auto' },
-  { name: 'text-align', label: 'Align', placeholder: 'start, center, end' },
-  { name: 'width', label: 'Width', placeholder: '100%, 320px' },
-  { name: 'background', label: 'Background', placeholder: 'var(--brand), #eee' },
-  { name: 'border', label: 'Border', placeholder: '1px solid #ccc' },
-  { name: 'border-radius', label: 'Radius', placeholder: '6px' },
+interface Control {
+  name: string
+  label: Word
+  /** CSS as it is, or words around it. */
+  example: string | Word
+}
+
+const CONTROLS: Control[] = [
+  { name: 'padding', label: word('css.padding'), example: word('css.paddingExample') },
+  { name: 'margin', label: word('css.margin'), example: word('css.marginExample') },
+  { name: 'text-align', label: word('css.align'), example: 'start, center, end' },
+  { name: 'width', label: word('css.width'), example: '100%, 320px' },
+  { name: 'background', label: word('css.background'), example: 'var(--brand), #eee' },
+  { name: 'border', label: word('css.border'), example: '1px solid #ccc' },
+  { name: 'border-radius', label: word('css.radius'), example: '6px' },
 ]
 
-const DEVICE_LABEL: Record<Device, string> = {
-  any: 'Every width',
-  desktop: 'Desktop only',
-  tablet: 'Tablet only',
-  mobile: 'Mobile only',
+const DEVICE_LABEL: Record<Device, Word> = {
+  any: word('style.everyWidth'),
+  desktop: word('style.desktopOnly'),
+  tablet: word('style.tabletOnly'),
+  mobile: word('style.mobileOnly'),
 }
 
 export interface StyleTabProps {
@@ -51,7 +61,9 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
   if (!node) {
     return (
       <section className="fs-style">
-        <p className="fs-empty">Select a component to style it.</p>
+        <p className="fs-empty">
+          <Say word={word('style.noSelection')} />
+        </p>
       </section>
     )
   }
@@ -72,7 +84,9 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
     <section className="fs-style">
       {componentProps.length > 0 && (
         <>
-          <h2 className="fs-style__heading">From this component</h2>
+          <h2 className="fs-style__heading">
+            <Say word={word('style.fromComponent')} />
+          </h2>
           <PropRows
             api={api}
             node={node}
@@ -86,7 +100,9 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
 
       {backgroundProps.length > 0 && (
         <details className="fs-style-tools__section">
-          <summary>Background image</summary>
+          <summary>
+            <Say word={word('style.backgroundImage')} />
+          </summary>
           <PropRows
             api={api}
             node={node}
@@ -97,10 +113,14 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
           />
         </details>
       )}
-      <h2 className="fs-style__heading">Appearance</h2>
+      <h2 className="fs-style__heading">
+        <Say word={word('style.appearance')} />
+      </h2>
 
       <div className="fs-prop-row">
-        <label htmlFor={idBase + '-fs-style-device'}>Applies to</label>
+        <label htmlFor={idBase + '-fs-style-device'}>
+          <Say word={word('style.appliesTo')} />
+        </label>
         <div className="fs-prop-row__control">
           <select
             id={idBase + '-fs-style-device'}
@@ -108,16 +128,12 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
             onChange={(e) => onDevice(e.target.value as Device)}
           >
             {(['any', 'desktop', 'tablet', 'mobile'] as const).map((name) => (
-              <option key={name} value={name}>
-                {DEVICE_LABEL[name]}
-              </option>
+              <WordOption key={name} value={name} word={DEVICE_LABEL[name]} />
             ))}
           </select>
         </div>
         <p className="fs-prop-row__hint">
-          {device === 'any'
-            ? 'The base layer, applied at every width. A device overrides it at its own.'
-            : 'Overrides the base layer at this width. The canvas is showing it.'}
+          <Say word={word(device === 'any' ? 'style.everyWidthHint' : 'style.deviceHint')} />
         </p>
       </div>
 
@@ -129,7 +145,9 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
       />
       {rawEditing && (
         <details className="fs-style-tools__section">
-          <summary>Advanced CSS</summary>
+          <summary>
+            <Say word={word('css.heading')} />
+          </summary>
           {CONTROLS.map((control) => (
             <DeclarationField
               key={node.key + ':' + device + ':' + control.name}
@@ -137,14 +155,12 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
               value={readDeclaration(text, control.name)}
               onCommit={(draft) => {
                 const next = draft.trim()
-                if (next && !safeStyleValue(next)) return { ok: false, reason: REFUSED_VALUE }
+                if (next && !safeStyleValue(next))
+                  return { ok: false, reason: word('css.valueRefused') }
                 const written = setDeclaration(text, control.name, next)
                 // Clearing can uncover an earlier fallback, which is what it is for.
                 if (next && readDeclaration(written, control.name) !== next)
-                  return {
-                    ok: false,
-                    reason: 'Close the quotes and brackets in the CSS below first.',
-                  }
+                  return { ok: false, reason: word('css.unclosedBelow') }
                 api.setNodeCss(node.key, device, written)
                 return { ok: true }
               }}
@@ -162,21 +178,14 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
   )
 }
 
-// Names everything `safeDeclarations` refuses (docs/spec/06-inspector.md, CONF-STYLE-14).
-const REFUSED_TEXT =
-  'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
-  'a line break inside quotes, unclosed quotes or brackets, view-transition-name, ' +
-  'or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().'
-
-const REFUSED_VALUE =
-  'That value cannot be written as CSS: one value may not contain ; or !, and ' + REFUSED_TEXT
-
 /** Names the stored declarations that are refused, where the text splits into any. */
-function refusedNames(css: string): string {
+function whyNotApplied(css: string): Word {
   const names = parseDeclarations(css)
     .filter(([name, value]) => !safeDeclarations(name + ': ' + value))
     .map(([name]) => name)
-  return names.length > 0 ? ' because of ' + [...new Set(names)].join(', ') : ''
+  return names.length > 0
+    ? word('css.notAppliedBecause', { names: { allOf: [...new Set(names)], plain: true } })
+    : word('css.notApplied')
 }
 
 const canWrite = (css: string): boolean => css.trim() === '' || safeDeclarations(css) !== undefined
@@ -186,19 +195,22 @@ function DeclarationField({
   value,
   onCommit,
 }: {
-  control: { name: string; label: string; placeholder: string }
+  control: Control
   value: string
 
-  onCommit: (draft: string) => RenameResult
+  onCommit: (draft: string) => DraftResult
 }): ReactNode {
+  const { say } = useWording()
   const idBase = useId()
 
   return (
     <div className="fs-prop-row">
-      <label htmlFor={idBase + '-fs-style-' + control.name}>{control.label}</label>
+      <label htmlFor={idBase + '-fs-style-' + control.name}>
+        <Say word={control.label} />
+      </label>
       <DraftInput
         id={idBase + '-fs-style-' + control.name}
-        placeholder={control.placeholder}
+        placeholder={say(control.example)}
         value={value}
         keepRefused
         onCommit={onCommit}
@@ -218,23 +230,22 @@ function RawCss({
 
   return (
     <div className="fs-prop-row">
-      <label htmlFor={idBase + '-fs-style-raw'}>CSS</label>
+      <label htmlFor={idBase + '-fs-style-raw'}>
+        <Say word={word('css.text')} />
+      </label>
       <div className="fs-prop-row__control">
         <DraftInput
           id={idBase + '-fs-style-raw'}
           className="fs-code__area"
           rows={5}
           spellCheck={false}
+          // eslint-disable-next-line words/no-restricted-syntax -- CSS, the same in every language.
           placeholder="padding: 8px;&#10;color: var(--brand);"
           hintId={idBase + '-fs-style-raw-hint'}
           keepRefused
           value={value}
           onCommit={(draft) => {
-            if (!canWrite(draft))
-              return {
-                ok: false,
-                reason: 'Declarations only, and this will not be applied: ' + REFUSED_TEXT,
-              }
+            if (!canWrite(draft)) return { ok: false, reason: word('css.textRefused') }
             onCommit(draft)
             return { ok: true }
           }}
@@ -244,9 +255,7 @@ function RawCss({
         id={idBase + '-fs-style-raw-hint'}
         className={'fs-prop-row__hint' + (canWrite(value) ? '' : ' is-error')}
       >
-        {canWrite(value)
-          ? 'Declarations only, applied to this component. Selectors cannot reach inside it.'
-          : 'None of this styling is applied' + refusedNames(value) + ': ' + REFUSED_TEXT}
+        <Say word={canWrite(value) ? word('css.hint') : whyNotApplied(value)} />
       </p>
     </div>
   )

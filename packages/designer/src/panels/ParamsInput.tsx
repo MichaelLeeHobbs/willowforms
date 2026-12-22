@@ -4,21 +4,21 @@ import { isRecord } from '@willowforms/core'
 import type { JsonValue } from '@willowforms/core'
 
 import { DraftInput } from './DraftInput.js'
+import { word } from '../words/words.js'
+import type { Word } from '../words/words.js'
 import { RawEditing, ReadOnlyNote } from './rawEditing.js'
 import { paramsText } from './text.js'
 
 type Params = Record<string, JsonValue>
 
-function readParams(text: string): { params: Params } | { reason: string } {
+function readParams(text: string): { params: Params } | { reason: Word } {
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
   } catch {
-    return { reason: 'Parameters must be valid JSON.' }
+    return { reason: word('parameters.notJson') }
   }
-  return isRecord(parsed)
-    ? { params: parsed as Params }
-    : { reason: 'Parameters must be a JSON object.' }
+  return isRecord(parsed) ? { params: parsed as Params } : { reason: word('parameters.notObject') }
 }
 
 /** An action's parameters as JSON text. */

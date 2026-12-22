@@ -4,25 +4,60 @@ import { safeDeclarations, safeStyleValue } from '@willowforms/core'
 import { parseDeclarations, printDeclarations } from '@willowforms/core/internal'
 
 import { DraftInput } from './DraftInput.js'
+import type { DraftResult } from './DraftInput.js'
 import { RawEditing } from './rawEditing.js'
-import type { RenameResult } from '../store.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
+import { isEnglish, word } from '../words/words.js'
+import type { Fill, Message, Word } from '../words/words.js'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const
-const ALIGNMENTS = ['left', 'center', 'right']
+const ALIGNMENTS = ['left', 'center', 'right'] as const
+const PART_NAMES: Record<(typeof SIDES)[number] | (typeof CORNERS)[number], Word> = {
+  top: word('border.top'),
+  right: word('border.right'),
+  bottom: word('border.bottom'),
+  left: word('border.left'),
+  'top-left': word('border.topLeft'),
+  'top-right': word('border.topRight'),
+  'bottom-right': word('border.bottomRight'),
+  'bottom-left': word('border.bottomLeft'),
+}
+const SPACING = {
+  padding: {
+    label: word('spacing.inside'),
+    top: word('spacing.insideTop'),
+    right: word('spacing.insideRight'),
+    bottom: word('spacing.insideBottom'),
+    left: word('spacing.insideLeft'),
+  },
+  margin: {
+    label: word('spacing.outside'),
+    top: word('spacing.outsideTop'),
+    right: word('spacing.outsideRight'),
+    bottom: word('spacing.outsideBottom'),
+    left: word('spacing.outsideLeft'),
+  },
+}
 /** What the text formatting buttons can say of each property. */
 const FORMATS = [
   ['font-weight', /^(normal|bold|400|700)$/],
   ['font-style', /^(normal|italic)$/],
   ['text-decoration-line', /^(none|underline|line-through| )+$/],
 ] as const
-const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted', 'double']
+const BORDER_STYLES: Record<string, Word> = {
+  none: word('border.styleNone'),
+  solid: word('border.styleSolid'),
+  dashed: word('border.styleDashed'),
+  dotted: word('border.styleDotted'),
+  double: word('border.styleDouble'),
+}
 const FONTS = [
-  ['Default font', ''],
-  ['System UI', 'system-ui, sans-serif'],
-  ['Sans serif', 'sans-serif'],
-  ['Serif', 'serif'],
-  ['Monospace', 'ui-monospace, monospace'],
+  [word('font.default'), ''],
+  [word('font.system'), 'system-ui, sans-serif'],
+  [word('font.sansSerif'), 'sans-serif'],
+  [word('font.serif'), 'serif'],
+  [word('font.monospace'), 'ui-monospace, monospace'],
   ['Arial', 'Arial, sans-serif'],
   ['Verdana', 'Verdana, sans-serif'],
   ['Trebuchet MS', '"Trebuchet MS", sans-serif'],
@@ -64,6 +99,14 @@ function endsOf(name: string): (keyof Ends)[] {
   return only === 'start' || only === 'end' ? [only] : ['start', 'end']
 }
 
+/** Stands between two values where the form's language decides which applies. CSS text cannot hold it. */
+const EITHER = String.fromCharCode(0)
+
+function customText(value: string): string | Word {
+  const [first = '', second] = value.split(EITHER)
+  return second === undefined ? first : word('style.either', { first, second })
+}
+
 /** One answer for a side: both of them, when the form's language decides between two. */
 function either({ start, end }: Ends): Applied | undefined {
   if (!start || !end) return start ?? end
@@ -72,7 +115,7 @@ function either({ start, end }: Ends): Applied | undefined {
     ? start
     : {
         value: '',
-        custom: first + ' or ' + second,
+        custom: first + EITHER + second,
         logical: true,
         important: start.important || end.important,
       }
@@ -118,6 +161,7 @@ export function FriendlyStyle({
   base: string
   onChange: (text: string) => void
 }): ReactNode {
+  const { say } = useWording()
   const id = useId()
   const rawEditing = useContext(RawEditing)
   // The renderer leaves a refused base out, and an open quote in it would hide this layer.
@@ -129,26 +173,31 @@ export function FriendlyStyle({
   const customOf = (name: string): string => css(name)?.custom ?? ''
   const show = (name: string): string => read(name) || customOf(name)
   /** The value every part shares, or each part's own, such as "left 4px", when they differ. */
-  const readParts = (parts: readonly string[], suffix: string): { all: string; each: string } => {
+  const readParts = (
+    parts: readonly (keyof typeof PART_NAMES)[],
+    suffix: string,
+  ): { all: string; each: Fill } => {
     const names = parts.map((part) => `border-${part}-${suffix}`)
     if (new Set(names.map(show)).size === 1)
-      return { all: read(names[0]!), each: customOf(names[0]!) }
-    const named = names.map((name, at) =>
-      !show(name) || css(name)?.logical
-        ? show(name)
-        : parts[at]!.replace('-', ' ') + ' ' + show(name),
-    )
-    return { all: '', each: [...new Set(named)].filter(Boolean).join(', ') }
+      return { all: read(names[0]!), each: customText(customOf(names[0]!)) }
+    const named = new Map<string, string | Word>()
+    for (const [at, name] of names.entries()) {
+      const value = customText(show(name))
+      const side = PART_NAMES[parts[at]!]
+      if (css(name)?.logical) named.set(show(name), value)
+      else if (value) named.set(name, word('border.sideValue', { side, value }))
+    }
+    return { all: '', each: { allOf: [...named.values()], plain: true } }
   }
   const thickness = readParts(SIDES, 'width')
   const appearance = readParts(SIDES, 'style')
   const borderColor = readParts(SIDES, 'color')
   const rounding = readParts(CORNERS, 'radius')
   const alignment = read('text-align')
-  const otherAlignment = ALIGNMENTS.includes(alignment) ? '' : alignment
+  const otherAlignment = ALIGNMENTS.some((value) => value === alignment) ? '' : alignment
   const otherFormats = FORMATS.map(([name, known]) => (known.test(show(name)) ? '' : show(name)))
   const otherFormat = [...new Set(otherFormats)].filter(Boolean).join(', ')
-  const write = (values: Record<string, string>): RenameResult => {
+  const write = (values: Record<string, string>): DraftResult => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
       if (value) declarations.push([name, value + (css(name)?.important ? ' !important' : '')])
@@ -159,9 +208,7 @@ export function FriendlyStyle({
     if (!safe || parseDeclarations(next).length !== declarations.length)
       return {
         ok: false,
-        reason: rawEditing
-          ? 'Close the quotes and brackets in Advanced CSS first.'
-          : 'This component’s styling has an unclosed quote or bracket, so nothing can be added to it.',
+        reason: word(rawEditing ? 'css.unclosedInAdvanced' : 'css.unclosed'),
       }
     onChange(next)
     return { ok: true }
@@ -172,7 +219,9 @@ export function FriendlyStyle({
         className="fs-style-tools__group"
         aria-describedby={otherAlignment ? id + '-alignment-custom' : undefined}
       >
-        <legend>Text alignment</legend>
+        <legend>
+          <Say word={word('textAlign.label')} />
+        </legend>
         <div className="fs-style-tools__buttons">
           {ALIGNMENTS.map((value) => (
             <button
@@ -181,43 +230,47 @@ export function FriendlyStyle({
               aria-pressed={alignment === value}
               onClick={() => write({ 'text-align': value })}
             >
-              {value[0]!.toUpperCase() + value.slice(1)}
+              <Say word={word(`textAlign.${value}`)} />
             </button>
           ))}
         </div>
         {otherAlignment && (
-          <CustomValue
-            id={id + '-alignment-custom'}
-            value={otherAlignment}
-            replace="choose another"
-          />
+          <CustomValue id={id + '-alignment-custom'} value={otherAlignment} replace="another" />
         )}
       </fieldset>
       <fieldset
         className="fs-style-tools__group"
         aria-describedby={otherFormat ? id + '-format-custom' : undefined}
       >
-        <legend>Text formatting</legend>
+        <legend>
+          <Say word={word('textFormat.label')} />
+        </legend>
         <div className="fs-style-tools__buttons fs-style-tools__buttons--format">
           {(
             [
               [
-                'Bold',
+                'textFormat.bold',
                 'font-weight',
                 '700',
                 '400',
                 read('font-weight') === 'bold' || Number(read('font-weight')) >= 600,
               ],
-              ['Italic', 'font-style', 'italic', 'normal', read('font-style') === 'italic'],
               [
-                'Underline',
+                'textFormat.italic',
+                'font-style',
+                'italic',
+                'normal',
+                read('font-style') === 'italic',
+              ],
+              [
+                'textFormat.underline',
                 'text-decoration-line',
                 'underline',
                 'none',
                 read('text-decoration-line').includes('underline'),
               ],
               [
-                'Strikethrough',
+                'textFormat.strikethrough',
                 'text-decoration-line',
                 'line-through',
                 'none',
@@ -246,61 +299,71 @@ export function FriendlyStyle({
                 })
               }}
             >
-              {label}
+              <Say word={word(label)} />
             </button>
           ))}
         </div>
         {otherFormat && <CustomValue id={id + '-format-custom'} value={otherFormat} />}
       </fieldset>
       <label className="fs-style-tools__field">
-        Font family
+        <Say word={word('font.label')} />
         <select
-          aria-label="Font family"
+          aria-label={say(word('font.label'))}
           value={show('font-family')}
           onChange={(e) => write({ 'font-family': e.target.value })}
         >
           {!FONTS.some(([, value]) => value === show('font-family')) && (
-            <option value={show('font-family')}>Custom — {show('font-family')}</option>
+            <WordOption
+              value={show('font-family')}
+              word={word('font.custom', { font: show('font-family') })}
+            />
           )}
-          {FONTS.map(([label, value]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          {FONTS.map(([label, value]) =>
+            typeof label === 'string' ? (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ) : (
+              <WordOption key={value} value={value} word={label} />
+            ),
+          )}
         </select>
       </label>
       <Length
-        label="Text size"
+        label={word('style.textSize')}
         value={show('font-size')}
         onChange={(value) => write({ 'font-size': value })}
         percent
       />
       <Color
-        label="Text color"
+        label={word('style.textColor')}
         value={read('color')}
         onChange={(value) => write({ color: value })}
       />
       <Length
-        label="Component width"
+        label={word('style.width')}
         value={show('width')}
         onChange={(value) => write({ width: value })}
         percent
       />
       <p className="fs-style-tools__hint">
-        Alignment positions text inside the component. Use the parent layout&apos;s alignment to
-        position whole components.
+        <Say word={word('style.alignmentHint')} />
       </p>
       <details className="fs-style-tools__section">
-        <summary>Spacing</summary>
+        <summary>
+          <Say word={word('spacing.heading')} />
+        </summary>
         {(['padding', 'margin'] as const).map((name) => (
           <fieldset key={name} className="fs-style-tools__group">
-            <legend>{name === 'padding' ? 'Inside spacing' : 'Outside spacing'}</legend>
+            <legend>
+              <Say word={SPACING[name].label} />
+            </legend>
             <div className="fs-style-tools__sides">
               {SIDES.map((side) => (
                 <Length
                   key={side}
-                  label={side[0]!.toUpperCase() + side.slice(1)}
-                  accessibleLabel={`${name === 'padding' ? 'Inside' : 'Outside'} ${side}`}
+                  label={word(`spacing.${side}`)}
+                  accessibleLabel={SPACING[name][side]}
                   value={show(name + '-' + side)}
                   onChange={(value) => write({ [name + '-' + side]: value })}
                   negative={name === 'margin'}
@@ -312,16 +375,19 @@ export function FriendlyStyle({
         ))}
       </details>
       <details className="fs-style-tools__section">
-        <summary>Background and border</summary>
+        <summary>
+          <Say word={word('style.backgroundAndBorder')} />
+        </summary>
         <Color
-          label="Background color"
+          label={word('style.backgroundColor')}
           value={read('background-color')}
-          custom={customOf('background-color')}
+          custom={customText(customOf('background-color'))}
           onChange={(value) => write({ 'background-color': value })}
         />
         <Length
-          label="Border thickness"
-          value={thickness.all || thickness.each}
+          label={word('border.thickness')}
+          value={thickness.all}
+          custom={thickness.each}
           onChange={(value) => {
             const widths = SIDES.map((side) => `border-${side}-width`)
             const rest = parseDeclarations(text).filter(([name]) => !widths.includes(name))
@@ -342,7 +408,9 @@ export function FriendlyStyle({
           }}
         />
         <div className="fs-style-tools__field">
-          <label htmlFor={id + '-appearance'}>Border appearance</label>
+          <label htmlFor={id + '-appearance'}>
+            <Say word={word('border.style')} />
+          </label>
           <select
             id={id + '-appearance'}
             aria-describedby={appearance.each ? id + '-appearance-custom' : undefined}
@@ -353,32 +421,25 @@ export function FriendlyStyle({
               )
             }
           >
-            <option value="">Default</option>
+            <WordOption value="" word={word('style.default')} />
             {/* Disabled, because it names no style that all four sides could be given. */}
-            {appearance.each && (
-              <option value="custom" disabled>
-                Custom
-              </option>
+            {appearance.each && <WordOption value="custom" disabled word={word('style.custom')} />}
+            {appearance.all && !Object.hasOwn(BORDER_STYLES, appearance.all) && (
+              <WordOption
+                value={appearance.all}
+                word={word('style.other', { value: appearance.all })}
+              />
             )}
-            {appearance.all && !BORDER_STYLES.includes(appearance.all) && (
-              <option value={appearance.all}>Other: {appearance.all}</option>
-            )}
-            {BORDER_STYLES.map((v) => (
-              <option key={v} value={v}>
-                {v[0]!.toUpperCase() + v.slice(1)}
-              </option>
+            {Object.entries(BORDER_STYLES).map(([style, name]) => (
+              <WordOption key={style} value={style} word={name} />
             ))}
           </select>
           {appearance.each && (
-            <CustomValue
-              id={id + '-appearance-custom'}
-              value={appearance.each}
-              replace="choose another"
-            />
+            <CustomValue id={id + '-appearance-custom'} value={appearance.each} replace="another" />
           )}
         </div>
         <Color
-          label="Border color"
+          label={word('border.color')}
           value={borderColor.all}
           custom={borderColor.each}
           onChange={(value) =>
@@ -386,8 +447,9 @@ export function FriendlyStyle({
           }
         />
         <Length
-          label="Corner rounding"
-          value={rounding.all || rounding.each}
+          label={word('border.rounding')}
+          value={rounding.all}
+          custom={rounding.each}
           percent
           onChange={(value) =>
             write(Object.fromEntries(CORNERS.map((corner) => [`border-${corner}-radius`, value])))
@@ -402,51 +464,57 @@ function Length({
   label,
   accessibleLabel = label,
   value,
+  custom: given = '',
   onChange,
   negative,
   percent,
 }: {
-  label: string
-  accessibleLabel?: string
+  label: Word
+  accessibleLabel?: Word
   value: string
-  onChange: (value: string) => RenameResult
+  /** What is set instead, when one size cannot say it. */
+  custom?: Fill
+  onChange: (value: string) => DraftResult
   negative?: boolean
   percent?: boolean
 }): ReactNode {
+  const { say } = useWording()
   const id = useId()
   const match = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em|%)?$/.exec(value)
   const unit = match?.[2] ?? 'px'
   const stored = match?.[1] ?? ''
   const [seen, setSeen] = useState(value)
   const [chosenUnit, setChosenUnit] = useState(unit)
-  const custom = value && !match
+  const custom = value && !match ? customText(value) : given
   if (seen !== value) {
     setSeen(value)
     setChosenUnit(unit)
   }
   return (
     <div className="fs-style-tools__field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        <Say word={label} />
+      </label>
       <span className="fs-style-tools__length">
         <DraftInput
           id={id}
           type="number"
-          aria-label={accessibleLabel}
+          aria-label={say(accessibleLabel)}
           min={negative ? undefined : 0}
           step="any"
           value={stored}
-          placeholder={custom ? 'Custom' : 'Default'}
+          placeholder={say(word(custom ? 'style.custom' : 'style.default'))}
           hintId={custom ? id + '-custom' : undefined}
           keepRefused
           onCommit={(draft, { badInput }) => {
             const size = Number(draft)
             if (badInput || !Number.isFinite(size) || (!negative && size < 0))
-              return { ok: false, reason: 'Enter a valid size.' }
+              return { ok: false, reason: word('style.notSize') }
             return onChange(draft === '' ? '' : draft + chosenUnit)
           }}
         />
         <select
-          aria-label={accessibleLabel + ' unit'}
+          aria-label={say(word('style.unit', { property: accessibleLabel }))}
           value={chosenUnit}
           onChange={(e) => {
             if (stored === '' || onChange(stored + e.target.value).ok) setChosenUnit(e.target.value)
@@ -458,7 +526,7 @@ function Length({
           {percent && <option value="%">%</option>}
         </select>
       </span>
-      {custom && <CustomValue id={id + '-custom'} value={value} replace="enter a size" />}
+      {custom && <CustomValue id={id + '-custom'} value={custom} replace="size" />}
     </div>
   )
 }
@@ -466,18 +534,23 @@ function Length({
 function CustomValue({
   id,
   value,
-  replace,
+  replace = 'value',
 }: {
   id: string
-  value: string
-  /** What the author does to replace it, such as "enter a size". */
-  replace?: string
+  value: Fill
+  /** What the author gives to replace it. `value` when these controls cannot. */
+  replace?: 'value' | 'another' | 'size' | 'color'
 }): ReactNode {
   const rawEditing = useContext(RawEditing)
   return (
     <span id={id} className="fs-style-tools__hint">
-      Custom: {value}.{rawEditing && ` Edit in Advanced CSS${replace ? ' or ' + replace : ''}.`}
-      {!rawEditing && replace && ` ${replace[0]!.toUpperCase()}${replace.slice(1)} to replace it.`}
+      <Say
+        word={
+          rawEditing
+            ? word(`customStyle.${replace}Advanced`, { value })
+            : word(`customStyle.${replace}`, { value })
+        }
+      />
     </span>
   )
 }
@@ -488,26 +561,28 @@ function Color({
   custom,
   onChange,
 }: {
-  label: string
+  label: Word
   value: string
   /** What is set instead, when one colour cannot say it. */
-  custom?: string
-  onChange: (value: string) => RenameResult
+  custom?: Fill
+  onChange: (value: string) => DraftResult
 }): ReactNode {
   const id = useId()
   return (
     <div className="fs-style-tools__field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        <Say word={label} />
+      </label>
       <ColorInput
         id={id}
         hintId={custom ? id + '-custom' : undefined}
         label={label}
         value={value}
-        placeholder={custom ? 'Custom' : 'Default'}
+        placeholder={word(custom ? 'style.custom' : 'style.default')}
         colourOnly
         onChange={onChange}
       />
-      {custom && <CustomValue id={id + '-custom'} value={custom} replace="enter a color" />}
+      {custom && <CustomValue id={id + '-custom'} value={custom} replace="color" />}
     </div>
   )
 }
@@ -518,26 +593,27 @@ export function ColorInput({
   hintId,
   label,
   value,
-  placeholder = 'Default',
+  placeholder = word('style.default'),
   colourOnly,
   onChange,
 }: {
   id: string
   hintId?: string | undefined
   /** Names the swatch, since the visible label belongs to the text box. */
-  label: string
+  label: string | Word
   value: string
-  placeholder?: string
+  placeholder?: Word
   /**
    * Refuses what `color` cannot hold. A kit property may take more: a Box background holds a
    * gradient, so the property panel leaves this off.
    */
   colourOnly?: boolean
-  onChange: (value: string) => RenameResult
+  onChange: (value: string) => DraftResult
 }): ReactNode {
+  const { attrs, language, say } = useWording()
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
-  const [refusal, setRefusal] = useState('')
+  const [refusal, setRefusal] = useState<Message>('')
   if (seen !== value) {
     setSeen(value)
     setDraft(value)
@@ -560,7 +636,7 @@ export function ColorInput({
           .map((v) => Number(v).toString(16).padStart(2, '0'))
           .join('')
       : '#000000'
-  const error = valid ? refusal : 'Enter a color name or choose a color.'
+  const error = valid ? refusal : word('style.notColor')
   const offer = (next: string): void => {
     const result = onChange(next)
     setRefusal(result.ok ? '' : result.reason)
@@ -575,7 +651,7 @@ export function ColorInput({
           id={id}
           className="fs-color__text"
           value={draft}
-          placeholder={placeholder}
+          {...(draft === '' ? attrs({ placeholder }) : {})}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + '-error' : hintId}
           onChange={(e) => {
@@ -598,14 +674,18 @@ export function ColorInput({
         <input
           type="color"
           className="fs-color__swatch"
-          aria-label={'Choose ' + label.toLowerCase()}
+          aria-label={say(
+            word('style.chooseColor', {
+              property: isEnglish(language) ? say(label).toLowerCase() : label,
+            }),
+          )}
           value={swatch}
           onChange={(e) => offer(e.target.value)}
         />
       </div>
       {error && (
         <span id={id + '-error'} className="fs-prop-row__error" role="alert">
-          {error}
+          <Say word={error} />
         </span>
       )}
     </>

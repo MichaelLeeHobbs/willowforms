@@ -15,15 +15,15 @@ export const FIELD_TYPE_NAMES: Record<FieldSchema['type'], Word> = {
   file: word('dataType.file'),
 }
 
-export const BUILTIN_NAMES: Record<Effect['kind'], string> = {
-  setValue: 'Set field value',
-  clearValue: 'Clear field value',
-  focus: 'Focus component',
-  announce: 'Announce message',
-  setContext: 'Set website value',
-  validate: 'Validate form',
-  emit: 'Emit event',
-  halt: 'Stop actions',
+export const BUILTIN_NAMES: Record<Effect['kind'], Word> = {
+  setValue: word('actionName.setValue'),
+  clearValue: word('actionName.clearValue'),
+  focus: word('actionName.focus'),
+  announce: word('actionName.announce'),
+  setContext: word('actionName.setContext'),
+  validate: word('actionName.validate'),
+  emit: word('actionName.emit'),
+  halt: word('actionName.halt'),
 }
 
 const MAX_TEXT = 60
