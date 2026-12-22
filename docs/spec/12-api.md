@@ -113,6 +113,10 @@ nonce the page's policy names.
 
 The renderer writes that element's text through `innerHTML`, because React 18 escapes a text child in server HTML. A page that enforces Trusted Types with `require-trusted-types-for 'script'` therefore needs a default policy that allows it.
 
+The form is one `<div data-fs-form>` holding the root component. When the document carries `css`, that element
+keeps the form's drawing inside its own box and scrolls content wider than it (see
+[06-inspector.md](06-inspector.md#it-applies-to-the-components-own-element-only)).
+
 `navigation` leaves state with the host. Its optional `path` defaults to `step`, and `onNavigate(value)`
 receives the previous or next reachable context value. The renderer evaluates branches from the current
 answers and the kits display position without a potentially false total. After Back or Next it also moves focus to the step the host opens ([03-components.md](03-components.md#controlled-navigation)).
@@ -223,7 +227,7 @@ export declare function evaluatorKeys(root: ComponentNode): string[]
 The first two are what a wizard needs, and they come as a pair for a reason. A step is a container behind
 a `renderWhen`, so validating the document in one environment checks the step the user is on and skips
 every other — correct for a hidden field, wrong for a step already completed. `validateAcross` runs the
-existing walk once per scope and merges. `submittedAcross` does the same for the payload, and a host that
+existing walk once per scope and merges. `submittedAcross` keeps every answer any of the scopes asks for, inside a row too, and a host that
 takes only the first drops every answer given from step two onwards: the demo server validated across all
 scopes and then projected under `scopes[0]`, which is a form that validates a required field and then
 submits without it. Both throw a `RangeError` when `scopes` is empty, which would otherwise report an unchecked form as valid; a form with no steps passes one scope. See [03-components.md](03-components.md#steps).

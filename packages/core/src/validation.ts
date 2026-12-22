@@ -10,9 +10,18 @@ import { RE2JS } from 're2js'
 import { evaluateCondition, same } from './condition.js'
 import { isEmpty, jsonToString, safeHref, valueOf } from './json.js'
 import { optionItemsOf } from './options.js'
-import { NO_ROWS, addressOf, expressionData, pushRow, rowContext, rowsOf } from './rows.js'
+import {
+  NO_ROWS,
+  addressOf,
+  expressionData,
+  formFieldsOf,
+  pushRow,
+  rowContext,
+  rowFieldsOf,
+  rowsOf,
+} from './rows.js'
 import type { RowContext } from './rows.js'
-import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, rulesOf } from './nodes.js'
+import { MAX_TREE_DEPTH, childNodesOf, dataKeyOf, isRowScope, labelOf, rulesOf } from './nodes.js'
 import { flatten } from './tree.js'
 import { unreadableTag } from './exhaustive.js'
 import { fillText } from './fill-text.js'
@@ -43,7 +52,10 @@ export interface EvalOptions {
 
 export { isRowScope }
 
-/** `{limit}` is replaced by the rule's bound, here and in an author's message. */
+/**
+ * `{limit}` is replaced by the rule's bound, and `{field}` by the label of the field it compares
+ * with, here and in an author's message.
+ */
 export const DEFAULT_MESSAGES: Record<ValidationRule['key'], string> = {
   required: 'This field is required.',
   minLength: 'Too short. The minimum length is {limit}.',
@@ -52,14 +64,17 @@ export const DEFAULT_MESSAGES: Record<ValidationRule['key'], string> = {
   maxItems: 'Remove some items. The maximum is {limit}.',
   min: 'Enter {limit} or more.',
   max: 'Enter {limit} or less.',
-  matches: 'Values do not match.',
-  after: 'Must be later.',
+  matches: 'Must match "{field}".',
+  after: 'Must be later than "{field}".',
   pattern: 'Invalid format.',
   email: 'Enter a valid email address.',
   url: 'Enter a valid URL.',
   uuid: 'Enter a valid UUID.',
   custom: 'Invalid value.',
 }
+
+/** The defaults for a compared field with no label to give. */
+const UNNAMED_MESSAGES = { matches: 'Values do not match.', after: 'Must be later.' }
 
 /** How many rows of one repeater will be validated. */
 export const MAX_ROWS = 5000
@@ -305,9 +320,12 @@ const limited = (code: FormErrorCode, message: string, limit: number | string): 
   limit,
 })
 
+const translation = (key: string, messages: EvalOptions['messages']): string | undefined =>
+  messages && Object.hasOwn(messages, key) ? messages[key] : undefined
+
 /** As the renderer resolves a translated property: the key itself where the bundle has no text. */
 const translated = (key: string, messages: EvalOptions['messages']): string =>
-  (messages && Object.hasOwn(messages, key) ? messages[key] : undefined) ?? key
+  translation(key, messages) ?? key
 
 /** The bound as the rule enforces it. Undefined for a rule with none, or one it cannot use. */
 function limitOf(rule: ValidationRule): number | undefined {
@@ -327,12 +345,22 @@ function limitOf(rule: ValidationRule): number | undefined {
   }
 }
 
+/** The text as written, unless it is empty or only spaces. */
+const wordsIn = (text: unknown): string | undefined =>
+  typeof text === 'string' && text.trim() ? text : undefined
+
+type ComparisonRule = Extract<ValidationRule, { field: string }>
+
+/** The label of the field a rule compares with, where the caller knows the form. */
+type ComparedLabel = (rule: ComparisonRule) => string | undefined
+
 function checkRule(
   rule: ValidationRule,
   value: JsonValue | undefined,
   data: FormData,
   options: EvalOptions,
   choosing: boolean,
+  comparedLabel?: ComparedLabel,
 ): FormError | undefined {
   if (!rule || typeof rule !== 'object') return unreadableRule()
 
@@ -344,22 +372,19 @@ function checkRule(
 
   const textOr = (fallback: string): string => {
     const message = rule.message
-    if (typeof message === 'string') return message || fallback
+    if (typeof message === 'string') return wordsIn(message) ?? fallback
     if (!message || typeof message !== 'object') return fallback
 
-    if (message.kind === 'static') {
-      return typeof message.value === 'string' && message.value ? message.value : fallback
-    }
+    if (message.kind === 'static') return wordsIn(message.value) ?? fallback
     if (message.kind === 'i18n') {
-      if (typeof message.key !== 'string' || !message.key) return fallback
-      const text: unknown = translated(message.key, options.messages)
-      return typeof text === 'string' && text ? text : message.key
+      const key = wordsIn(message.key)
+      if (key === undefined) return fallback
+      return wordsIn(translated(key, options.messages)) ?? key
     }
     if (message.kind === 'computed' && options.evaluate) {
       try {
         const scoped = expressionData(data, options.row)
-        const resolved = options.evaluate(message.expression, scoped, options.context)
-        return typeof resolved === 'string' && resolved ? resolved : fallback
+        return wordsIn(options.evaluate(message.expression, scoped, options.context)) ?? fallback
       } catch {
         return fallback
       }
@@ -369,6 +394,11 @@ function checkRule(
   const fail = (): FormError => {
     const limit = limitOf(rule)
     if (limit !== undefined) return limited(rule.key, textOr(DEFAULT_MESSAGES[rule.key]), limit)
+    if (rule.key === 'matches' || rule.key === 'after') {
+      const field = comparedLabel?.(rule)
+      if (!field) return refusal(rule.key, textOr(UNNAMED_MESSAGES[rule.key]))
+      return refusal(rule.key, fillText(textOr(DEFAULT_MESSAGES[rule.key]), { field }))
+    }
     // A bound that is not a number has no limit to name, and no answer satisfies it.
     const unusableBound = !hasUsableParameter(rule) && rule.key !== 'pattern'
     return refusal(rule.key, textOr(unusableBound ? UNREADABLE_RULE : DEFAULT_MESSAGES[rule.key]))
@@ -558,6 +588,7 @@ function fieldError(
   data: FormData,
   options: EvalOptions,
   offers: (node: ComponentNode) => boolean,
+  comparedLabel?: ComparedLabel,
 ): FormError | undefined {
   if (!node.schema) return undefined
   const held = valueOf(options.row?.values ?? data, dataKeyOf(node))
@@ -566,10 +597,34 @@ function fieldError(
   }
   const choosing = offers(node)
   for (const rule of rulesOf(node)) {
-    const error = checkRule(rule, held, data, options, choosing)
+    const error = checkRule(rule, held, data, options, choosing, comparedLabel)
     if (error) return error
   }
   return checkDateBounds(node, held, data, options)
+}
+
+/**
+ * Each field's label by answer name. Empty where it has none a check can read, or where two fields
+ * share the name and are labelled differently.
+ */
+function labelsByName(
+  fields: ComponentNode[],
+  messages: EvalOptions['messages'],
+): Map<string, string> {
+  const labels = new Map<string, string>()
+  for (const node of fields) {
+    const label = labelOf(node)
+    const text: unknown =
+      label?.kind === 'static'
+        ? label.value
+        : label?.kind === 'i18n' && typeof label.key === 'string'
+          ? translation(label.key, messages)
+          : undefined
+    const name = dataKeyOf(node)
+    const shown = typeof text === 'string' ? text.trim() : ''
+    labels.set(name, (labels.get(name) ?? shown) === shown ? shown : '')
+  }
+  return labels
 }
 
 /**
@@ -596,7 +651,22 @@ export function validateForm(
     return held
   }
 
-  const visit = (node: ComponentNode, scope: EvalOptions, depth = 0): void => {
+  // Read once per list, and only when a comparison fails.
+  const labels = new Map<ComponentNode | 'form', Map<string, string>>()
+  const labelIn = (list: ComponentNode | 'form' | undefined, name: string): string | undefined => {
+    if (!list) return undefined
+    const fields = list === 'form' ? () => formFieldsOf(root) : () => rowFieldsOf(list)
+    const known = labels.get(list) ?? labelsByName(fields(), options.messages)
+    labels.set(list, known)
+    return known.get(name)
+  }
+
+  const visit = (
+    node: ComponentNode,
+    scope: EvalOptions,
+    depth = 0,
+    repeater?: ComponentNode,
+  ): void => {
     if (!isVisible(node, data, scope)) return
 
     const path = scope.row?.path ?? NO_ROWS
@@ -607,7 +677,9 @@ export function validateForm(
       if (!Object.hasOwn(errors, at)) errors[at] = refusal('tooDeep', TOO_DEEP)
       return
     }
-    const error = fieldError(node, data, scope, offers)
+    const error = fieldError(node, data, scope, offers, (rule) =>
+      labelIn(rule.scope === 'row' ? repeater : 'form', rule.field),
+    )
     if (error) errors[addressOf(path, node.key)] = error
 
     if (isRowScope(node)) {
@@ -641,12 +713,12 @@ export function validateForm(
           ...scope,
           row: rowContext(pushRow(path, { key: dataKeyOf(node), index }), row),
         }
-        for (const child of childNodesOf(node)) visit(child, inner, depth + 1)
+        for (const child of childNodesOf(node)) visit(child, inner, depth + 1, node)
       })
       return
     }
 
-    for (const child of childNodesOf(node)) visit(child, scope, depth + 1)
+    for (const child of childNodesOf(node)) visit(child, scope, depth + 1, repeater)
   }
 
   visit(root, options)
@@ -674,11 +746,26 @@ export function submittedData(
   data: FormData,
   options: EvalOptions = {},
 ): FormData {
-  const collect = (node: ComponentNode, scope: EvalOptions, into: FormData, depth = 0): void => {
-    if (depth > MAX_TREE_DEPTH) return
-    if (!isVisible(node, data, scope)) return
+  return askedAnswers(root, data, [options])
+}
 
-    const held = scope.row?.values ?? data
+/** The answers of every field that any of `scopes` shows, in one walk so that rows are kept whole. */
+function askedAnswers(root: ComponentNode, data: FormData, scopes: EvalOptions[]): FormData {
+  // A list a repeater wrote, which another repeater of the same name adds its fields to.
+  const projected = new WeakSet<JsonValue[]>()
+
+  const collect = (
+    node: ComponentNode,
+    under: EvalOptions[],
+    row: RowContext | undefined,
+    into: FormData,
+    depth = 0,
+  ): void => {
+    if (depth > MAX_TREE_DEPTH) return
+    const asking = under.filter((scope) => isVisible(node, data, scope))
+    if (asking.length === 0) return
+
+    const held = row?.values ?? data
 
     // No row is dropped: a filled-in row is an answer, not a question the form
     // stopped asking. Each row keeps only the answers it still asks for.
@@ -686,7 +773,7 @@ export function submittedData(
       const key = dataKeyOf(node)
       const stored = valueOf(held, key)
       const rows = rowsOf(stored)
-      const path = scope.row?.path ?? NO_ROWS
+      const path = row?.path ?? NO_ROWS
 
       if (!Array.isArray(stored)) return
 
@@ -694,15 +781,20 @@ export function submittedData(
       // whole list.
       if (rows.length > MAX_ROWS) return
 
-      into[key] = rows.map((row, index) => {
-        const inner: EvalOptions = {
-          ...scope,
-          row: rowContext(pushRow(path, { key: dataKeyOf(node), index }), row),
-        }
-        const kept: FormData = Object.create(null) as FormData
-        for (const child of childNodesOf(node)) collect(child, inner, kept, depth + 1)
+      const before = into[key]
+      const started = Array.isArray(before) && projected.has(before) ? before : undefined
+      // A field of this name already keeps the whole answer.
+      if (before !== undefined && !started) return
+
+      const list = rows.map((value, index) => {
+        const at = rowContext(pushRow(path, { key, index }), value)
+        const inner = asking.map((scope) => ({ ...scope, row: at }))
+        const kept: FormData = Object.assign(Object.create(null) as FormData, started?.[index])
+        for (const child of childNodesOf(node)) collect(child, inner, at, kept, depth + 1)
         return { ...kept }
       })
+      projected.add(list)
+      into[key] = list
       return
     }
 
@@ -711,11 +803,12 @@ export function submittedData(
       const value = valueOf(held, key)
       if (value !== undefined) into[key] = value
     }
-    for (const child of childNodesOf(node)) collect(child, scope, into, depth + 1)
+    for (const child of childNodesOf(node)) collect(child, asking, row, into, depth + 1)
   }
 
+  // No prototype, for the reason `validateAcross` has none.
   const kept: FormData = Object.create(null) as FormData
-  collect(root, options, kept)
+  collect(root, scopes, scopes[0]?.row, kept)
   return { ...kept }
 }
 
@@ -735,16 +828,7 @@ export function submittedAcross(
   scopes: EvalOptions[],
 ): FormData {
   assertScopes(scopes)
-  // No prototype, for the reason `validateAcross` has none.
-  const merged: FormData = Object.create(null) as FormData
-
-  for (const scope of scopes) {
-    for (const [key, value] of Object.entries(submittedData(root, data, scope))) {
-      merged[key] ??= value
-    }
-  }
-
-  return { ...merged }
+  return askedAnswers(root, data, scopes)
 }
 
 /**

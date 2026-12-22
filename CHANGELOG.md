@@ -71,11 +71,16 @@ These affect anyone who built from the repository before this release.
 - Validation accepts a `date` answer only as a calendar date written `YYYY-MM-DD`, what a date input writes; other text fails with `INVALID_TYPE`.
 - `validateForm`, `validateField`, `validateAcross` and `applyRule` report an error as `{ code, message, limit? }` instead of its message alone, so a host can translate or reword one by its `code`. `FormRenderer`'s `errors` takes that result, plain text, or both.
 - Default messages for length, item and number rules name the limit, and `{limit}` in an author's message is replaced by it.
+- Default messages for Matches field and After field name the other field by its label, and `{field}` in an author's message is replaced by it.
+- A rule's message of only spaces counts as no message, so its default shows, and the Rules tab does not store one. It showed as a blank error.
+- `submittedAcross` keeps every answer of a repeater's row when its fields are split between steps. It kept only those of the first step that showed the repeater.
+- `submittedData` keeps the answers of every component that shares an answer name with a repeater: two repeaters add their fields to the same rows, and a field that asks for the whole list keeps it. The last one used to replace the others.
 - Validation refuses a `date` answer outside the field's `min` and `max` properties, which limited only the browser's calendar. JSON Schema export reports each as a loss.
 - An option whose value is `null` or blank text, or is spelled like an earlier option's of another type (`"1"` after `1`), renders by its position. The first showed as chosen on an unanswered question, and the second submitted the earlier option's value.
 - The 4096-character limit on an answer under a `pattern` rule, and the 1024-character limit on the pattern, count Unicode code points, not UTF-16 code units.
 - JSON Schema export writes the form's 4096-character limit as `maxLength` beside an author's `pattern`, or the field's own lower limit.
 - `safeDeclarations` and `safeStyleValue` refuse a line break inside quotes, a bracket that is not closed in order, and a call to `src()`, `image()` or `filter()`, so the Style tab reports such styling as not applied.
+- `FormRenderer` draws every form in one `<div data-fs-form>`. A form with authored styling stays inside that box: nothing it draws covers the page around it, content wider than the form scrolls there, and `position: fixed` and `sticky` are relative to the form instead of the window. A host that sized the form's root as its own direct child sizes `[data-fs-form]` instead. Styling that sets `view-transition-name` is refused.
 - `fillText` is exported by `@willowforms/core`; `@willowforms/renderer` still exports it.
 - With `revealHidden`, `data-fs-hidden` marks every component under a hidden container, not only the container, so `[data-fs-hidden]` selects everything a person filling in the form would not be shown.
 - Both kits draw an asterisk after the label of a required question. It is hidden from assistive technology, which reads `aria-required` as before. A test that finds a required field by its exact label text has to allow for the asterisk.

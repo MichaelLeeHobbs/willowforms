@@ -563,6 +563,44 @@ describe('two forms on one page', () => {
     expect(sheets[0]).not.toBe(sheets[1])
   })
 
+  it('contains a styled form by a rule in the same sheet, and leaves an unstyled one alone', () => {
+    const { container } = render(
+      <>
+        <FormRenderer document={styled()} rendererKit={kit} data={{}} onChange={() => undefined} />
+        <FormRenderer
+          document={documentOf([field('email')])}
+          rendererKit={kit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      </>,
+    )
+
+    const forms = [...container.querySelectorAll('[data-fs-key="root"]')].map(
+      (root) => root.parentElement,
+    )
+    expect(forms.map((form) => form?.hasAttribute('data-fs-form'))).toEqual([true, true])
+    expect(forms.map((form) => form?.hasAttribute('data-fs-contained'))).toEqual([true, false])
+    // An authored rule selects by key, so it cannot reach an element without one.
+    expect(forms[0]?.hasAttribute('data-fs-key')).toBe(false)
+    expect(container.querySelector('style')?.textContent).toMatch(
+      /^\[data-fs-contained\]\{contain:paint;overflow:auto;min-height:min-content\}\n\[data-fs-scope=/,
+    )
+  })
+
+  it('keeps a field in place when the form gains its first styling', () => {
+    const plain = documentOf([field('email')])
+    const drawn = (document: FormDocument): ReactNode => (
+      <FormRenderer document={document} rendererKit={kit} data={{}} onChange={() => undefined} />
+    )
+    const { container, rerender } = render(drawn(plain))
+    const before = container.querySelector('[data-fs-key="email"]')
+    rerender(drawn(styled()))
+
+    expect(container.querySelector('style')).not.toBeNull()
+    expect(container.querySelector('[data-fs-key="email"]')).toBe(before)
+  })
+
   it('carries the nonce a CSP host gave it onto the style element', () => {
     const document = documentOf([field('email')])
     document.root.css = { any: 'color: rgb(4, 5, 6)' }
