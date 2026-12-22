@@ -148,9 +148,10 @@ describe('A11Y-KBD-17: focus after removing an item from a list', () => {
       'rules',
       'Rules',
       [
-        ['Required', 'Remove Minimum length'],
-        ['Maximum length', 'Remove Minimum length'],
-        ['Minimum length', 'Add a rule'],
+        ['Minimum length', 'Remove Maximum length'],
+        // Not the Remove button of a condition inside that rule.
+        ['Maximum length', 'Remove Required'],
+        ['Required', 'Add a rule'],
       ],
     ],
     ['conditions of a rule', 'Rules', [['Required condition 1', 'Add condition']]],

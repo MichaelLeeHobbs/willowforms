@@ -509,7 +509,6 @@ export function ConditionEditor({
           })}
           <button
             type="button"
-            data-fs-add=""
             disabled={rowDataKeys?.[0] === undefined && dataKeys[0] === undefined}
             onClick={() => {
               const seed =

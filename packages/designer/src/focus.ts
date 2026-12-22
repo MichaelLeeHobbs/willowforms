@@ -7,7 +7,7 @@ const CONTROLS = 'button, input, select, textarea, summary'
  * that takes focus. For one that does not, such as a group, the first control inside it is tried.
  */
 export function focusAfter(change: () => void, places: () => (Element | null | undefined)[]): void {
-  // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- focus can only go to what the change has drawn
+  // Focus can only go to what the change has drawn.
   flushSync(change)
   for (const place of places()) {
     if (!place?.isConnected) continue

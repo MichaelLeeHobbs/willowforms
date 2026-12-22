@@ -21,8 +21,8 @@ function removesOf(list: Element): HTMLElement[] {
 
 /**
  * How the designer draws removing something, so that × only ever closes. Inside an element marked
- * `data-fs-removes`, focus goes on to the next item's button, or to the control marked
- * `data-fs-add` when none is left. Elsewhere the caller moves it.
+ * `data-fs-removes`, focus goes on to the next item's button. When none is left it goes to the
+ * control marked `data-fs-add`, or to the first control there. Elsewhere the caller moves it.
  */
 export function RemoveButton({ name, className, onClick, ...rest }: RemoveButtonProps): ReactNode {
   const remove = (event: MouseEvent<HTMLButtonElement>): void => {

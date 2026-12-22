@@ -317,7 +317,6 @@ export function FormSettings({ api, kit }: FormSettingsProps): ReactNode {
         <div className="fs-rules__add">
           <input
             type="text"
-            data-fs-add=""
             aria-label="New code action name"
             placeholder="actionName"
             value={actionName}
