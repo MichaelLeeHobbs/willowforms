@@ -51,7 +51,7 @@
   },
   "packages/designer/src/panels/ActionFields.tsx": {
     "complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/designer/src/panels/Canvas.tsx": {
