@@ -281,11 +281,14 @@ describe('what a dispatched action does to the form', () => {
         onEffects={onEffects}
       />
     )
-    const view = render(form({ name: 'Ada' }, { member: false }))
+    const answers = { name: 'Ada' }
+    const context = { member: false }
+    const view = render(form(answers, context))
     fireEvent.click(screen.getByRole('button', { name: 'go' }))
 
     expect(onEffects.mock.calls.map(([batch]) => batch as Effect[])).toEqual([effects])
     expect(onChange).not.toHaveBeenCalled()
+    expect([answers, context]).toEqual([{ name: 'Ada' }, { member: false }])
     expect(screen.getByLabelText('name')).toHaveProperty('value', 'Ada')
     expect(screen.queryByLabelText('memberNumber')).toBeNull()
     expect(document.activeElement).toBe(document.body)

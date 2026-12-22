@@ -120,23 +120,6 @@ describe('what the pickers call a field', () => {
     },
   )
 
-  it('ACT-AUTH-09: starts with no value when another target is picked', async () => {
-    const user = userEvent.setup()
-    const onChange = vi.fn()
-    draw(
-      [field('first'), field('second')],
-      { name: 'setValue', address: 'first', value: 'kept?' },
-      {},
-      onChange,
-    )
-    expect(screen.getByLabelText('Value')).toHaveProperty('value', 'kept?')
-    await user.selectOptions(screen.getByLabelText('Target field'), 'second')
-
-    expect(onChange.mock.calls).toEqual([
-      [{ type: 'builtin', name: 'setValue', params: { address: 'second', value: null } }],
-    ])
-  })
-
   it('shows only the address when two fields write it under different labels', () => {
     draw(
       [
@@ -159,6 +142,23 @@ describe('what the pickers call a field', () => {
 })
 
 describe('the inputs of an action', () => {
+  it('ACT-AUTH-09: starts with no value when another target is picked', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    draw(
+      [field('first'), field('second')],
+      { name: 'setValue', address: 'first', value: 'kept?' },
+      {},
+      onChange,
+    )
+    expect(screen.getByLabelText('Value')).toHaveProperty('value', 'kept?')
+    await user.selectOptions(screen.getByLabelText('Target field'), 'second')
+
+    expect(onChange.mock.calls).toEqual([
+      [{ type: 'builtin', name: 'setValue', params: { address: 'second', value: null } }],
+    ])
+  })
+
   function edit(name: string, params: Record<string, JsonValue> = {}): () => ActionRef {
     let latest: ActionRef = { type: 'builtin', name, params }
     const Editor = (): ReactNode => {
@@ -206,7 +206,7 @@ describe('the inputs of an action', () => {
   )
 })
 
-describe('the value box for a text answer', () => {
+describe('the value box', () => {
   it.each<[string, FieldSchema['type'], string]>([
     ['text', 'string', 'text'],
     ['a number', 'number', 'number'],

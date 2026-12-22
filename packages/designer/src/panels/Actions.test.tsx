@@ -26,6 +26,14 @@ const kit: Kit = {
       props: [],
       events: ['onClick'],
     },
+    {
+      type: 'Choice',
+      label: 'Choice',
+      group: 'inputs',
+      defaultProps: {},
+      props: [],
+      events: ['onChange', 'onBlur'],
+    },
   ],
 }
 const rendererKit: RendererKit = { id: 'actions-test', renderers: { Screen: Node, Button: Node } }
@@ -151,10 +159,14 @@ describe('the actions of one event', () => {
     const says = (tab: string): string | null =>
       within(screen.getByRole('tabpanel', { name: tab })).getByText(/sandboxed evaluator/)
         .textContent
-    expect(says('Actions')).toMatch(/must supply a sandboxed evaluator to run code actions/)
+    expect(says('Actions')).toMatch(
+      /^Choose what happens on each event\. The website that shows the form .*must supply a sandboxed evaluator to run code actions\.$/,
+    )
 
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
-    expect(says('Settings')).toMatch(/never runs it.*must supply a sandboxed evaluator to run it/)
+    expect(says('Settings')).toMatch(
+      /never runs it\. The website that shows the form must supply a sandboxed evaluator to run it\.$/,
+    )
   })
 
   it.each<[string, string, string, string, Effect]>([
