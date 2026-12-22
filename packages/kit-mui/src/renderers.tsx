@@ -898,7 +898,10 @@ function ProgressNode({ props, nodeProps }: NodeRendererProps): ReactNode {
   const value = determinate ? Math.min(100, Math.max(0, raw)) : 0
   const shared = {
     'aria-label': str(props['label'], 'Progress'),
-    ...(determinate ? { variant: 'determinate' as const, value } : {}),
+    // The oldest Material UI this kit supports gives a circular one no bounds of its own.
+    ...(determinate
+      ? { variant: 'determinate' as const, value, 'aria-valuemin': 0, 'aria-valuemax': 100 }
+      : {}),
   }
   return circular ? (
     <Box {...nodeProps}>
