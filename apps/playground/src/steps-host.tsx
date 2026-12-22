@@ -52,7 +52,7 @@ function Host(): ReactNode {
   return (
     <FormRenderer
       document={form}
-      kit={kit}
+      rendererKit={kit}
       data={data}
       context={{ step: current }}
       navigation={{ onNavigate: setCurrent }}

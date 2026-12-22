@@ -1,15 +1,12 @@
 import { useContext, useId } from 'react'
 import type { ReactNode } from 'react'
+import { indexKit, backgroundImageProps, safeDeclarations, safeStyleValue } from '@willowforms/core'
 import {
-  indexKit,
-  backgroundImageProps,
   keyScopesFor,
   parseDeclarations,
   readDeclaration,
-  safeDeclarations,
-  safeStyleValue,
   setDeclaration,
-} from '@willowforms/core'
+} from '@willowforms/core/internal'
 import type { Device, Kit } from '@willowforms/core'
 
 import type { DesignerApi, RenameResult } from '../store.js'
@@ -163,8 +160,8 @@ export function StyleTab({ api, kit, device, onDevice }: StyleTabProps): ReactNo
 // Names everything `safeDeclarations` refuses (docs/spec/06-inspector.md, CONF-STYLE-14).
 const REFUSED_TEXT =
   'styling may not contain braces, <, @, backslashes, the comment markers /* and */, ' +
-  'a line break inside quotes, unclosed quotes or brackets, or calls to url(), src(), image(), ' +
-  'image-set(), element(), cross-fade() or filter().'
+  'a line break inside quotes, unclosed quotes or brackets, view-transition-name, ' +
+  'or calls to url(), src(), image(), image-set(), element(), cross-fade() or filter().'
 
 const REFUSED_VALUE =
   'That value cannot be written as CSS: one value may not contain ; or !, and ' + REFUSED_TEXT

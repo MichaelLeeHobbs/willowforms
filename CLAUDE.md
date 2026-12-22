@@ -76,13 +76,16 @@ through package exports and are verified independently.
 
 ## Shared helpers
 
+Core has two entries. `src/index.ts` is public: `docs/spec/12-api.md` "What is public" lists every name, and `test/public-api.test.ts` fails on one that is missing there. `src/internal.ts` (`@willowforms/core/internal`) is for the renderer and the designer only; a kit or an app never imports it. When in doubt, export from `internal`.
+
 Search for an existing helper by what it does before writing one. These each had private copies. `eslint.config.js` refuses a function or variable declared under one of these names outside its home (the kit helpers at a kit's module scope only). It cannot see a copy under another name, and `docs/reinvention-ledger.md` records how every copy was resolved.
 
 - `isRecord` (`@willowforms/core`, `src/guards.ts`): true for non-null, non-array objects. Lint also refuses the check written inline in core, the renderer, the designer, the kits and the apps.
 - `jsonToString` (`@willowforms/core`): display text of a JSON value; `''` for null, undefined, objects and arrays.
-- `expressionData` (`@willowforms/core`, `src/rows.ts`): the answers a computed expression reads, with the enclosing row's over the form's.
-- `isReadableRule` (`@willowforms/core`, `src/validation.ts`): false for a `validations` entry validation answers with `UNREADABLE_RULE` (not an object, or a key core does not know).
-- `childNodesOf` (`@willowforms/core`, `src/nodes.ts`): a node's children that are objects, never arrays. The renderer narrows it to keyed children rather than copying it.
+- `prepareDocument` (`@willowforms/core`, `src/prepare.ts`): the server-side gate; a server composes nothing itself.
+- `expressionData` (`@willowforms/core/internal`, `src/rows.ts`): the answers a computed expression reads, with the enclosing row's over the form's.
+- `isReadableRule` (`@willowforms/core/internal`, `src/validation.ts`): false for a `validations` entry validation answers with `UNREADABLE_RULE` (not an object, or a key core does not know).
+- `childNodesOf` (`@willowforms/core/internal`, `src/nodes.ts`): a node's children that are objects, never arrays. The renderer narrows it to keyed children rather than copying it.
 - `str`, `num`, `bool`, `changed`, `requiredProps` (`@willowforms/renderer`): kit prop readers.
 - `numberInputValue` (`@willowforms/renderer`): the `value` for a number input; a number stays a number, because React rewrites a string-valued one mid-typing.
 - `headingLevel` (`@willowforms/renderer`, `src/heading-level.ts`): a Heading's `level` as `h1` to `h6`, `h2` for anything else, so a document cannot draw a `script` or `iframe` tag.

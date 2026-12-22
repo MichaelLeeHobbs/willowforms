@@ -34,7 +34,7 @@ for (const [kit, renderer] of [
           <section key={index} aria-label={'Form ' + String(index + 1)}>
             <FormRenderer
               document={document}
-              kit={renderer}
+              rendererKit={renderer}
               language="fr-CA"
               data={{ people: [] }}
               errors={hasError ? { householdList: 'Ajoutez une personne' } : {}}

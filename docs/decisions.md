@@ -39,6 +39,15 @@ Core provides no evaluator. Hosts that enable computed expressions, custom rules
 the sandbox, resource limits, and client/server parity. Actions return a closed list of effects; they do
 not receive direct host capabilities.
 
+Both evaluators are synchronous, and stay so for the beta (issue 678).
+
+- An `Evaluator` runs while the form is drawn and inside `validateForm`. Making it asynchronous would make drawing and validation asynchronous for every host, including the many that enable no code.
+- A sandbox that fits exists: a JavaScript engine compiled to WebAssembly, called in the page's own thread, with an interrupt handler and a memory limit. A host that enables expressions needs one anyway, so an asynchronous `ActionEvaluator` alone would not spare it that work.
+- The cost is real. The browser's own ways to stop runaway code, ending a Worker or removing a cross-origin iframe, are asynchronous, so a host cannot use them here and ships an engine instead.
+- The choice can be widened later without breaking a host: an asynchronous action runner would be a new optional prop beside `evaluateAction`.
+
+Revisit it when a host needs a Worker for its actions.
+
 ## The pattern matcher
 
 Core matches a `pattern` rule with `re2js` and imports it statically, so every page that draws a form carries it, about 46 KB gzipped. It stays built in for the beta, and a host cannot inject another matcher.
@@ -53,7 +62,9 @@ Revisit it when an integrator asks for a smaller page. The likely shape is that 
 ## Compatibility
 
 Document formats use ordered string versions and total migrations. Public package APIs receive an
-explicit compatibility decision before release. Removed or renamed public behaviour requires a
+explicit compatibility decision before release: [What is public](spec/12-api.md#what-is-public) lists every
+exported name, a test keeps the list equal to the exports, and what the packages only share among themselves is
+in `@willowforms/core/internal`, outside the promise. Removed or renamed public behaviour requires a
 deprecation or migration once consumers can depend on it.
 
 ## Delivery

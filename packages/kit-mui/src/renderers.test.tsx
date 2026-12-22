@@ -61,7 +61,7 @@ function ruleFor(theme: ReturnType<typeof createTheme> | undefined): string {
   const form = (
     <FormRenderer
       document={documentOf(box)}
-      kit={muiRendererKit}
+      rendererKit={muiRendererKit}
       data={{}}
       revealHidden
       onChange={() => undefined}
@@ -102,7 +102,7 @@ function draw(root: ComponentNode, theme?: ReturnType<typeof createTheme>): HTML
   const form = (
     <FormRenderer
       document={documentOf(root)}
-      kit={muiRendererKit}
+      rendererKit={muiRendererKit}
       data={{}}
       revealHidden
       onChange={() => undefined}
@@ -168,7 +168,7 @@ describe('an unanswered radio group', () => {
     const form = (
       <FormRenderer
         document={documentOf(root)}
-        kit={muiRendererKit}
+        rendererKit={muiRendererKit}
         data={{ colour: 'green' }}
         revealHidden
         onChange={() => undefined}
@@ -252,7 +252,7 @@ const form = (host: EmotionCache, language: string): ReactNode => (
   <CacheProvider value={host}>
     <FormRenderer
       document={bilingual}
-      kit={muiRendererKit}
+      rendererKit={muiRendererKit}
       data={{}}
       language={language}
       onChange={() => undefined}
@@ -433,7 +433,7 @@ describe('a Card', () => {
     const { container } = render(
       <FormRenderer
         document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [card] })}
-        kit={muiRendererKit}
+        rendererKit={muiRendererKit}
         data={{}}
         onChange={() => undefined}
       />,

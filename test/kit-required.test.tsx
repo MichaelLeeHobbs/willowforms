@@ -59,7 +59,7 @@ for (const [kit, renderer] of [
       const draw = (data: FormData): ReactElement => (
         <FormRenderer
           document={document}
-          kit={renderer}
+          rendererKit={renderer}
           language="fr-CA"
           data={data}
           errors={validateForm(document.root, data)}
