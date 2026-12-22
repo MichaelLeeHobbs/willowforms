@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Locator } from '@playwright/test'
 import { audit } from './harness.js'
 
 for (const kit of ['html', 'mui']) {
@@ -31,6 +32,51 @@ for (const kit of ['html', 'mui']) {
     }
   })
 }
+
+// Which longhands a shorthand leaves readable is the browser's to say, and jsdom only imitates it.
+test('CONF-STYLE-09: a value the plain controls cannot hold shows as custom', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-fs-key="email"] input').click()
+  await page.getByRole('tab', { name: 'Style', exact: true }).click()
+  const panel = page.getByRole('tabpanel', { name: 'Style', exact: true })
+  const advanced = panel.getByText('Advanced CSS', { exact: true })
+  const says = (name: string): Locator => panel.getByLabel(name, { exact: true })
+  const write = async (css: string): Promise<void> => {
+    await advanced.click()
+    await panel.getByLabel('CSS', { exact: true }).fill(css)
+    await panel.getByLabel('CSS', { exact: true }).press('Tab')
+    await advanced.click()
+  }
+  await panel.getByText('Spacing', { exact: true }).click()
+  await panel.getByText('Background and border', { exact: true }).click()
+
+  await write(
+    'text-align: start; padding: var(--gap); background: var(--brand); border: 1px solid var(--line); border-radius: var(--round)',
+  )
+  await expect(panel.getByRole('group', { name: 'Text alignment' })).toHaveAccessibleDescription(
+    /^Custom: start\./,
+  )
+  for (const [name, value, how] of [
+    ['Inside top', 'var(--gap)', 'enter a size'],
+    ['Background color', 'var(--brand)', 'enter a color'],
+    ['Border thickness', '1px solid var(--line)', 'enter a size'],
+    ['Border appearance', '1px solid var(--line)', 'choose another'],
+    ['Border color', '1px solid var(--line)', 'enter a color'],
+    ['Corner rounding', 'var(--round)', 'enter a size'],
+  ] as const) {
+    await expect(says(name)).toHaveAccessibleDescription(
+      `Custom: ${value}. Edit in Advanced CSS or ${how}.`,
+    )
+  }
+
+  await write('border-left: 4px solid red; border-radius: 6px 6px 0 0')
+  await expect(says('Border thickness')).toHaveAccessibleDescription(/^Custom: left 4px\./)
+  await expect(says('Border appearance')).toHaveAccessibleDescription(/^Custom: left solid\./)
+  await expect(says('Border color')).toHaveAccessibleDescription(/^Custom: left red\./)
+  await expect(says('Corner rounding')).toHaveAccessibleDescription(
+    /^Custom: top left 6px, top right 6px, bottom right 0px, bottom left 0px\./,
+  )
+})
 
 test('spacing and borders expand existing shorthand, preserve other CSS, and respect device overrides', async ({
   page,

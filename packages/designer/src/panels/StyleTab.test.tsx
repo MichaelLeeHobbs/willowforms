@@ -594,6 +594,79 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
     expect(shown(Object.keys(expected))).toEqual(expected)
   })
 
+  const says = (name: string): string | undefined => {
+    const hint = screen.getByLabelText(name).getAttribute('aria-describedby') ?? ''
+    return document.getElementById(hint)?.textContent ?? undefined
+  }
+  const groupSays = (name: string): string | undefined => {
+    const hint = screen.getByRole('group', { name }).getAttribute('aria-describedby') ?? ''
+    return document.getElementById(hint)?.textContent ?? undefined
+  }
+
+  it('show an alignment or a format that has no button as a custom value', async () => {
+    const harness = await styled()
+    const buttons = ['Left', 'Center', 'Right', 'Bold', 'Italic', 'Underline', 'Strikethrough']
+    write(harness, 'text-align: center; font-weight: 700; text-decoration-line: underline')
+    expect([groupSays('Text alignment'), groupSays('Text formatting')]).toEqual([
+      undefined,
+      undefined,
+    ])
+
+    write(
+      harness,
+      'text-align: start; font-weight: 500; font-style: oblique; text-decoration-line: overline',
+    )
+    expect(buttons.map(pressed)).toEqual(Array(7).fill('false'))
+    expect(groupSays('Text alignment')).toBe(
+      'Custom: start. Edit in Advanced CSS or choose another.',
+    )
+    expect(groupSays('Text formatting')).toBe(
+      'Custom: 500, oblique, overline. Edit in Advanced CSS or choose another.',
+    )
+  })
+
+  it('show a shorthand that holds a variable as a custom value, until a side is set on its own', async () => {
+    const harness = await styled()
+    write(
+      harness,
+      'padding: var(--gap) 4px; background: var(--brand); border: 1px solid var(--line); ' +
+        'border-radius: var(--round); font: var(--type)',
+    )
+    for (const [name, value] of [
+      ['Inside top', 'var(--gap) 4px'],
+      ['Inside left', 'var(--gap) 4px'],
+      ['Background color', 'var(--brand)'],
+      ['Border thickness', '1px solid var(--line)'],
+      ['Border appearance', '1px solid var(--line)'],
+      ['Border color', '1px solid var(--line)'],
+      ['Corner rounding', 'var(--round)'],
+      ['Text size', 'var(--type)'],
+    ] as const)
+      expect(says(name), name).toContain('Custom: ' + value + '.')
+    expect(groupSays('Text formatting')).toContain('Custom: var(--type).')
+    expect(shown(['Font family', 'Background color', 'Border color', 'Outside top'])).toEqual({
+      'Font family': 'var(--type)',
+      'Background color': '',
+      'Border color': '',
+      'Outside top': '',
+    })
+    expect(says('Outside top')).toBeUndefined()
+
+    write(harness, 'border-top: var(--edge); border-color: var(--line)')
+    expect(says('Border thickness')).toContain('Custom: top var(--edge).')
+    expect(says('Border color')).toContain('Custom: var(--line).')
+    expect(says('Corner rounding')).toBeUndefined()
+
+    write(harness, 'border: 1px solid red; border-left: var(--edge); padding: var(--gap)')
+    expect(says('Border thickness')).toContain(
+      'Custom: top 1px, right 1px, bottom 1px, left var(--edge).',
+    )
+    await leave(harness, 'Inside top', '9')
+    expect(shown(['Inside top'])).toEqual({ 'Inside top': '9' })
+    expect(says('Inside top')).toBeUndefined()
+    expect(says('Inside left')).toContain('Custom: var(--gap).')
+  })
+
   it('show a border or a rounding that differs by side as a custom value', async () => {
     const harness = await styled()
     const names = ['Border thickness', 'Border appearance', 'Border color', 'Corner rounding']
@@ -601,10 +674,6 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
     const placeholders = (): string[] =>
       boxes.map((name) => screen.getByLabelText<HTMLInputElement>(name).placeholder)
     expect(placeholders()).toEqual(['Default', 'Default', 'Default'])
-    const says = (name: string): string | undefined => {
-      const hint = screen.getByLabelText(name).getAttribute('aria-describedby') ?? ''
-      return document.getElementById(hint)?.textContent ?? undefined
-    }
     write(harness, 'border-left: 4px solid red; border-radius: 6px 6px 0 0')
     expect(shown(names)).toEqual({
       'Border thickness': '',

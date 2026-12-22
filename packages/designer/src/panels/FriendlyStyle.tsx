@@ -12,6 +12,13 @@ import { RawEditing } from './rawEditing.js'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const
+const ALIGNMENTS = ['left', 'center', 'right']
+/** What the text formatting buttons can say of each property. */
+const FORMATS = [
+  ['font-weight', /^(normal|bold|400|700)$/],
+  ['font-style', /^(normal|italic)$/],
+  ['text-decoration-line', /^(none|underline|line-through| )+$/],
+] as const
 const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted', 'double']
 const FONTS = [
   ['Default font', ''],
@@ -26,6 +33,13 @@ const FONTS = [
   ['Cambria', 'Cambria, Georgia, serif'],
   ['Times New Roman', '"Times New Roman", serif'],
 ] as const
+
+/** Whether a shorthand sets a longhand, such as `border-left` or `border-width` a side's width. */
+function covers(shorthand: string, name: string): boolean {
+  if (name.endsWith('-radius')) return shorthand === 'border-radius'
+  if (name.startsWith(shorthand + '-')) return true
+  return name.startsWith('border-') && shorthand === 'border-' + (name.split('-').at(-1) ?? '')
+}
 
 export function FriendlyStyle({
   text,
@@ -47,10 +61,20 @@ export function FriendlyStyle({
   }
   const css = resolve(text)
   const read = (name: string): string => css?.getPropertyValue(name) ?? ''
+  /** A shorthand holding `var()`, which CSS cannot split, so what it sets reads back empty. */
+  const unsplit = (name: string): string =>
+    read(name)
+      ? ''
+      : (parseDeclarations(base + ';' + text)
+          .filter(([each, value]) => value.includes('var(') && covers(each, name))
+          .at(-1)?.[1] ?? '')
+  const show = (name: string): string => read(name) || unsplit(name)
   /** The value every part shares, or each part's own, such as "left 4px", when they differ. */
   const readParts = (parts: readonly string[], suffix: string): { all: string; each: string } => {
-    const values = parts.map((part) => read(`border-${part}-${suffix}`))
-    if (new Set(values).size === 1) return { all: values[0]!, each: '' }
+    const names = parts.map((part) => `border-${part}-${suffix}`)
+    const values = names.map(show)
+    if (new Set(values).size === 1)
+      return unsplit(names[0]!) ? { all: '', each: values[0]! } : { all: values[0]!, each: '' }
     const named = parts.map((part, at) => values[at] && part.replace('-', ' ') + ' ' + values[at])
     return { all: '', each: named.filter(Boolean).join(', ') }
   }
@@ -58,6 +82,10 @@ export function FriendlyStyle({
   const appearance = readParts(SIDES, 'style')
   const borderColor = readParts(SIDES, 'color')
   const rounding = readParts(CORNERS, 'radius')
+  const alignment = read('text-align')
+  const otherAlignment = ALIGNMENTS.includes(alignment) ? '' : alignment
+  const otherFormats = FORMATS.map(([name, known]) => (known.test(show(name)) ? '' : show(name)))
+  const otherFormat = [...new Set(otherFormats)].filter(Boolean).join(', ')
   const write = (values: Record<string, string>): void => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
@@ -71,22 +99,35 @@ export function FriendlyStyle({
   }
   return (
     <div className="fs-style-tools">
-      <fieldset className="fs-style-tools__group">
+      <fieldset
+        className="fs-style-tools__group"
+        aria-describedby={otherAlignment ? id + '-alignment-custom' : undefined}
+      >
         <legend>Text alignment</legend>
         <div className="fs-style-tools__buttons">
-          {['left', 'center', 'right'].map((value) => (
+          {ALIGNMENTS.map((value) => (
             <button
               key={value}
               type="button"
-              aria-pressed={read('text-align') === value}
+              aria-pressed={alignment === value}
               onClick={() => write({ 'text-align': value })}
             >
               {value[0]!.toUpperCase() + value.slice(1)}
             </button>
           ))}
         </div>
+        {otherAlignment && (
+          <CustomValue
+            id={id + '-alignment-custom'}
+            value={otherAlignment}
+            replace="choose another"
+          />
+        )}
       </fieldset>
-      <fieldset className="fs-style-tools__group">
+      <fieldset
+        className="fs-style-tools__group"
+        aria-describedby={otherFormat ? id + '-format-custom' : undefined}
+      >
         <legend>Text formatting</legend>
         <div className="fs-style-tools__buttons fs-style-tools__buttons--format">
           {(
@@ -140,16 +181,19 @@ export function FriendlyStyle({
             </button>
           ))}
         </div>
+        {otherFormat && (
+          <CustomValue id={id + '-format-custom'} value={otherFormat} replace="choose another" />
+        )}
       </fieldset>
       <label className="fs-style-tools__field">
         Font family
         <select
           aria-label="Font family"
-          value={read('font-family')}
+          value={show('font-family')}
           onChange={(e) => write({ 'font-family': e.target.value })}
         >
-          {read('font-family') && !FONTS.some(([, value]) => value === read('font-family')) && (
-            <option value={read('font-family')}>Custom — {read('font-family')}</option>
+          {!FONTS.some(([, value]) => value === show('font-family')) && (
+            <option value={show('font-family')}>Custom — {show('font-family')}</option>
           )}
           {FONTS.map(([label, value]) => (
             <option key={value} value={value}>
@@ -160,7 +204,7 @@ export function FriendlyStyle({
       </label>
       <Length
         label="Text size"
-        value={read('font-size')}
+        value={show('font-size')}
         onChange={(value) => write({ 'font-size': value })}
         percent
       />
@@ -190,7 +234,7 @@ export function FriendlyStyle({
                   key={side}
                   label={side[0]!.toUpperCase() + side.slice(1)}
                   accessibleLabel={`${name === 'padding' ? 'Inside' : 'Outside'} ${side}`}
-                  value={read(name + '-' + side)}
+                  value={show(name + '-' + side)}
                   onChange={(value) => write({ [name + '-' + side]: value })}
                   negative={name === 'margin'}
                   percent
@@ -205,6 +249,7 @@ export function FriendlyStyle({
         <Color
           label="Background color"
           value={read('background-color')}
+          custom={unsplit('background-color')}
           onChange={(value) => write({ 'background-color': value })}
         />
         <Length
