@@ -1375,6 +1375,51 @@ describe('a document value a kit puts somewhere structural', () => {
     },
   )
 
+  /** A Link to the address, and a crumb to it that is not the last. */
+  const linked = (renderers: RendererKit, href: string): HTMLElement[] => [
+    draw(renderers, nodeWith('Link', { text: 'Terms', href })),
+    draw(
+      renderers,
+      nodeWith('Breadcrumbs', { items: [{ label: 'Terms', href }, { label: 'End' }] }),
+    ),
+  ]
+  const linkTo = (element: HTMLElement): string | null | undefined =>
+    (element.matches('a') ? element : element.querySelector('a'))?.getAttribute('href')
+
+  it.each(KITS)('SEC-DOCS-01: $name links to every address a document may use', ({ renderers }) => {
+    for (const href of [
+      'https://example.com/a',
+      'http://example.com',
+      'mailto:someone@example.com',
+      'tel:+15550100',
+      '/help',
+      'help/index.html',
+      '#top',
+    ])
+      expect(linked(renderers, href).map(linkTo), href).toEqual([href, href])
+  })
+
+  it.each(KITS)(
+    'SEC-DOCS-01, SEC-DOCS-02: $name draws a link to any other address as text',
+    ({ renderers }) => {
+      for (const href of [
+        'javascript:alert(1)',
+        'JavaScript:alert(1)',
+        'java\tscript:alert(1)',
+        'data:text/html,hello',
+        'vbscript:msgbox(1)',
+        'file:///etc/passwd',
+        'ftp://example.com',
+        '//example.com',
+      ])
+        for (const element of linked(renderers, href)) {
+          expect(linkTo(element), href).toBeUndefined()
+          expect(element.outerHTML, href).not.toContain('href')
+          expect(element.textContent, href).toContain('Terms')
+        }
+    },
+  )
+
   it.each(KITS)('$name does not put an arbitrary scheme in an image src', ({ renderers }) => {
     const refused = [
       'javascript:alert(1)',
