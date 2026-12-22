@@ -92,6 +92,7 @@ These affect anyone who built from the repository before this release.
 
 ### Known limits
 
+- Neither the designer nor a form drawn by the standard kits conforms to WCAG 2.2 AA yet. [docs/accessibility-conformance.md](docs/accessibility-conformance.md) gives the verdict for each criterion.
 - No screen reader has been used with the designer. Its accessibility is verified from the DOM and with axe-core; [docs/accessibility.md](docs/accessibility.md#known-gaps) lists the gaps.
 - Desktop authoring is the verified workflow. Mobile and tablet controls preview the runtime form; they are not a phone-sized authoring workspace.
 - `initialDocument` is read once at mount; there is no controlled document prop.
