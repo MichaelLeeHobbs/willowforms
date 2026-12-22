@@ -35,7 +35,10 @@ function lineWidth(label: HTMLElement): number {
   return width
 }
 
-export interface LabelledFieldProps extends Omit<TextFieldProps, 'label' | 'slotProps' | 'variant'> {
+export interface LabelledFieldProps extends Omit<
+  TextFieldProps,
+  'label' | 'slotProps' | 'variant'
+> {
   label: string
   slotProps: Omit<NonNullable<TextFieldProps['slotProps']>, 'inputLabel'>
   /** Set when the label never rests inside the field. */

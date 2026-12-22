@@ -92,11 +92,7 @@ for (const kit of ['mui', 'html']) {
       { key: 'radios', type: 'RadioGroup', props: { label, options } },
       { key: 'rows', type: 'Repeater', props: { label }, children: [] },
     ]
-    await previewForm(
-      page,
-      kit,
-      formOf({ key: 'card', type: 'Card', props: {}, children: fields }),
-    )
+    await previewForm(page, kit, formOf({ key: 'card', type: 'Card', props: {}, children: fields }))
     for (const { key } of fields) {
       const field = page.locator(`[data-fs-key="${key}"]`)
       await expect(field.getByText(LONG_WORD).first()).toBeVisible()
