@@ -2,7 +2,12 @@ import axe from 'axe-core'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { createDocument, prop } from '../packages/core/src/index.js'
-import type { ComponentNode, FormDocument, Language } from '../packages/core/src/index.js'
+import type {
+  ComponentNode,
+  FieldSchema,
+  FormDocument,
+  Language,
+} from '../packages/core/src/index.js'
 
 export const STORAGE_KEY = 'willowforms.playground.document'
 
@@ -124,7 +129,7 @@ export function formOf(...children: ComponentNode[]): FormDocument {
   return document
 }
 
-const ANSWERS: Record<string, string> = {
+const ANSWERS: Record<string, FieldSchema['type']> = {
   TextField: 'string',
   TextArea: 'string',
   NumberField: 'number',
