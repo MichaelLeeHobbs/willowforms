@@ -133,10 +133,12 @@ describe('VAL-MSG-08: a rule that compares two answers names the other question'
   })
   const same: Compare = { key: 'matches', field: 'first' }
   const data = { first: 'b', second: 'a' }
-  const said = (rule: Compare, ...others: ComponentNode[]): string | undefined =>
+  const failed = (rule: Compare, ...others: ComponentNode[]): FormError | undefined =>
     validateForm(formOf(...others, ask('second', {}, rule)), data, {
       messages: { 'first.label': 'Mot de passe' },
-    })['second']?.message
+    })['second']
+  const said = (rule: Compare, ...others: ComponentNode[]): string | undefined =>
+    failed(rule, ...others)?.message
 
   it.each<[Compare['key'], string]>([
     ['matches', 'Must match "Password".'],
@@ -150,6 +152,20 @@ describe('VAL-MSG-08: a rule that compares two answers names the other question'
     expect(said(same, translated)).toBe('Must match "Mot de passe".')
     expect(said(same, ask('first', { text: text('Accept') }))).toBe('Must match "Accept".')
   })
+
+  it.each<Compare['key']>(['matches', 'after'])(
+    'on the error of %s as `field`, so a host can word it, whoever wrote the message',
+    (key) => {
+      const rule: Compare = { key, field: 'first' }
+      const translated = ask('first', { label: { kind: 'i18n', key: 'first.label' } })
+      expect(failed(rule, translated)).toMatchObject({ code: key, field: 'Mot de passe' })
+      expect(failed({ ...rule, message: 'Try again' }, translated)).toEqual({
+        code: key,
+        message: 'Try again',
+        field: 'Mot de passe',
+      })
+    },
+  )
 
   it('never by a translation key, when the caller passes no translations', () => {
     const first = ask('first', { label: { kind: 'i18n', key: 'first.label' } })
@@ -181,8 +197,14 @@ describe('VAL-MSG-08: a rule that compares two answers names the other question'
       ],
     ],
   ])('and says only what is wrong when the other question %s', (_, others) => {
-    expect(said(same, ...others)).toBe('Values do not match.')
-    expect(said({ ...same, key: 'after' }, ...others)).toBe('Must be later.')
+    expect(failed(same, ...others)).toStrictEqual({
+      code: 'matches',
+      message: 'Values do not match.',
+    })
+    expect(failed({ ...same, key: 'after' }, ...others)).toStrictEqual({
+      code: 'after',
+      message: 'Must be later.',
+    })
   })
 
   it('from its own row or from the form, as the rule reads it', () => {
@@ -201,8 +223,14 @@ describe('VAL-MSG-08: a rule that compares two answers names the other question'
       first: 'b',
       people: [{ first: 'c', byRow: 'a', byForm: 'a' }],
     })
-    expect(errors['people[0].byRow']?.message).toBe('Must match "In the row".')
-    expect(errors['people[0].byForm']?.message).toBe('Must match "In the form".')
+    expect(errors['people[0].byRow']).toMatchObject({
+      message: 'Must match "In the row".',
+      field: 'In the row',
+    })
+    expect(errors['people[0].byForm']).toMatchObject({
+      message: 'Must match "In the form".',
+      field: 'In the form',
+    })
   })
 })
 
