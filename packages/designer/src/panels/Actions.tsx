@@ -1,27 +1,17 @@
 import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { indexKit, isRecord } from '@willowforms/core'
-import type { ActionRef, EventName, FormDocument, JsonValue, Kit } from '@willowforms/core'
+import type { ActionRef, Effect, EventName, FormDocument, JsonValue, Kit } from '@willowforms/core'
 
 import type { DesignerApi } from '../store.js'
 import { ActionFields } from './ActionFields.js'
+import { BUILTIN_NAMES } from './names.js'
 import { ParamsInput } from './ParamsInput.js'
 import { RawEditing } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
 import { numbered, ordinals } from './text.js'
 
-const LABELS: Record<string, string> = {
-  setValue: 'Set field value',
-  clearValue: 'Clear field value',
-  focus: 'Focus component',
-  announce: 'Announce message',
-  setContext: 'Update context',
-  validate: 'Validate form',
-  emit: 'Emit event',
-  halt: 'Stop actions',
-}
-
-const BUILTINS: ReadonlyArray<{ name: string; params: Record<string, JsonValue> }> = [
+const BUILTINS: ReadonlyArray<{ name: Effect['kind']; params: Record<string, JsonValue> }> = [
   { name: 'setValue', params: { address: '', value: null } },
   { name: 'clearValue', params: { address: '' } },
   { name: 'focus', params: { nodeKey: '' } },
@@ -33,8 +23,8 @@ const BUILTINS: ReadonlyArray<{ name: string; params: Record<string, JsonValue> 
 ]
 
 const labelOf = (action: ActionRef): string =>
-  action.type === 'builtin' && Object.hasOwn(LABELS, action.name)
-    ? LABELS[action.name]!
+  action.type === 'builtin' && Object.hasOwn(BUILTIN_NAMES, action.name)
+    ? BUILTIN_NAMES[action.name as Effect['kind']]
     : action.name
 
 interface ActionRowProps {
@@ -216,7 +206,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
                 <optgroup label="Built-ins">
                   {BUILTINS.map((item) => (
                     <option key={item.name} value={`builtin:${item.name}`}>
-                      {LABELS[item.name] ?? item.name}
+                      {BUILTIN_NAMES[item.name]}
                     </option>
                   ))}
                 </optgroup>

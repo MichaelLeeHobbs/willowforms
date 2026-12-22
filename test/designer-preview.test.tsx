@@ -96,6 +96,30 @@ describe('beta authoring regressions', () => {
     expect(canvas.querySelector('[data-fs-key="step1"]')).toBeNull()
   })
 
+  it('PREV-RUN-28: names an action it does not apply as the Actions tab does', () => {
+    open([
+      {
+        key: 'send',
+        type: 'Button',
+        props: { text: prop('Send') },
+        events: {
+          onClick: [
+            { type: 'builtin', name: 'setContext', params: { path: 'theme', value: 'dark' } },
+            { type: 'builtin', name: 'focus', params: { nodeKey: 'send' } },
+          ],
+        },
+      },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+    fireEvent.click(canvas.getByRole('button', { name: 'Send' }))
+
+    expect(canvas.getByRole('status').textContent).toBe(
+      'Action “Set website value” is for the website to carry out; Preview did not apply it. ' +
+        'Action “Focus component” is for the website to carry out; Preview did not apply it.',
+    )
+  })
+
   it('changes the action note when the same action gives the same answer twice', () => {
     open([
       {

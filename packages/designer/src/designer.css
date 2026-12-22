@@ -1565,6 +1565,10 @@
   min-width: 0;
 }
 
+.fs-condition :is(select, input) {
+  padding-inline: 6px;
+}
+
 /*
  * Remove sits beside the head rather than beside the whole condition, so a nested group does not
  * narrow every level below it by Remove's width.
@@ -1604,7 +1608,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-inline-start: 8px;
+  /* Each level narrows the next, and two still leave room for every option's words. */
+  padding-inline-start: 4px;
   border-inline-start: 2px solid var(--fs-border);
 }
 

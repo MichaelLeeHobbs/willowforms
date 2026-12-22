@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 test('Preview preserves editing panels and keeps diagnostics optional', async ({ page }) => {
-  await page.goto('/?example=dnd-character-sheet')
+  await page.goto('/?example=fantasy-character-sheet')
   await page.getByRole('button', { name: 'Hide Component properties' }).click()
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
