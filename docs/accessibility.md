@@ -22,7 +22,7 @@ These fail the build, not a review.
 | Resting field outlines, an off Switch and Alert icons at 3:1 in the Material UI kit, and a host theme's own colours kept | `packages/kit-mui/src/RestingTheme.test.tsx`, `e2e/kit-mui-resting-contrast.spec.ts` |
 | A field's autofill purpose, stated by both kits and accepted by axe                                                      | `test/autofill.test.tsx`                                                             |
 | The designer's focus ring on every control Tab reaches: wide, phone, JSON dialog and Preview                             | `e2e/designer-focus.spec.ts`                                                         |
-| Selected, pressed, current-tab and drop states, and the divider's grip, under forced colours                             | `e2e/forced-colors.spec.ts`                                                          |
+| Selected, pressed, current-tab and drop states, the divider's grip, a Switch and a Progress bar under forced colours     | `e2e/forced-colors.spec.ts`                                                          |
 | A drop line's end caps, which tell it from a border without colour                                                       | `e2e/tree-drag.spec.ts`                                                              |
 | Every button in the designer shell has an accessible name                                                                | `packages/designer/src/panels/Tree.test.tsx`                                         |
 | Every form control in the shell has a label                                                                              | same                                                                                 |
