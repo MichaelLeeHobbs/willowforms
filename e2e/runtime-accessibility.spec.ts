@@ -98,6 +98,7 @@ for (const kit of ['html', 'mui']) {
   ] as const) {
     test(`A11Y-VIS-12, A11Y-FORM-25, CAT-LAY-18: ${kit} ${theme} runtime catalogue draws a focus indicator at 3:1 against the unfocused form on every control Tab reaches, in reading order, at ${density} density`, async ({
       page,
+      browserName,
     }) => {
       await page.emulateMedia({ colorScheme: theme })
       await page.addInitScript((kit) => {
@@ -126,7 +127,7 @@ for (const kit of ['html', 'mui']) {
       // Tab selects a filled field's text, and the browser's highlight is no indicator of the kit's.
       await page.addStyleTag({ content: '::selection { color: inherit; background: transparent }' })
       await showWhole(form)
-      // Leaves nothing focused for the baseline; the walk then tabs until it is in the form.
+      // Leaves nothing focused for the baseline.
       await page.getByRole('button', { name: 'Back to editing' }).focus()
       await page.evaluate(() => {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -140,6 +141,8 @@ for (const kit of ['html', 'mui']) {
       const scratch = await page.context().newPage()
       await scratch.evaluate(loadBaseline, unfocused.toString('base64'))
 
+      // Above the form: with nothing focused, Firefox starts from the field last filled in.
+      await page.getByRole('button', { name: 'Back to editing' }).focus()
       const stops: FocusStop[] = []
       const faint: string[] = []
       for (let presses = 0; presses < 300; presses++) {
@@ -192,15 +195,17 @@ for (const kit of ['html', 'mui']) {
           names.some((name) => name.includes(control)),
           'Tab never reached ' + control,
         ).toBe(true)
-      await form.evaluate((root) => {
+      // Safari leaves links out of Tab unless a person turns them on, and so can WebKit here.
+      const links = browserName !== 'webkit' || names.some((name) => name.startsWith('a '))
+      await form.evaluate((root, links) => {
         const controls = root.querySelectorAll<HTMLElement>(
-          'a[href], button, input, select, textarea',
+          (links ? 'a[href], ' : '') + 'button, input, select, textarea',
         )
         const enabled = [...controls].filter(
           (each) => !each.matches(':disabled') && each.tabIndex >= 0,
         )
         enabled.at(-1)?.focus()
-      })
+      }, links)
       const last = await page.evaluate(focusStop)
       expect(names.at(-1), 'Tab stopped before the last control').toBe(last?.name)
       expect(faint).toEqual([])
@@ -296,7 +301,11 @@ async function loadBaseline(png: string): Promise<void> {
   const decode = async (data: string): Promise<ImageData> => {
     const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    // Not an `OffscreenCanvas`, which Playwright's WebKit lacks.
+    const canvas = Object.assign(document.createElement('canvas'), {
+      width: bitmap.width,
+      height: bitmap.height,
+    })
     const context = canvas.getContext('2d')
     if (!context) throw new Error('No 2D canvas.')
     context.drawImage(bitmap, 0, 0)

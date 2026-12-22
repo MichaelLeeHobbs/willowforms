@@ -55,6 +55,7 @@ export function Tree({
   drag,
 }: TreeProps): ReactNode {
   const listRef = useRef<HTMLUListElement>(null)
+  const movesRef = useRef<HTMLDivElement>(null)
   const hintId = useId()
 
   const { begin, consumeClick } = drag
@@ -271,6 +272,15 @@ export function Tree({
         aria-describedby={hintId}
         className="fs-tree__list"
         ref={listRef}
+        onFocus={({ target }) => {
+          // Firefox ignores a row's `scroll-margin` on focus and leaves it under the move buttons.
+          // Not for a press, which would move the row from under the pointer.
+          if (!movesRef.current || !target.matches(':focus-visible')) return
+          const under =
+            target.getBoundingClientRect().bottom - movesRef.current.getBoundingClientRect().top
+          const pane = target.closest('[role="tabpanel"]')
+          if (pane && under > 0) pane.scrollTop += under
+        }}
       >
         <TreeItem
           node={root}
@@ -288,7 +298,12 @@ export function Tree({
         />
       </ul>
       {/* After the tree, so that Tab from the tab strip still lands on the selected row. */}
-      <div className="fs-tree__moves" role="group" aria-label="Move the selected component">
+      <div
+        className="fs-tree__moves"
+        role="group"
+        aria-label="Move the selected component"
+        ref={movesRef}
+      >
         {MOVES.map(({ direction, label }) => (
           <button
             key={direction}

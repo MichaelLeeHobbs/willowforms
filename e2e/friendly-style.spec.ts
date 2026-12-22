@@ -72,7 +72,7 @@ test('CONF-STYLE-09: a value the plain controls cannot hold shows as custom', as
   }
 
   // The browser drops the second padding, so the first still applies.
-  await write('padding: env(safe-area-inset-top, 4px); padding: var(gap); margin-inline: auto')
+  await write('padding: env(safe-area-inset-top, 4px); padding: unknown(4px); margin-inline: auto')
   await expect(says('Inside top')).toHaveAccessibleDescription(
     'Custom: env(safe-area-inset-top, 4px). Edit in Advanced CSS or enter a size.',
   )

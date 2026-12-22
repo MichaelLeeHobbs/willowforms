@@ -238,6 +238,8 @@ export async function transitionsEnd(page: Page): Promise<void> {
     page.locator('.MuiTouchRipple-ripple:not(.MuiTouchRipple-ripplePulsate)'),
   ).toHaveCount(0)
   await page.evaluate(async () => {
+    // WebKit starts the transitions of a change made just now in its next frame.
+    for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame)
     const running = (): Animation[] =>
       document
         .getAnimations()
@@ -410,8 +412,9 @@ async function runAxe(
   }
 
   const measurable = (element: Element): boolean => {
+    // axe gives no verdict on a single character, such as a required field's asterisk.
     const text = [...element.childNodes].some(
-      (child) => child.nodeType === Node.TEXT_NODE && (child.textContent ?? '').trim() !== '',
+      (child) => child.nodeType === Node.TEXT_NODE && (child.textContent ?? '').trim().length > 1,
     )
     const box = element.getBoundingClientRect()
     // axe, like WCAG 1.4.3, does not hold an inactive control's text to a contrast ratio.
@@ -444,6 +447,14 @@ async function runAxe(
 }
 
 /**
+ * Scrolls an element into view and clear of whatever its pane keeps in front of it, such as the
+ * tree's move buttons. `scrollIntoViewIfNeeded` counts an element under those as in view.
+ */
+export async function bringIntoView(target: Locator): Promise<void> {
+  await target.evaluate((element) => element.scrollIntoView({ block: 'nearest' }))
+}
+
+/**
  * Scrolls the drag source into view before measuring: `boundingBox()` gives page coordinates
  * for an element below the fold, so the press would land outside the window. Never scroll the
  * target; that moves the source out from under the press.
@@ -451,7 +462,7 @@ async function runAxe(
 export async function dragFrom(
   source: Locator,
 ): Promise<{ x: number; y: number; width: number; height: number }> {
-  await source.scrollIntoViewIfNeeded()
+  await bringIntoView(source)
   return stableBox(source)
 }
 

@@ -153,5 +153,4 @@ These are gaps in what has been verified, plus a few in the product. [The WCAG 2
 - **Reduced motion is only partly handled.** Both kits stop an indeterminate Progress, the MUI kit the pulse on a focused button, checkbox, radio or switch, and the HTML kit its Switch's transitions (`e2e/reduced-motion.spec.ts`). Material UI's own short transitions, such as a label moving up, still run unless the host's theme stops them. The designer chrome has none, because nothing in it animates; the moment something does, that
   is the first thing to write.
 - **No skip link** past the palette to the canvas.
-- **Forced colours are checked by emulation only.** `e2e/forced-colors.spec.ts` runs Chromium's emulated
-  forced colours. Nobody has used the designer in Windows High Contrast.
+- **Forced colours are checked by emulation only.** `e2e/forced-colors.spec.ts` runs the forced colours that Chromium and Firefox emulate. Nobody has used the designer in Windows High Contrast.

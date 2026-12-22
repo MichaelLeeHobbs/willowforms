@@ -72,7 +72,8 @@ for (const kit of ['html', 'mui']) {
     await form.getByRole('button', { name: 'Add Address', exact: true }).click()
     await form.getByRole('textbox', { name: 'Street', exact: true }).fill('12 Oak Lane')
     const trigger = form.getByRole('button', { name: 'Form data JSON', exact: true })
-    await trigger.click()
+    // From the keyboard: a click gives a button no focus to return to in WebKit, as in Safari.
+    await trigger.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Form data', exact: true })
     const output = dialog.getByRole('textbox', { name: 'Form data JSON', exact: true })
     const expected = {

@@ -11,7 +11,7 @@ for (const kit of ['html', 'mui']) {
       page.getByRole('group', { name: 'Step ' + String(at), exact: true })
     const press = async (name: string): Promise<void> => {
       await page.getByRole('button', { name, exact: true }).focus()
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
       await page.keyboard.press('Enter')
     }
 

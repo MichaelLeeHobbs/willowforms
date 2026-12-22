@@ -83,7 +83,11 @@ test('wide content in a right-to-left form can be scrolled to on a left-to-right
   await expect(input).toBeInViewport()
 })
 
-test('a styled form keeps its height in a flex column too short for it', async ({ page }) => {
+test('a styled form keeps its height in a flex column too short for it', async ({
+  page,
+  browserName,
+}) => {
+  test.fail(browserName === 'firefox', 'Firefox ignores `min-height: min-content`: #805')
   const fields = Array.from({ length: 8 }, (_, i) => field('field' + String(i)))
   await previewForm(page, 'html', formOf(box('styled', 'color: rgb(1, 2, 3)', fields)))
   const form = page.locator('[data-fs-form]')
@@ -100,16 +104,21 @@ test('a styled form keeps its height in a flex column too short for it', async (
 
 test("a styled form's scrollbar on the canvas is the browser's, not the designer's", async ({
   page,
+  browserName,
 }) => {
   await page.addInitScript(({ key, text }) => localStorage.setItem(key, text), {
     key: STORAGE_KEY,
     text: JSON.stringify(formOf(box('styled', 'color: rgb(1, 2, 3)'))),
   })
   await page.goto('/')
-  const width = (selector: string): Promise<string> =>
-    page.locator(selector).evaluate((element) => getComputedStyle(element).scrollbarWidth)
-  expect(await width('.fs-canvas__surface')).toBe('thin')
-  expect(await width('.fs-canvas__surface [data-fs-form]')).toBe('auto')
+  // Playwright hides every scrollbar in Firefox through its width, so its colour is read there.
+  const property = browserName === 'firefox' ? 'scrollbar-color' : 'scrollbar-width'
+  const style = (selector: string): Promise<string> =>
+    page
+      .locator(selector)
+      .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
+  expect(await style('.fs-canvas__surface')).toMatch(/^thin$|^rgb.* rgba\(0, 0, 0, 0\)$/)
+  expect(await style('.fs-canvas__surface [data-fs-form]')).toBe('auto')
 })
 
 test('a list opened in a short styled form is drawn over the page below it', async ({ page }) => {

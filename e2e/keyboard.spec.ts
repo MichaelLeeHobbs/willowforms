@@ -158,7 +158,7 @@ test('BUILD-TREE-18: a move button keeps the shortcuts working after Delete take
   const { page } = designer
   await designer.select('email')
   const moves = page.getByRole('group', { name: 'Move the selected component' })
-  await moves.getByRole('button', { name: 'Move up email' }).click()
+  await moves.getByRole('button', { name: 'Move up email' }).press('Enter')
   await page.keyboard.press('Delete')
   await expect(designer.row('email')).toHaveCount(0)
   await expect(moves.getByRole('button', { name: 'Move up' })).toBeFocused()
@@ -433,6 +433,12 @@ test('A11Y-KBD-02: Tab and Shift+Tab go into, through and out of the designer an
   // From the document, as after clicking into the page.
   await page.locator('body').click({ position: { x: 2, y: 2 } })
   expect(await walk('Tab')).toEqual(['page', 'designer', 'component', 'designer', 'page'])
+  // From a control after the designer: engines differ on where focus goes back in from the browser.
+  await page.evaluate(() => {
+    const after = document.createElement('button')
+    document.body.append(after)
+    after.focus()
+  })
   expect(await walk('Shift+Tab')).toEqual(['page', 'designer', 'component', 'designer', 'page'])
 })
 
