@@ -9,7 +9,7 @@ An adopter who has to write an accessibility conformance report can start from t
 - **Designer**: everything the `Designer` component draws except the form on its canvas, with its own light and dark themes.
 - **Forms**: what `FormRenderer` draws with the Plain HTML kit or the Material UI kit, with their default themes. A custom kit or component is not covered.
 - **When**: December 2026, before the first beta, in the playground. Forms with steps were also checked on a plain host page, because Preview moves focus itself. The forms verdicts for autofill, control boundaries and focus were judged again after the fixes for #752, #755, #762, #697 and #778, and those for labels after #779.
-- **Browser**: Chromium only, on a desktop, with a mouse and a keyboard driven by script.
+- **Browser**: Chromium, on a desktop, with a mouse and a keyboard driven by script. The automated browser tests also run in Firefox and in Playwright's build of WebKit, except the forced colours ones, which WebKit has no mode for. The walks and measurements below were made in Chromium only.
 
 The checks behind the tables were:
 
@@ -26,7 +26,7 @@ The checks behind the tables were:
 ### What nobody has tested
 
 - **A screen reader.** Every verdict marked **SR** was read from the markup and the accessibility tree. It needs someone to listen to NVDA, JAWS, VoiceOver or TalkBack before it can be relied on.
-- Firefox, Safari, a phone or tablet, touch, voice control, a switch device, screen magnifiers, and Windows High Contrast on a real machine.
+- Safari, Firefox beyond the automated tests, a phone or tablet, touch, voice control, a switch device, screen magnifiers, and Windows High Contrast on a real machine.
 - People with disabilities using either surface.
 
 ## Verdicts

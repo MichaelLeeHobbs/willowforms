@@ -104,8 +104,8 @@ pnpm install
 pnpm dev          # playground at http://localhost:5180
 pnpm dev:server   # demo server at http://localhost:5181
 pnpm test         # unit and integration tests
-pnpm e2e          # browser tests
 pnpm build        # tsc --build across all packages
+pnpm e2e          # browser tests, which need the build
 ```
 
 ## Using it

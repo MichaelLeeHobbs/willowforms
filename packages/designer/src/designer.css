@@ -120,6 +120,7 @@
 .fs-toolbar :focus-visible,
 .fs-panel :focus-visible,
 .fs-canvas__bar :focus-visible,
+.fs-canvas__surface:focus-visible,
 .fs-canvas__data :focus-visible,
 .fs-mobile-panels :focus-visible,
 .fs-pane-handle:focus-visible,
@@ -136,6 +137,11 @@
  */
 .fs-pane-handle:focus-visible {
   outline-offset: -3px;
+}
+
+/* Firefox makes a box that scrolls a Tab stop. Inset, because the canvas would clip a ring outside it. */
+.fs-canvas__surface:focus-visible {
+  outline-offset: -2px;
 }
 
 .fs-toolbar {

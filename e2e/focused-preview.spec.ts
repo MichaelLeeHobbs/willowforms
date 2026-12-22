@@ -15,7 +15,8 @@ test('Preview preserves editing panels and keeps diagnostics optional', async ({
   await expect(page.getByRole('group', { name: 'Data', exact: true })).toContainText('Mira')
   await diagnostics.click()
   await expect(page.getByRole('group', { name: 'Data', exact: true })).toBeHidden()
-  await page.getByRole('button', { name: 'Back to editing' }).click()
+  // By key: a click gives a button no focus in WebKit.
+  await page.getByRole('button', { name: 'Back to editing' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeFocused()
   await expect(page.getByRole('complementary', { name: 'Components and structure' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Component properties' })).toBeHidden()
@@ -55,15 +56,24 @@ test('phone authoring panels are keyboard-accessible drawers and leave Preview u
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?example=contact-request')
   const open = page.getByRole('button', { name: 'Components and structure', exact: true })
-  await open.click()
+  // By key: a click gives a button no focus in WebKit.
+  await open.press('Enter')
   const drawer = page.getByRole('dialog', { name: 'Components and structure', exact: true })
   await expect(drawer).toBeVisible()
   await expect(drawer.getByRole('button', { name: 'Close Components and structure' })).toBeFocused()
-  await page.keyboard.press('Shift+Tab')
   // Native dialogs allow the browser chrome in the cycle, but never the inert page.
-  await expect(page.getByRole('button', { name: 'Preview', exact: true })).not.toBeFocused()
-  await page.keyboard.press('Shift+Tab')
-  expect(await drawer.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+  const visited: string[] = []
+  for (let presses = 0; presses < 4; presses += 1) {
+    await page.keyboard.press('Shift+Tab')
+    visited.push(
+      await drawer.evaluate((element) => {
+        const at = document.activeElement
+        return element.contains(at) ? 'drawer' : at === document.body ? 'browser' : 'page'
+      }),
+    )
+  }
+  expect(visited).not.toContain('page')
+  expect(visited.at(-1)).toBe('drawer')
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await expect(open).toBeFocused()

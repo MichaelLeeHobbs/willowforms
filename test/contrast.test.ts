@@ -272,7 +272,7 @@ describe.each(KIT_PALETTES)('html kit, $name theme', ({ name, tokens }) => {
     const token = /^var\((--fsh-[a-z0-9-]+)\)$/.exec(declarations.get('color') ?? '')?.[1]
     if (!token) throw new Error('kit-html.css gives .fsh-input::placeholder no colour token')
 
-    // Firefox fades a placeholder by default, and Chromium, which the browser test runs, does not.
+    // Firefox fades a placeholder by default, and Chromium, the only browser a pull request runs, does not.
     expect(declarations.get('opacity'), 'the measured colour is drawn faded').toBe('1')
     expect(on(token, '--fsh-field')).toBeGreaterThanOrEqual(AA_TEXT)
   })

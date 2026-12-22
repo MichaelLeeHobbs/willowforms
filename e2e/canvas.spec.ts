@@ -136,7 +136,13 @@ test('BUILD-SEL-08: hover and selection marks move nothing in the form', async (
         scroll: [element.scrollWidth, element.scrollHeight],
         boxes: [...element.querySelectorAll<HTMLElement>('[data-fs-key]')].map((each) => {
           const box = each.getBoundingClientRect()
-          return [each.dataset['fsKey'], box.x - corner.x, box.y - corner.y, box.width, box.height]
+          // Rounded, because Firefox measures the same box a few millionths apart.
+          return [
+            each.dataset['fsKey'],
+            ...[box.x - corner.x, box.y - corner.y, box.width, box.height].map((px) =>
+              px.toFixed(2),
+            ),
+          ]
         }),
       }
     })
@@ -357,7 +363,8 @@ test('a plain click is still a click, not a swallowed drag', async ({ designer }
 test('Escape abandons a drag without changing the document', async ({ designer }) => {
   const before = await designer.rootChildren()
   const from = await dragFrom(designer.node('heading'))
-  const to = await stableBox(designer.node('submit'))
+  // In the window: Playwright's Firefox reports a pointer outside it with no button down.
+  const to = await stableBox(designer.node('email'))
 
   await designer.page.mouse.move(from.x + 40, from.y + from.height / 2)
   await designer.page.mouse.down()
@@ -430,7 +437,8 @@ test('BUILD-SEL-24: the toolbar stays on the canvas, and in view as it moves a c
   const before = await designer.rootChildren()
   const down = toolbar.getByRole('button', { name: 'Move down email' })
   for (let at = before.indexOf('email'); at < before.length - 1; at += 1) {
-    await down.click()
+    // By key: a click gives a button no focus in WebKit.
+    await down.press('Enter')
     await expect.poll(async () => (await designer.rootChildren()).indexOf('email')).toBe(at + 1)
     await fits()
   }

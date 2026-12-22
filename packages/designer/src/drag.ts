@@ -209,6 +209,11 @@ export function useDrag(
       swallowClick.current = false
     }
 
+    // WebKit starts a selection where a drag out of an unselectable row first meets text.
+    const onSelectStart = (event: Event): void => {
+      if (pending.current) event.preventDefault()
+    }
+
     window.addEventListener('keydown', onAnyKey, true)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -217,6 +222,7 @@ export function useDrag(
     window.addEventListener('click', lowerSwallow)
     window.addEventListener('pointerdown', lowerSwallow)
     window.addEventListener('blur', lost)
+    window.addEventListener('selectstart', onSelectStart)
     document.addEventListener('visibilitychange', lost)
     return () => {
       window.removeEventListener('keydown', onAnyKey, true)
@@ -227,6 +233,7 @@ export function useDrag(
       window.removeEventListener('click', lowerSwallow)
       window.removeEventListener('pointerdown', lowerSwallow)
       window.removeEventListener('blur', lost)
+      window.removeEventListener('selectstart', onSelectStart)
       document.removeEventListener('visibilitychange', lost)
     }
   }, [])

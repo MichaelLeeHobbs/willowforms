@@ -96,8 +96,8 @@ for (const kit of ['html', 'mui']) {
       'background-image',
       /^linear-gradient\(rgba\(0, 0, 0, 0\.6\), rgba\(0, 0, 0, 0\.6\)\), url\(.*visual-test\.svg"\)$/,
     )
-    await expect(box).toHaveCSS('background-size', 'auto')
-    // Chromium reports the one specified value, not a copy per layer; it applies to both.
+    // One value for both layers, which Firefox reports once per layer.
+    await expect(box).toHaveCSS('background-size', /^auto(, auto)?$/)
     await expect(box).toHaveCSS('background-repeat', 'repeat')
     await expect(box).toHaveCSS('background-position', '100% 100%')
     expect(await audit(page.locator('.fs-panel--right'), { rules: 'all' })).toEqual([])

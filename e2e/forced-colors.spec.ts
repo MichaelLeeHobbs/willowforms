@@ -13,6 +13,8 @@ import {
   transitionsEnd,
 } from './harness.js'
 
+test.skip(({ browserName }) => browserName === 'webkit', 'WebKit has no forced colours mode.')
+
 async function systemColours(
   page: Page,
 ): Promise<{ canvas: string; text: string; highlight: string; disabled: string }> {
@@ -70,8 +72,10 @@ test('the designer keeps its selected, pressed, current and drop states under fo
     line.evaluate((element, name) => getComputedStyle(element, name).backgroundColor, pseudo)
   const divider = page.getByRole('separator', { name: 'Resize Components and structure' })
   expect(await paint(divider, '::before'), 'the grip at rest').toBe(text)
-  await divider.focus()
-  await page.keyboard.press('ArrowRight')
+  // By Tab: Firefox shows no focus ring on what a script focuses after a click.
+  await page.getByRole('button', { name: 'Make Components and structure wider' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(divider).toBeFocused()
   expect(await paint(divider, '::before'), 'the grip in use').toBe(highlight)
 
   await dragOver(page, designer.row('submit'), designer.row('website'), 'top')

@@ -305,6 +305,26 @@ describe('a drag abandoned with Escape', () => {
   })
 })
 
+describe('the text a drag passes over', () => {
+  const selects = (): boolean =>
+    window.dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true }))
+
+  it('is not selected while the press is held, and can be again after the release', () => {
+    const { result } = renderHook(() => useDrag(vi.fn()))
+    expect(selects()).toBe(true)
+
+    act(() => {
+      result.current.begin({ kind: 'move', key: 'a', label: 'a' }, press(10, 10))
+    })
+    expect(selects()).toBe(false)
+
+    act(() => {
+      pointer('pointerup', 10, 10)
+    })
+    expect(selects()).toBe(true)
+  })
+})
+
 describe('a commit handler replaced between renders', () => {
   it('calls the current one, not the one the listeners were attached with', async () => {
     const first = vi.fn<(source: DragSource, target: DropCommit) => void>()
