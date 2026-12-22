@@ -131,7 +131,7 @@ describe('what the pickers call a field', () => {
     expect(offered('Target field')).toEqual(['phone'])
   })
 
-  it('names a component to focus by its text, key and kind', () => {
+  it('ACT-AUTH-31: names a component to focus by its text, key and kind', () => {
     draw([field('textField', prop('Licence number')), field('textField2')], { name: 'focus' })
     expect(offered('Component to focus')).toEqual([
       'root · Screen',

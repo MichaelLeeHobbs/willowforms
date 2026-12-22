@@ -15,7 +15,7 @@ import {
   test,
 } from './harness.js'
 
-test('clicking a component on the canvas selects it and shows its properties', async ({
+test('BUILD-SEL-23: clicking a component on the canvas selects it and shows its properties', async ({
   designer,
 }) => {
   await designer.node('email').click()

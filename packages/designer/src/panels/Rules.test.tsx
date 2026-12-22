@@ -546,18 +546,21 @@ describe('rules editor', () => {
         .getAllByRole<HTMLOptionElement>('option')
         .map((option) => option.value)
 
-    it.each(['matches', 'after'])('is never offered as itself for %s', async (key) => {
-      const document = makeDocument()
-      document.root.children?.push(date('end'))
-      const { user, selectRow, openRules, latest } = setup([], document)
+    it.each(['matches', 'after'])(
+      'CONF-RULE-24: is never offered as itself for %s',
+      async (key) => {
+        const document = makeDocument()
+        document.root.children?.push(date('end'))
+        const { user, selectRow, openRules, latest } = setup([], document)
 
-      await selectRow('email')
-      await openRules()
-      await user.selectOptions(screen.getByLabelText('Add a rule'), key)
+        await selectRow('email')
+        await openRules()
+        await user.selectOptions(screen.getByLabelText('Add a rule'), key)
 
-      expect(rulesAt(latest(), 'email')).toEqual([{ key, field: 'end' }])
-      expect(offered()).toEqual(['form:', 'form:end'])
-    })
+        expect(rulesAt(latest(), 'email')).toEqual([{ key, field: 'end' }])
+        expect(offered()).toEqual(['form:', 'form:end'])
+      },
+    )
 
     it.each([
       ['the form has no other field', (email: ComponentNode) => [email]],
@@ -568,7 +571,7 @@ describe('rules editor', () => {
         ],
       ],
     ] satisfies [string, (email: ComponentNode) => ComponentNode[]][])(
-      'cannot be asked for while %s',
+      'CONF-RULE-27: cannot be asked for while %s',
       async (_when, childrenWith) => {
         const document = makeDocument()
         document.root.children = childrenWith(document.root.children![0]!)
@@ -663,7 +666,7 @@ describe('rules editor', () => {
     }
   })
 
-  it('CONF-RULE-04: offers all fourteen rules, those for other data types apart', async () => {
+  it('CONF-RULE-23, CONF-RULE-27: offers all fourteen rules, those for other data types apart', async () => {
     const document = makeDocument()
     document.root.children?.push({
       key: 'password',

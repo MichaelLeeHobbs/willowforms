@@ -20,7 +20,7 @@ The host and its kits are trusted application code (`docs/THREAT_MODEL.md`), so 
 | SEC-DOCS-10 | The system shall leave out refused styling rather than apply an altered version of it.                                                     | P1  | Test       | Accepted |
 | SEC-DOCS-11 | The system shall tell the author when styling is refused.                                                                                  | P1  | Test       | Accepted |
 | SEC-DOCS-12 | The system shall not download or execute code because a document names a component type.                                                   | P1  | Inspection | Accepted |
-| SEC-DOCS-13 | The system shall keep everything a form with authored styling draws inside that form's own box, except a kit popup drawn outside the form. | P1  | Test       | Proposed |
+| SEC-DOCS-13 | The system shall keep everything a form with authored styling draws inside that form's own box, except a kit popup drawn outside the form. | P1  | Test       | Accepted |
 
 - SEC-DOCS-01, SEC-DOCS-02: source: docs/spec/03-components.md "Display" (Link); docs/THREAT_MODEL.md "Required controls".
 - SEC-DOCS-03: source: packages/core/src/json.test.ts "refuses a network-path reference, which is not relative at all". A test is the only source.
@@ -66,23 +66,23 @@ The host and its kits are trusted application code (`docs/THREAT_MODEL.md`), so 
 
 ## Limits (LIM)
 
-| ID         | Requirement                                                                                      | Pri | Verify   | Status   |
-| ---------- | ------------------------------------------------------------------------------------------------ | --- | -------- | -------- |
-| SEC-LIM-01 | The system shall reject a repeated group of more than 5000 rows without checking any of them.    | P1  | Test     | Accepted |
-| SEC-LIM-02 | The system shall leave a repeated group of more than 5000 rows out of the submission it derives. | P2  | Test     | Accepted |
-| SEC-LIM-03 | The system shall report an error for a part of a form nested more than 500 components deep.      | P1  | Test     | Accepted |
-| SEC-LIM-04 | The system shall check a pattern in time proportional to the length of the answer.               | P1  | Analysis | Accepted |
-| SEC-LIM-05 | The system shall refuse a pattern longer than 1024 characters.                                   | P2  | Test     | Accepted |
-| SEC-LIM-06 | The system shall refuse a pattern that compiles to more than 512 instructions.                   | P2  | Test     | Accepted |
-| SEC-LIM-07 | The system shall reject an answer longer than 4096 characters under a pattern rule.              | P1  | Test     | Accepted |
-| SEC-LIM-08 | The system shall show the author why a pattern is refused.                                       | P1  | Test     | Accepted |
-| SEC-LIM-09 | The system shall treat a condition nested more than 200 levels deep as one it cannot read.       | P2  | Test     | Accepted |
-| SEC-LIM-10 | The system shall reject an answer longer than 4096 Unicode code points under a pattern rule.     | P1  | Test     | Proposed |
-| SEC-LIM-11 | The system shall report an error for a part of a form nested more than 24 components deep.       | P1  | Test     | Proposed |
+| ID         | Requirement                                                                                      | Pri | Verify   | Status                   |
+| ---------- | ------------------------------------------------------------------------------------------------ | --- | -------- | ------------------------ |
+| SEC-LIM-01 | The system shall reject a repeated group of more than 5000 rows without checking any of them.    | P1  | Test     | Accepted                 |
+| SEC-LIM-02 | The system shall leave a repeated group of more than 5000 rows out of the submission it derives. | P2  | Test     | Accepted                 |
+| SEC-LIM-03 | The system shall report an error for a part of a form nested more than 500 components deep.      | P1  | Test     | Superseded by SEC-LIM-11 |
+| SEC-LIM-04 | The system shall check a pattern in time proportional to the length of the answer.               | P1  | Analysis | Accepted                 |
+| SEC-LIM-05 | The system shall refuse a pattern longer than 1024 characters.                                   | P2  | Test     | Accepted                 |
+| SEC-LIM-06 | The system shall refuse a pattern that compiles to more than 512 instructions.                   | P2  | Test     | Accepted                 |
+| SEC-LIM-07 | The system shall reject an answer longer than 4096 characters under a pattern rule.              | P1  | Test     | Superseded by SEC-LIM-10 |
+| SEC-LIM-08 | The system shall show the author why a pattern is refused.                                       | P1  | Test     | Accepted                 |
+| SEC-LIM-09 | The system shall treat a condition nested more than 200 levels deep as one it cannot read.       | P2  | Test     | Accepted                 |
+| SEC-LIM-10 | The system shall reject an answer longer than 4096 Unicode code points under a pattern rule.     | P1  | Test     | Accepted                 |
+| SEC-LIM-11 | The system shall report an error for a part of a form nested more than 16 components deep.       | P1  | Test     | Accepted                 |
 
 - SEC-LIM-01, SEC-LIM-03: source: docs/spec/08-validation.md "The API".
 - SEC-LIM-02: source: packages/core/src/validation.test.ts "the row limit on the projection". A test is the only source.
 - SEC-LIM-04, SEC-LIM-05, SEC-LIM-06, SEC-LIM-07, SEC-LIM-08: source: docs/spec/08-validation.md "Every failure degrades rather than throws"; docs/THREAT_MODEL.md "Required controls".
 - SEC-LIM-09: source: packages/core/src/condition.ts (`MAX_CONDITION_DEPTH`). No document states the limit.
-- SEC-LIM-10: source: issue 575. Replaces SEC-LIM-07 if accepted: its "characters" did not say what one is, and the code counted UTF-16 code units, so 2049 emoji were refused where VAL-RULE-22 counts 2049. The build counts code points, for SEC-LIM-05's 1024 too.
-- SEC-LIM-11: source: docs/spec/08-validation.md "The API"; e2e/deep-form.spec.ts. Replaces SEC-LIM-03 if accepted, as DOC-LOAD-19 does DOC-LOAD-16.
+- SEC-LIM-10: source: issue 575. Replaces SEC-LIM-07: its "characters" did not say what one is, and the code counted UTF-16 code units, so 2049 emoji were refused where VAL-RULE-22 counts 2049. The build counts code points, for SEC-LIM-05's 1024 too.
+- SEC-LIM-11: source: docs/spec/08-validation.md "The API"; e2e/deep-form.spec.ts. Replaces SEC-LIM-03, as DOC-LOAD-19 does DOC-LOAD-16.

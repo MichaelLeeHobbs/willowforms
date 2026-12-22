@@ -37,7 +37,7 @@ Repeated rows and step navigation belong to `FLOW`. How labels, errors and focus
 | FILL-ERR-03 | The system shall display an error addressed to a component that no kit can draw.                     | P2  | Test   | Accepted |
 | FILL-ERR-04 | The system shall mark a question as required while a required rule applies to it.                    | P1  | Test   | Accepted |
 | FILL-ERR-05 | The system shall name to the host the questions whose author asked for validation while typing.      | P2  | Test   | Accepted |
-| FILL-ERR-06 | The system shall let a host move keyboard focus to the first question on the page that has an error. | P2  | Test   | Proposed |
+| FILL-ERR-06 | The system shall let a host move keyboard focus to the first question on the page that has an error. | P2  | Test   | Accepted |
 
 - FILL-ERR-01: source: docs/spec/08-validation.md "The API".
 - FILL-ERR-02: source: docs/spec/01-document-model.md "dataKey".
@@ -80,7 +80,7 @@ Repeated rows and step navigation belong to `FLOW`. How labels, errors and focus
 | FILL-RES-06 | The system shall show a notice naming the component type and key where no kit can draw a component.                                                             | P1  | Test   | Accepted |
 | FILL-RES-07 | The system should let a kit replace that notice with its own.                                                                                                   | P3  | Test   | Accepted |
 | FILL-RES-08 | The system shall draw the readable parts of a document that reached it without being loaded.                                                                    | P2  | Test   | Accepted |
-| FILL-RES-09 | The system shall draw the questions inside a container that no kit can draw, each with its own error.                                                           | P1  | Test   | Proposed |
+| FILL-RES-09 | The system shall draw the questions inside a container that no kit can draw, each with its own error.                                                           | P1  | Test   | Accepted |
 
 - FILL-RES-01: source: docs/spec/12-api.md "Rendering a form" (`onError`).
 - FILL-RES-02: source: packages/renderer/src/renderer.test.tsx "says so where the component would have been". A test is the only source.

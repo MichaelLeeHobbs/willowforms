@@ -507,6 +507,13 @@ const CASES: Case[] = [
     says: 'nameOf from designer',
   },
   {
+    what: 'the designer redeclaring the helper that numbers repeated names',
+    path: fixture('designer', 'designer_numbered_copy', 'ts'),
+    code: 'export const numbered = (name: string, n?: number): string => (n ? `${name} ${n}` : name)\n',
+    rule: 'no-restricted-syntax',
+    says: 'numbered from designer',
+  },
+  {
     what: 'the designer redeclaring the guard reader the two pickers share',
     path: fixture('designer', 'designer_guard_mode_copy', 'ts'),
     code: "export const guardMode = (v: unknown): string => (v ? 'other' : 'always')\n",

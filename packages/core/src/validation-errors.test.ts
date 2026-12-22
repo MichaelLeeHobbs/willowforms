@@ -324,7 +324,7 @@ describe("VAL-RULE-19: a date answer outside its Date picker's earliest and late
   })
 })
 
-describe('SEC-LIM-07: an answer longer than 4096 characters under a pattern rule', () => {
+describe('SEC-LIM-10: an answer longer than 4096 code points under a pattern rule', () => {
   const grin = String.fromCodePoint(0x1f600)
 
   it.each([
