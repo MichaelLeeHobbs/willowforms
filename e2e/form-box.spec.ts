@@ -42,7 +42,7 @@ const REACHING = {
 }
 
 for (const [what, css] of Object.entries(REACHING)) {
-  test(`a component with ${what} stays inside its form`, async ({ page }) => {
+  test(`SEC-DOCS-13: a component with ${what} stays inside its form`, async ({ page }) => {
     await previewForm(page, 'html', formOf(field('first'), box('reaching', css)))
     const root = await stableBox(page.locator('[data-fs-key="root"]'))
     const middle = root.x + root.width / 2

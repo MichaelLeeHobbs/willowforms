@@ -1767,7 +1767,7 @@ describe('a document nested deeper than the tree bound', () => {
   }
 
   it('SEC-LIM-11: reports rather than throwing a RangeError out of the submit path', () => {
-    const errors = validateForm(nested(MAX_TREE_DEPTH * 2), {})
+    const errors = validateForm(nested(MAX_TREE_DEPTH + 1), {})
 
     expect(Object.values(errors)).toContain(TOO_DEEP)
   })
@@ -1782,7 +1782,9 @@ describe('a document nested deeper than the tree bound', () => {
     const deep = nested(MAX_TREE_DEPTH * 2)
 
     expect(submittedData(deep, { buried: 'an answer' })).toEqual({})
-    expect(submittedData(nested(20), { buried: 'an answer' })).toEqual({ buried: 'an answer' })
+    expect(submittedData(nested(MAX_TREE_DEPTH), { buried: 'an answer' })).toEqual({
+      buried: 'an answer',
+    })
   })
 
   /**
@@ -1818,8 +1820,8 @@ describe('a document nested deeper than the tree bound', () => {
     expect(Object.values(validateForm(nested(MAX_TREE_DEPTH * 2), {}))).toContain(TOO_DEEP)
   })
 
-  it('still validates a form nobody would call deep', () => {
-    const errors = validateForm(nested(20), {})
+  it('SEC-LIM-11: still validates a form nested to the limit', () => {
+    const errors = validateForm(nested(MAX_TREE_DEPTH), {})
 
     expect(errors).toEqual({ buried: DEFAULT_MESSAGES.required })
   })

@@ -6,24 +6,24 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 
 ## Palette (PAL)
 
-| ID           | Requirement                                                                                                                                                           | Pri | Verify | Status   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| BUILD-PAL-01 | The system shall offer in the palette every component type the active kit declares, except a type the kit marks as a form root.                                       | P1  | Test   | Accepted |
-| BUILD-PAL-02 | The system shall group the palette's entries under the palette group each component declares.                                                                         | P2  | Test   | Accepted |
-| BUILD-PAL-03 | The system shall narrow the palette to the components whose display name or type name contains the author's search text.                                              | P2  | Test   | Accepted |
-| BUILD-PAL-04 | The system shall add a new component, set up with the kit's defaults, when an author clicks or keyboard-activates a palette entry.                                    | P1  | Test   | Accepted |
-| BUILD-PAL-05 | The system shall add a component from the palette at the end of the selected container.                                                                               | P1  | Test   | Accepted |
-| BUILD-PAL-06 | The system shall add a component from the palette at the end of the selected component's parent when the selected one takes no children.                              | P1  | Test   | Accepted |
-| BUILD-PAL-07 | The system shall add a component from the palette at the end of the form's root when nothing is selected.                                                             | P1  | Test   | Accepted |
-| BUILD-PAL-08 | The system shall select the component it has just added.                                                                                                              | P1  | Test   | Accepted |
-| BUILD-PAL-09 | The system shall give each added component a key derived from its type that no other component in the form holds.                                                     | P1  | Test   | Accepted |
-| BUILD-PAL-10 | The system should offer the starting layouts Ruled section, Statistics row and Repeatable entry in the palette.                                                       | P2  | Test   | Accepted |
-| BUILD-PAL-11 | The system shall omit a starting layout that the active kit lacks the components, properties or data types to build.                                                  | P2  | Test   | Accepted |
-| BUILD-PAL-12 | The system shall insert a starting layout's whole group of components where a palette component would be added, and select the group.                                 | P2  | Test   | Accepted |
-| BUILD-PAL-13 | The system shall give every component a starting layout inserts a key that matches no key or answer name already in the form.                                         | P2  | Test   | Accepted |
-| BUILD-PAL-14 | The system shall add a palette component directly after the selected component when that one takes no children, but ahead of a final part that only submits the form. | P1  | Test   | Proposed |
-| BUILD-PAL-15 | The system shall add a palette component last in the form when nothing is selected, but ahead of a final part that only submits the form.                             | P1  | Test   | Proposed |
-| BUILD-PAL-16 | The system shall add a palette component last in the selected container, but ahead of a final part that only submits the form.                                        | P1  | Test   | Proposed |
+| ID           | Requirement                                                                                                                                                           | Pri | Verify | Status                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------------------------- |
+| BUILD-PAL-01 | The system shall offer in the palette every component type the active kit declares, except a type the kit marks as a form root.                                       | P1  | Test   | Accepted                   |
+| BUILD-PAL-02 | The system shall group the palette's entries under the palette group each component declares.                                                                         | P2  | Test   | Accepted                   |
+| BUILD-PAL-03 | The system shall narrow the palette to the components whose display name or type name contains the author's search text.                                              | P2  | Test   | Accepted                   |
+| BUILD-PAL-04 | The system shall add a new component, set up with the kit's defaults, when an author clicks or keyboard-activates a palette entry.                                    | P1  | Test   | Accepted                   |
+| BUILD-PAL-05 | The system shall add a component from the palette at the end of the selected container.                                                                               | P1  | Test   | Superseded by BUILD-PAL-16 |
+| BUILD-PAL-06 | The system shall add a component from the palette at the end of the selected component's parent when the selected one takes no children.                              | P1  | Test   | Superseded by BUILD-PAL-14 |
+| BUILD-PAL-07 | The system shall add a component from the palette at the end of the form's root when nothing is selected.                                                             | P1  | Test   | Superseded by BUILD-PAL-15 |
+| BUILD-PAL-08 | The system shall select the component it has just added.                                                                                                              | P1  | Test   | Accepted                   |
+| BUILD-PAL-09 | The system shall give each added component a key derived from its type that no other component in the form holds.                                                     | P1  | Test   | Accepted                   |
+| BUILD-PAL-10 | The system should offer the starting layouts Ruled section, Statistics row and Repeatable entry in the palette.                                                       | P2  | Test   | Accepted                   |
+| BUILD-PAL-11 | The system shall omit a starting layout that the active kit lacks the components, properties or data types to build.                                                  | P2  | Test   | Accepted                   |
+| BUILD-PAL-12 | The system shall insert a starting layout's whole group of components where a palette component would be added, and select the group.                                 | P2  | Test   | Accepted                   |
+| BUILD-PAL-13 | The system shall give every component a starting layout inserts a key that matches no key or answer name already in the form.                                         | P2  | Test   | Accepted                   |
+| BUILD-PAL-14 | The system shall add a palette component directly after the selected component when that one takes no children, but ahead of a final part that only submits the form. | P1  | Test   | Accepted                   |
+| BUILD-PAL-15 | The system shall add a palette component last in the form when nothing is selected, but ahead of a final part that only submits the form.                             | P1  | Test   | Accepted                   |
+| BUILD-PAL-16 | The system shall add a palette component last in the selected container, but ahead of a final part that only submits the form.                                        | P1  | Test   | Accepted                   |
 
 - BUILD-PAL-01: source: docs/spec/03-components.md "Palette groups"; e2e/canvas.spec.ts "the palette does not offer the root component".
 - BUILD-PAL-02: source: docs/spec/03-components.md "Palette groups"; docs/spec/04-shell.md "Tabbed left pane" ("searchable and grouped").
@@ -33,7 +33,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-PAL-08: source: packages/designer/src/store.regressions.test.ts "selects what it added, and only after it is in the document". A test is the only source.
 - BUILD-PAL-09: source: docs/spec/05-canvas.md "The canvas cancels events, including its own" (new components are keyed from the type); docs/spec/12-api.md "Keys" (a derived name that fails the key rules falls back to a generic one).
 - BUILD-PAL-10, BUILD-PAL-11, BUILD-PAL-12, BUILD-PAL-13: source: docs/spec/04-shell.md "Starting layouts"; e2e/authoring-presets.spec.ts. Inserting a starting layout as one undo step is BUILD-UNDO-11.
-- BUILD-PAL-14, BUILD-PAL-15, BUILD-PAL-16: source: issue 707, where a question added from the palette landed below the Send button. They would replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 in that order, which the code no longer meets when a component follows the selected one or a submit button ends the container. packages/designer/src/store.regressions.test.ts "where an added component lands"; e2e/canvas.spec.ts "a palette click puts a question ahead of the Send button".
+- BUILD-PAL-14, BUILD-PAL-15, BUILD-PAL-16: source: issue 707, where a question added from the palette landed below the Send button. They replace BUILD-PAL-06, BUILD-PAL-07 and BUILD-PAL-05 in that order, which the code no longer meets when a component follows the selected one or a submit button ends the container. packages/designer/src/store.regressions.test.ts "where an added component lands"; e2e/canvas.spec.ts "a palette click puts a question ahead of the Send button".
 
 ## Selection and its toolbar (SEL)
 
@@ -61,8 +61,8 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-SEL-20 | The system shall give every component in a duplicate a key that no other component in the form holds.                                        | P1  | Test   | Accepted |
 | BUILD-SEL-21 | The system shall place a new component of the selected component's type, set up with the kit's defaults, directly after it on Add a sibling. | P2  | Test   | Accepted |
 | BUILD-SEL-22 | The system shall remove the selected component and its contents when the author chooses Remove in the selection toolbar.                     | P2  | Test   | Accepted |
-| BUILD-SEL-23 | The system shall label the selection frame with the name the palette gives the component.                                                    | P2  | Test   | Proposed |
-| BUILD-SEL-24 | The system shall offer, in the selection toolbar, buttons that move the selected component past its neighbouring sibling, up and down.       | P2  | Test   | Proposed |
+| BUILD-SEL-23 | The system shall label the selection frame with the name the palette gives the component.                                                    | P2  | Test   | Accepted |
+| BUILD-SEL-24 | The system shall offer, in the selection toolbar, buttons that move the selected component past its neighbouring sibling, up and down.       | P2  | Test   | Accepted |
 
 - BUILD-SEL-01: source: docs/spec/05-canvas.md "Selection"; packages/designer/src/panels/Canvas.test.tsx "walks up from a nested element to the component that owns it"; e2e/canvas.spec.ts "clicking a component on the canvas selects it and shows its properties".
 - BUILD-SEL-02: source: docs/spec/05-canvas.md "One CSS rule reaches into kit components".
@@ -146,10 +146,10 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 | BUILD-TREE-13 | The system shall duplicate the focused component, directly after itself, when the author presses Ctrl or Cmd with D on its tree row. | P1  | Test   | Accepted |
 | BUILD-TREE-14 | The system should offer a Remove button on every tree row except the root's.                                                         | P2  | Test   | Accepted |
 | BUILD-TREE-15 | The system shall not remove, move or duplicate the form's root.                                                                      | P1  | Test   | Accepted |
-| BUILD-TREE-16 | The system shall refuse an addition, move or duplicate that would nest components more than 24 deep.                                 | P2  | Test   | Proposed |
-| BUILD-TREE-17 | The system shall show on each tree row, beside the key, the words on the component and the name the palette gives it.                | P2  | Test   | Proposed |
-| BUILD-TREE-18 | The system shall offer, beside the structure tree, buttons that move the selected component as Alt and each arrow key do.            | P2  | Test   | Proposed |
-| BUILD-TREE-19 | The system shall show the whole of what a tree row says, on further lines when the pane is too narrow for one.                       | P2  | Test   | Proposed |
+| BUILD-TREE-16 | The system shall refuse an addition, move or duplicate that would nest components more than 16 deep.                                 | P2  | Test   | Accepted |
+| BUILD-TREE-17 | The system shall show on each tree row, beside the key, the words on the component and the name the palette gives it.                | P2  | Test   | Accepted |
+| BUILD-TREE-18 | The system shall offer, beside the structure tree, buttons that move the selected component as Alt and each arrow key do.            | P2  | Test   | Accepted |
+| BUILD-TREE-19 | The system shall show the whole of what a tree row says, on further lines when the pane is too narrow for one.                       | P2  | Test   | Accepted |
 
 - BUILD-TREE-01: source: docs/spec/04-shell.md "Tabbed left pane"; docs/spec/05-canvas.md "A conditional component on the canvas" (a hidden node "is a row here"); docs/accessibility.md "Screen readers".
 - BUILD-TREE-02, BUILD-TREE-03, BUILD-TREE-04: source: docs/accessibility.md "Keyboard"; e2e/keyboard.spec.ts "arrows walk the tree and step into containers" and "Home and End reach the ends"; packages/designer/src/keyboard.test.ts "focusTarget".
@@ -163,7 +163,7 @@ The toolbar, panes and narrow layouts belong to `WORK`. Preview and simulated ca
 - BUILD-TREE-13: source: docs/spec/04-shell.md "Keyboard"; docs/spec/05-canvas.md "Selection toolbar"; e2e/keyboard.spec.ts "Control+D duplicates a component beside itself and focuses the copy". Where focus goes afterwards belongs to `A11Y`.
 - BUILD-TREE-14: source: e2e/remove-buttons.spec.ts "a Remove button makes no tree row taller, and stays inside its row"; packages/designer/src/panels/Tree.tsx. Tests and code are the only source.
 - BUILD-TREE-15: source: docs/spec/04-shell.md "Keyboard" (duplicate refused on the root); docs/spec/05-canvas.md "Selection toolbar" (the root "cannot be removed"); packages/designer/src/keyboard.test.ts "never moves the root"; e2e/keyboard.spec.ts "Control+D refuses the root rather than nesting a screen in itself"; packages/designer/src/Designer.test.tsx "Delete on the root removes nothing, says nothing and keeps the selection".
-- BUILD-TREE-16: source: discovered while fixing issue 610, where a move could build a form that DOC-LOAD-16 refuses to load. Its limit is the one Proposed DOC-LOAD-19 gives.
+- BUILD-TREE-16: source: discovered while fixing issue 610, where a move could build a form too deep to load. Its limit is the one DOC-LOAD-19 gives.
 - BUILD-TREE-18: source: issue 751; docs/accessibility.md "Keyboard".
 
 ## Undo (UNDO)

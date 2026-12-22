@@ -883,7 +883,7 @@ describe('the visibility row', () => {
       { key: 'firstName', type: 'Field', props: {}, schema: { type: 'string', validations: [] } },
     ]
 
-    it('is "is on" for a yes or no answer, and follows the answer until one is chosen', async () => {
+    it('CONF-COND-15, CONF-COND-16: is "is on" for a yes or no answer, and follows the answer until one is chosen', async () => {
       const harness = setup(pair(), answers)
       await harness.select()
       await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
@@ -904,7 +904,7 @@ describe('the visibility row', () => {
       ['the row with yes or no and the form with text', 'boolean', 'string'],
       ['the row with text and the form with yes or no', 'string', 'boolean'],
     ] as const)(
-      'reads the scope picked when one name is answered by %s',
+      'CONF-COND-15: reads the scope picked when one name is answered by %s',
       async (_what, row, form) => {
         const named = (key: string, type: 'boolean' | 'string'): ComponentNode => ({
           key,
@@ -938,7 +938,7 @@ describe('the visibility row', () => {
       },
     )
 
-    it('suits the answer picked for a condition that named none', async () => {
+    it('CONF-COND-16: suits the answer picked for a condition that named none', async () => {
       const harness = setup(
         {
           ...pair(),

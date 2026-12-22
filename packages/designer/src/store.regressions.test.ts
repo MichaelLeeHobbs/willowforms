@@ -396,7 +396,7 @@ describe('where an added component lands', () => {
       'a button whose events a host wrote wrongly',
       { ...send, events: { onClick: [null] } as unknown as NonNullable<ComponentNode['events']> },
     ],
-  ])('BUILD-PAL-07: goes last with nothing selected, after %s', (_, last) => {
+  ])('BUILD-PAL-15: goes last with nothing selected, after %s', (_, last) => {
     expect(keysAfterAdding(last, undefined)).toEqual(['email', 'phone', 'group', 'send', 'field'])
   })
 

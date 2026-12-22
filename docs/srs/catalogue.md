@@ -93,8 +93,8 @@ Repeater rows and step navigation belong to `FLOW`. The events a component raise
 | CAT-INP-13 | The system shall draw a Button with its authored text in the filled, outlined or text-only emphasis the author chooses.                                                       | P2  | Test   | Accepted |
 | CAT-INP-14 | The system shall not submit or reset an enclosing page form when a respondent presses a Button.                                                                               | P1  | Test   | Accepted |
 | CAT-INP-15 | The system shall arrange the buttons in a Button group in a row or in a column, as the author chooses.                                                                        | P3  | Test   | Accepted |
-| CAT-INP-16 | The system shall let an author choose, from a fixed list named in plain words, which of the respondent's own details a Text field, Text area, Date picker or Select asks for. | P2  | Test   | Proposed |
-| CAT-INP-17 | The system shall state the chosen purpose on the control by its HTML autofill name, and state none when the author chose none.                                                | P1  | Test   | Proposed |
+| CAT-INP-16 | The system shall let an author choose, from a fixed list named in plain words, which of the respondent's own details a Text field, Text area, Date picker or Select asks for. | P2  | Test   | Accepted |
+| CAT-INP-17 | The system shall state the chosen purpose on the control by its HTML autofill name, and state none when the author chose none.                                                | P1  | Test   | Accepted |
 
 - CAT-INP-01: source: docs/spec/03-components.md "Inputs"; test/kit-contract.test.tsx "offers the same component types".
 - CAT-INP-02, CAT-INP-03, CAT-INP-04: source: docs/spec/03-components.md "Inputs" (the Data type column); docs/spec/02-kit-contract.md "And the rules driven per kit from outside that block" ("A data-bound control hands back what the person entered").

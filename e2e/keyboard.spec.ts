@@ -293,6 +293,44 @@ test('the JSON dialog traps focus and closes on Escape', async ({ designer }) =>
   await expect(dialog).toBeHidden()
 })
 
+test('WORK-SHELL-11: the shortcuts do nothing while the JSON or Form data dialog is open', async ({
+  designer,
+}) => {
+  const { page } = designer
+  const rows = page.locator('[data-fs-tree-row]')
+  const shown = (): Promise<(string | null)[]> =>
+    rows.evaluateAll((all) => all.map((row) => row.getAttribute('data-fs-tree-row')))
+  const count = await rows.count()
+  await designer.row('website').focus()
+  await page.keyboard.press('Control+d')
+  await expect(rows).toHaveCount(count + 1)
+  const before = await shown()
+
+  await page.getByRole('button', { name: 'JSON' }).click()
+  const json = page.getByRole('dialog', { name: 'Form JSON', exact: true })
+  // A button, because in a text box these keys edit the text.
+  await json.getByRole('button', { name: 'Close' }).focus()
+  // One at a time: an undo would hide what a removal did.
+  for (const key of ['Delete', 'Backspace', 'Control+d', 'Control+z']) {
+    await page.keyboard.press(key)
+    expect(await shown(), key).toEqual(before)
+  }
+  await page.keyboard.press('Escape')
+  await expect(json).toBeHidden()
+  await expect(page.locator('[data-fs-tree-row][aria-selected="true"]')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Preview' }).click()
+  await page.getByRole('button', { name: 'Form data JSON' }).click()
+  const data = page.getByRole('dialog', { name: 'Form data', exact: true })
+  await data.getByRole('button', { name: 'Close' }).focus()
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Escape')
+  await expect(data).toBeHidden()
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await expect(rows).toHaveCount(before.length)
+  expect(await shown()).toEqual(before)
+})
+
 test('A11Y-KBD-11: Control+D duplicates a component beside itself and focuses the copy', async ({
   designer,
 }) => {

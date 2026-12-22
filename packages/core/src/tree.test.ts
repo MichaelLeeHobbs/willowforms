@@ -1190,7 +1190,12 @@ describe('validateDocument over the whole document', () => {
       expect(codes(docWith({ settings: {} }))).toEqual([])
     })
 
-    it('rejects a language entry missing the parts the renderer reads', () => {
+    it('LOC-LANG-23: accepts a language whose name is empty', () => {
+      const languages = [{ code: 'en', name: '', bidi: 'ltr' }]
+      expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toEqual([])
+    })
+
+    it('LOC-LANG-23: rejects a language with no name, or with another writing direction', () => {
       const languages = [{ code: 'en', name: 'English', bidi: 'sideways' }]
       expect(codes(docWith({ languages, defaultLanguage: 'en' }))).toContain('unsupported')
       expect(
@@ -1202,7 +1207,7 @@ describe('validateDocument over the whole document', () => {
       ['an empty code', { code: '' }, 'every language needs a code, as text.'],
       ['a dialect that is a number', { dialect: 7 }, 'language en has a dialect that is not text.'],
       ['a null dialect', { dialect: null }, 'language en has a dialect that is not text.'],
-    ])('LOC-LANG-03: rejects a language with %s, which no reader would list', (_n, part, said) => {
+    ])('LOC-LANG-23: rejects a language with %s, which no reader would list', (_n, part, said) => {
       const language = { code: 'en', name: 'English', bidi: 'ltr', ...part }
       const document = docWith({ languages: [language], defaultLanguage: language.code })
 
@@ -1625,13 +1630,9 @@ describe('validateDocument and a document nested too deep', () => {
     expect(validateDocument(deep(20_000)).map((e) => e.code)).toContain('malformed')
   })
 
-  it('DOC-LOAD-19: accepts a document nested to the limit, and refuses the next level', () => {
-    expect(validateDocument(deep(MAX_TREE_DEPTH))).toEqual([])
-    expect(validateDocument(deep(MAX_TREE_DEPTH + 1)).map((e) => e.code)).toEqual(['malformed'])
-  })
-
-  it('DOC-LOAD-16: refuses a component more than 500 levels down', () => {
-    expect(loadDocument(deep(501))).toMatchObject({
+  it('DOC-LOAD-19: loads a document nested 16 deep, and refuses one nested 17 deep', () => {
+    expect(loadDocument(deep(16)).ok).toBe(true)
+    expect(loadDocument(deep(17))).toMatchObject({
       ok: false,
       errors: [{ code: 'malformed', message: expect.stringContaining('nested deeper') as string }],
     })

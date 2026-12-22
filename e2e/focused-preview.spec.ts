@@ -85,7 +85,7 @@ test('phone authoring panels are keyboard-accessible drawers and leave Preview u
   await expect(page.getByRole('group', { name: 'Data', exact: true })).toBeHidden()
 })
 
-test('WORK-SHELL-12: undo works inside a phone drawer, where Escape only closes the drawer', async ({
+test('WORK-SHELL-12: undo and redo work inside a phone drawer, where Escape only closes the drawer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -105,6 +105,9 @@ test('WORK-SHELL-12: undo works inside a phone drawer, where Escape only closes 
   await expect(drawer.locator('[data-fs-tree-row]').nth(2)).toHaveAttribute('data-fs-tree-row', key)
   await expect(undo).toBeDisabled()
 
+  await page.keyboard.press('Control+Shift+z')
+  await expect(drawer.locator('[data-fs-tree-row]').nth(1)).toHaveAttribute('data-fs-tree-row', key)
+
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await expect(page.locator('.fs-selection--active')).toHaveCount(1)
@@ -114,7 +117,7 @@ for (const [where, width] of [
   ['the Properties pane', 1280],
   ['its drawer', 390],
 ] as const) {
-  test(`BUILD-UNDO-03: undo still works after Delete removes the control it was pressed on in ${where}`, async ({
+  test(`BUILD-UNDO-03, WORK-SHELL-12: undo still works after Delete removes the control it was pressed on in ${where}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 })
@@ -196,6 +199,36 @@ for (const viewport of [
     await expect(preview).toBeInViewport({ ratio: 1 })
   })
 }
+
+test('WORK-SHELL-13: the whole designer scrolls once less than 320px is left below its toolbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/?example=job-application')
+  await page.addStyleTag({
+    content: '.fs-shell { position: fixed !important; inset: 0 auto auto 0 }',
+  })
+  const shell = page.locator('.fs-shell')
+  const toolbar = page.locator('.fs-toolbar')
+  await expect(toolbar).toBeVisible()
+  /** Leaves this much below the toolbar, and gives how far the designer then scrolls. */
+  const scrollsWith = (room: number): Promise<number> =>
+    shell.evaluate((element, below) => {
+      const body = element.querySelector('.fs-body')
+      const top = (body?.getBoundingClientRect().top ?? NaN) - element.getBoundingClientRect().top
+      element.style.height = `${top + below}px`
+      element.style.minHeight = '0'
+      return element.scrollHeight - element.clientHeight
+    }, room)
+
+  expect(await scrollsWith(320)).toBe(0)
+  expect(await scrollsWith(319)).toBe(1)
+  expect(await scrollsWith(220)).toBeGreaterThan(50)
+
+  await page.mouse.move(640, 10)
+  await page.mouse.wheel(0, 2000)
+  await expect.poll(async () => (await toolbar.boundingBox())?.y).toBeLessThan(-50)
+})
 
 test('the designer itself does not scroll in a window with room for it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })

@@ -120,7 +120,7 @@ describe('the palette', () => {
   })
 
   it.each(['a click', 'Enter', 'Space'])(
-    "BUILD-PAL-04, BUILD-PAL-07: %s adds the entry's component, with the kit's defaults, last in the form",
+    "BUILD-PAL-04, BUILD-PAL-15: %s adds the entry's component, with the kit's defaults, last in the form",
     async (by) => {
       const { user, latest } = setup()
       const entry = within(palette()).getByRole('button', { name: 'Score' })

@@ -40,21 +40,21 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 
 ## Effects (EFF)
 
-| ID         | Requirement                                                                                                                                              | Pri | Verify | Status   |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | -------- |
-| ACT-EFF-01 | The system shall offer a Set field value action whose effect asks the host to set the answer at a given address to a given value.                        | P1  | Test   | Accepted |
-| ACT-EFF-02 | The system shall offer a Clear field value action whose effect asks the host to clear the answer at a given address.                                     | P1  | Test   | Accepted |
-| ACT-EFF-03 | The system shall offer a Focus component action whose effect asks the host to move focus to the component with a given key.                              | P2  | Test   | Accepted |
-| ACT-EFF-04 | The system shall offer an Announce message action whose effect asks the host to announce a given message.                                                | P2  | Test   | Accepted |
-| ACT-EFF-05 | The system shall offer an Update context action whose effect asks the host to set the host context value at a given path to a given value.               | P1  | Test   | Accepted |
-| ACT-EFF-06 | The system shall offer a Validate form action whose effect asks the host to validate, optionally naming a scope.                                         | P1  | Test   | Accepted |
-| ACT-EFF-07 | The system shall offer an Emit event action whose effect asks the host to act on a named event, optionally with a payload.                               | P1  | Test   | Accepted |
-| ACT-EFF-08 | The system shall offer a Stop actions action that hands the host the effects up to and including itself and neither checks nor runs any action after it. | P1  | Test   | Accepted |
-| ACT-EFF-09 | The system shall produce from a built-in action the effect its name selects, whatever its parameters contain.                                            | P1  | Test   | Accepted |
-| ACT-EFF-10 | The system shall produce the effects of built-in actions without a host evaluator.                                                                       | P1  | Test   | Accepted |
-| ACT-EFF-11 | The system shall not change answers, host context, focus or validation results itself in response to an effect.                                          | P1  | Test   | Accepted |
-| ACT-EFF-12 | The system shall reject a document whose built-in action reference names no built-in action.                                                             | P1  | Test   | Accepted |
-| ACT-EFF-13 | The system shall offer a Set website value action whose effect asks the host to set the host context value at a given path to a given value.             | P1  | Test   | Proposed |
+| ID         | Requirement                                                                                                                                              | Pri | Verify | Status                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------ | ------------------------ |
+| ACT-EFF-01 | The system shall offer a Set field value action whose effect asks the host to set the answer at a given address to a given value.                        | P1  | Test   | Accepted                 |
+| ACT-EFF-02 | The system shall offer a Clear field value action whose effect asks the host to clear the answer at a given address.                                     | P1  | Test   | Accepted                 |
+| ACT-EFF-03 | The system shall offer a Focus component action whose effect asks the host to move focus to the component with a given key.                              | P2  | Test   | Accepted                 |
+| ACT-EFF-04 | The system shall offer an Announce message action whose effect asks the host to announce a given message.                                                | P2  | Test   | Accepted                 |
+| ACT-EFF-05 | The system shall offer an Update context action whose effect asks the host to set the host context value at a given path to a given value.               | P1  | Test   | Superseded by ACT-EFF-13 |
+| ACT-EFF-06 | The system shall offer a Validate form action whose effect asks the host to validate, optionally naming a scope.                                         | P1  | Test   | Accepted                 |
+| ACT-EFF-07 | The system shall offer an Emit event action whose effect asks the host to act on a named event, optionally with a payload.                               | P1  | Test   | Accepted                 |
+| ACT-EFF-08 | The system shall offer a Stop actions action that hands the host the effects up to and including itself and neither checks nor runs any action after it. | P1  | Test   | Accepted                 |
+| ACT-EFF-09 | The system shall produce from a built-in action the effect its name selects, whatever its parameters contain.                                            | P1  | Test   | Accepted                 |
+| ACT-EFF-10 | The system shall produce the effects of built-in actions without a host evaluator.                                                                       | P1  | Test   | Accepted                 |
+| ACT-EFF-11 | The system shall not change answers, host context, focus or validation results itself in response to an effect.                                          | P1  | Test   | Accepted                 |
+| ACT-EFF-12 | The system shall reject a document whose built-in action reference names no built-in action.                                                             | P1  | Test   | Accepted                 |
+| ACT-EFF-13 | The system shall offer a Set website value action whose effect asks the host to set the host context value at a given path to a given value.             | P1  | Test   | Accepted                 |
 
 - ACT-EFF-01, ACT-EFF-02: source: docs/spec/09-actions.md "Effects" ("form data uses an address"); docs/spec/09-actions.md "Host responsibilities" (the host writes addressed values with its change helper, FLOW-REP-07).
 - ACT-EFF-03: source: docs/spec/09-actions.md "Effects" ("interface effects use a unique node key").
@@ -67,7 +67,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-EFF-10: source: docs/spec/09-actions.md "Security boundary" ("Built-in actions need no evaluator"); docs/spec/06-inspector.md "Actions" ("Built-ins remain available without one").
 - ACT-EFF-11: source: docs/spec/09-actions.md "Effects" ("The host receives the checked batch once and decides how to apply it") and "Submission and Preview" ("it does not submit an HTML form, validate automatically, or make a network request"). That an action gets no capability beyond returning effects is SEC-CODE-05.
 - ACT-EFF-12: source: docs/spec/09-actions.md "Model" ("`validateDocument` rejects unknown ... built-in names"); packages/core/src/tree.test.ts "rejects an unknown builtin reference".
-- ACT-EFF-13: source: issue 746. It would replace ACT-EFF-05, which calls the action Update context, a word a form author has no way to know; what the action does is unchanged. docs/spec/09-actions.md "Inspector"; packages/designer/src/panels/Actions.test.tsx and packages/core/src/actions.test.ts, the tests named for it.
+- ACT-EFF-13: source: issue 746. It replaces ACT-EFF-05, which calls the action Update context, a word a form author has no way to know; what the action does is unchanged. docs/spec/09-actions.md "Inspector"; packages/designer/src/panels/Actions.test.tsx and packages/core/src/actions.test.ts, the tests named for it.
 
 ## Code actions (CODE)
 
@@ -86,7 +86,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-CODE-11 | The system shall pass the host's expression evaluator the expression, the current answers and the host context.                                                                        | P1  | Test   | Accepted |
 | ACT-CODE-12 | The system shall draw a component whose computed property has no evaluator, with that property empty.                                                                                  | P1  | Test   | Accepted |
 | ACT-CODE-13 | The system shall keep drawing a component when the evaluator fails on one of its computed properties.                                                                                  | P2  | Test   | Accepted |
-| ACT-CODE-14 | The system shall include the new value of the answer among the answers it passes to a code action raised by a change.                                                                  | P1  | Test   | Proposed |
+| ACT-CODE-14 | The system shall include the new value of the answer among the answers it passes to a code action raised by a change.                                                                  | P1  | Test   | Accepted |
 
 - ACT-CODE-01: source: docs/spec/09-actions.md "Model" ("Code actions live in `FormDocument.actions` so they can be shared"). Including them in an exported file is DOC-JSON-02.
 - ACT-CODE-02: source: docs/spec/09-actions.md "Security boundary" (`ActionEvaluator`, "`invocation` identifies the event, node, current value when there is one, and the field address"); packages/core/src/actions.test.ts "runs code only through the injected action evaluator"; test/kit-contract.test.tsx "runs code actions only through the supplied action evaluator".
@@ -137,7 +137,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-AUTH-28 | The system shall let an author edit any action's parameters as a JSON object unless the host has turned raw editing off.                                           | P2  | Test   | Accepted                  |
 | ACT-AUTH-29 | The system shall let an author edit a code action's source unless the host has turned raw editing off.                                                             | P1  | Test   | Accepted                  |
 | ACT-AUTH-30 | The system shall let an author edit a code action's default parameters unless the host has turned raw editing off.                                                 | P1  | Test   | Accepted                  |
-| ACT-AUTH-31 | The system shall show, beside each target field and component to focus, the words on that component.                                                               | P2  | Test   | Proposed                  |
+| ACT-AUTH-31 | The system shall show, beside each target field and component to focus, the words on that component.                                                               | P2  | Test   | Accepted                  |
 
 - ACT-AUTH-01: source: docs/spec/09-actions.md "Inspector" ("lists only events declared by the selected kit component"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event". The tab also says when a component raises no events (packages/designer/src/panels/Actions.tsx); no separate row is written.
 - ACT-AUTH-02: source: docs/spec/09-actions.md "Inspector" ("an ordered list with add, remove, and move controls"); packages/designer/src/panels/Actions.test.tsx "wires an ordered built-in action to a declared component event".
