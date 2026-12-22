@@ -96,6 +96,30 @@ describe('beta authoring regressions', () => {
     expect(canvas.querySelector('[data-fs-key="step1"]')).toBeNull()
   })
 
+  it('PREV-RUN-28: names an action it does not apply as the Actions tab does', () => {
+    open([
+      {
+        key: 'send',
+        type: 'Button',
+        props: { text: prop('Send') },
+        events: {
+          onClick: [
+            { type: 'builtin', name: 'setContext', params: { path: 'theme', value: 'dark' } },
+            { type: 'builtin', name: 'focus', params: { nodeKey: 'send' } },
+          ],
+        },
+      },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+    fireEvent.click(canvas.getByRole('button', { name: 'Send' }))
+
+    expect(canvas.getByRole('status').textContent).toBe(
+      'Action “Set website value” is for the website to carry out; Preview did not apply it. ' +
+        'Action “Focus component” is for the website to carry out; Preview did not apply it.',
+    )
+  })
+
   it('changes the action note when the same action gives the same answer twice', () => {
     open([
       {
@@ -258,6 +282,76 @@ describe('beta authoring regressions', () => {
     fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
     expect(step.value).toBe('2')
     expect(canvas.getByRole('status').textContent).toBe('Check 3 fields before submitting.')
+  })
+
+  const act = (event: 'onClick' | 'onChange', action: ActionRef): ComponentNode =>
+    event === 'onClick'
+      ? { key: 'act', type: 'Button', props: { text: prop('Act') }, events: { onClick: [action] } }
+      : { ...required('Act'), events: { onChange: [action] } }
+  const submit: ActionRef = { type: 'builtin', name: 'emit', params: { event: 'submit' } }
+  const validate: ActionRef = { type: 'builtin', name: 'validate', params: {} }
+
+  it.each<[string, ActionRef]>([
+    ['validate', validate],
+    ['submit', submit],
+  ])(
+    'PREV-RUN-35: a %s button that finds an error focuses the first question with one',
+    (_, action) => {
+      open([required('Name'), required('City'), act('onClick', action)])
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+      const canvas = within(screen.getByRole('main'))
+      fireEvent.change(canvas.getByRole('textbox', { name: 'Name' }), { target: { value: 'Ada' } })
+      const button = canvas.getByRole('button', { name: 'Act' })
+
+      // Twice, because the second check finds nothing new.
+      for (const _press of [1, 2]) {
+        button.focus()
+        fireEvent.click(button)
+        expect(document.activeElement).toBe(canvas.getByRole('textbox', { name: 'City' }))
+      }
+
+      fireEvent.change(canvas.getByRole('textbox', { name: 'City' }), { target: { value: 'York' } })
+      button.focus()
+      fireEvent.click(button)
+      expect(document.activeElement).toBe(button)
+    },
+  )
+
+  it('PREV-RUN-35: focuses the question on the step already showing, in a form with steps', () => {
+    open([page(1, [required('Name'), act('onClick', submit)]), page(2, [required('City')])])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
+
+    expect(canvas.getByLabelText<HTMLSelectElement>('Step').value).toBe('1')
+    expect(document.activeElement).toBe(canvas.getByRole('textbox', { name: 'Name' }))
+  })
+
+  it('PREV-RUN-35: leaves focus on the step switcher when the error is on another step', () => {
+    open([page(1, [required('Name')]), page(2, [act('onClick', submit)])])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+    const step = canvas.getByLabelText<HTMLSelectElement>('Step')
+    fireEvent.change(step, { target: { value: '2' } })
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Act' }))
+
+    expect(step.value).toBe('1')
+    expect(document.activeElement).toBe(step)
+  })
+
+  it('PREV-RUN-35: does not take an author out of a field whose own change checks the form', () => {
+    open([required('Name'), act('onChange', validate)])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const canvas = within(screen.getByRole('main'))
+    const typing = canvas.getByRole('textbox', { name: 'Act' })
+    typing.focus()
+
+    fireEvent.change(typing, { target: { value: 'a' } })
+
+    expect(canvas.getByRole('status').textContent).toBe('Check 1 field before submitting.')
+    expect(document.activeElement).toBe(typing)
   })
 
   it('PREV-RUN-34: simulates no submission of a form naming more steps than Preview checks', () => {

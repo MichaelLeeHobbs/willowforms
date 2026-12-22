@@ -70,6 +70,25 @@ for (const kit of ['html', 'mui']) {
     await expect(status).toHaveText('Check 1 field before submitting.')
   })
 
+  test(`${kit}: PREV-RUN-35: a refused submit brings the first error into view and focuses it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await page.goto('/?example=expense-report')
+    await page.getByLabel('Kit', { exact: true }).selectOption(kit)
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const form = page.getByRole('main', { name: 'Form canvas' }).locator('[data-fs-key="root"]')
+    const submit = form.getByRole('button', { name: 'Submit expenses', exact: true })
+    const first = form.locator('[aria-invalid="true"]').first()
+    await submit.scrollIntoViewIfNeeded()
+
+    await submit.click()
+
+    await expect(first).toBeFocused()
+    await expect(first).toBeInViewport()
+    await expect(submit).not.toBeInViewport()
+  })
+
   test(`${kit}: submitting from the last page checks earlier pages and keeps answers`, async ({
     page,
   }) => {

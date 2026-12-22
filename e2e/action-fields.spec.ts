@@ -224,8 +224,8 @@ test('host context values offer types and preserve unfinished JSON until commit'
   const panel = page.getByRole('tabpanel', { name: 'Actions', exact: true })
   await panel.getByLabel('Action for onClick').selectOption('builtin:setContext')
   await panel.getByRole('button', { name: 'Add', exact: true }).click()
-  await panel.getByLabel('Context path', { exact: true }).fill('wizard.ready')
-  await panel.getByLabel('Context path', { exact: true }).press('Tab')
+  await panel.getByLabel('Website value name', { exact: true }).fill('wizard.ready')
+  await panel.getByLabel('Website value name', { exact: true }).press('Tab')
   await panel.getByRole('combobox', { name: 'Value type', exact: true }).selectOption('boolean')
   await panel.getByLabel('Value', { exact: true }).selectOption('true')
   await expect

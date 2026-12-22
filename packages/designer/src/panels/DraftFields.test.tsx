@@ -110,8 +110,10 @@ describe.each(FIELDS)('%s box', (_name, tab, find, typed) => {
     const stored = box().value
 
     fireEvent.change(box(), { target: { value: typed } })
-    fireEvent.keyDown(box(), { key: 'Escape' })
+    const leavesTheKey = (): boolean => fireEvent.keyDown(box(), { key: 'Escape' })
+    expect(leavesTheKey(), 'one Escape also closed the drawer or dialog around it').toBe(false)
     expect(box().value).toBe(stored)
+    expect(leavesTheKey(), 'Escape cannot close the drawer or dialog around it').toBe(true)
     fireEvent.blur(box())
 
     expect(undo().disabled).toBe(true)

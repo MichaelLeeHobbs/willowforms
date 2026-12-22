@@ -101,6 +101,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 | CONF-COND-15 | The system shall start a new condition with is on when the answer it tests is yes or no, and with is not empty for any other answer.                                                                      | P2  | Test   | Proposed                   |
 | CONF-COND-16 | The system shall, when the author picks another answer for a condition that holds the old answer's starting test, change the test to the new answer's starting test.                                      | P3  | Test   | Proposed                   |
 | CONF-COND-17 | The system shall show, wherever an author picks an answer to test or compare with, the label of its field beside the answer name.                                                                         | P2  | Test   | Proposed                   |
+| CONF-COND-18 | The system shall call a value the host supplies as context a website value where an author picks one for a test.                                                                                          | P2  | Test   | Proposed                   |
 
 - CONF-COND-01: source: docs/spec/06-inspector.md "Additional properties" (`renderWhen`); docs/spec/01-document-model.md "renderWhen"; packages/designer/src/panels/Properties.test.tsx "the visibility row". What showing and hiding do is `FILL-ANS-05`, `FILL-ANS-06` and `VAL-WHEN-*`.
 - CONF-COND-02: source: docs/spec/01-document-model.md "Conditions" (the closed vocabulary). The words are from packages/designer/src/panels/ConditionEditor.tsx (`OP_LABELS`), which is the only source for them.
@@ -115,6 +116,7 @@ Translation fields, translation keys and languages belong to `LOC`. Actions and 
 - CONF-COND-13: source: docs/spec/06-inspector.md "Additional properties" ("made a hand-edited document unfixable from the panel"); packages/designer/src/panels/Properties.test.tsx "lets an unrecognised rule be cleared, which is why it is not named Always". The panel labels such a value "Always (unrecognised rule)", and docs/spec/06-inspector.md now says so.
 - CONF-COND-15, CONF-COND-16: source: issue 709, found in the beta release review, where a new condition on a text answer started as "is on"; docs/spec/06-inspector.md "Additional properties"; packages/designer/src/panels/Properties.test.tsx "the test a condition starts with".
 - CONF-COND-17: source: issue 705, where an author chose between textField, textField2 and textField3; docs/spec/06-inspector.md "Naming a component"; packages/designer/src/panels/Properties.test.tsx and packages/designer/src/panels/Rules.test.tsx, the tests named for it. Where fields that share an answer name show different labels, only the name is shown.
+- CONF-COND-18: source: issue 746. It names what CONF-COND-03 allows, so that the source and the action of ACT-EFF-13 share one name. docs/spec/06-inspector.md "Additional properties"; packages/designer/src/panels/Properties.test.tsx, the test named for it.
 - CONF-COND-14: source: independent review of PR 273 on 2026-12-07. Replaces CONF-COND-01, which contradicts HOST-DSGN-10.
 
 ## Styling (STYLE)
