@@ -1,5 +1,5 @@
 import { isRecord } from '@willowforms/core'
-import type { ComponentNode, FieldSchema, FormDocument } from '@willowforms/core'
+import type { ComponentNode, Effect, FieldSchema, FormDocument } from '@willowforms/core'
 
 import { bundleFor, i18nKey, textFor } from './translations.js'
 
@@ -11,6 +11,17 @@ export const FIELD_TYPE_NAMES: Record<FieldSchema['type'], string> = {
   array: 'List',
   object: 'Group',
   file: 'File',
+}
+
+export const BUILTIN_NAMES: Record<Effect['kind'], string> = {
+  setValue: 'Set field value',
+  clearValue: 'Clear field value',
+  focus: 'Focus component',
+  announce: 'Announce message',
+  setContext: 'Set website value',
+  validate: 'Validate form',
+  emit: 'Emit event',
+  halt: 'Stop actions',
 }
 
 const MAX_TEXT = 60
