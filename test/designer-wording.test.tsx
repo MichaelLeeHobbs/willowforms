@@ -7,9 +7,11 @@
  */
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { BoundFunctions, queries } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_MESSAGES,
+  MAX_CONTEXT_VALUES,
   MAX_TREE_DEPTH,
   createDocument,
   validateDocument,
@@ -26,6 +28,7 @@ import type {
   PropValue,
 } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
+import type { RendererKit } from '@willowforms/renderer'
 import { Designer } from '../packages/designer/src/Designer.js'
 import type { DesignerProps } from '../packages/designer/src/Designer.js'
 import { ENGLISH } from '../packages/designer/src/words/english.js'
@@ -49,8 +52,8 @@ const PRETEND: DesignerWording = {
 
 /** The editors no component of the kit uses. */
 const otherEditors: ComponentDef = {
-  type: 'Other',
-  label: 'Other',
+  type: '他',
+  label: '他',
   group: 'custom',
   defaultProps: {},
   props: [
@@ -85,8 +88,8 @@ const propertyOf = (type: string, name: string): string =>
 const nameOfType = (type: string): string =>
   pretendKit.components.find((def) => def.type === type)!.label
 
-/** Converted later: each part leaves this list with the pull request that translates it. */
-const NOT_YET = '.fs-canvas > *'
+/** The form, whose words are the author's and the kit's. The designer marks its own notices in it. */
+const FORM = '.fs-canvas__frame'
 
 const ATTRIBUTES = [
   'aria-label',
@@ -120,7 +123,11 @@ const staysEnglish = (element: Element, text: string): boolean =>
 function texts(root: Element): { text: string; where: string }[] {
   const found: { text: string; where: string }[] = []
   const visit = (element: Element): void => {
-    if (element.matches(NOT_YET) || element.matches('style, script')) return
+    if (element.matches('style, script')) return
+    if (element.matches(FORM)) {
+      element.querySelectorAll('[lang="qaa"]').forEach(visit)
+      return
+    }
     for (const name of ATTRIBUTES) {
       const text = element.getAttribute(name)
       if (text && !staysEnglish(element, text))
@@ -364,15 +371,16 @@ describe('the designer in a language that does not exist', () => {
     expectNoEnglish(shell)
     const component = 'email'
     const moves = [
-      ['tree.moveUp', 'component.notMoved'],
-      ['tree.moveDown', 'component.movedDown'],
-      ['tree.moveUp', 'component.movedUp'],
-      ['tree.moveDown', 'component.movedDown'],
+      ['component.moveUp', 'component.notMoved'],
+      ['component.moveDown', 'component.movedDown'],
+      ['component.moveUp', 'component.movedUp'],
+      ['component.moveDown', 'component.movedDown'],
       ['tree.moveIn', 'component.movedIn'],
       ['tree.moveOut', 'component.movedOut'],
     ] as const
     for (const [move, outcome] of moves) {
-      fireEvent.click(button(sentence(move, { component })))
+      const buttons = within(shell.querySelector<HTMLElement>('.fs-tree__moves')!)
+      fireEvent.click(buttons.getByRole('button', { name: sentence(move, { component }) }))
       expect(said(), move).toBe(sentence(outcome, { component }))
       expectNoEnglish(shell)
     }
@@ -555,8 +563,8 @@ describe('the inspector in a language that does not exist', () => {
     choose(ofLabel, 'computed')
     expectNoEnglish(shell)
 
-    const other = expectInspected(node('Other'))
-    choose(sentence('binding.choose', { property: propertyOf('Other', 'depends') }), 'condition')
+    const other = expectInspected(node('他'))
+    choose(sentence('binding.choose', { property: propertyOf('他', 'depends') }), 'condition')
     expectNoEnglish(other.shell)
   })
 
@@ -820,6 +828,10 @@ describe('the JSON window in a language that does not exist', () => {
     expectNoEnglish(shell)
     apply('1')
     expect(reasons()).toEqual([sentence('documentProblem.notObject')])
+    expectNoEnglish(shell)
+    // JSON.parse reads a number too large to hold as Infinity.
+    apply('[1e999]')
+    expect(reasons()).toEqual([sentence('documentProblem.notJson')])
     expectNoEnglish(shell)
   })
 
@@ -1351,19 +1363,330 @@ describe('the style of a component in a language that does not exist', () => {
   })
 })
 
+describe('the canvas in a language that does not exist', () => {
+  const onCanvas = (): BoundFunctions<typeof queries> => within(screen.getByRole('main'))
+  const pick = ({ shell }: Harness, key: string): void => {
+    fireEvent.click(shell.querySelector(`.fs-canvas [data-fs-key="${key}"]`)!)
+    expectNoEnglish(shell)
+  }
+
+  it('says how to start an empty form', () => {
+    const { shell } = open(formWith([]))
+    expect(onCanvas().getByText(sentence('canvas.emptyTitle'))).toBeTruthy()
+    expectNoEnglish(shell)
+  })
+
+  it('names each button of the frame round a component, and says what each did', () => {
+    const harness = open()
+    const { shell, said } = harness
+    pick(harness, 'email')
+    const component = 'email'
+    const press = (key: WordKey, values: Record<string, string>): void => {
+      fireEvent.click(onCanvas().getByRole('button', { name: sentence(key, values) }))
+      expectNoEnglish(shell)
+    }
+    press('component.moveDown', { component })
+    expect(said()).toBe(sentence('component.movedDown', { component }))
+    press('component.moveUp', { component })
+    expect(said()).toBe(sentence('component.movedUp', { component }))
+    press('component.addSibling', { component })
+    expect(said()).toBe(sentence('component.added', { component: nameOfType('TextField') }))
+    pick(harness, component)
+    press('component.duplicate', { component })
+    expect(said()).toBe(sentence('component.duplicated', { component, copy: 'email2' }))
+    press('component.remove', { component: 'email2' })
+    expect(said()).toBe(sentence('component.removed', { component: 'email2' }))
+  })
+
+  it('says that a component is hidden, and that a kit does not draw it', () => {
+    const harness = open(
+      formWith([
+        { ...leaf('one'), renderWhen: { kind: 'static', value: false } },
+        { ...node('Nonesuch'), key: 'two' },
+      ]),
+    )
+    authored.add('Nonesuch')
+    pick(harness, 'one')
+    expect(onCanvas().getByText(sentence('selection.hidden'), { exact: false })).toBeTruthy()
+    pick(harness, 'two')
+    const notice = onCanvas().getByRole('alert')
+    expect(notice.textContent).toBe(
+      sentence('canvas.noRenderer', { type: 'Nonesuch', component: 'two' }),
+    )
+    expect(notice.closest('[lang]')?.getAttribute('lang'), 'the form around it').toBe('ja')
+    expect(notice.firstElementChild?.getAttribute('lang')).toBe('qaa')
+  })
+
+  it('draws the fields in a component the kit does not draw, and says what is wrong with it', () => {
+    open(
+      formWith([
+        {
+          ...node('Nonesuch'),
+          key: 'two',
+          schema: { type: 'string', validations: [{ key: 'required', message: '要' }] },
+          children: [leaf('one')],
+        },
+      ]),
+    )
+    press('canvas.preview')
+    press('canvas.validate')
+    const notice = onCanvas().getByRole('alert')
+    expect(notice.textContent).toBe(
+      sentence('canvas.noRenderer', { type: 'Nonesuch', component: 'two' }) + '要',
+    )
+    expect(onCanvas().getByRole('textbox', { name: '電' })).toBeTruthy()
+  })
+
+  it('leaves a kit its own notice for a component it does not draw', () => {
+    open(formWith([{ ...node('Nonesuch'), key: 'two' }]), {
+      rendererKit: { ...htmlRendererKit, fallback: () => <p>代</p> },
+    })
+    expect(onCanvas().getByText('代')).toBeTruthy()
+    expect(onCanvas().queryByRole('alert')).toBeNull()
+  })
+
+  it('stays open when reading the kit throws', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { shell } = open(twoFields(), {
+      rendererKit: {
+        id: 'broken',
+        get renderers(): RendererKit['renderers'] {
+          throw new Error('broken')
+        },
+      },
+    })
+    expect(shell.querySelector('.fs-canvas [data-fs-failed]')).not.toBeNull()
+    expectNoEnglish(shell)
+  })
+
+  it('names a component that has no type', () => {
+    const harness = open(formWith([{ key: 'one', props: {} } as unknown as ComponentNode]))
+    authored.add('undefined')
+    pick(harness, 'one')
+    expect(onCanvas().getByText(sentence('selection.unnamed'))).toBeTruthy()
+  })
+
+  it('leaves the renderer to say, in English, that the code of a component threw', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { shell } = open(twoFields(), {
+      rendererKit: {
+        ...htmlRendererKit,
+        renderers: {
+          ...htmlRendererKit.renderers,
+          TextField: () => {
+            throw new Error('broken')
+          },
+        },
+      },
+    })
+    expect(shell.querySelectorAll('.fs-canvas [data-fs-failed][lang="en"]')).toHaveLength(2)
+    expectNoEnglish(shell)
+  })
+
+  it('says that a component too deep in the form was not duplicated', () => {
+    let inner = leaf('deepest')
+    for (let depth = MAX_TREE_DEPTH + 1; depth > 0; depth -= 1)
+      inner = { key: 'box' + String(depth), type: 'Stack', props: {}, children: [inner] }
+    const { shell, said, treeRow } = open(formWith([inner]))
+    openTab('leftPane.tree')
+    fireEvent.keyDown(treeRow('box1'), { key: 'd', ctrlKey: true })
+    expect(said()).toBe(sentence('component.notDuplicated', { component: 'box1' }))
+    expectNoEnglish(shell)
+  })
+})
+
+describe('Preview in a language that does not exist', () => {
+  const EVENT = 'onClick'
+  const onCanvas = (): BoundFunctions<typeof queries> => within(screen.getByRole('main'))
+  const note = (shell: HTMLElement): string =>
+    shell
+      .querySelector('.fs-canvas__notice')!
+      .textContent.replaceAll(String.fromCharCode(0x200b), '')
+  const emit = (event: string): ActionRef => ({ type: 'builtin', name: 'emit', params: { event } })
+  const acting = (refs: unknown[]): ComponentNode => ({
+    key: 'one',
+    type: 'Button',
+    props: { text: fixed('押') },
+    events: { [EVENT]: refs as ActionRef[] },
+  })
+  const page = (value: number, children: ComponentNode[]): ComponentNode => ({
+    key: 'page' + String(value),
+    type: 'Step',
+    props: { title: fixed('頁') },
+    children,
+    renderWhen: {
+      kind: 'condition',
+      condition: {
+        op: 'eq',
+        left: { kind: 'context', path: 'step' },
+        right: { kind: 'literal', value },
+      },
+    },
+  })
+  const required = (key: string): ComponentNode => ({
+    ...leaf(key),
+    schema: { type: 'string', validations: [{ key: 'required', message: '要' }] },
+  })
+  const preview = (document: FormDocument): HTMLElement => {
+    const { shell } = open(document)
+    press('canvas.preview')
+    expectNoEnglish(shell)
+    return shell
+  }
+  /** Presses the button of a form with these actions, and gives what Preview says. */
+  const act = (refs: unknown[], actions: unknown = {}): string => {
+    const shell = preview({
+      ...formWith([acting(refs), leaf('two')]),
+      actions: actions as FormDocument['actions'],
+    })
+    learnJson(refs)
+    fireEvent.click(onCanvas().getByRole('button', { name: '押' }))
+    expectNoEnglish(shell)
+    return note(shell)
+  }
+  const joined = (...notes: string[]): string => notes.join(' ')
+
+  it('draws its bar, the step list and the diagnostics', () => {
+    const shell = preview(formWith([page(1, []), page(2, [])]))
+    expect(onCanvas().getByLabelText(sentence('canvas.step'))).toBeTruthy()
+    press('canvas.diagnostics')
+    expect(onCanvas().getByRole('group', { name: sentence('canvas.data') })).toBeTruthy()
+    expect(onCanvas().getByRole('group', { name: sentence('canvas.errors') })).toBeTruthy()
+    expectNoEnglish(shell)
+    press('canvas.clearData')
+    press('canvas.edit')
+    expectNoEnglish(shell)
+  })
+
+  it('says what is wrong with the answers, for one field and for several', () => {
+    for (const keys of [['one'], ['one', 'two']]) {
+      const shell = preview(formWith(keys.map(required)))
+      learnJson({ code: 'required', message: '要' })
+      press('canvas.validate')
+      expect(note(shell)).toBe(sentence('preview.invalid', { count: keys.length }))
+      expectNoEnglish(shell)
+    }
+  })
+
+  it('says that every answer is valid, and that nothing was sent', () => {
+    const shell = preview(twoFields())
+    press('canvas.validate')
+    expect(note(shell)).toBe(sentence('preview.valid'))
+    expectNoEnglish(shell)
+    expect(act([emit('submit')])).toBe(sentence('preview.submitted'))
+  })
+
+  it('says that it cannot check every step', () => {
+    const shell = preview(
+      formWith(Array.from({ length: MAX_CONTEXT_VALUES + 1 }, (_unused, at) => page(at + 1, []))),
+    )
+    press('canvas.validate')
+    expect(note(shell)).toBe(sentence('preview.tooManySteps', { limit: MAX_CONTEXT_VALUES }))
+    expectNoEnglish(shell)
+  })
+
+  it('says what the website would do, beside what the author wrote', () => {
+    expect(
+      act(
+        [
+          emit('open'),
+          { type: 'builtin', name: 'announce', params: { message: '済' } },
+          { type: 'builtin', name: 'clearValue', params: { address: 'two' } },
+          { type: 'code', name: 'price' },
+        ],
+        { price: { name: 'price', body: '', params: {} } },
+      ),
+    ).toBe(
+      joined(
+        sentence('preview.event', { event: 'open' }),
+        '済',
+        sentence('preview.action', { action: sentence('actionName.clearValue') }),
+        sentence('preview.codeAction', { action: 'price' }),
+      ),
+    )
+  })
+
+  it.each<[WordKey, unknown, unknown]>([
+    ['actionProblem.unreadable', 5, {}],
+    ['actionProblem.parameters', { type: 'builtin', name: 'emit', params: 5 }, {}],
+    ['actionProblem.builtIn', { type: 'builtin', name: 'setValue' }, {}],
+    ['actionProblem.type', { type: 'other', name: 'emit' }, {}],
+    ['actionProblem.unknownCode', { type: 'code', name: 'price' }, {}],
+    ['actionProblem.unreadableCode', { type: 'code', name: 'price' }, { price: { body: 5 } }],
+  ])('says why an action could not run: %s', (problem, ref, actions) => {
+    expect(act([ref], actions)).toBe(
+      sentence('preview.actionFailed', { problem: sentence(problem) }),
+    )
+  })
+
+  it('says that a code action failed, where the list that holds it cannot be read', () => {
+    const actions = { price: { name: 'price', body: '', params: {} } }
+    expect(act([{ type: 'code', name: 'price' }, null], actions)).toBe(
+      sentence('preview.actionFailed', { problem: sentence('actionProblem.failed') }),
+    )
+  })
+
+  it('marks as English the note on a code action, where the host left its words out', () => {
+    const { 'preview.codeAction': _, ...words } = PRETEND.words
+    const { shell } = open(
+      {
+        ...formWith([acting([{ type: 'code', name: 'price' }])]),
+        actions: { price: { name: 'price', body: '', params: {} } },
+      },
+      {},
+      { ...PRETEND, words },
+    )
+    press('canvas.preview')
+    fireEvent.click(onCanvas().getByRole('button', { name: '押' }))
+    expect(shell.querySelector('.fs-canvas__notice [lang="en"]')?.textContent).toBe(
+      'Code action “price” is for the website to run; Preview did not run it.',
+    )
+  })
+
+  it('says that a code action was not run, without its name where two components share a key', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const shell = preview({
+      ...formWith([{ ...leaf('one') }, acting([{ type: 'code', name: 'price' }])]),
+      actions: { price: { name: 'price', body: '', params: {} } },
+    })
+    fireEvent.click(onCanvas().getByRole('button', { name: '押' }))
+    expect(note(shell)).toBe(sentence('preview.codeActionUnnamed'))
+    expectNoEnglish(shell)
+  })
+
+  it('shows the answers as JSON, and says what became of a copy', async () => {
+    const shell = preview(twoFields())
+    press('formData.json')
+    expectNoEnglish(shell)
+    press('formData.selectAll')
+    const status = (): string =>
+      within(screen.getByRole('dialog')).getByRole('status').textContent.trim()
+    const copying = async (says: WordKey): Promise<void> => {
+      press('formData.copy')
+      await waitFor(() => {
+        expect(status()).toContain(sentence(says))
+      })
+      expectNoEnglish(shell)
+    }
+    stubClipboard(undefined)
+    await copying('formData.noClipboard')
+    stubClipboardWrites(() => Promise.reject(new Error('no')))
+    await copying('formData.clipboardRefused')
+    stubClipboardWrites()
+    await copying('formData.copied')
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: sentence('dialog.close') }),
+    )
+  })
+})
+
 /** Entries no test above can draw, each with what stands in the way. */
 const UNREACHED: Partial<Record<WordKey, string>> = {
-  'documentProblem.notJson': 'text that JSON.parse read holds only JSON values',
   'documentProblem.unsafe': 'nothing JSON.parse returns throws when it is read',
   'keyProblem.notText': 'a key typed into a box is text',
   'renameProblem.gone': 'the panel names the selected component, which is in the form',
-  ...Object.fromEntries(
-    KEYS.filter((key) => key.startsWith('actionProblem.')).map((key) => [
-      key,
-      'converted later: Preview',
-    ]),
-  ),
-  'component.notDuplicated': 'converted later: the canvas',
+  'actionProblem.notList': 'Preview answers for a code action with a list',
+  'actionProblem.effect': 'Preview answers for a code action with an effect it can read',
 }
 
 // Reads what the tests above drew, so it fails when run alone.
@@ -1407,8 +1730,6 @@ it('marks a control that holds no text of its own, where the host left its words
   const unmarked = new Set<string>()
   const look = (): void => {
     for (const control of shell.querySelectorAll('input, textarea, button')) {
-      // Converted later: the frame round a selected component.
-      if (control.closest('.fs-selection')) continue
       const holdsText =
         /\p{L}/u.test(control.textContent) ||
         (control.matches('[type="text"], [type="search"], input:not([type]), textarea') &&

@@ -119,6 +119,9 @@ function templateOf(entry: unknown, plurals: Intl.PluralRules, count: unknown): 
   return forms.find((form): form is string => typeof form === 'string' && form.trim() !== '')
 }
 
+/** A host's document can lack a name, or hold any value in its place. */
+const textOf = (value: unknown): string => String(value)
+
 const ENGLISH_PLURALS = pluralsOf('en')
 
 /** Where `Intl` has no list rules for the language, commas alone: a borrowed "and" would be English. */
@@ -154,11 +157,18 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
       : { template: own, language }
   }
 
-  const valueParts = (name: string, value: Fill, used: string): Part[] => {
-    if (typeof value === 'number') return [{ name, value: String(value) }]
-    if (typeof value === 'string' || isWord(value)) return [{ name, value }]
+  const valueParts = (
+    name: string,
+    value: Fill | boolean | null | undefined,
+    used: string,
+  ): Part[] => {
+    const asItIs = [{ name, value: textOf(value) }]
+    if (typeof value === 'string') return asItIs
+    if (typeof value !== 'object' || value === null) return asItIs
+    if (isWord(value)) return [{ name, value }]
     // A phrase inside a sentence is a clause in any language but the one it was written for.
     if ('phrase' in value) return [{ name, value: isEnglish(used) ? value.phrase : value.path }]
+    if (!('allOf' in value)) return asItIs
     const { allOf, plain } = value
     return listFormatOf(used, plain)
       .formatToParts(allOf.map((_, at) => String(at)))
@@ -171,8 +181,9 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
     // A name with no value stays as written, as in `fillText`, so a translator's typo shows.
     template.split(/\{(\w+)\}/).flatMap((piece, at): Part[] => {
       if (at % 2 === 0) return [piece]
-      const value = Object.hasOwn(values, piece) ? values[piece] : undefined
-      return value === undefined ? ['{' + piece + '}'] : valueParts(piece, value, used)
+      return Object.hasOwn(values, piece)
+        ? valueParts(piece, values[piece], used)
+        : ['{' + piece + '}']
     })
 
   const isolate = (parts: Part[]): Part[] =>
@@ -232,6 +243,6 @@ export function wordingOf({ language, words }: DesignerWording): Wording {
   } as Wording
 }
 
-export const isWord = (value: object): value is Word => 'key' in value
+export const isWord = (value: object): value is Word => 'key' in value && 'values' in value
 
 export const ENGLISH_WORDING = wordingOf({ language: 'en', words: {} })
