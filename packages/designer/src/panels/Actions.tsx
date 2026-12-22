@@ -10,8 +10,10 @@ import { BUILTIN_NAMES } from './names.js'
 import { ParamsInput } from './ParamsInput.js'
 import { RawEditing } from './rawEditing.js'
 import { RemoveButton } from './RemoveButton.js'
+import { Say, WordOption, useWording } from '../words/Say.js'
 import { word } from '../words/words.js'
-import { numbered, ordinals } from './text.js'
+import type { Word } from '../words/words.js'
+import { numberedWord, ordinals } from './text.js'
 
 const BUILTINS: ReadonlyArray<{ name: Effect['kind']; params: Record<string, JsonValue> }> = [
   { name: 'setValue', params: { address: '', value: null } },
@@ -24,15 +26,16 @@ const BUILTINS: ReadonlyArray<{ name: Effect['kind']; params: Record<string, Jso
   { name: 'halt', params: {} },
 ]
 
-const labelOf = (action: ActionRef): string =>
+const labelOf = (action: ActionRef): string | Word =>
   action.type === 'builtin' && Object.hasOwn(BUILTIN_NAMES, action.name)
     ? BUILTIN_NAMES[action.name as Effect['kind']]
-    : action.name
+    : // A host's document can hold any value here, and this row is where it is removed.
+      String(action.name)
 
 interface ActionRowProps {
   action: ActionRef
   /** Its label, numbered when the event holds another of the same one. */
-  name: string
+  name: string | Word
   event: EventName
   document: FormDocument
   kit: Kit
@@ -55,17 +58,18 @@ function ActionRow({
   onMove,
   onRemove,
 }: ActionRowProps): ReactNode {
+  const { attrs, say } = useWording()
   const id = useId()
-  const spoken = name + ' on ' + event
+  const spoken = word('action.onEvent', { action: name, event })
   const rawEditing = useContext(RawEditing)
 
-  const moveButton = (offset: -1 | 1, direction: string, arrow: string): ReactNode => {
+  const moveButton = (offset: -1 | 1, label: Word, arrow: string): ReactNode => {
     const possible = index + offset >= 0 && index + offset < count
     return (
       <button
         type="button"
         data-fs-move={offset}
-        aria-label={'Move ' + direction + ' ' + spoken}
+        {...attrs({ 'aria-label': label })}
         // Not `disabled`, which would drop focus at the last step.
         aria-disabled={!possible}
         onClick={(press) => {
@@ -85,20 +89,26 @@ function ActionRow({
 
   return (
     <li>
-      <div className="fs-action" role="group" aria-label={spoken}>
+      <div className="fs-action" role="group" aria-label={say(spoken)}>
         <div className="fs-action__head">
-          <strong>{name}</strong>
+          <strong>
+            <Say word={name} />
+          </strong>
           <span>
-            {moveButton(-1, 'up', '↑')}
-            {moveButton(1, 'down', '↓')}
+            {moveButton(-1, word('action.moveUp', { action: spoken }), '↑')}
+            {moveButton(1, word('action.moveDown', { action: spoken }), '↓')}
             <RemoveButton label={word('action.remove', { action: spoken })} onClick={onRemove} />
           </span>
         </div>
         <ActionFields action={action} document={document} kit={kit} onChange={onChange} />
         {(rawEditing || Object.keys(action.params ?? {}).length > 0) && (
           <details open={action.type === 'code'}>
-            <summary>Advanced parameters</summary>
-            <label htmlFor={id}>Parameters</label>
+            <summary>
+              <Say word={word('action.advanced')} />
+            </summary>
+            <label htmlFor={id}>
+              <Say word={word('action.parameters')} />
+            </label>
             <ParamsInput
               id={id}
               params={action.params}
@@ -117,6 +127,7 @@ export interface ActionsProps {
 }
 
 export function Actions({ api, kit }: ActionsProps): ReactNode {
+  const { say } = useWording()
   const node = api.selectedNode
   const supported = useMemo(
     () => (node ? (indexKit(kit).get(node.type)?.events ?? []) : []),
@@ -126,9 +137,12 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
   const storedActions: unknown = api.document.actions
   const actions = isRecord(storedActions) ? (storedActions as typeof api.document.actions) : {}
 
-  if (!node) return <p className="fs-empty">Select a component to wire its actions.</p>
-  if (supported.length === 0)
-    return <p className="fs-empty">This component does not raise events.</p>
+  if (!node || supported.length === 0)
+    return (
+      <p className="fs-empty">
+        <Say word={word(node ? 'action.noEvents' : 'action.noSelection')} />
+      </p>
+    )
 
   const write = (event: EventName, refs: ActionRef[]): void => {
     api.setNodeEvents(node.key, { ...(node.events ?? {}), [event]: refs })
@@ -159,13 +173,12 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
   return (
     <div className="fs-actions">
       <p className="fs-rules__note">
-        Choose what happens on each event. The website that shows the form carries the actions out,
-        and must supply a sandboxed evaluator to run code actions.
+        <Say word={word('action.hint')} />
       </p>
       {supported.map((event) => {
         const refs = node.events?.[event] ?? []
         const labels = refs.map(labelOf)
-        const places = ordinals(labels)
+        const places = ordinals(labels.map(say))
         const pick = pickFor(event)
         return (
           <section key={event} className="fs-actions__event" data-fs-removes="">
@@ -178,7 +191,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
                   <ActionRow
                     key={`${node.key}:${event}:${ref.type}:${ref.name}:${index}`}
                     action={ref}
-                    name={numbered(labels[index] ?? ref.name, places[index])}
+                    name={numberedWord(labels[index] ?? ref.name, places[index])}
                     event={event}
                     document={api.document}
                     kit={kit}
@@ -208,22 +221,24 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
             )}
             <div className="fs-rules__add">
               <select
-                aria-label={`Action for ${event}`}
+                aria-label={say(word('action.choose', { event }))}
                 value={pick}
                 onChange={(change) =>
                   setPicks((current) => ({ ...current, [event]: change.target.value }))
                 }
               >
-                <option value="">Choose an action…</option>
-                <optgroup label="Built-ins">
+                <WordOption value="" word={word('action.none')} />
+                <optgroup label={say(word('action.builtIn'))}>
                   {BUILTINS.map((item) => (
-                    <option key={item.name} value={`builtin:${item.name}`}>
-                      {BUILTIN_NAMES[item.name]}
-                    </option>
+                    <WordOption
+                      key={item.name}
+                      value={`builtin:${item.name}`}
+                      word={BUILTIN_NAMES[item.name]}
+                    />
                   ))}
                 </optgroup>
                 {Object.keys(actions).length > 0 && (
-                  <optgroup label="Code actions">
+                  <optgroup label={say(word('action.code'))}>
                     {Object.keys(actions)
                       .sort()
                       .map((name) => (
@@ -236,7 +251,7 @@ export function Actions({ api, kit }: ActionsProps): ReactNode {
               </select>
               {/* Not `disabled`: adding clears the pick, which would drop focus. */}
               <button type="button" aria-disabled={!pick} onClick={() => add(event)}>
-                Add
+                <Say word={word('action.add')} />
               </button>
             </div>
           </section>

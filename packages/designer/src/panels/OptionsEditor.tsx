@@ -34,7 +34,7 @@ export function OptionsEditor({
   language?: string
   onChange: (value: JsonValue) => void
 }): ReactNode {
-  const { say, textForForm } = useWording()
+  const { attrs, textForForm } = useWording()
   const [order, setOrder] = useState('fixed')
   const serialized = JSON.stringify(value)
   const [seen, setSeen] = useState(serialized)
@@ -127,9 +127,11 @@ export function OptionsEditor({
                 key={direction}
                 type="button"
                 disabled={!entries[index + direction]}
-                aria-label={say(
-                  word(direction < 0 ? 'choice.moveUp' : 'choice.moveDown', { number: index + 1 }),
-                )}
+                {...attrs({
+                  'aria-label': word(direction < 0 ? 'choice.moveUp' : 'choice.moveDown', {
+                    number: index + 1,
+                  }),
+                })}
                 onClick={() => {
                   const next = [...entries]
                   const other = next[index + direction]!
