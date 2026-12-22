@@ -197,20 +197,21 @@ export function SelectionLayer({
             <div className="fs-selection__toolbar" style={{ transform: shift }}>
               {(
                 [
-                  ['up', '↑', actions.canMoveUp],
-                  ['down', '↓', actions.canMoveDown],
+                  ['up', actions.canMoveUp],
+                  ['down', actions.canMoveDown],
                 ] as const
-              ).map(([direction, arrow, possible]) => (
+              ).map(([direction, possible]) => (
                 <button
                   key={direction}
                   type="button"
+                  className={'fs-selection__move is-' + direction}
                   aria-label={'Move ' + direction + ' ' + (selectedKey ?? 'component')}
                   title={'Move ' + direction}
                   // Not `disabled`, which would drop focus, and the shortcuts, at the last step.
                   aria-disabled={!possible}
                   onClick={() => actions.onMove(direction)}
                 >
-                  {arrow}
+                  <Icon name="chevron" size={13} />
                 </button>
               ))}
               <button

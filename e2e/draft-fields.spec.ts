@@ -27,6 +27,8 @@ test('a refused size says so under the number and its unit, which stay side by s
   await designer.openTab('Style')
   const size = page.getByLabel('Text size', { exact: true })
   const unit = page.getByLabel('Text size unit', { exact: true })
+  // Focusing a field the pane cuts off scrolls it into view, which is not the message moving it.
+  await size.scrollIntoViewIfNeeded()
   const before = [await size.boundingBox(), await unit.boundingBox()]
 
   await size.fill('-4')
