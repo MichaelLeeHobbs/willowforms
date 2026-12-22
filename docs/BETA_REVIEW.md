@@ -53,7 +53,7 @@ These are refinements within the existing product contract. The remaining releas
 - Versioned WillowForms JSON is the supported import/export format. JSON Schema import and archive bundles are outside product scope; the existing schema projection remains an optional developer utility. A controlled document prop remains outside this beta: a different React key loads another form through the supported mount API. Version migrations will be needed when a second document version exists.
 - Structured references follow a component key rename and an answer name change. Expressions and arbitrary action parameters need manual review.
 - JSON Schema remains a lossy export, and `validateForm` is the authoritative validation engine. Conditional logic, cross-field rules, custom code, and shared data-key collisions cannot be represented completely by the export.
-- Chromium is the automated browser gate. Firefox, Safari, assistive-technology testing with real screen readers, and the full declared React/Node compatibility matrix have not been established by this local review.
+- Chromium was the only automated browser gate at this review. Firefox, Safari, assistive-technology testing with real screen readers, and the full declared React/Node compatibility matrix have not been established by this local review.
 
 ## Release gate
 

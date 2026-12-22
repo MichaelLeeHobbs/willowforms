@@ -4,6 +4,7 @@ import type { Locator } from '@playwright/test'
 
 import {
   applyDocument,
+  bringIntoView,
   dragFrom,
   dragOnto,
   dragOver,
@@ -174,7 +175,7 @@ test('BUILD-DND-16: a row released above a tree that has scrolled changes nothin
   const tabs = await stableBox(page.getByRole('tab', { name: 'Tree' }))
   const list = await stableBox(page.getByRole('tree'))
   expect(list.y, 'no row has scrolled beneath the tabs').toBeLessThan(tabs.y)
-  const from = await stableBox(designer.row('field39'))
+  const from = await dragFrom(designer.row('field39'))
   await page.mouse.move(from.x + 40, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(tabs.x + tabs.width / 2, tabs.y + tabs.height / 2, { steps: 12 })
@@ -340,7 +341,7 @@ for (const [direction, from, to, armed] of [
 ] as const) {
   test(`BUILD-DND-15: Escape abandons a drag ${direction}`, async ({ designer }) => {
     const before = await designer.rootChildren()
-    await designer[to]('submit').scrollIntoViewIfNeeded()
+    await bringIntoView(designer[to]('submit'))
     await dragOver(designer.page, designer[from]('heading'), designer[to]('submit'), 'bottom')
     await expect(designer.page.locator(armed)).toBeVisible()
     if (to === 'row') {
@@ -362,10 +363,16 @@ for (const [direction, from, to, armed] of [
 // The keyboard route to what a drag from the canvas into a container row does.
 test('A11Y-KBD-04: Tab enters the tree on a component picked on the canvas, and Alt with an arrow moves it from there', async ({
   designer,
+  browserName,
 }) => {
   await designer.node('email').click()
   await designer.page.getByRole('tab', { name: 'Tree' }).focus()
   await designer.page.keyboard.press('Tab')
+  // Firefox stops on the pane first, as on any box that scrolls.
+  if (browserName === 'firefox') {
+    await expect(designer.page.getByRole('tabpanel', { name: 'Tree' })).toBeFocused()
+    await designer.page.keyboard.press('Tab')
+  }
   await expect(designer.row('email')).toBeFocused()
 
   await designer.page.keyboard.press('Alt+ArrowRight')

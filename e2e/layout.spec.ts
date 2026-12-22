@@ -380,14 +380,21 @@ test('HOST-THM-08: a host restyles the designer by overriding its named tokens',
     ['--fs-font-size-sm', '22px', '.fs-prop-row label', 'font-size', '23px'],
     ['--fs-font-size-lg', '30px', '.fs-toolbar__title', 'font-size', '31px'],
     ['--fs-panel-width', '260px', '.fs-panel--left', 'width', '260px'],
-    ['--fs-scrollbar-thumb', 'rgb(16, 17, 18)', '.fs-canvas__surface', 'scrollbar-color', ''],
   ] as const
   await page.addStyleTag({
-    content: `.pg-designer .fs-shell { ${restyled.map(([token, value]) => `${token}: ${value};`).join(' ')} }`,
+    content: `.pg-designer .fs-shell { ${restyled.map(([token, value]) => `${token}: ${value};`).join(' ')} --fs-scrollbar-thumb: rgb(16, 17, 18) }`,
   })
 
   for (const [token, , selector, property, expected] of restyled)
-    await expect
-      .poll(() => style(selector, property), token)
-      .toBe(expected === '' ? 'rgb(16, 17, 18) rgba(0, 0, 0, 0)' : expected)
+    await expect.poll(() => style(selector, property), token).toBe(expected)
+
+  // An engine without `scrollbar-color` takes the colour through its own pseudo-element.
+  const thumb = await page
+    .locator('.fs-canvas__surface')
+    .evaluate((element) =>
+      CSS.supports('scrollbar-color', 'red blue')
+        ? getComputedStyle(element).scrollbarColor
+        : getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+    )
+  expect(thumb, '--fs-scrollbar-thumb').toMatch(/^rgb\(16, 17, 18\)( rgba\(0, 0, 0, 0\))?$/)
 })

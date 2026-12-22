@@ -17,7 +17,12 @@ const TEXT_SPACING =
 /** The pixels of a label or row that its box hides. */
 const hidden = (target: Locator): Promise<number[]> =>
   target.evaluateAll((elements) =>
-    elements.map((element) => Math.max(0, element.scrollWidth - element.clientWidth)),
+    elements.map((element) =>
+      // Inline text has no box of its own to hide it, and Firefox gives it a `scrollWidth` anyway.
+      getComputedStyle(element).display === 'inline'
+        ? 0
+        : Math.max(0, element.scrollWidth - element.clientWidth),
+    ),
   )
 
 const FIELDS: ComponentNode[] = [
@@ -151,7 +156,8 @@ test('BUILD-TREE-19: a tree row shows all of its text, with wider text spacing t
 
   for (const spaced of [false, true]) {
     if (spaced) await page.addStyleTag({ content: TEXT_SPACING })
-    const rows = page.locator('[data-fs-tree-row], [data-fs-tree-row] *:not(svg, svg *)')
+    // Not Remove, which holds an icon and no text.
+    const rows = page.locator('[data-fs-tree-row], [data-fs-tree-row] *:not(button, svg, svg *)')
     expect((await hidden(rows)).filter((cut) => cut > 0)).toEqual([])
     expect((await stableBox(email)).height).toBeGreaterThan(one * 1.4)
     const [row, remove] = [

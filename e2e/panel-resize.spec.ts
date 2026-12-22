@@ -48,7 +48,10 @@ test('both panel widths persist across reload, kits, preview, collapse, and smal
   await page.getByRole('button', { name: 'Show Components and structure' }).click()
   await expect(left).toHaveCSS('width', '380px')
   await page.setViewportSize({ width: 960, height: 900 })
-  await expect.poll(() => width(page.locator('.fs-canvas'))).toBeGreaterThanOrEqual(320)
+  // Firefox measures it a few hundred-thousandths of a pixel short.
+  await expect
+    .poll(async () => Math.round(await width(page.locator('.fs-canvas'))))
+    .toBeGreaterThanOrEqual(320)
   expect(await width(left)).toBeLessThan(380)
   expect(await width(right)).toBeLessThan(420)
   expect(await page.locator('.fs-body').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
@@ -177,6 +180,9 @@ test('WORK-PANE-28: clicks alone change a pane by 40px, within its limits, and t
     await expect(panel).toHaveCSS('width', '240px')
     await expect(narrower).toHaveAttribute('aria-disabled', 'true')
     await narrower.click({ force: true })
+    await expect(panel).toHaveCSS('width', '240px')
+    // Reached its limit, it keeps focus. By key, because a click gives a button none in WebKit.
+    await narrower.press('Enter')
     await expect(panel).toHaveCSS('width', '240px')
     await expect(narrower).toBeFocused()
   }

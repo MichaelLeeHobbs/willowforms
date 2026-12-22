@@ -9,8 +9,7 @@ changes must be deliberate and documented rather than arriving as incidental ref
 - React 18 and 19 for the renderer, designer, and kits.
 - Material UI 7 and 9 for `@willowforms/kit-mui`. There is no stable 8.
 - TypeScript with any `@types/react` 18 or 19: `FormRenderer`, `Designer` and `Icon` return an element. A kit's own component that returns `ReactNode` needs TypeScript 5.1 and `@types/react` 18.2.8, as React's own rule has it.
-- Current evergreen Chromium, Firefox, and Safari for runtime use. Automated browser coverage currently
-  gates Chromium; the other engines are compatibility targets, not yet CI gates.
+- Current evergreen Chromium, Firefox, and Safari for runtime use. CI runs the browser suite in Chromium on every pull request, and in Firefox and WebKit on every push to `main` and on a release tag, before anything is published. The WebKit is Playwright's build on Linux. It shares Safari's engine but not its interface, its form controls or macOS and iOS themselves, so Safari itself is a target that no automated test covers.
 
 CI typechecks and runs the unit and integration suites twice: on React 19 with Material UI 9, and on React 18 with Material UI 7. The second run installs the oldest release of every peer range: React 18.0.0, Material UI 7.0.0, `@emotion/react` 11.5.0 and `@emotion/styled` 11.11.0. It types React with `@types/react` 18.2.8. The browser suites run on React 19 with Material UI 9.
 

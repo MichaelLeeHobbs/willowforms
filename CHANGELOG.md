@@ -107,6 +107,7 @@ These affect anyone who built from the repository before this release.
 - `@willowforms/kit-mui` lists `@emotion/styled` as a peer dependency, `^11.11.0`. Material UI already needed it.
 - The Material UI kit sizes a compact form's text from the host theme's `typography.body1`, where it was always 13px and 14px, and a host's own style override wins over it. A comfortable form keeps the host's text sizes, which it used to replace.
 - The Material UI kit stops an indeterminate Progress, and the pulse on a focused control, when the system asks for reduced motion.
+- In Firefox, the designer keeps a structure tree row clear of the move buttons when the arrow keys or Tab bring focus to it, and draws its own focus ring on the canvas, which Firefox makes a Tab stop. In WebKit, Safari's engine, a drag no longer selects the text it passes over.
 - The packages require Node 24 or later.
 - `@willowforms/core` exports `rulesOf` in place of `validationsOf` and `optionItemsOf` in place of `choiceItemsOf`, and the designer API's `setChoices` is `setOptions`, to match [docs/glossary.md](docs/glossary.md). The tree's accessible name in the designer is Structure tree, not Form structure.
 - `ParsedAddress`, which `decodeAddress` returns, names an address's last segment `key`, not `name`: it is a data key in an answer address and a node key in an error address ([docs/glossary.md](docs/glossary.md)).
@@ -116,7 +117,8 @@ These affect anyone who built from the repository before this release.
 - React 18 and 19. CI runs the unit and integration suites on both.
 - Material UI 7 and 9 for `@willowforms/kit-mui`.
 - Node 24 and later.
-- Chromium is the automated browser gate. Firefox and Safari are compatibility targets without a CI gate.
+- Pull requests are tested in Chromium only. Firefox and WebKit, Safari's engine, are tested on `main` and before a release. Safari itself is a compatibility target that no automated test covers.
+- In Firefox, a form with authored styling shrinks and scrolls inside itself when the host puts it in a flex column too short for it (#805).
 
 ### Known limits
 
