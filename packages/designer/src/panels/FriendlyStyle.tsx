@@ -1,4 +1,4 @@
-import { useContext, useId, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   parseDeclarations,
@@ -34,11 +34,62 @@ const FONTS = [
   ['Times New Roman', '"Times New Roman", serif'],
 ] as const
 
-/** Whether a shorthand sets a longhand, such as `border-left` or `border-width` a side's width. */
-function covers(shorthand: string, name: string): boolean {
-  if (name.endsWith('-radius')) return shorthand === 'border-radius'
-  if (name.startsWith(shorthand + '-')) return true
-  return name.startsWith('border-') && shorthand === 'border-' + (name.split('-').at(-1) ?? '')
+interface Applied {
+  /** Empty when `custom` is what applies. */
+  value: string
+  /** What applies when CSS cannot say it for this property alone. */
+  custom: string
+  logical: boolean
+  important: boolean
+}
+
+/**
+ * The properties a logical one stands for. The form's language decides whether an inline start is
+ * the left or the right, so it counts for both.
+ */
+function physical(name: string): string[] {
+  if (name === 'inline-size') return ['width']
+  const corner = /^border-(start|end)-(?:start|end)-radius$/.exec(name)
+  if (corner) {
+    const edge = corner[1] === 'start' ? 'top' : 'bottom'
+    return ['left', 'right'].map((side) => `border-${edge}-${side}-radius`)
+  }
+  const [, box, axis, end, part = ''] =
+    /^(padding|margin|border)-(inline|block)-(start|end)(-\w+)?$/.exec(name) ?? []
+  if (!box) return []
+  const sides = axis === 'inline' ? ['left', 'right'] : [end === 'start' ? 'top' : 'bottom']
+  return sides.map((side) => `${box}-${side}${part}`)
+}
+
+/**
+ * What applies to each property. The browser says which properties a declaration sets, and drops one
+ * it does not accept. A shorthand holding `var()` or `env()` sets properties whose values read back
+ * empty, and a logical property leaves its physical ones empty, so those are kept as written.
+ */
+function appliedBy(css: string): Map<string, Applied> {
+  const applied = new Map<string, Applied>()
+  if (typeof document === 'undefined') return applied
+  const { style } = document.createElement('span')
+  for (const [name, text] of parseDeclarations(css)) {
+    style.cssText = name + ':' + text
+    // The name itself too: a browser may treat `text-align` as a shorthand.
+    const names = style.length > 0 ? new Set([name, ...Array.from(style)]) : []
+    for (const longhand of names) {
+      const important = style.getPropertyPriority(longhand) !== ''
+      const value = style.getPropertyValue(longhand)
+      const set = (
+        property: string,
+        entry: Pick<Applied, 'value' | 'custom' | 'logical'>,
+      ): void => {
+        if (important || !applied.get(property)?.important)
+          applied.set(property, { ...entry, important })
+      }
+      set(longhand, { value, custom: value ? '' : text, logical: false })
+      for (const property of physical(longhand))
+        set(property, { value: '', custom: name + ': ' + text, logical: true })
+    }
+  }
+  return applied
 }
 
 export function FriendlyStyle({
@@ -51,32 +102,23 @@ export function FriendlyStyle({
   onChange: (text: string) => void
 }): ReactNode {
   const id = useId()
-  // Let the browser expand shorthands and resolve declaration order. Never serialize
-  // its normalized copy: unsupported declarations in the original must survive.
-  const resolve = (layer: string): CSSStyleDeclaration | undefined => {
-    if (typeof document === 'undefined') return undefined
-    const style = document.createElement('span').style
-    style.cssText = base + ';' + layer
-    return style
-  }
-  const css = resolve(text)
-  const read = (name: string): string => css?.getPropertyValue(name) ?? ''
-  /** A shorthand holding `var()`, which CSS cannot split, so what it sets reads back empty. */
-  const unsplit = (name: string): string =>
-    read(name)
-      ? ''
-      : (parseDeclarations(base + ';' + text)
-          .filter(([each, value]) => value.includes('var(') && covers(each, name))
-          .at(-1)?.[1] ?? '')
-  const show = (name: string): string => read(name) || unsplit(name)
+  // Read only. What the browser normalized is never written back: declarations it does not support
+  // must survive.
+  const css = useMemo(() => appliedBy(base + ';' + text), [base, text])
+  const read = (name: string): string => css.get(name)?.value ?? ''
+  const customOf = (name: string): string => css.get(name)?.custom ?? ''
+  const show = (name: string): string => read(name) || customOf(name)
   /** The value every part shares, or each part's own, such as "left 4px", when they differ. */
   const readParts = (parts: readonly string[], suffix: string): { all: string; each: string } => {
     const names = parts.map((part) => `border-${part}-${suffix}`)
-    const values = names.map(show)
-    if (new Set(values).size === 1)
-      return unsplit(names[0]!) ? { all: '', each: values[0]! } : { all: values[0]!, each: '' }
-    const named = parts.map((part, at) => values[at] && part.replace('-', ' ') + ' ' + values[at])
-    return { all: '', each: named.filter(Boolean).join(', ') }
+    if (new Set(names.map(show)).size === 1)
+      return { all: read(names[0]!), each: customOf(names[0]!) }
+    const named = names.map((name, at) =>
+      !show(name) || css.get(name)?.logical
+        ? show(name)
+        : parts[at]!.replace('-', ' ') + ' ' + show(name),
+    )
+    return { all: '', each: [...new Set(named)].filter(Boolean).join(', ') }
   }
   const thickness = readParts(SIDES, 'width')
   const appearance = readParts(SIDES, 'style')
@@ -89,8 +131,7 @@ export function FriendlyStyle({
   const write = (values: Record<string, string>): void => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
-      if (value)
-        declarations.push([name, value + (css?.getPropertyPriority(name) ? ' !important' : '')])
+      if (value) declarations.push([name, value + (css.get(name)?.important ? ' !important' : '')])
     }
     const next = printDeclarations(declarations)
     const safe = Object.values(values).every((value) => !value || safeStyleValue(value))
@@ -181,9 +222,7 @@ export function FriendlyStyle({
             </button>
           ))}
         </div>
-        {otherFormat && (
-          <CustomValue id={id + '-format-custom'} value={otherFormat} replace="choose another" />
-        )}
+        {otherFormat && <CustomValue id={id + '-format-custom'} value={otherFormat} />}
       </fieldset>
       <label className="fs-style-tools__field">
         Font family
@@ -215,7 +254,7 @@ export function FriendlyStyle({
       />
       <Length
         label="Component width"
-        value={read('width')}
+        value={show('width')}
         onChange={(value) => write({ width: value })}
         percent
       />
@@ -249,7 +288,7 @@ export function FriendlyStyle({
         <Color
           label="Background color"
           value={read('background-color')}
-          custom={unsplit('background-color')}
+          custom={customOf('background-color')}
           onChange={(value) => write({ 'background-color': value })}
         />
         <Length
@@ -257,17 +296,19 @@ export function FriendlyStyle({
           value={thickness.all || thickness.each}
           onChange={(value) => {
             const widths = SIDES.map((side) => `border-${side}-width`)
-            const left = resolve(
-              printDeclarations(parseDeclarations(text).filter(([name]) => !widths.includes(name))),
-            )
+            const rest = parseDeclarations(text).filter(([name]) => !widths.includes(name))
+            const left = appliedBy(base + ';' + printDeclarations(rest))
             const values: Record<string, string> = {}
             for (const side of SIDES) {
               const width = `border-${side}-width`
               const style = `border-${side}-style`
               values[width] = value
-              if (value) values[style] = ['', 'none'].includes(read(style)) ? 'solid' : read(style)
+              if (value) {
+                if (!customOf(style))
+                  values[style] = ['', 'none'].includes(read(style)) ? 'solid' : read(style)
+              }
               // A style with no width under it draws the browser's medium one.
-              else if (!left?.getPropertyValue(width)) values[style] = ''
+              else if (!left.has(width)) values[style] = ''
             }
             write(values)
           }}
@@ -404,15 +445,13 @@ function CustomValue({
   id: string
   value: string
   /** What the author does to replace it, such as "enter a size". */
-  replace: string
+  replace?: string
 }): ReactNode {
   const rawEditing = useContext(RawEditing)
   return (
     <span id={id} className="fs-style-tools__hint">
-      Custom: {value}.{' '}
-      {rawEditing
-        ? `Edit in Advanced CSS or ${replace}.`
-        : `${replace[0]!.toUpperCase()}${replace.slice(1)} to replace it.`}
+      Custom: {value}.{rawEditing && ` Edit in Advanced CSS${replace ? ' or ' + replace : ''}.`}
+      {!rawEditing && replace && ` ${replace[0]!.toUpperCase()}${replace.slice(1)} to replace it.`}
     </span>
   )
 }

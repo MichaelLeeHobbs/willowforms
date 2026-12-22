@@ -71,6 +71,13 @@ test('CONF-STYLE-09: a value the plain controls cannot hold shows as custom', as
     )
   }
 
+  // The browser drops the second padding, so the first still applies.
+  await write('padding: env(safe-area-inset-top, 4px); padding: var(gap); margin-inline: auto')
+  await expect(says('Inside top')).toHaveAccessibleDescription(
+    'Custom: env(safe-area-inset-top, 4px). Edit in Advanced CSS or enter a size.',
+  )
+  await expect(says('Outside left')).toHaveAccessibleDescription(/^Custom: margin-inline: auto\./)
+
   await write('border-left: 4px solid red; border-radius: 6px 6px 0 0')
   await expect(says('Border thickness')).toHaveAccessibleDescription(/^Custom: left 4px\./)
   await expect(says('Border appearance')).toHaveAccessibleDescription(/^Custom: left solid\./)

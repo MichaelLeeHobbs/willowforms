@@ -621,8 +621,18 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
       'Custom: start. Edit in Advanced CSS or choose another.',
     )
     expect(groupSays('Text formatting')).toBe(
-      'Custom: 500, oblique, overline. Edit in Advanced CSS or choose another.',
+      'Custom: 500, oblique, overline. Edit in Advanced CSS.',
     )
+
+    write(harness, 'color: teal')
+    for (const name of [...buttons, ...buttons.slice(3)]) {
+      await harness.user.click(screen.getByRole('button', { name }))
+      expect([groupSays('Text alignment'), groupSays('Text formatting')], name).toEqual([
+        undefined,
+        undefined,
+      ])
+    }
+    expect(harness.latest()?.css?.any).toContain('font-weight: 400')
   })
 
   it('show a shorthand that holds a variable as a custom value, until a side is set on its own', async () => {
@@ -665,6 +675,77 @@ describe('CONF-STYLE-09: the plain controls, for styling written in Advanced CSS
     expect(shown(['Inside top'])).toEqual({ 'Inside top': '9' })
     expect(says('Inside top')).toBeUndefined()
     expect(says('Inside left')).toContain('Custom: var(--gap).')
+  })
+
+  it('show the shorthand that applies, by order, importance and device', async () => {
+    const harness = await styled()
+    write(
+      harness,
+      'background: var(--brand); background-color: teal; padding: max(4px, env(safe-area-inset-top))',
+    )
+    expect(shown(['Background color'])).toEqual({ 'Background color': 'teal' })
+    expect(says('Background color')).toBeUndefined()
+    expect(says('Inside top')).toContain('Custom: max(4px, env(safe-area-inset-top)).')
+
+    write(harness, 'padding: var(--first) !important; padding: var(--second); margin: var(--gap)')
+    expect(says('Inside top')).toContain('Custom: var(--first) !important.')
+
+    await harness.user.selectOptions(screen.getByLabelText('Applies to'), 'tablet')
+    write(harness, 'margin-top: 4px; padding: 6px', 'tablet')
+    expect(says('Outside left')).toContain('Custom: var(--gap).')
+    expect(shown(['Outside top'])).toEqual({ 'Outside top': '4' })
+    expect(says('Inside top')).toContain('Custom: var(--first) !important.')
+  })
+
+  it('show a logical property as a custom value on each side it can set', async () => {
+    const harness = await styled()
+    write(
+      harness,
+      'padding: 4px; padding-inline: 12px; margin-block-start: 6px; inline-size: 50%; ' +
+        'border: 1px solid blue; border-inline-start: 4px dashed red; ' +
+        'border-radius: 2px; border-end-end-radius: 6px',
+    )
+    expect(shown(['Inside top', 'Inside left', 'Inside right', 'Outside top'])).toEqual({
+      'Inside top': '4',
+      'Inside left': '',
+      'Inside right': '',
+      'Outside top': '',
+    })
+    expect(says('Inside top')).toBeUndefined()
+    for (const [name, value] of [
+      ['Inside left', 'padding-inline: 12px'],
+      ['Inside right', 'padding-inline: 12px'],
+      ['Outside top', 'margin-block-start: 6px'],
+      ['Component width', 'inline-size: 50%'],
+      ['Border thickness', 'top 1px, border-inline-start: 4px dashed red, bottom 1px'],
+      ['Border color', 'top blue, border-inline-start: 4px dashed red, bottom blue'],
+      ['Corner rounding', 'top left 2px, top right 2px, border-end-end-radius: 6px'],
+    ] as const)
+      expect(says(name), name).toContain('Custom: ' + value + '.')
+    expect(says('Outside bottom')).toBeUndefined()
+
+    await leave(harness, 'Inside left', '9')
+    expect(shown(['Inside left'])).toEqual({ 'Inside left': '9' })
+    write(harness, 'padding-inline: 12px; padding: 4px')
+    expect(shown(['Inside left']), 'the later one applies').toEqual({ 'Inside left': '4' })
+  })
+
+  it('keep an appearance they cannot read when the thickness changes', async () => {
+    const harness = await styled()
+    write(harness, 'border: 2px dashed var(--line)')
+    await leave(harness, 'Border thickness', '3')
+    expect(harness.latest()?.css?.any).toBe(
+      ['border: 2px dashed var(--line)', ...SIDES.map((side) => `border-${side}-width: 3px`)].join(
+        ';\n',
+      ),
+    )
+
+    const appearance = SIDES.map((side) => `border-${side}-style: dotted`)
+    const shorthand = ['border: 2px solid var(--line)', ...appearance].join(';\n')
+    write(harness, [shorthand, ...SIDES.map((side) => `border-${side}-width: 5px`)].join(';\n'))
+    await harness.user.clear(screen.getByLabelText('Border thickness'))
+    await harness.user.tab()
+    expect(harness.latest()?.css?.any).toBe(shorthand)
   })
 
   it('show a border or a rounding that differs by side as a custom value', async () => {
