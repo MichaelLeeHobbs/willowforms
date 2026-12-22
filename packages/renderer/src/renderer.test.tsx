@@ -708,7 +708,12 @@ describe('revealing what a condition hides', () => {
       ...field('alwaysOn'),
       renderWhen: { kind: 'static', value: true },
     }
-    const group: ComponentNode = { key: 'inner', type: 'Screen', props: {}, children: [field('deep')] }
+    const group: ComponentNode = {
+      key: 'inner',
+      type: 'Screen',
+      props: {},
+      children: [field('deep')],
+    }
     const form = (consented: boolean): ReactNode => (
       <FormRenderer
         document={documentOf([consent('box', [field('child'), shown, group]), field('beside')])}

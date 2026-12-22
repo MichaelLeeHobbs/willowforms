@@ -4,7 +4,7 @@
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { ComponentNode, FormDocument, Kit, Language } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
@@ -218,11 +218,13 @@ describe('the canvas language control', () => {
     await user.clear(size.getByLabelText('Width (px)'))
     await user.type(size.getByLabelText('Width (px)'), '500{Enter}')
     expect(size.getByText(/^500 × /)).toBeTruthy()
-    const divider = screen.getByRole('separator', { name: 'Resize Component properties' })
-    const width = divider.getAttribute('aria-valuenow')
-    fireEvent.keyDown(divider, { key: 'ArrowRight' })
-    expect(divider.getAttribute('aria-valuenow')).not.toBe(width)
+    onTestFinished(() => localStorage.clear())
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize Component properties' }), {
+      key: 'Home',
+    })
+    expect(Object.values(localStorage)).toEqual([JSON.stringify({ right: 240 })])
     await user.click(screen.getByRole('button', { name: 'Hide Component properties' }))
+    expect(screen.queryByRole('button', { name: 'Hide Component properties' })).toBeNull()
 
     expect(JSON.stringify(latest())).toBe(before)
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveProperty('disabled', true)
