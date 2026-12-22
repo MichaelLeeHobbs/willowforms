@@ -265,7 +265,7 @@ it('BUILD-SEL-02: leaves the text of a disabled group to its click, and selects 
   expect(selected()).toBeNull()
 
   pressAndRelease(screen.getAllByRole('radio', { name: 'Small' })[0]!)
-  expect(selected()).not.toBeNull()
+  expect(screen.getByLabelText<HTMLInputElement>('Key').value).toBe('first')
 })
 
 it('BUILD-SEL-11: shows one selected component on the canvas, in the tree and in the Inspector', async () => {
