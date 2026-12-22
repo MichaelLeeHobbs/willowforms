@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 test('Preview preserves editing panels and keeps diagnostics optional', async ({ page }) => {
   await page.goto('/?example=dnd-character-sheet')
@@ -202,4 +203,80 @@ test('the designer itself does not scroll in a window with room for it', async (
   const shell = page.locator('.fs-shell')
   await expect(shell).toBeVisible()
   expect(await shell.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
+})
+
+test.describe('a designer narrower than its window', () => {
+  const PANES = [
+    ['Components and structure', 'left'],
+    ['Component properties', 'right'],
+  ] as const
+  const resize = (page: Page, width: number): Promise<void> =>
+    page.locator('.pg-designer').evaluate((host, next) => {
+      host.style.width = `${next}px`
+    }, width)
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto('/?example=contact-request')
+  })
+
+  test('WORK-NARR-01, WORK-NARR-10: under 960 pixels of its own width both panes become drawers, with no divider or collapse control', async ({
+    page,
+  }) => {
+    const dividers = page.getByRole('separator')
+    const collapse = page.getByRole('button', { name: /^(Hide|Show) Component/ })
+    const drawers = page.locator('dialog.fs-drawer')
+
+    await resize(page, 960)
+    await expect(drawers).toHaveCount(0)
+    await expect(dividers).toHaveCount(2)
+    await expect(collapse).toHaveCount(2)
+    for (const [, side] of PANES) await expect(page.locator('.fs-panel--' + side)).toBeVisible()
+
+    await resize(page, 959)
+    await expect(drawers).toHaveCount(2)
+    await expect(dividers).toHaveCount(0)
+    await expect(collapse).toHaveCount(0)
+    for (const [, side] of PANES) await expect(page.locator('.fs-panel--' + side)).toBeHidden()
+  })
+
+  test('WORK-NARR-02, WORK-NARR-03, WORK-NARR-05: each control opens its drawer, whose close button gives the canvas the whole width back', async ({
+    page,
+  }) => {
+    await resize(page, 700)
+    const canvas = page.locator('.fs-canvas')
+    const width = async (): Promise<number> => (await canvas.boundingBox())!.width
+    await expect.poll(width).toBe(700)
+
+    for (const [name, side] of PANES) {
+      const drawer = page.getByRole('dialog', { name, exact: true })
+      await page.getByRole('button', { name, exact: true }).click()
+      await expect(drawer).toBeVisible()
+      await expect(drawer).toHaveClass(new RegExp('fs-panel--' + side))
+      await expect(page.locator('dialog.fs-drawer[open]')).toHaveCount(1)
+
+      await drawer.getByRole('button', { name: 'Close ' + name, exact: true }).click()
+      await expect(drawer).toBeHidden()
+      expect(await width()).toBe(700)
+    }
+  })
+
+  test('WORK-NARR-13: growing back restores the panes the author had collapsed and open', async ({
+    page,
+  }) => {
+    for (const [name, side] of PANES) {
+      const other = side === 'left' ? 'right' : 'left'
+      await page.getByRole('button', { name: 'Hide ' + name }).click()
+
+      await resize(page, 700)
+      // Opening the collapsed pane's drawer is not a choice about the wide layout.
+      await page.getByRole('button', { name, exact: true }).click()
+      await page.getByRole('button', { name: 'Close ' + name, exact: true }).click()
+
+      await resize(page, 960)
+      await expect(page.locator('aside.fs-panel--' + side)).toBeHidden()
+      await expect(page.locator('aside.fs-panel--' + other)).toBeVisible()
+      await page.getByRole('button', { name: 'Show ' + name }).click()
+    }
+  })
 })

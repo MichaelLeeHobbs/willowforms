@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, render, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { createDocument, prop } from '@willowforms/core'
-import type { ComponentNode } from '@willowforms/core'
+import type { ComponentNode, FormDocument } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { Designer } from '../packages/designer/src/Designer.js'
 
@@ -56,5 +57,34 @@ describe('embedded designers', () => {
     expect(drawn()).toBeNull()
     fireEvent.keyDown(shell, { key: 'z', ctrlKey: true })
     expect(drawn()).not.toBeNull()
+  })
+
+  it('HOST-DSGN-01: keeps the form being edited when the host supplies a different starting document', () => {
+    const form = (name: string, ...children: ComponentNode[]): FormDocument => {
+      const document = createDocument(name, name)
+      document.root.children = children
+      return document
+    }
+    const city: ComponentNode = { ...email, key: 'cityField', props: { label: prop('City') } }
+    const name: ComponentNode = { ...email, key: 'nameField', props: { label: prop('Name') } }
+    const designer = (document: FormDocument): ReactElement => (
+      <Designer initialDocument={document} kit={htmlKit} rendererKit={htmlRendererKit} />
+    )
+    const view = render(designer(form('First', email, city)))
+    const shell = within(view.container)
+    const drawn = (): (string | null)[] =>
+      [...view.container.querySelectorAll('.fs-canvas__frame [data-fs-key$="Field"]')].map(
+        (element) => element.getAttribute('data-fs-key'),
+      )
+    fireEvent.click(view.container.querySelector('[data-fs-key="cityField"]')!)
+    fireEvent.keyDown(view.container.querySelector('.fs-shell')!, { key: 'Delete' })
+    expect(drawn()).toEqual(['emailField'])
+
+    view.rerender(designer(form('Second', name)))
+
+    expect(drawn(), 'the form with its edit').toEqual(['emailField'])
+    expect(shell.getByRole('heading', { level: 1 }).textContent).toBe('First')
+    fireEvent.click(shell.getByRole('button', { name: 'Undo' }))
+    expect(drawn(), 'its undo history').toEqual(['emailField', 'cityField'])
   })
 })
