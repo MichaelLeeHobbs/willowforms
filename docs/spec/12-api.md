@@ -103,7 +103,7 @@ default: WillowForms does not persist, and one it cannot honour is worse than no
 - An entry that holds `{count}` takes either one string or an object of plural forms, of which `other` is required.
 - A key that is missing or blank shows in English. In running text, a list choice or a control with no text of its own, that English is marked `lang="en"`. An accessible name that falls back on an element with other content is not, because the mark would cover the content too.
 - `wording` may change while the designer is mounted. The document, selection and undo history stay, a refusal on screen is reworded, and the last announcement is cleared rather than read out again. Passing an equal table as a new object is not a change.
-- A starting layout's starter text, such as its section title, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
+- Starter text, such as a starting layout's section title or the label of a new option, is written into the form in the interface language, once, when it is added. It belongs to the author from then on.
 - The interface follows the page's writing direction, not the language of the words. In words of a right-to-left language, each value is isolated so that a component key does not reorder its sentence.
 
 These stay as they are, whatever the words: the names a kit gives its components and properties, and their `defaultProps`; the author's own text; the validation messages core supplies for a form; event names, rule keys, CSS, JSON and expressions; and errors a kit or a host's evaluator throws. A kit names its own language ([02-kit-contract.md](02-kit-contract.md#the-language-of-a-kits-names)).

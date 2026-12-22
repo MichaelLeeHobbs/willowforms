@@ -198,7 +198,7 @@ function TranslationKeyField({
   translations: Record<string, Record<string, string>>
   onRename: (next: string, carried: [string, string][]) => void
 }): ReactNode {
-  const { say } = useWording()
+  const { attrs } = useWording()
   const commit = (trimmed: string): RenameResult => {
     if (!trimmed) return { ok: false, reason: '' }
 
@@ -217,7 +217,7 @@ function TranslationKeyField({
     <DraftInput
       id={id}
       className="fs-binding__key"
-      aria-label={say(word('translation.key'))}
+      {...attrs({ 'aria-label': word('translation.key') })}
       value={value}
       normalize={(draft) => draft.trim()}
       onCommit={commit}

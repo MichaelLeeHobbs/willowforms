@@ -67,6 +67,22 @@ describe('Say', () => {
       ['', 'Dunkel'],
     ])
   })
+
+  it('says all of an option in English when part of it has no words', () => {
+    const { container } = render(
+      <WordingProvider wording={german({ 'ruleName.matches': 'Stimmt überein' })}>
+        <select>
+          <WordOption
+            value="matches"
+            word={word('rules.needsField', { rule: word('ruleName.matches') })}
+          />
+        </select>
+      </WordingProvider>,
+    )
+    const option = container.querySelector('option')
+    expect(option?.lang).toBe('en')
+    expect(option?.textContent).toBe('Matches field (needs another field)')
+  })
 })
 
 describe('a wording that changes', () => {

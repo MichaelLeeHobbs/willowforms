@@ -668,12 +668,12 @@ function ClearButton({
   editorId: string
   onClear: () => void
 }): ReactNode {
-  const { attrs } = useWording()
+  const { say } = useWording()
   return (
     <button
       type="button"
       className="fs-prop-row__clear"
-      {...attrs({ 'aria-label': word('property.resetNamed', { property }) })}
+      aria-label={say(word('property.resetNamed', { property }))}
       onClick={(event) => {
         const row = event.currentTarget.closest('.fs-prop-row')
         // The row can go too, when this kit has no editor for the property.
