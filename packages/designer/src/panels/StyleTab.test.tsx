@@ -210,6 +210,7 @@ describe('the Style tab', () => {
     ['background: image-set(x 1x)', 'image-set()'],
     ['background: -moz-element(#x)', 'element()'],
     ['background: cross-fade(a, b)', 'cross-fade()'],
+    ['view-transition-name: x', 'view-transition-name'],
   ])('refuses %s and names %s as the reason', async (typed, reason) => {
     const harness = setup(field())
     await harness.openStyle()

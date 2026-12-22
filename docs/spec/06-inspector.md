@@ -169,7 +169,7 @@ prevent, one form at a time.
 
 The text is **declarations only**, applied scoped to the element carrying `data-fs-key`. `{`, `}`, `<`,
 `@`, `\` and the CSS comment delimiters `/*` and `*/` are refused, as is a block whose quotes or brackets are not all
-closed, in order, that has a line break inside quotes, or that calls `url()`, `src()`, `image()`, `image-set()`, `element()`, `cross-fade()` or `filter()`. The first four characters are
+closed, in order, that has a line break inside quotes, that calls `url()`, `src()`, `image()`, `image-set()`, `element()`, `cross-fade()` or `filter()`, or that sets `view-transition-name`, which draws the component above the page while the host runs a view transition. The first four characters are
 how a component's styling would end its own block and reach the page, leave CSS through `</style>`, or
 open an `@import`; the backslash is how it would spell one of them anyway, since `\3c` is `<` to a CSS
 parser; and a comment delimiter is how it would swallow the rules after it -- these blocks share one
@@ -197,6 +197,13 @@ two copies of React on one page, would share it. Two forms can share a scope onl
 are the same text, so each brings the other only rules it already has; the digest is cryptographic so a
 hostile document cannot choose a stylesheet that matches another form's. The value is the same on the
 server and the client, so hydration keeps it, and it changes when the form's styling changes.
+
+A styled form also stays inside its own box. The renderer draws every form in one `data-fs-form` element, and
+when the document has any `css` its stylesheet gives that element `contain: paint`, `overflow: auto` and `min-height: min-content`:
+nothing the form draws, a fixed position, a negative margin or a shadow included, appears outside it, and
+content wider than the form scrolls there. The element carries no key, so no authored rule reaches it. It has the form's writing direction, so wide content scrolls the way the form reads, and it keeps its content's height in a host's flex column. Two
+effects follow. `position: fixed` and `position: sticky` are relative to the form, not the window, and a focus
+ring needs room inside the form, which both kits' Screen padding gives unless an author removes it.
 
 What an author can still do is style that one element, which is the blast radius they can reason about.
 

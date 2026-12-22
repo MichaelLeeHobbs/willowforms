@@ -46,6 +46,18 @@ describe('safeDeclarations', () => {
     expect(safeDeclarations('color: red; @media print { a { color: blue } }')).toBeUndefined()
   })
 
+  it.each(['view-transition-name: card', 'color: red;VIEW-TRANSITION-NAME : card'])(
+    'refuses %s, which draws outside the form',
+    (text) => {
+      expect(safeDeclarations(text)).toBeUndefined()
+    },
+  )
+
+  it('keeps a custom property and a value that only mention a view transition', () => {
+    const text = '--view-transition-name: card; will-change: view-transition-name'
+    expect(safeDeclarations(text)).toBe(text)
+  })
+
   it('treats nothing, and nothing but space, as no declarations', () => {
     expect(safeDeclarations(undefined)).toBeUndefined()
     expect(safeDeclarations('')).toBeUndefined()

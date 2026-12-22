@@ -6,26 +6,28 @@ The host and its kits are trusted application code (`docs/THREAT_MODEL.md`), so 
 
 ## Untrusted documents (DOCS)
 
-| ID          | Requirement                                                                                                               | Pri | Verify     | Status   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------- | --- | ---------- | -------- |
-| SEC-DOCS-01 | The system shall make a link from a document only to an http, https, mailto, tel or relative address.                     | P1  | Test       | Accepted |
-| SEC-DOCS-02 | The system shall show a link with a refused address as plain text.                                                        | P1  | Test       | Accepted |
-| SEC-DOCS-03 | The system shall refuse a link address that names another host without a scheme.                                          | P1  | Test       | Accepted |
-| SEC-DOCS-04 | The system shall load an image only from an http, https or relative address, or from image data embedded in the document. | P1  | Test       | Accepted |
-| SEC-DOCS-05 | The system shall refuse embedded image data that is not PNG, JPEG, WebP or GIF.                                           | P1  | Test       | Accepted |
-| SEC-DOCS-06 | The system shall refuse embedded image data larger than 2 MiB per image.                                                  | P2  | Test       | Accepted |
-| SEC-DOCS-07 | The system shall confine a component's authored styling to that component's own element.                                  | P1  | Test       | Accepted |
-| SEC-DOCS-08 | The system shall confine a form's authored styling to that form when several are on one page.                             | P1  | Test       | Accepted |
-| SEC-DOCS-09 | The system shall refuse authored styling that would make the page fetch a resource.                                       | P1  | Test       | Accepted |
-| SEC-DOCS-10 | The system shall leave out refused styling rather than apply an altered version of it.                                    | P1  | Test       | Accepted |
-| SEC-DOCS-11 | The system shall tell the author when styling is refused.                                                                 | P1  | Test       | Accepted |
-| SEC-DOCS-12 | The system shall not download or execute code because a document names a component type.                                  | P1  | Inspection | Accepted |
+| ID          | Requirement                                                                                                                                | Pri | Verify     | Status   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --- | ---------- | -------- |
+| SEC-DOCS-01 | The system shall make a link from a document only to an http, https, mailto, tel or relative address.                                      | P1  | Test       | Accepted |
+| SEC-DOCS-02 | The system shall show a link with a refused address as plain text.                                                                         | P1  | Test       | Accepted |
+| SEC-DOCS-03 | The system shall refuse a link address that names another host without a scheme.                                                           | P1  | Test       | Accepted |
+| SEC-DOCS-04 | The system shall load an image only from an http, https or relative address, or from image data embedded in the document.                  | P1  | Test       | Accepted |
+| SEC-DOCS-05 | The system shall refuse embedded image data that is not PNG, JPEG, WebP or GIF.                                                            | P1  | Test       | Accepted |
+| SEC-DOCS-06 | The system shall refuse embedded image data larger than 2 MiB per image.                                                                   | P2  | Test       | Accepted |
+| SEC-DOCS-07 | The system shall confine a component's authored styling to that component's own element.                                                   | P1  | Test       | Accepted |
+| SEC-DOCS-08 | The system shall confine a form's authored styling to that form when several are on one page.                                              | P1  | Test       | Accepted |
+| SEC-DOCS-09 | The system shall refuse authored styling that would make the page fetch a resource.                                                        | P1  | Test       | Accepted |
+| SEC-DOCS-10 | The system shall leave out refused styling rather than apply an altered version of it.                                                     | P1  | Test       | Accepted |
+| SEC-DOCS-11 | The system shall tell the author when styling is refused.                                                                                  | P1  | Test       | Accepted |
+| SEC-DOCS-12 | The system shall not download or execute code because a document names a component type.                                                   | P1  | Inspection | Accepted |
+| SEC-DOCS-13 | The system shall keep everything a form with authored styling draws inside that form's own box, except a kit popup drawn outside the form. | P1  | Test       | Proposed |
 
 - SEC-DOCS-01, SEC-DOCS-02: source: docs/spec/03-components.md "Display" (Link); docs/THREAT_MODEL.md "Required controls".
 - SEC-DOCS-03: source: packages/core/src/json.test.ts "refuses a network-path reference, which is not relative at all". A test is the only source.
 - SEC-DOCS-04, SEC-DOCS-05, SEC-DOCS-06: source: docs/THREAT_MODEL.md "Required controls"; docs/spec/06-inspector.md "Image sources and decorative backgrounds".
 - SEC-DOCS-07, SEC-DOCS-08, SEC-DOCS-09, SEC-DOCS-10, SEC-DOCS-11: source: docs/spec/06-inspector.md "It applies to the component's own element only". SEC-DOCS-08 across separately rendered roots: e2e/two-roots.spec.ts "two server-rendered forms hydrated in separate roots keep their styling apart".
 - SEC-DOCS-12: source: docs/spec/02-kit-contract.md "Community component packages".
+- SEC-DOCS-13: source: docs/spec/06-inspector.md "It applies to the component's own element only".
 
 ## Author code (CODE)
 
