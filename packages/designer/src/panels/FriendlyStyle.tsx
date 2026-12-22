@@ -9,6 +9,7 @@ import {
 
 import { DraftInput } from './DraftInput.js'
 import { RawEditing } from './rawEditing.js'
+import type { RenameResult } from '../store.js'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const
@@ -102,9 +103,12 @@ export function FriendlyStyle({
   onChange: (text: string) => void
 }): ReactNode {
   const id = useId()
+  const rawEditing = useContext(RawEditing)
+  // The renderer leaves a refused base out, and an open quote in it would hide this layer.
+  const under = (safeDeclarations(base) ?? '') + ';'
   // Read only. What the browser normalized is never written back: declarations it does not support
   // must survive.
-  const css = useMemo(() => appliedBy(base + ';' + text), [base, text])
+  const css = useMemo(() => appliedBy(under + text), [under, text])
   const read = (name: string): string => css.get(name)?.value ?? ''
   const customOf = (name: string): string => css.get(name)?.custom ?? ''
   const show = (name: string): string => read(name) || customOf(name)
@@ -128,7 +132,7 @@ export function FriendlyStyle({
   const otherAlignment = ALIGNMENTS.includes(alignment) ? '' : alignment
   const otherFormats = FORMATS.map(([name, known]) => (known.test(show(name)) ? '' : show(name)))
   const otherFormat = [...new Set(otherFormats)].filter(Boolean).join(', ')
-  const write = (values: Record<string, string>): void => {
+  const write = (values: Record<string, string>): RenameResult => {
     const declarations = parseDeclarations(text).filter(([name]) => !(name in values))
     for (const [name, value] of Object.entries(values)) {
       if (value) declarations.push([name, value + (css.get(name)?.important ? ' !important' : '')])
@@ -136,7 +140,15 @@ export function FriendlyStyle({
     const next = printDeclarations(declarations)
     const safe = Object.values(values).every((value) => !value || safeStyleValue(value))
     // An unclosed quote in the stored text takes in whatever is written after it.
-    if (safe && parseDeclarations(next).length === declarations.length) onChange(next)
+    if (!safe || parseDeclarations(next).length !== declarations.length)
+      return {
+        ok: false,
+        reason: rawEditing
+          ? 'Close the quotes and brackets in Advanced CSS first.'
+          : 'This component’s styling has an unclosed quote or bracket, so nothing can be added to it.',
+      }
+    onChange(next)
+    return { ok: true }
   }
   return (
     <div className="fs-style-tools">
@@ -297,7 +309,7 @@ export function FriendlyStyle({
           onChange={(value) => {
             const widths = SIDES.map((side) => `border-${side}-width`)
             const rest = parseDeclarations(text).filter(([name]) => !widths.includes(name))
-            const left = appliedBy(base + ';' + printDeclarations(rest))
+            const left = appliedBy(under + printDeclarations(rest))
             const values: Record<string, string> = {}
             for (const side of SIDES) {
               const width = `border-${side}-width`
@@ -310,7 +322,7 @@ export function FriendlyStyle({
               // A style with no width under it draws the browser's medium one.
               else if (!left.has(width)) values[style] = ''
             }
-            write(values)
+            return write(values)
           }}
         />
         <div className="fs-style-tools__field">
@@ -381,7 +393,7 @@ function Length({
   label: string
   accessibleLabel?: string
   value: string
-  onChange: (value: string) => void
+  onChange: (value: string) => RenameResult
   negative?: boolean
   percent?: boolean
 }): ReactNode {
@@ -414,16 +426,14 @@ function Length({
             const size = Number(draft)
             if (badInput || !Number.isFinite(size) || (!negative && size < 0))
               return { ok: false, reason: 'Enter a valid size.' }
-            onChange(draft === '' ? '' : draft + chosenUnit)
-            return { ok: true }
+            return onChange(draft === '' ? '' : draft + chosenUnit)
           }}
         />
         <select
           aria-label={accessibleLabel + ' unit'}
           value={chosenUnit}
           onChange={(e) => {
-            setChosenUnit(e.target.value)
-            if (stored !== '') onChange(stored + e.target.value)
+            if (stored === '' || onChange(stored + e.target.value).ok) setChosenUnit(e.target.value)
           }}
         >
           <option value="px">px</option>
@@ -466,7 +476,7 @@ function Color({
   value: string
   /** What is set instead, when one colour cannot say it. */
   custom?: string
-  onChange: (value: string) => void
+  onChange: (value: string) => RenameResult
 }): ReactNode {
   const id = useId()
   return (
@@ -507,13 +517,15 @@ export function ColorInput({
    * gradient, so the property panel leaves this off.
    */
   colourOnly?: boolean
-  onChange: (value: string) => void
+  onChange: (value: string) => RenameResult
 }): ReactNode {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
+  const [refusal, setRefusal] = useState('')
   if (seen !== value) {
     setSeen(value)
     setDraft(value)
+    setRefusal('')
   }
   const css =
     !colourOnly || typeof document === 'undefined'
@@ -532,8 +544,13 @@ export function ColorInput({
           .map((v) => Number(v).toString(16).padStart(2, '0'))
           .join('')
       : '#000000'
+  const error = valid ? refusal : 'Enter a color name or choose a color.'
+  const offer = (next: string): void => {
+    const result = onChange(next)
+    setRefusal(result.ok ? '' : result.reason)
+  }
   const commit = (): void => {
-    if (valid && draft !== value) onChange(draft)
+    if (valid && draft !== value) offer(draft)
   }
   return (
     <>
@@ -543,9 +560,12 @@ export function ColorInput({
           className="fs-color__text"
           value={draft}
           placeholder={placeholder}
-          aria-invalid={!valid || undefined}
-          aria-describedby={!valid ? id + '-error' : hintId}
-          onChange={(e) => setDraft(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? id + '-error' : hintId}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            setRefusal('')
+          }}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -555,6 +575,7 @@ export function ColorInput({
             if (e.key === 'Escape') {
               if (draft !== value) e.preventDefault()
               setDraft(value)
+              setRefusal('')
             }
           }}
         />
@@ -563,12 +584,12 @@ export function ColorInput({
           className="fs-color__swatch"
           aria-label={'Choose ' + label.toLowerCase()}
           value={swatch}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => offer(e.target.value)}
         />
       </div>
-      {!valid && (
+      {error && (
         <span id={id + '-error'} className="fs-prop-row__error" role="alert">
-          Enter a color name or choose a color.
+          {error}
         </span>
       )}
     </>
