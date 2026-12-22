@@ -22,7 +22,7 @@ These fail the build, not a review.
 | Resting field outlines, an off Switch and Alert icons at 3:1 in the Material UI kit, and a host theme's own colours kept | `packages/kit-mui/src/RestingTheme.test.tsx`, `e2e/kit-mui-resting-contrast.spec.ts` |
 | A field's autofill purpose, stated by both kits and accepted by axe                                                      | `test/autofill.test.tsx`                                                             |
 | The designer's focus ring on every control Tab reaches: wide, phone, JSON dialog and Preview                             | `e2e/designer-focus.spec.ts`                                                         |
-| Selected, pressed, current-tab and drop states under forced colours                                                      | `e2e/forced-colors.spec.ts`                                                          |
+| Selected, pressed, current-tab and drop states, and the divider's grip, under forced colours                             | `e2e/forced-colors.spec.ts`                                                          |
 | A drop line's end caps, which tell it from a border without colour                                                       | `e2e/tree-drag.spec.ts`                                                              |
 | Every button in the designer shell has an accessible name                                                                | `packages/designer/src/panels/Tree.test.tsx`                                         |
 | Every form control in the shell has a label                                                                              | same                                                                                 |
@@ -94,6 +94,8 @@ Drag and drop is a pointer gesture with no standard keyboard equivalent, and WAI
 one. The Alt-plus-arrow moves are the outliner convention from editors and file trees, chosen because
 people already know it, and the Tree tab names the keys above its rows. Without them, every rearrangement in this designer would need a mouse.
 
+Nothing needs a drag either (WCAG 2.5.7). Buttons below the tree make the same four moves for the selected component, the canvas toolbar offers Move up and Move down, and each pane ends in Narrower and Wider buttons.
+
 ## Screen readers
 
 - The structure tree is a real `role="tree"` with `aria-level`, `aria-selected`, and `aria-expanded`.
@@ -103,7 +105,7 @@ people already know it, and the Tree tab names the keys above its rows. Without 
 - The JSON editor is a native `<dialog>` opened with `showModal()`, so focus trapping, Escape, the inert
   background, and the backdrop come from the browser rather than from code that has to be maintained.
 - A polite live region announces canvas selections, keyboard moves, refused moves, additions,
-  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
+  duplicates, and removals, from the tree, the palette and the canvas selection toolbar alike, and a pane's width after Narrower or Wider. Tree navigation is deliberately not announced there: focus lands on the row, which a screen
   reader reads on arrival, and a second announcement would say everything twice.
 - Identical consecutive announcements get a zero-width space appended, because an unchanged live region
   is never read out and a second identical move would otherwise be silent. The clipboard notes in the

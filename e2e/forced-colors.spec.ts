@@ -42,7 +42,7 @@ test('the designer keeps its selected, pressed, current and drop states under fo
 }) => {
   const { page } = designer
   await page.emulateMedia({ forcedColors: 'active' })
-  const { canvas, highlight } = await systemColours(page)
+  const { canvas, text, highlight } = await systemColours(page)
 
   await designer.select('email')
   await expect(designer.row('email')).toHaveCSS('border-left-color', highlight)
@@ -68,6 +68,12 @@ test('the designer keeps its selected, pressed, current and drop states under fo
 
   const paint = (line: Locator, pseudo: string): Promise<string> =>
     line.evaluate((element, name) => getComputedStyle(element, name).backgroundColor, pseudo)
+  const divider = page.getByRole('separator', { name: 'Resize Components and structure' })
+  expect(await paint(divider, '::before'), 'the grip at rest').toBe(text)
+  await divider.focus()
+  await page.keyboard.press('ArrowRight')
+  expect(await paint(divider, '::before'), 'the grip in use').toBe(highlight)
+
   await dragOver(page, designer.row('submit'), designer.row('website'), 'top')
   const row = page.locator('.fs-tree__row.is-drop-before')
   expect(await paint(row, '::before')).toBe(highlight)
