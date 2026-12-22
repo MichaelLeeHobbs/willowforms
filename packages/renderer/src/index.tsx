@@ -1,10 +1,12 @@
 import {
   Component,
   createContext,
+  memo,
   useCallback,
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useMemo,
   useRef,
   useState,
@@ -433,7 +435,7 @@ class NodeBoundary extends Component<NodeBoundaryProps, BoundaryState> {
   }
 }
 
-function Row({
+const Row = memo(function Row({
   path,
   dataKey,
   index,
@@ -452,7 +454,7 @@ function Row({
   )
 
   return <RowCtx.Provider value={context}>{children}</RowCtx.Provider>
-}
+})
 
 // Junk entries are dropped, not drawn as a fallback: without a `key` one cannot be named or selected.
 function childrenOf(node: ComponentNode): ComponentNode[] {
@@ -490,6 +492,29 @@ function NodeLifecycle({
 
   return children
 }
+
+interface DrawnProps extends NodeRendererProps {
+  component: NodeRenderer
+}
+
+/** A computed prop, or a host's inline `context`, resolves to new objects that hold the same thing. */
+const BY_CONTENT: ReadonlySet<string> = new Set<keyof DrawnProps>(['props', 'itemLimits'])
+
+function sameDrawn(before: DrawnProps, after: DrawnProps): boolean {
+  return (Object.keys(after) as (keyof DrawnProps)[]).every(
+    (name) =>
+      before[name] === after[name] ||
+      (BY_CONTENT.has(name) && same(before[name] as JsonValue, after[name] as JsonValue)),
+  )
+}
+
+/**
+ * Every node's conditions run again on every answer, but a kit's component is by far the greater
+ * cost, so it is drawn only when something handed to it changes.
+ */
+const Drawn = memo(function Drawn({ component: Component, ...props }: DrawnProps): ReactNode {
+  return <Component {...props} />
+}, sameDrawn)
 
 function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
   const inheritedDensity = useContext(DensityCtx)
@@ -536,54 +561,60 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
     return handlers
   }, [node, address, dispatch])
 
+  const rowAddress = row ? encodeRow(row.path) : undefined
   const nodeProps = useMemo<NodeAttributes>(
     () => ({
       'data-fs-key': node.key,
       'data-fs-type': node.type,
       'data-fs-scope': scope,
       ...(density ? { 'data-fs-density': density } : {}),
-      ...(row ? { 'data-fs-row': encodeRow(row.path) } : {}),
+      ...(rowAddress === undefined ? {} : { 'data-fs-row': rowAddress }),
       ...(hidden ? { 'data-fs-hidden': 'true' as const } : {}),
       ...(isRoot && lang !== undefined ? { lang } : {}),
       ...(isRoot && dir !== undefined ? { dir } : {}),
     }),
-    [node.key, node.type, scope, hidden, row, density, isRoot, lang, dir],
+    [node.key, node.type, scope, hidden, rowAddress, density, isRoot, lang, dir],
   )
+
+  const value = valueOf(row?.values ?? data, dataKey)
+  const repeats = isRowScope(node)
+  const rowsValue = repeats ? value : undefined
+  const path = row?.path ?? NO_ROWS
+  const fields = useMemo(
+    () => childrenOf(node).map((child) => <RenderNode key={child.key} node={child} />),
+    [node],
+  )
+  const children = useMemo(() => {
+    if (!repeats) return fields
+
+    const rows = rowsOf(rowsValue).slice(0, MAX_ROWS)
+    const drawn = revealHidden && rows.length === 0 ? AUTHORED_ROW : rows
+    /* Rows are keyed by address index because submitted data has no stable row id. */
+    return drawn.map((held, index) => (
+      <Row key={index} path={path} dataKey={dataKey} index={index} value={held}>
+        {fields}
+      </Row>
+    ))
+  }, [repeats, fields, rowsValue, revealHidden, path, dataKey])
 
   if (!visible && !revealHidden) return null
 
   // Own keys only: `type` is document text, and "toString" would find `Object.prototype.toString`.
   const known = Object.hasOwn(kit.renderers, node.type) ? kit.renderers[node.type] : undefined
-  const Component = known ?? kit.fallback ?? MissingType
-
-  /* Rows are keyed by address index because submitted data has no stable row id. */
-
-  const repeats = isRowScope(node)
-  const all = repeats ? rowsOf(valueOf(row?.values ?? data, dataKey)) : EMPTY_ROWS
-  const rows = all.length > MAX_ROWS ? all.slice(0, MAX_ROWS) : all
-  const drawn = revealHidden && repeats && rows.length === 0 ? AUTHORED_ROW : rows
-
-  const children = repeats
-    ? drawn.map((value, index) => (
-        <Row key={index} path={row?.path ?? NO_ROWS} dataKey={dataKey} index={index} value={value}>
-          {childrenOf(node).map((child) => (
-            <RenderNode key={child.key} node={child} />
-          ))}
-        </Row>
-      ))
-    : childrenOf(node).map((child) => <RenderNode key={child.key} node={child} />)
+  const component = known ?? kit.fallback ?? MissingType
 
   return (
     <NodeLifecycle nodeKey={node.key} events={events}>
       <DensityCtx.Provider value={density}>
         <HiddenCtx.Provider value={hidden}>
-          <Component
+          <Drawn
+            component={component}
             density={density}
             node={node}
             props={props}
             nodeProps={nodeProps}
-            value={valueOf(row?.values ?? data, dataKey)}
-            error={errorAt(errors, addressOf(row?.path ?? NO_ROWS, node.key))}
+            value={value}
+            error={errorAt(errors, addressOf(path, node.key))}
             required={isRequired(node, data, scoped)}
             itemLimits={repeats ? itemLimits(node, data, scoped) : undefined}
             onChange={handleChange}
@@ -591,7 +622,7 @@ function RenderNodeBody({ node }: { node: ComponentNode }): ReactNode {
             navigation={ctx.navigation.get(node.key)}
           >
             {children}
-          </Component>
+          </Drawn>
         </HiddenCtx.Provider>
       </DensityCtx.Provider>
     </NodeLifecycle>
@@ -626,8 +657,6 @@ function RenderNode({ node }: { node: ComponentNode }): ReactNode {
     </NodeBoundary>
   )
 }
-
-const EMPTY_ROWS: FormData[] = []
 
 // Module-level: `Row` memoises its context on the row's `value`, so a fresh `{}`
 // would hand every child a new context on each render.
@@ -822,6 +851,11 @@ export interface FormRendererProps {
   onChange: (address: string, value: JsonValue) => void
 }
 
+type EventInputs = Pick<
+  FormRendererProps,
+  'data' | 'context' | 'evaluateAction' | 'onEffects' | 'onActionError' | 'onChange'
+> & { actions: unknown }
+
 export function FormRenderer({
   document,
   rendererKit,
@@ -895,18 +929,32 @@ export function FormRenderer({
     [document.root, data, context, navigation, stepPath, evaluate],
   )
   useStepFocus(scope, nodeNavigation, readPath(context, stepPath), stepRequest)
-  const answer = useCallback(
-    (address: string, value: JsonValue): void => {
-      setStepRequest(null)
-      onChange(address, value)
-    },
-    [onChange],
-  )
+
+  // What only an event reads is kept out of the context, or a host's inline callback, and every
+  // answer, would redraw every component. An insertion effect runs before any effect of a child.
+  const host: EventInputs = {
+    actions: document.actions,
+    data,
+    context,
+    evaluateAction,
+    onEffects,
+    onActionError,
+    onChange,
+  }
+  const latest = useRef(host)
+  useInsertionEffect(() => {
+    latest.current = host
+  })
+  const answer = useCallback((address: string, value: JsonValue): void => {
+    setStepRequest(null)
+    latest.current.onChange(address, value)
+  }, [])
   const dispatch = useCallback(
     (node: ComponentNode, event: EventName, address: string, value?: JsonValue): void => {
+      const { data, context, evaluateAction, onEffects, onActionError } = latest.current
       const refs = node.events?.[event]
       if (!Array.isArray(refs) || refs.length === 0) return
-      const stored: unknown = document.actions
+      const stored: unknown = latest.current.actions
       const actions = isRecord(stored) ? (stored as FormDocument['actions']) : {}
       const invocation = {
         event,
@@ -928,7 +976,7 @@ export function FormRenderer({
       }
       if (result.effects.length > 0) onEffects?.(result.effects, meta)
     },
-    [document.actions, data, context, evaluateAction, onEffects, onActionError],
+    [],
   )
 
   const ctx = useMemo<RenderContext>(

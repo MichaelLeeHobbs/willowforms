@@ -94,6 +94,8 @@ anything else.
 
 `required` is supplied by `FormRenderer` using the same guard evaluation as validation, including conditional rules in repeated rows. Kits apply it to the actual control or radiogroup. It is optional for compatibility with hosts that invoke kit components directly; without it, kits can only establish unconditional required rules from the node.
 
+A component is drawn again only when something in this list changes, so a keystroke in one field of a long form does not redraw the others. `props` and `itemLimits` are compared by content and the rest by identity. `onChange` and the handlers in `events` stay the same functions from one render to the next, and always act on the latest answers. A component that reads anything else while it draws, such as the page or a variable of its own, has to subscribe to it, as React asks of any component.
+
 ## Rules every kit must satisfy
 
 Every kit must pair compatible metadata and renderers, render the components it offers, preserve node identity and container structure, report answers correctly, and satisfy the accessibility requirements below. The kit implements the components and properties it declares; it need not reproduce this repository's full catalogue.
