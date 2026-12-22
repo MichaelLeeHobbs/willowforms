@@ -625,7 +625,7 @@ describe('rules editor', () => {
     await openRules()
     const types = ['string', 'number', 'boolean', 'date', 'array', 'object', 'file']
     const picker = screen.getByLabelText<HTMLSelectElement>('Data type')
-    expect([...picker.options].map((option) => option.textContent)).toEqual(types)
+    expect([...picker.options].map((option) => option.value)).toEqual(types)
 
     // From the last to the first, so that every choice is a change.
     for (const type of types.reverse()) {
