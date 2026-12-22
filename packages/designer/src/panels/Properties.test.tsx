@@ -1119,6 +1119,14 @@ describe('the visibility row', () => {
     expect(options).toContain('country')
   })
 
+  it('CONF-COND-18: calls what the host supplies a website value', async () => {
+    const harness = await withSibling()
+    await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')
+
+    const sources = within(screen.getByLabelText('Subject source')).getAllByRole('option')
+    expect(sources.map((source) => source.textContent)).toEqual(['Field', 'Value', 'Website value'])
+  })
+
   it('tests against something the host knows instead of a field', async () => {
     const harness = await withSibling()
     await harness.user.selectOptions(screen.getByLabelText('Show when'), 'condition')

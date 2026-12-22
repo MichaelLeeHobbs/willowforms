@@ -54,6 +54,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 | ACT-EFF-10 | The system shall produce the effects of built-in actions without a host evaluator.                                                                       | P1  | Test   | Accepted |
 | ACT-EFF-11 | The system shall not change answers, host context, focus or validation results itself in response to an effect.                                          | P1  | Test   | Accepted |
 | ACT-EFF-12 | The system shall reject a document whose built-in action reference names no built-in action.                                                             | P1  | Test   | Accepted |
+| ACT-EFF-13 | The system shall offer a Set website value action whose effect asks the host to set the host context value at a given path to a given value.             | P1  | Test   | Proposed |
 
 - ACT-EFF-01, ACT-EFF-02: source: docs/spec/09-actions.md "Effects" ("form data uses an address"); docs/spec/09-actions.md "Host responsibilities" (the host writes addressed values with its change helper, FLOW-REP-07).
 - ACT-EFF-03: source: docs/spec/09-actions.md "Effects" ("interface effects use a unique node key").
@@ -66,6 +67,7 @@ How Preview handles events, validate and submit belongs to `PREV`. Keyboard and 
 - ACT-EFF-10: source: docs/spec/09-actions.md "Security boundary" ("Built-in actions need no evaluator"); docs/spec/06-inspector.md "Actions" ("Built-ins remain available without one").
 - ACT-EFF-11: source: docs/spec/09-actions.md "Effects" ("The host receives the checked batch once and decides how to apply it") and "Submission and Preview" ("it does not submit an HTML form, validate automatically, or make a network request"). That an action gets no capability beyond returning effects is SEC-CODE-05.
 - ACT-EFF-12: source: docs/spec/09-actions.md "Model" ("`validateDocument` rejects unknown ... built-in names"); packages/core/src/tree.test.ts "rejects an unknown builtin reference".
+- ACT-EFF-13: source: issue 746. It would replace ACT-EFF-05, which calls the action Update context, a word a form author has no way to know; what the action does is unchanged. docs/spec/09-actions.md "Inspector"; packages/designer/src/panels/Actions.test.tsx and packages/core/src/actions.test.ts, the tests named for it.
 
 ## Code actions (CODE)
 
