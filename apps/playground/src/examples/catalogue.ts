@@ -62,6 +62,12 @@ function build(): FormDocument {
           props: { label: prop('Repeated answer'), helperText: prop('Instructions for this row') },
           schema: { type: 'string' },
         },
+        {
+          key: 'rowPick',
+          type: 'Checkbox',
+          props: { label: prop('Repeated pick') },
+          schema: { type: 'boolean' },
+        },
       ]
     } else {
       add(def.type)
