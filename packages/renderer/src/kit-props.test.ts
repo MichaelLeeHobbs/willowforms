@@ -134,19 +134,28 @@ describe('inputType', () => {
     },
   )
 
-  it.each<[JsonValue | undefined]>([[undefined], [''], ['2026-03-04'], ['20261-03-04'], ['0001-01-01'], ['275760-09-13']])(
-    'keeps the date input for %j',
-    (held) => {
-      expect(inputType('date', held)).toBe('date')
-    },
-  )
+  it.each<[JsonValue | undefined]>([
+    [undefined],
+    [''],
+    ['2026-03-04'],
+    ['20261-03-04'],
+    ['0001-01-01'],
+    ['275760-09-13'],
+  ])('keeps the date input for %j', (held) => {
+    expect(inputType('date', held)).toBe('date')
+  })
 
-  it.each<[JsonValue]>([[20260304], [false], ['4 March 2026'], ['2026-02-30'], ['20261-02-30'], ['0000-01-01'], ['275760-09-14']])(
-    'draws a text box for %j, which a date input blanks',
-    (held) => {
-      expect(inputType('date', held)).toBe('text')
-    },
-  )
+  it.each<[JsonValue]>([
+    [20260304],
+    [false],
+    ['4 March 2026'],
+    ['2026-02-30'],
+    ['20261-02-30'],
+    ['0000-01-01'],
+    ['275760-09-14'],
+  ])('draws a text box for %j, which a date input blanks', (held) => {
+    expect(inputType('date', held)).toBe('text')
+  })
 })
 
 describe('numberAnswer', () => {

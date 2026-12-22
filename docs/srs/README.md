@@ -117,6 +117,7 @@ Not generated yet.
 
 Newest first. One line per decision: the date, what moved, and the developer's words.
 
+- 2026-12-21: Proposed A11Y-FORM-33 (issue 764) and BUILD-TREE-19 (issue 765).
 - 2026-12-21: Proposed BUILD-SEL-24, BUILD-TREE-18 and WORK-PANE-28 (issue 751).
 - 2026-12-21: Proposed HOST-REND-10 (issue 710).
 - 2026-12-21: Proposed VAL-MSG-08 (issue 763) and VAL-MSG-09 (issue 773).

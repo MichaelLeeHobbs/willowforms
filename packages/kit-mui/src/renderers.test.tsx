@@ -14,7 +14,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles'
 import rtlPlugin from '@mui/stylis-plugin-rtl'
 import type { ReactNode } from 'react'
 import { prefixer } from 'stylis'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ComponentNode, FormDocument } from '@willowforms/core'
 import { prop } from '@willowforms/core'
 import { FormRenderer } from '@willowforms/renderer'
@@ -442,3 +442,50 @@ describe('a Card', () => {
     expect(getComputedStyle(inside.parentElement!).gap).toBe(gap)
   })
 })
+
+it('draws a labelled field where there is no ResizeObserver, as in jsdom', () => {
+  vi.stubGlobal('ResizeObserver', undefined)
+  try {
+    const field: ComponentNode = { key: 'name', type: 'TextField', props: { label: prop('Name') } }
+    const view = render(
+      <FormRenderer
+        document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [field] })}
+        rendererKit={muiRendererKit}
+        data={{}}
+        onChange={() => undefined}
+      />,
+    )
+    expect(view.getByRole('textbox', { name: 'Name' })).toBeTruthy()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it.each(['NumberField', 'Select'])(
+  'keeps the same %s control when its label moves in line, so typing is not interrupted',
+  (type) => {
+    const form = (inlineLabel: boolean): ReactNode => {
+      const field: ComponentNode = {
+        key: 'field',
+        type,
+        props: { label: prop('Age'), inlineLabel: prop(inlineLabel) },
+      }
+      return (
+        <FormRenderer
+          document={documentOf({ key: 'root', type: 'Stack', props: {}, children: [field] })}
+          rendererKit={muiRendererKit}
+          data={{}}
+          onChange={() => undefined}
+        />
+      )
+    }
+    const { container, rerender } = render(form(false))
+    const control = (): Element => container.querySelector('[data-fs-key="field"] input')!
+    const before = control()
+    expect(before.isConnected).toBe(true)
+
+    rerender(form(true))
+
+    expect(control()).toBe(before)
+  },
+)

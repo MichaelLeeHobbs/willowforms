@@ -414,15 +414,17 @@ function TreeItem({
         }}
         onKeyDown={(e) => onTreeRowKeyDown(node, e)}
       >
-        <span className="fs-tree__key">{node.key}</span>
-        <span className="fs-tree__type" title={text ? text + ' · ' + type : type}>
-          {text && (
-            <>
-              <InLanguage language={language}>{text}</InLanguage>
-              {' · '}
-            </>
-          )}
-          <InLanguage language={typeLanguage}>{type}</InLanguage>
+        <span className="fs-tree__text">
+          <span className="fs-tree__key">{node.key}</span>{' '}
+          <span className="fs-tree__type">
+            {text && (
+              <>
+                <InLanguage language={language}>{text}</InLanguage>
+                {' · '}
+              </>
+            )}
+            <InLanguage language={typeLanguage}>{type}</InLanguage>
+          </span>
         </span>
         {!isRoot && (
           <RemoveButton
