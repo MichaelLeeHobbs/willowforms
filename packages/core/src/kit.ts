@@ -103,6 +103,8 @@ export interface ComponentDef {
 export interface Kit {
   id: string
   label: string
+  /** The language tag of the names and hints its definitions give the designer. Defaults to English. */
+  language?: string
   components: ComponentDef[]
 }
 

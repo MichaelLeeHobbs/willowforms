@@ -607,6 +607,7 @@ export function Canvas({
             selectedKey={api.selectedKey}
             {...(selectedRow ? { selectedRow } : {})}
             selectedLabel={selectedLabel}
+            labelLanguage={kit.language}
             hoverKey={dragState ? undefined : hoverKey}
             {...(dragState || hover.row === undefined ? {} : { hoverRow: hover.row })}
             {...(selectionActions ? { actions: selectionActions } : {})}

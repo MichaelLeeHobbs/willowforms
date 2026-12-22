@@ -108,7 +108,7 @@ people already know it, and the Tree tab names the keys above its rows. Without 
   JSON dialogs, Preview's action note, and a refused language, code action name or image do the same.
   The JSON dialog inserts its list of errors again instead. Leaving an invalid field without editing it
   repeats nothing.
-- The designer's own text is marked `lang="en"`, so a page in another language does not have it read out with the wrong pronunciation. The form on the canvas and in Preview declares its own language, and so do the form's own words in its name, in the tree and in the fields an author writes them in: text properties, choice labels, rule and action messages, and translation boxes. Names from a kit are marked as English, because a kit has no way to say otherwise. The form's words inside an English sentence, an announcement or a list to choose from are read as English.
+- The designer's own text is marked `lang="en"`, so a page in another language does not have it read out with the wrong pronunciation. The form on the canvas and in Preview declares its own language, and so do the form's own words in its name, in the tree and in the fields an author writes them in: text properties, choice labels, rule and action messages, and translation boxes. Names from a kit are marked with the [language the kit states](spec/02-kit-contract.md#the-language-of-a-kits-names), or as English when it states none. The form's words, or a kit's, inside an English sentence, an announcement or a list to choose from are read as English.
 
 ## Kits own their own accessibility
 

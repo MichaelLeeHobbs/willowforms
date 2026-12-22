@@ -11,6 +11,7 @@ import type { RendererKit } from '@willowforms/renderer'
 import { Icon } from '../Icon.js'
 import { measureIn, nodeElement } from '../geometry.js'
 import type { Rect } from '../geometry.js'
+import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
 function measure(surface: HTMLElement, key: string | undefined, row?: string): Rect | undefined {
@@ -47,6 +48,7 @@ export interface SelectionLayerProps {
   selectedRow?: string
   hoverRow?: string
   selectedLabel: string | undefined
+  labelLanguage: string | undefined
   hoverKey: string | undefined
   /** Omitted for the root, which cannot be duplicated, removed, or given a sibling. */
   actions?: SelectionActions
@@ -69,6 +71,7 @@ export function SelectionLayer({
   selectedRow,
   hoverRow,
   selectedLabel,
+  labelLanguage,
   hoverKey,
   actions,
 }: SelectionLayerProps): ReactNode {
@@ -155,7 +158,11 @@ export function SelectionLayer({
       {selected && (
         <div className="fs-selection fs-selection--active" style={frameStyle(selected)}>
           <span className="fs-selection__label">
-            {selectedLabel ?? 'Component'}
+            {selectedLabel === undefined ? (
+              'Component'
+            ) : (
+              <InLanguage language={labelLanguage}>{selectedLabel}</InLanguage>
+            )}
             {selectedHidden ? ' · Hidden in preview' : ''}
           </span>
 

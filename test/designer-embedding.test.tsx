@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { createDocument, prop } from '@willowforms/core'
-import type { ComponentNode, FormDocument } from '@willowforms/core'
+import type { ComponentNode, FormDocument, Kit } from '@willowforms/core'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { Designer } from '../packages/designer/src/Designer.js'
 
@@ -107,7 +107,10 @@ describe('embedded designers', () => {
       props: { label: prop('Farbe'), options: prop([{ value: 'r', label: 'Rot' }]) },
     }
 
-    function openGerman(): { shell: ReturnType<typeof render>; pick: (key: string) => void } {
+    function openGerman(kit = htmlKit): {
+      shell: ReturnType<typeof render>
+      pick: (key: string) => void
+    } {
       const form = createDocument('Anmeldung', 'anmeldung')
       form.root.children = [plz, farbe]
       form.languages = [
@@ -117,7 +120,7 @@ describe('embedded designers', () => {
       form.defaultLanguage = 'de'
       form.translations = { de: { hint: 'Fünf Ziffern' }, es: { hint: 'Cinco cifras' } }
       const shell = render(
-        <Designer initialDocument={form} kit={htmlKit} rendererKit={htmlRendererKit} />,
+        <Designer initialDocument={form} kit={kit} rendererKit={htmlRendererKit} />,
         { wrapper: ({ children }: { children: ReactNode }) => <div lang="fr">{children}</div> },
       )
       const pick = (key: string): void => {
@@ -190,5 +193,58 @@ describe('embedded designers', () => {
       fireEvent.click(shell.getByRole('tab', { name: 'Settings' }))
       expect(languageOf(shell.getByDisplayValue('Anmeldung')), 'the form name').toBe('de')
     })
+
+    it.each([
+      ['it', 'it'],
+      [undefined, 'en'],
+    ])(
+      'KIT-CUST-16: a kit that states the language %s has its names marked as %s',
+      (language, marked) => {
+        const kit: Kit = {
+          ...htmlKit,
+          ...(language === undefined ? {} : { language }),
+          components: htmlKit.components.map((def) =>
+            def.type === 'TextField'
+              ? {
+                  ...def,
+                  label: 'Campo',
+                  props: [
+                    {
+                      name: 'tono',
+                      label: 'Tono',
+                      hint: 'Il colore',
+                      editor: 'select',
+                      options: [{ label: 'Chiaro', value: 'light' }],
+                    },
+                    { name: 'riga', label: 'Riga', editor: 'string', section: 'advanced' },
+                    { name: 'bordo', label: 'Bordo', editor: 'string', section: 'style' },
+                  ],
+                }
+              : def,
+          ),
+        }
+        const { shell, pick } = openGerman(kit)
+        const inside = (selector: string): ReturnType<typeof within> =>
+          within(shell.container.querySelector<HTMLElement>(selector)!)
+        expect(languageOf(inside('.fs-panel--left').getByText('Campo')), 'palette').toBe(marked)
+
+        pick('plzField')
+        expect(languageOf(inside('.fs-selection__label').getByText('Campo')), 'canvas').toBe(marked)
+        const inspector = inside('.fs-inspector')
+        expect(languageOf(inspector.getByRole('heading', { name: 'Campo' }))).toBe(marked)
+        for (const name of ['Tono', 'Il colore', 'Chiaro', 'Riga'])
+          expect(languageOf(inspector.getByText(name)), name).toBe(marked)
+        expect(languageOf(inspector.getByText('Key')), "the designer's own label").toBe('en')
+        fireEvent.click(shell.getByRole('tab', { name: 'Style' }))
+        expect(languageOf(inspector.getByText('Bordo'))).toBe(marked)
+        fireEvent.click(shell.getByRole('tab', { name: 'Rules' }))
+        expect(languageOf(inspector.getByText('Message')), "a rule's own label").toBe('en')
+
+        fireEvent.click(shell.getByRole('tab', { name: 'Tree' }))
+        const row = inside('[data-fs-tree-row="plzField"]')
+        expect(languageOf(row.getByText(/Campo$/)), 'tree').toBe(marked)
+        expect(languageOf(row.getByText('Postleitzahl'))).toBe('de')
+      },
+    )
   })
 })

@@ -29,6 +29,16 @@ Three things follow:
 - **Core runs in Node.** No React anywhere in `@willowforms/core`, so the same validation runs on a server.
 - **The form renderer ships without the designer.** Most consumers embed a form and never embed the designer.
 
+## The language of a kit's names
+
+The designer's interface is in English, and shows the names, hints and option labels a kit's definitions give it. A kit that writes those in another language states it as a language tag:
+
+```ts
+const kit: Kit = { id: 'acme', label: 'Acme', language: 'fr', components }
+```
+
+The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language. A name inside one of the designer's own sentences, such as an announcement, is read as part of the English sentence. It has no effect on a form, which declares its own language.
+
 ## The one obligation
 
 **Every renderer spreads `nodeProps` onto its outermost DOM element.**

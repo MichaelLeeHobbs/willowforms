@@ -15,6 +15,7 @@ import type { Origin } from '../geometry.js'
 import { describeDuplicate, describeMove, focusTarget, moveTarget } from '../keyboard.js'
 import type { Direction } from '../keyboard.js'
 import { useDragSnapshot } from '../snapshot.js'
+import { InLanguage } from './InLanguage.js'
 import { RemoveButton } from './RemoveButton.js'
 
 export interface TreeProps {
@@ -146,10 +147,11 @@ export function Tree({
   const describe = useCallback(
     (node: ComponentNode): Description => ({
       type: defs.get(node.type)?.label ?? node.type,
+      typeLanguage: kit.language,
       text: textOf(node),
       language,
     }),
-    [defs, textOf, language],
+    [defs, kit.language, textOf, language],
   )
 
   const removeTreeRow = useCallback(
@@ -325,6 +327,7 @@ export function Tree({
 
 interface Description {
   type: string
+  typeLanguage: string | undefined
   text: string
   language: string
 }
@@ -359,7 +362,7 @@ function TreeItem({
   isRoot = false,
 }: TreeItemProps): ReactNode {
   const selected = node.key === selectedKey
-  const { type, text, language } = describe(node)
+  const { type, typeLanguage, text, language } = describe(node)
   const children = node.children ?? []
   const drop = target?.rowKey === node.key ? target.mode : undefined
 
@@ -387,11 +390,11 @@ function TreeItem({
         <span className="fs-tree__type" title={text ? text + ' · ' + type : type}>
           {text && (
             <>
-              <span lang={language}>{text}</span>
+              <InLanguage language={language}>{text}</InLanguage>
               {' · '}
             </>
           )}
-          {type}
+          <InLanguage language={typeLanguage}>{type}</InLanguage>
         </span>
         {!isRoot && (
           <RemoveButton
