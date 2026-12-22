@@ -46,7 +46,7 @@ for (const [kit, renderer] of [
     const { container, rerender } = render(
       <FormRenderer
         document={loaded.document}
-        kit={renderer}
+        rendererKit={renderer}
         data={data}
         errors={{ attachment: 'Choose a replacement attachment.' }}
         onChange={change}
@@ -62,7 +62,7 @@ for (const [kit, renderer] of [
     rerender(
       <FormRenderer
         document={loaded.document}
-        kit={{ ...renderer, renderers: { ...renderer.renderers, FileUpload: Attachment } }}
+        rendererKit={{ ...renderer, renderers: { ...renderer.renderers, FileUpload: Attachment } }}
         data={data}
         onChange={change}
       />,

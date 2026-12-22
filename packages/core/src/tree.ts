@@ -222,7 +222,7 @@ export function repointBinding(value: PropValue, from: string, to: string): Prop
   return { kind: 'condition', condition: inCondition(value.condition) }
 }
 
-export function repointDataKey(
+function repointDataKey(
   value: PropValue,
   from: string,
   to: string,
@@ -269,7 +269,7 @@ export function repointDataKey(
  * guards may write one answer: while another in the same row scope still writes the name,
  * every ref to it still resolves, and a rename must leave them.
  */
-export function writersOf(root: ComponentNode, dataKey: string): string[] {
+function writersOf(root: ComponentNode, dataKey: string): string[] {
   const keys: string[] = []
   walk(root, (node) => {
     if (node.schema && dataKeyOf(node) === dataKey) keys.push(node.key)

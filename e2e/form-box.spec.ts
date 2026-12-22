@@ -1,0 +1,190 @@
+// What a box paints over, and how far it scrolls, are the browser's to say.
+
+import type { Page } from '@playwright/test'
+
+import { createDocument, prop } from '../packages/core/src/index.js'
+import type { ComponentNode, FormDocument } from '../packages/core/src/index.js'
+
+import { STORAGE_KEY, expect, previewForm, stableBox, test } from './harness.js'
+
+const box = (key: string, css: string, children: ComponentNode[] = []): ComponentNode => ({
+  key,
+  type: 'Box',
+  props: { padding: prop(4) },
+  children,
+  css: { any: css },
+})
+
+const field = (key: string): ComponentNode => ({
+  key,
+  type: 'TextField',
+  props: { label: prop(key) },
+  schema: { type: 'string', validations: [] },
+})
+
+const formOf = (...children: ComponentNode[]): FormDocument => {
+  const document = createDocument('Styled', 'styled')
+  document.root.children = children
+  return document
+}
+
+/** The nearest component drawn at a point, or null where only the host is. */
+const componentAt = (page: Page, x: number, y: number): Promise<string | null> =>
+  page.evaluate(
+    ([left, top]) =>
+      document
+        .elementFromPoint(left as number, top as number)
+        ?.closest('[data-fs-key]')
+        ?.getAttribute('data-fs-key') ?? null,
+    [x, y],
+  )
+
+const REACHING = {
+  'a fixed position': 'position: fixed; inset: 0; z-index: 9999',
+  'an absolute position': 'position: absolute; inset: -500px; z-index: 9999',
+  'a relative offset': 'position: relative; top: -300px; height: 600px; z-index: 9999',
+  'a negative margin': 'position: relative; margin-top: -300px; height: 600px',
+  'a transform': 'height: 40px; transform: scale(20)',
+}
+
+for (const [what, css] of Object.entries(REACHING)) {
+  test(`a component with ${what} stays inside its form`, async ({ page }) => {
+    await previewForm(page, 'html', formOf(field('first'), box('reaching', css)))
+    const root = await stableBox(page.locator('[data-fs-key="root"]'))
+    const middle = root.x + root.width / 2
+
+    // The control: the styling applies, and covers the form's own top edge.
+    expect(await componentAt(page, middle, root.y + 4)).toBe('reaching')
+    expect(await componentAt(page, middle, root.y - 6)).toBeNull()
+  })
+}
+
+for (const kit of ['html', 'mui']) {
+  test(`${kit}: content wider than a styled form can be scrolled to and used`, async ({ page }) => {
+    const far = { ...field('far'), css: { any: 'margin-left: 2600px' } }
+    const wide = box('wide', 'width: 3000px', [far])
+    await previewForm(page, kit, formOf(wide))
+
+    const input = page.locator('[data-fs-key="far"] input')
+    await expect(input).not.toBeInViewport()
+    await input.click()
+    await page.keyboard.type('Ada')
+    await expect(input).toHaveValue('Ada')
+    await expect(input).toBeInViewport()
+  })
+}
+
+test('wide content in a right-to-left form can be scrolled to on a left-to-right page', async ({
+  page,
+}) => {
+  const far = { ...field('far'), css: { any: 'margin-right: 2600px' } }
+  const document = formOf(box('wide', 'width: 3000px', [far]))
+  document.languages = [{ code: 'ar', name: 'Arabic', bidi: 'rtl' }]
+  document.defaultLanguage = 'ar'
+  await previewForm(page, 'html', document)
+
+  const input = page.locator('[data-fs-key="far"] input')
+  await expect(input).not.toBeInViewport()
+  await input.click()
+  await expect(input).toBeInViewport()
+})
+
+test('a styled form keeps its height in a flex column too short for it', async ({ page }) => {
+  const fields = Array.from({ length: 8 }, (_, i) => field('field' + String(i)))
+  await previewForm(page, 'html', formOf(box('styled', 'color: rgb(1, 2, 3)', fields)))
+  const form = page.locator('[data-fs-form]')
+  const { height } = await stableBox(form)
+
+  await form.evaluate((element) => {
+    const host = element.parentElement
+    if (!host) throw new Error('the form has no host')
+    host.style.cssText = 'display: flex; flex-direction: column; height: 100px; overflow: auto'
+  })
+  expect(height).toBeGreaterThan(300)
+  expect((await stableBox(form)).height).toBeCloseTo(height, 0)
+})
+
+test("a styled form's scrollbar on the canvas is the browser's, not the designer's", async ({
+  page,
+}) => {
+  await page.addInitScript(({ key, text }) => localStorage.setItem(key, text), {
+    key: STORAGE_KEY,
+    text: JSON.stringify(formOf(box('styled', 'color: rgb(1, 2, 3)'))),
+  })
+  await page.goto('/')
+  const width = (selector: string): Promise<string> =>
+    page.locator(selector).evaluate((element) => getComputedStyle(element).scrollbarWidth)
+  expect(await width('.fs-canvas__surface')).toBe('thin')
+  expect(await width('.fs-canvas__surface [data-fs-form]')).toBe('auto')
+})
+
+test('a list opened in a short styled form is drawn over the page below it', async ({ page }) => {
+  const list: ComponentNode = {
+    key: 'list',
+    type: 'Select',
+    props: {
+      label: prop('List'),
+      options: prop(Array.from({ length: 8 }, (_, i) => ({ label: `Row ${i}`, value: `r${i}` }))),
+    },
+    schema: { type: 'string', validations: [] },
+  }
+  await previewForm(page, 'mui', formOf(box('styled', 'color: rgb(1, 2, 3)', [list])))
+
+  await page.locator('[data-fs-key="list"]').getByRole('combobox').click()
+  const last = page.getByRole('option', { name: 'Row 7' })
+  const form = await stableBox(page.locator('[data-fs-key="root"]'))
+  expect((await stableBox(last)).y).toBeGreaterThan(form.y + form.height)
+  await last.click()
+  await expect(page.getByRole('combobox', { name: 'List' })).toHaveText('Row 7')
+})
+
+for (const kit of ['html', 'mui']) {
+  test(`${kit}: a focus ring at a styled form's edge is not cut off`, async ({ page }) => {
+    await previewForm(page, kit, formOf(field('first'), box('styled', 'color: rgb(1, 2, 3)')))
+    const input = page.locator('[data-fs-key="first"] input')
+    await input.focus()
+
+    const room = await input.evaluate((element) => {
+      const form = element.closest('[data-fs-form]')?.getBoundingClientRect()
+      if (!form) throw new Error('the form has no box')
+      const own = element.getBoundingClientRect()
+      const style = getComputedStyle(element)
+      return {
+        ring: (parseFloat(style.outlineWidth) || 0) + (parseFloat(style.outlineOffset) || 0),
+        left: own.left - form.left,
+        right: form.right - own.right,
+      }
+    })
+    expect(room.left).toBeGreaterThan(Math.max(room.ring, 4))
+    expect(room.right).toBeGreaterThan(Math.max(room.ring, 4))
+  })
+}
+
+test('the selection frame follows a component that a styled form scrolls to', async ({ page }) => {
+  const wide = box('wide', 'width: 3000px; display: flex; justify-content: flex-end', [
+    field('far'),
+  ])
+  await page.addInitScript(({ key, text }) => localStorage.setItem(key, text), {
+    key: STORAGE_KEY,
+    text: JSON.stringify(formOf(wide)),
+  })
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Tree' }).click()
+  await page.locator('[data-fs-tree-row="far"]').click()
+
+  const far = page.locator('[data-fs-key="far"]')
+  const frame = page.locator('.fs-selection--active')
+  const apart = async (): Promise<number> => {
+    const [own, drawn] = [await far.boundingBox(), await frame.boundingBox()]
+    return own && drawn ? Math.abs(own.x - drawn.x) : Infinity
+  }
+  await expect(far).toBeInViewport()
+  await expect.poll(apart).toBeLessThan(2)
+
+  const before = (await far.boundingBox())?.x ?? 0
+  await page.locator('[data-fs-form]').evaluate((form) => {
+    form.scrollLeft -= 60
+  })
+  await expect.poll(async () => (await far.boundingBox())?.x).toBeCloseTo(before + 60, 0)
+  await expect.poll(apart).toBeLessThan(2)
+})

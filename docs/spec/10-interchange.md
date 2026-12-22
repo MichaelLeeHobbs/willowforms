@@ -17,7 +17,7 @@ because a designer that assumed `localStorage`, or an API shape, or a file, woul
 people embedding it.
 
 ```tsx
-<Designer initialDocument={formDocument} kit={kit} rendererKit={renderers} onChange={save} />
+<Designer initialDocument={formDocument} kit={kit} rendererKit={rendererKit} onChange={save} />
 ```
 
 `onChange` emits the document once at mount and then after each change, independently of undo-history coalescing. The optional `onSave` callback supports explicit saving.
