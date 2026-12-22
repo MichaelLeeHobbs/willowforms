@@ -1,5 +1,6 @@
 import { errorAt } from './errors.js'
 import type { ShownErrors } from './errors.js'
+import type { FocusRoot } from './focus-lost.js'
 
 const CONTROLS = 'input, select, textarea, button, a[href], [role="combobox"], [tabindex]'
 /** Where kits keep a control that takes focus from a script but never from the respondent. */
@@ -26,7 +27,7 @@ export function focusFirstError(form: ParentNode, errors: ShownErrors): boolean 
       control.focus()
       // A disabled or undrawn control ignores `focus`. Not `:focus`, which matches nothing while the
       // window is in the background, as it may be when a server's answer brings the errors.
-      if ((control.getRootNode() as Document | ShadowRoot).activeElement === control) return true
+      if ((control.getRootNode() as FocusRoot).activeElement === control) return true
     }
   }
   return false
