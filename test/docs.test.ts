@@ -740,6 +740,10 @@ describe('documentation links', () => {
   const files = [
     'README.md',
     'CLAUDE.md',
+    'CONTRIBUTING.md',
+    'CODE_OF_CONDUCT.md',
+    'CHANGELOG.md',
+    'docs/README.md',
     'docs/ROADMAP.md',
     'docs/ARCHITECTURE.md',
     'docs/accessibility.md',
@@ -775,6 +779,18 @@ describe('documentation links', () => {
     }
 
     expect(broken).toEqual([])
+  })
+
+  it('the index lists every page directly in docs and in docs/reviews, so a reader is told what each is for', () => {
+    const index = read('docs/README.md')
+    const linked = [...index.matchAll(/\]\(([^)#\s]+\.md)\)/g)].map(
+      (match) => 'docs/' + (match[1] ?? ''),
+    )
+    const pages = [
+      ...markdownUnder('docs').filter((file) => /^docs\/[^/]+\.md$/.test(file)),
+      ...markdownUnder('docs/reviews').filter((file) => /^docs\/reviews\/[^/]+\.md$/.test(file)),
+    ]
+    expect(pages.filter((page) => page !== 'docs/README.md' && !linked.includes(page))).toEqual([])
   })
 
   describe('in what npm publishes', () => {
