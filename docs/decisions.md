@@ -82,7 +82,7 @@ A host shows a kit's component names, property labels, hints and choices in anot
 - A key is made from a component's type, a property's name and a choice's value. Those are in saved forms already, so they cannot change. Keys made from the English would change with it.
 - A property most components share has one key, so Label is translated once. A shared key never covers a component whose own text differs: it would show a wrong name, in the right language, where English marked as English is only untranslated.
 - A name left out keeps its language as a mark on its definition that only the designer reads. A public field was rejected for now: a property would need two, for its label and its hint, and the type of a choice is the author's choices too. A field can be added later, and could not be taken away.
-- The text a new component starts with is in the author's language, as the designer's own starter text is. It goes in `initialProps`. Translating `defaultProps` would change forms already saved, which fall back to them.
+- The text a new component starts with is in the author's language, as the designer's own starter text is. It goes in `initialProps`. Translating `defaultProps` would change what a saved form that omits a property shows: in the form, for a kit that draws from them, and in the Inspector alone for the shipped kits, which would then disagree with the canvas.
 
 Revisit it when a host needs a new component's text in the form's language, or asks for a check of a table it loads from JSON.
 

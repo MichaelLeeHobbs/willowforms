@@ -75,6 +75,8 @@ const germanKit = withKitNames(htmlKit, {
 
 - A component's own key wins over the shared one, whether or not `kitNames` lists it: `Progress.property.value` tells Progress's Value from a Radio item's.
 - `kitNames` lists an own key where a component's text differs from the one most components have, the first of them where two are as common. A property without a hint counts as differing from one that has it.
+- A name in braces, as in `Repeater.text.addText`, stands for a value the kit fills in. Keep it as it is, anywhere in the text. A hint that mentions one means it literally.
+- A component type spelled `component`, `property`, `hint` or `option` makes keys that read as shared ones, and two choices of a property whose values are spelled alike, such as `1` and `'1'`, share a key. Avoid both in a kit of your own.
 - A shared key is not used for a component whose own text differs, because it would say something else. That name stays as it was until its own key is in the table.
 - A name that is missing or blank stays as the kit wrote it, and the designer marks it with the language the kit was in. The mark goes with the definition when a host moves it to another kit. A definition written anew has none, and is taken to be in its kit's `language`.
 - To combine kits, name each from its own table, then add the components of one to the other: `{ ...germanKit, components: [...germanKit.components, ...own] }`. Naming the combined kit at once can change which text a shared key stands for.

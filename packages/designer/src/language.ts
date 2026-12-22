@@ -5,7 +5,7 @@ import { nameLanguage } from '@willowforms/core/internal'
 import { numbered, ordinals } from './panels/text.js'
 import { isEnglish } from './words/words.js'
 
-/** What to mark a definition's label or hint with; `undefined` where it is in the interface's language. */
+/** The `lang` of a definition's label or hint; `undefined` where it needs none inside the interface. */
 export type MarkName = (
   named: ComponentDef | PropSchema | PropOption,
   text: string,

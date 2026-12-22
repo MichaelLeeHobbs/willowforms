@@ -64,8 +64,8 @@ function renameKit(kit: Kit, rename: Rename): ComponentDef[] {
     })
 
   /**
-   * Written to `initialProps`, which only a new component reads: a saved one that omits the property
-   * falls back to `defaultProps`, and must draw as it did. What a component starts with says what it
+   * Written to `initialProps`, which only a new component reads: for a saved one that omits the
+   * property, `defaultProps` must go on saying what is drawn. What a component starts with says what it
    * is, so no two share a key.
    */
   const startingText = (def: ComponentDef): Partial<ComponentDef> => {

@@ -85,9 +85,8 @@ const names: KitNaming['names'] = {
 /** Pass it as the designer's `kit`. The `rendererKit` stays as it is. */
 export const germanKit = withKitNames(muiKit, { language: 'de', names })
 
-/** What is still to translate, and what the kit has no name for. */
+/** What is still to translate. */
 export const untranslated = Object.keys(kitNames(muiKit)).filter((key) => !(key in names))
-export const unknown = Object.keys(names).filter((key) => !(key in kitNames(muiKit)))
 ```
 
 `kitNames(muiKit)` is the whole English table, for a translator to start from: `JSON.stringify` it. A name you leave out stays in English and is marked as English. Make the kit once, outside your component, because each call answers a new one. Forms already saved draw as before. [The kit contract](https://github.com/MichaelLeeHobbs/willowforms/blob/main/docs/spec/02-kit-contract.md#a-kits-names-from-a-table) lists the keys, and says how to combine a named kit with components of your own.

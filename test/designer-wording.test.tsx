@@ -125,10 +125,8 @@ const staysEnglish = (element: Element, text: string): boolean =>
   CODE.includes(text)
 
 /** Everything a person sees or hears from an element, with where it stands. */
-function texts(root: Element): { text: string; where: string; language: string | undefined }[] {
-  const found: ReturnType<typeof texts> = []
-  const languageOf = (element: Element): string | undefined =>
-    element.closest<HTMLElement>('[lang]')?.lang
+function texts(root: Element): { text: string; where: string }[] {
+  const found: { text: string; where: string }[] = []
   const visit = (element: Element): void => {
     if (element.matches('style, script')) return
     if (element.matches(FORM)) {
@@ -138,28 +136,16 @@ function texts(root: Element): { text: string; where: string; language: string |
     for (const name of ATTRIBUTES) {
       const text = element.getAttribute(name)
       if (text && !staysEnglish(element, text))
-        found.push({
-          text,
-          where: element.className + ' @' + name,
-          language: languageOf(element),
-        })
+        found.push({ text, where: element.className + ' @' + name })
     }
     if (element instanceof HTMLInputElement && element.readOnly)
-      found.push({
-        text: element.value,
-        where: element.className + ' value',
-        language: languageOf(element),
-      })
+      found.push({ text: element.value, where: element.className + ' value' })
     // A text area's text is its value, which is the author's.
     if (element.matches('textarea')) return
     for (const child of element.childNodes) {
       if (child instanceof Element) visit(child)
       else if (child.textContent?.trim() && !CODE.includes(child.textContent))
-        found.push({
-          text: child.textContent,
-          where: element.tagName + '.' + element.className,
-          language: languageOf(element),
-        })
+        found.push({ text: child.textContent, where: element.tagName + '.' + element.className })
     }
   }
   visit(root)
