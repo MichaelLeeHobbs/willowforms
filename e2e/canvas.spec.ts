@@ -1,6 +1,7 @@
 // Needs real layout: jsdom gives every rectangle zero size.
 
-import { dragFrom, dragOnto, expect, stableBox, test } from './harness.js'
+import { prop } from '../packages/core/src/index.js'
+import { dragFrom, dragOnto, expect, formOf, openForm, stableBox, test } from './harness.js'
 
 test('clicking a component on the canvas selects it and shows its properties', async ({
   designer,
@@ -335,6 +336,30 @@ test('the toolbar removes the selected component', async ({ designer }) => {
   await designer.page.keyboard.press('Control+z')
   await expect.poll(() => designer.rootChildren()).toContain('website')
 })
+
+for (const kit of ['mui', 'html']) {
+  test(`KIT-SWAP-08: a component the ${kit} kit cannot draw is selected and removed on the canvas`, async ({
+    page,
+  }) => {
+    const document = formOf(
+      { key: 'stars', type: 'StarRating', props: {} },
+      { key: 'note', type: 'Text', props: { text: prop('Thank you') } },
+    )
+    await openForm(page, kit, document)
+    const stars = page.locator('[data-fs-key="stars"]')
+    await expect(stars).toContainText('No renderer for component type StarRating')
+
+    await stars.click()
+    await expect(page.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('stars')
+    await page
+      .locator('.fs-selection__toolbar')
+      .getByRole('button', { name: 'Remove stars' })
+      .click()
+
+    await expect(stars).toHaveCount(0)
+    await expect(page.locator('[data-fs-key="note"]')).toBeVisible()
+  })
+}
 
 test('a modal of the host covers the selection toolbar', async ({ designer }) => {
   await designer.node('website').click()

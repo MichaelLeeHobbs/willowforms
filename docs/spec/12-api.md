@@ -145,6 +145,8 @@ const [errors, setErrors] = useState<FormErrors>({})
 />
 ```
 
+`applyChange` returns new answers that share every part that did not change, and the renderer draws again only the components a change reaches. A list or object of answers changed in place is therefore not seen: replace it.
+
 ### Moving to the first error
 
 **Status: built.** After a failed check, `focusFirstError(form, errors)` focuses the first question on the page that has an error, and the browser scrolls it into view. `form` is any element around the form, and `errors` is the object given to `FormRenderer`. It finds questions by `nodeProps`, so it works with every kit, and passes over a component with no control that can take focus. A list's own error leads to the first control inside the list. It answers `false` when it focused nothing.
