@@ -7,6 +7,8 @@ import { FormRenderer } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 
+const ZERO_WIDTH_SPACE = '\u200b'
+
 for (const [kit, renderer] of [
   [htmlKit, htmlRendererKit],
   [muiKit, muiRendererKit],
@@ -59,9 +61,9 @@ for (const [kit, renderer] of [
       (type, name) => {
         const definition = kit.components.find((def) => def.type === type)!
         const words = definition.defaultProps[name] as string
+        const document = createDocument('Defaults', 'defaults')
+        const node = instantiate(definition, document.root)!
         const drawn = (value: string): string => {
-          const document = createDocument('Defaults', 'defaults')
-          const node = instantiate(definition, document.root)!
           node.props[name] = prop(value)
           document.root.children = [node]
           const { container } = render(
@@ -72,11 +74,15 @@ for (const [kit, renderer] of [
               onChange={() => undefined}
             />,
           )
-          return container.querySelector(`[data-fs-type="${type}"]`)!.textContent
+          // Material UI holds the place of an outline's label with a zero-width space.
+          const { textContent } = container.querySelector(`[data-fs-type="${type}"]`)!
+          return textContent.replaceAll(ZERO_WIDTH_SPACE, '')
         }
 
         expect(drawn(words)).toContain(words)
-        expect(drawn('')).not.toContain(words)
+        // A list's Add button needs a name, so it has the answer's when the label is empty.
+        const list = type === 'Repeater' ? (node.dataKey ?? node.key) : ''
+        expect(drawn('')).toBe(drawn(words).replace(words, '').replaceAll(words, list))
       },
     )
 

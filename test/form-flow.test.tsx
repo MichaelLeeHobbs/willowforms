@@ -12,7 +12,6 @@ import type {
   JsonValue,
 } from '@willowforms/core'
 import { FormRenderer } from '@willowforms/renderer'
-import type { RendererKit } from '@willowforms/renderer'
 import { htmlKit, htmlRendererKit } from '@willowforms/kit-html'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 import { useState } from 'react'
@@ -86,9 +85,8 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
       render(<Guests onRows={onRows} />)
 
       const remove = screen.getByRole('button', { name: `Remove Guest item ${String(row)}` })
-      // Beside the row it removes, not only named after it.
-      const controls = screen.getAllByRole('button', { name: /^Remove Guest item/ })
-      expect(controls.indexOf(remove)).toBe(row - 1)
+      const beside = within(remove.parentElement!).getByRole<HTMLInputElement>('textbox')
+      expect(beside.value).toBe(GUESTS[row - 1]!.name)
       fireEvent.click(remove)
 
       expect(onRows.mock.calls).toEqual([[left.map((name) => ({ name }))]])
@@ -177,7 +175,6 @@ describe.each(KITS)('$name', ({ kit, renderers }) => {
       onNavigate?: (step: JsonValue) => void
       path?: string
       revealHidden?: boolean
-      renderers?: RendererKit
     }): ReactNode => (
       <FormRenderer
         document={props.document ?? inSteps()}

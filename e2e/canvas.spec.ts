@@ -1,7 +1,7 @@
 // Needs real layout: jsdom gives every rectangle zero size.
 
 import { prop } from '../packages/core/src/index.js'
-import { STORAGE_KEY, dragFrom, dragOnto, expect, formOf, stableBox, test } from './harness.js'
+import { dragFrom, dragOnto, expect, formOf, openForm, stableBox, test } from './harness.js'
 
 test('clicking a component on the canvas selects it and shows its properties', async ({
   designer,
@@ -305,14 +305,7 @@ for (const kit of ['mui', 'html']) {
       { key: 'stars', type: 'StarRating', props: {} },
       { key: 'note', type: 'Text', props: { text: prop('Thank you') } },
     )
-    await page.addInitScript(
-      ({ key, text, kitId }) => {
-        localStorage.setItem(key, text)
-        localStorage.setItem('willowforms.playground.kit', kitId)
-      },
-      { key: STORAGE_KEY, text: JSON.stringify(document), kitId: kit },
-    )
-    await page.goto('/')
+    await openForm(page, kit, document)
     const stars = page.locator('[data-fs-key="stars"]')
     await expect(stars).toContainText('No renderer for component type StarRating')
 

@@ -222,11 +222,6 @@ function BranchingSteps({ renderers }: { renderers: RendererKit }): ReactElement
   )
 }
 
-/*
- * The two kits here share component types so a document moves between them
- * (`03-components.md`: "Built means both kits implement it"). The contract does
- * not ask that of a third-party kit.
- */
 /**
  * Components this suite drives, and the props it drives them through. A renamed
  * type or prop would turn a rule off rather than fail it, so both are asserted.
@@ -389,6 +384,11 @@ function drawn(renderers: RendererKit, def: ComponentDef, props: Answer['props']
   }
 }
 
+/*
+ * The two kits here share component types so a document moves between them
+ * (`03-components.md`: "Built means both kits implement it"). The contract does
+ * not ask that of a third-party kit.
+ */
 describe('the two kits in this repository agree', () => {
   const html = new Map(htmlKit.components.map((c) => [c.type, c]))
   const mui = new Map(muiKit.components.map((c) => [c.type, c]))
