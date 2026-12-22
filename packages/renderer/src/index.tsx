@@ -876,13 +876,14 @@ type EventInputs = Pick<
  * for: painting stops at the form's edge, and wider content scrolls there. In the stylesheet that
  * carries the authored styling, so a CSP that drops one drops both.
  *
- * Two boxes, because one that scrolls can shrink to nothing in a host's flex or grid layout, and
- * Firefox ignores `min-height: min-content`, which would stop it. The outer one does not scroll, so it
- * keeps the form's height; the inner one fills it and never shrinks.
+ * Two boxes, because Firefox ignores `min-height: min-content` and a box that scrolls can then shrink to
+ * nothing in a host's flex column. The outer one does not scroll, so it keeps the form's height there; the
+ * inner one may shrink, so a height the host sets on the outer one scrolls the form instead of letting it
+ * paint over what follows. `:where` leaves the outer one to the host's own rules, `display: none` included.
  */
 const CONTAINED =
-  '[data-fs-contained]{display:flex;flex-direction:column;min-width:0}\n' +
-  '[data-fs-contained]>*{flex:1 0 auto;contain:paint;overflow:auto}\n'
+  ':where([data-fs-contained]){display:flex;flex-direction:column;min-width:0;min-height:min-content}\n' +
+  '[data-fs-contained]>*{flex:1 1 auto;min-height:0;contain:paint;overflow:auto}\n'
 
 export function FormRenderer({
   document,

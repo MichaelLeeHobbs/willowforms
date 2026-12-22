@@ -585,7 +585,7 @@ describe('two forms on one page', () => {
     expect(forms[0]?.hasAttribute('data-fs-key')).toBe(false)
     expect(forms[0]?.firstElementChild?.hasAttribute('data-fs-key')).toBe(false)
     expect(container.querySelector('style')?.textContent).toMatch(
-      /^\[data-fs-contained\]\{[^}]+\}\n\[data-fs-contained\]>\*\{[^}]*contain:paint;overflow:auto\}\n\[data-fs-scope=/,
+      /^:where\(\[data-fs-contained\]\)\{[^}]+\}\n\[data-fs-contained\]>\*\{[^}]*contain:paint;overflow:auto\}\n\[data-fs-scope=/,
     )
   })
 
