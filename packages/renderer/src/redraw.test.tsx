@@ -42,9 +42,14 @@ function recordingKit(): { rendererKit: RendererKit; drawn: () => string[] } {
       </label>
     )
   }
-  function Box({ nodeProps, children }: NodeRendererProps): ReactNode {
+  function Box({ nodeProps, navigation, children }: NodeRendererProps): ReactNode {
     record((nodeProps['data-fs-row'] ?? '') + '/' + nodeProps['data-fs-key'])
-    return <div {...nodeProps}>{children}</div>
+    return (
+      <div {...nodeProps}>
+        {children}
+        {navigation?.next ? <button onClick={navigation.next}>Next</button> : null}
+      </div>
+    )
   }
 
   return {
@@ -69,6 +74,29 @@ const documentWith = (...children: ComponentNode[]): FormDocument => {
   const document = createDocument('Form', 'form')
   return { ...document, root: { ...document.root, children } }
 }
+
+const repeater = (key: string, ...children: ComponentNode[]): ComponentNode => ({
+  key,
+  type: 'Repeater',
+  props: {},
+  schema: { type: 'array', validations: [] },
+  children,
+})
+
+const step = (name: string, ...children: ComponentNode[]): ComponentNode => ({
+  key: 'step_' + name,
+  type: 'Box',
+  props: {},
+  children,
+  renderWhen: {
+    kind: 'condition',
+    condition: {
+      op: 'eq',
+      left: { kind: 'context', path: 'step' },
+      right: { kind: 'literal', value: name },
+    },
+  },
+})
 
 const isAda: PropValue = {
   kind: 'condition',
@@ -116,8 +144,15 @@ describe('which components an answer redraws', () => {
       props: {},
       children: [field('name'), field('city')],
     }
-    render(<Host document={documentWith(box, field('note'))} rendererKit={rendererKit} />)
-    expect(new Set(drawn())).toEqual(new Set(['/root', '/box', '/name', '/city', '/note']))
+    render(
+      <Host
+        document={documentWith(box, field('note'), repeater('people', field('first')))}
+        rendererKit={rendererKit}
+      />,
+    )
+    expect(new Set(drawn())).toEqual(
+      new Set(['/root', '/box', '/name', '/city', '/note', '/people']),
+    )
 
     type('Label of name', 'Ada')
 
@@ -126,13 +161,7 @@ describe('which components an answer redraws', () => {
 
   it('HOST-REND-10: redraws only the repeater and the field inside a row', () => {
     const { rendererKit, drawn } = recordingKit()
-    const people: ComponentNode = {
-      key: 'people',
-      type: 'Repeater',
-      props: {},
-      schema: { type: 'array', validations: [] },
-      children: [field('first'), field('last')],
-    }
+    const people = repeater('people', field('first'), field('last'))
     render(
       <Host
         document={documentWith(people, field('note'))}
@@ -146,6 +175,51 @@ describe('which components an answer redraws', () => {
     type('Label of last', 'Lovelace', 1)
 
     expect(drawn()).toEqual(['/people', (rowOf ?? '') + '/last'])
+  })
+
+  it('HOST-REND-10: leaves alone a repeater inside the row that holds it', () => {
+    const { rendererKit, drawn } = recordingKit()
+    render(
+      <Host
+        document={documentWith(repeater('people', field('first'), repeater('pets', field('pet'))))}
+        rendererKit={rendererKit}
+        initial={{ people: [{ pets: [{}, {}] }] }}
+      />,
+    )
+    drawn()
+
+    type('Label of first', 'Ada')
+
+    expect(drawn()).toEqual(['/people', 'people[0]/first'])
+  })
+
+  it('HOST-REND-10: leaves the step alone until the answer changes which step is next', () => {
+    const { rendererKit, drawn } = recordingKit()
+    const onNavigate = vi.fn()
+    const forAda: ComponentNode = {
+      key: 'forAda',
+      type: 'Box',
+      props: {},
+      renderWhen: isAda,
+      children: [step('two')],
+    }
+    render(
+      <Host
+        document={documentWith(step('one', field('name')), forAda, step('three'))}
+        rendererKit={rendererKit}
+        context={{ step: 'one' }}
+        navigation={{ onNavigate }}
+      />,
+    )
+    drawn()
+
+    type('Label of name', 'Ad')
+    expect(drawn()).toEqual(['/name'])
+
+    type('Label of name', 'Ada')
+    expect(drawn()).toEqual(['/step_one', '/name', '/forAda'])
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(onNavigate.mock.calls).toEqual([['two']])
   })
 
   it('redraws a field whose error, condition or requiredness the answer changes, and no other', () => {
@@ -170,14 +244,14 @@ describe('which components an answer redraws', () => {
   })
 })
 
-describe('a component that was not drawn again', () => {
+describe('what an event acts on', () => {
   const save = field('save', { events: { onBlur: [{ type: 'code', name: 'read' }] } })
   const withAction = (...children: ComponentNode[]): FormDocument => ({
     ...documentWith(...children),
     actions: { read: { name: 'read', body: 'read', params: {} } },
   })
 
-  it('still hands an action the latest answers', () => {
+  it('is the latest answers, for a component that was not drawn again', () => {
     const { rendererKit, drawn } = recordingKit()
     const evaluateAction = vi.fn<ActionEvaluator>(() => [])
     render(
@@ -198,7 +272,59 @@ describe('a component that was not drawn again', () => {
     ])
   })
 
-  it('still reports its answer to the handler of the latest render', () => {
+  it('is the answer that showed the component, for its mount action', () => {
+    const { rendererKit } = recordingKit()
+    const evaluateAction = vi.fn<ActionEvaluator>(() => [])
+    const welcome = field('welcome', {
+      renderWhen: isAda,
+      events: { onMount: [{ type: 'code', name: 'read' }] },
+    })
+    render(
+      <Host
+        document={withAction(field('name'), welcome)}
+        rendererKit={rendererKit}
+        evaluateAction={evaluateAction}
+      />,
+    )
+
+    type('Label of name', 'Ada')
+
+    expect(evaluateAction.mock.calls.map(([body, data]) => [body, data])).toEqual([
+      ['read', { name: 'Ada' }],
+    ])
+  })
+
+  it('is its own form, for a component that leaves because the host shows another', () => {
+    const { rendererKit } = recordingKit()
+    const evaluateAction = vi.fn<ActionEvaluator>(() => [])
+    const onActionError = vi.fn()
+    const formOf = (name: string): FormDocument => ({
+      ...documentWith(
+        field('of' + name, { events: { onUnmount: [{ type: 'code', name: 'leave' }] } }),
+      ),
+      actions: { leave: { name: 'leave', body: 'leave ' + name, params: {} } },
+    })
+    const at = (name: string): ReactNode => (
+      <FormRenderer
+        document={formOf(name)}
+        rendererKit={rendererKit}
+        data={{ form: name }}
+        context={{ form: name }}
+        onChange={() => undefined}
+        evaluateAction={evaluateAction}
+        onActionError={onActionError}
+      />
+    )
+    const view = render(at('A'))
+
+    view.rerender(at('B'))
+
+    const calls = evaluateAction.mock.calls.map(([body, data, context]) => [body, data, context])
+    expect(calls).toEqual([['leave A', { form: 'A' }, { form: 'A' }]])
+    expect(onActionError).not.toHaveBeenCalled()
+  })
+
+  it('is the handler of the latest render, for a component that was not drawn again', () => {
     const { rendererKit, drawn } = recordingKit()
     const before = vi.fn()
     const after = vi.fn()

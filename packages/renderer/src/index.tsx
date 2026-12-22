@@ -448,10 +448,9 @@ const Row = memo(function Row({
   value: JsonValue
   children: ReactNode
 }): ReactNode {
-  const context = useMemo(
-    () => rowContext(pushRow(path, { key: dataKey, index }), value),
-    [path, dataKey, index, value],
-  )
+  // Apart from the answers, or one in this row would redraw every repeater inside it.
+  const own = useMemo(() => pushRow(path, { key: dataKey, index }), [path, dataKey, index])
+  const context = useMemo(() => rowContext(own, value), [own, value])
 
   return <RowCtx.Provider value={context}>{children}</RowCtx.Provider>
 })
@@ -694,14 +693,21 @@ function contextWith(
   return write(current, 0) as FormContext
 }
 
-function navigationFor(
+interface StepPlace {
+  /** The components that show the current step. */
+  keys: string[]
+  position: number
+  previous: JsonValue | undefined
+  following: JsonValue | undefined
+}
+
+function stepPlaceOf(
   root: ComponentNode,
   data: FormData,
   context: FormContext | undefined,
   path: string,
-  onNavigate: (value: JsonValue) => void,
   evaluate: Evaluator | undefined,
-): ReadonlyMap<string, NodeNavigation> {
+): StepPlace | undefined {
   const entries: { key: string; value: JsonValue }[] = []
   // Each node's enclosing components that read the form rather than a repeater row: a
   // container inside a row has no row to be evaluated against here.
@@ -740,18 +746,14 @@ function navigationFor(
   }
   const current = readPath(context, path)
   const active = destinations.findIndex((value) => same(value, current))
-  if (active < 0) return NO_NAVIGATION
+  if (active < 0) return undefined
 
-  const previous = destinations[active - 1]
-  const following = destinations[active + 1]
-  const navigation: NodeNavigation = {
+  return {
+    keys: entries.filter(({ value }) => same(value, current)).map(({ key }) => key),
     position: active + 1,
-    ...(previous !== undefined ? { back: () => onNavigate(previous) } : {}),
-    ...(following !== undefined ? { next: () => onNavigate(following) } : {}),
+    previous: destinations[active - 1],
+    following: destinations[active + 1],
   }
-  return new Map(
-    entries.filter(({ value }) => same(value, current)).map(({ key }) => [key, navigation]),
-  )
 }
 
 interface StepRequest {
@@ -853,8 +855,9 @@ export interface FormRendererProps {
 
 type EventInputs = Pick<
   FormRendererProps,
-  'data' | 'context' | 'evaluateAction' | 'onEffects' | 'onActionError' | 'onChange'
+  'data' | 'context' | 'evaluateAction' | 'onEffects' | 'onActionError' | 'onChange' | 'navigation'
 > & { actions: unknown }
+
 /**
  * Keeps a styled form inside its own box, whatever its authored positions, margins and shadows ask
  * for: painting stops at the form's edge, and wider content scrolls there. In the stylesheet that
@@ -918,27 +921,8 @@ export function FormRenderer({
   const options = useMemo<EvalOptions>(() => ({ evaluate, context }), [evaluate, context])
   const stepPath = navigation?.path ?? 'step'
   const [stepRequest, setStepRequest] = useState<StepRequest | null>(null)
-  const nodeNavigation = useMemo(
-    () =>
-      navigation
-        ? navigationFor(
-            document.root,
-            data,
-            context,
-            stepPath,
-            (value) => {
-              setStepRequest({ from: readPath(context, stepPath) })
-              navigation.onNavigate(value)
-            },
-            evaluate,
-          )
-        : NO_NAVIGATION,
-    [document.root, data, context, navigation, stepPath, evaluate],
-  )
-  useStepFocus(scope, nodeNavigation, readPath(context, stepPath), stepRequest)
-
   // What only an event reads is kept out of the context, or a host's inline callback, and every
-  // answer, would redraw every component. An insertion effect runs before any effect of a child.
+  // answer, would redraw every component. An insertion effect runs before a child's mount effect.
   const host: EventInputs = {
     actions: document.actions,
     data,
@@ -947,21 +931,59 @@ export function FormRenderer({
     onEffects,
     onActionError,
     onChange,
+    navigation,
   }
   const latest = useRef(host)
   useInsertionEffect(() => {
     latest.current = host
   })
+  // What a component that is leaving was drawn with: React runs every passive cleanup of a commit
+  // before any passive effect, so this still holds the render before the one that removed it.
+  const drawn = useRef(host)
+  useEffect(() => {
+    drawn.current = host
+  })
+
+  const navigates = navigation !== undefined
+  const place = useMemo(
+    () => (navigates ? stepPlaceOf(document.root, data, context, stepPath, evaluate) : undefined),
+    [navigates, document.root, data, context, stepPath, evaluate],
+  )
+  const goTo = useCallback(
+    (step: JsonValue): void => {
+      setStepRequest({ from: readPath(latest.current.context, stepPath) })
+      latest.current.navigation?.onNavigate(step)
+    },
+    [stepPath],
+  )
+  const position = place?.position ?? 0
+  const previous = place?.previous
+  const following = place?.following
+  const current = useMemo<NodeNavigation>(
+    () => ({
+      position,
+      ...(previous === undefined ? {} : { back: () => goTo(previous) }),
+      ...(following === undefined ? {} : { next: () => goTo(following) }),
+    }),
+    [position, previous, following, goTo],
+  )
+  const nodeNavigation = useMemo(
+    () => (place ? new Map(place.keys.map((key) => [key, current])) : NO_NAVIGATION),
+    [place, current],
+  )
+  useStepFocus(scope, nodeNavigation, readPath(context, stepPath), stepRequest)
+
   const answer = useCallback((address: string, value: JsonValue): void => {
     setStepRequest(null)
     latest.current.onChange(address, value)
   }, [])
   const dispatch = useCallback(
     (node: ComponentNode, event: EventName, address: string, value?: JsonValue): void => {
-      const { data, context, evaluateAction, onEffects, onActionError } = latest.current
+      const inputs = event === 'onUnmount' ? drawn.current : latest.current
+      const { data, context, evaluateAction, onEffects, onActionError } = inputs
       const refs = node.events?.[event]
       if (!Array.isArray(refs) || refs.length === 0) return
-      const stored: unknown = latest.current.actions
+      const stored: unknown = inputs.actions
       const actions = isRecord(stored) ? (stored as FormDocument['actions']) : {}
       const invocation = {
         event,
