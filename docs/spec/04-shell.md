@@ -142,7 +142,7 @@ Preview hides the authoring panels and their openers at every width without chan
 - Undo and Redo are in the drawer because nothing done in Preview can be undone, and because the two words do not fit in 320px beside the way back and More.
 - Validate, Clear data, Diagnostics and Save close the drawer first, because what they do shows on the form, in the note under the row or on the host's page. The note is a live region, and one that changes behind an open modal is not read out. Focus goes back to More, or to the step switcher when Validate changes the step.
 - The other controls leave the drawer open. The JSON and Form data dialogs open over it and close back to it.
-- In a longer language a name breaks inside its button before the row wraps. Under 340px of row the word Step is hidden to the eye only.
+- In a longer language a name breaks inside its button before it takes room from the step switcher, which stays at least 44px wide. Under 340px of row, or more when the text is larger, the word Step is hidden to the eye only. The row never wraps: when it is narrower than its controls, it scrolls sideways.
 - Growing past the breakpoint closes the drawer. When a change of layout takes away the control that has focus, focus moves to the shell.
 - Editing keeps its toolbar at every width.
 

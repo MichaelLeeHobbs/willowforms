@@ -74,6 +74,7 @@ async function expectOneRow(page: Page, controls = 3): Promise<void> {
     expect(box.left).toBeGreaterThanOrEqual(bar.x)
     expect(box.right).toBeLessThanOrEqual(bar.x + bar.width)
     expect(box.bottom - box.top).toBeGreaterThanOrEqual(44)
+    expect(box.right - box.left).toBeGreaterThanOrEqual(44)
   }
 }
 
@@ -96,6 +97,25 @@ for (const [width, height] of [
     expect(form.width).toBe(width)
   })
 }
+
+test('WORK-NARR-14: a designer narrower than a phone keeps the one row, and scrolls it when it does not fit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 230, height: 568 })
+  await previewForm(page, 'html', steppedForm())
+  await expectOneRow(page)
+
+  await page.setViewportSize({ width: 150, height: 568 })
+  await expect(more(page)).not.toBeInViewport({ ratio: 1 })
+  const [edit, opener] = await Promise.all([
+    stableBox(page.getByRole('button', { name: 'Back to editing' })),
+    stableBox(more(page)),
+  ])
+  expect(opener.y).toBeLessThan(edit.y + edit.height)
+  await page.locator('.fs-canvas__bar').hover()
+  await page.mouse.wheel(100, 0)
+  await expect(more(page)).toBeInViewport({ ratio: 0.9 })
+})
 
 test('WORK-NARR-14: a form that names no steps has Back to editing and More in its one row', async ({
   page,
@@ -159,38 +179,42 @@ const reachable = (within: Locator): Promise<string[]> =>
       ),
   )
 
-test('WORK-NARR-15: every control of the wide Preview is in the narrow row or its drawer', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 960, height: 800 })
-  await previewForm(page, 'html', steppedForm())
-  const shell = page.locator('.fs-shell')
-  await expect(more(page)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Fixed size', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Size' }).selectOption('Custom')
-  const wide = await reachable(shell)
-  expect(wide).toEqual(
-    expect.arrayContaining([
-      'BUTTON Undo',
-      'BUTTON Validate',
-      'SELECT Canvas language',
-      'SELECT Designer theme',
-      'SELECT Size',
-      'INPUT Width (px)',
-      'INPUT Height (px)',
-    ]),
-  )
+for (const [size, controls] of [
+  ['letter', ['SELECT Orientation']],
+  ['custom', ['INPUT Width (px)', 'INPUT Height (px)']],
+] as const) {
+  test(`WORK-NARR-15: every control of the wide Preview is in the narrow row or its drawer, at size ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 800 })
+    await previewForm(page, 'html', steppedForm())
+    const shell = page.locator('.fs-shell')
+    await expect(more(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Fixed size', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Size' }).selectOption(size)
+    const wide = await reachable(shell)
+    expect(wide).toEqual(
+      expect.arrayContaining([
+        'BUTTON Undo',
+        'BUTTON Validate',
+        'SELECT Canvas language',
+        'SELECT Designer theme',
+        'SELECT Size',
+        ...controls,
+      ]),
+    )
 
-  await page.setViewportSize({ width: 959, height: 800 })
-  await expect(more(page)).toBeVisible()
-  expect(await reachable(shell)).toEqual(['BUTTON Back to editing', 'SELECT Step', 'BUTTON More'])
-  await more(page).click()
-  const narrow = await reachable(shell)
-  expect(narrow.sort()).toEqual([...wide, 'BUTTON More', 'BUTTON Close More controls'].sort())
-  await expect(
-    drawerOf(page).getByRole('heading', { name: 'Phone preview', level: 1 }),
-  ).toBeVisible()
-})
+    await page.setViewportSize({ width: 959, height: 800 })
+    await expect(more(page)).toBeVisible()
+    expect(await reachable(shell)).toEqual(['BUTTON Back to editing', 'SELECT Step', 'BUTTON More'])
+    await more(page).click()
+    const narrow = await reachable(shell)
+    expect(narrow.sort()).toEqual([...wide, 'BUTTON More', 'BUTTON Close More controls'].sort())
+    await expect(
+      drawerOf(page).getByRole('heading', { name: 'Phone preview', level: 1 }),
+    ).toBeVisible()
+  })
+}
 
 test.describe('on a phone', () => {
   test.beforeEach(async ({ page }) => {
@@ -380,6 +404,7 @@ for (const [what, width, dir, scale] of [
   ['longer words in a right-to-left page', 375, 'rtl', 1],
   ['longer words at 320 pixels', 320, 'ltr', 1],
   ['text at twice its size', 375, 'ltr', 2],
+  ['text at twice its size at 320 pixels', 320, 'ltr', 2],
 ] as const) {
   test(`WORK-NARR-14: ${what} leave the bar in one row`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 })
