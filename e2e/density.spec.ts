@@ -125,3 +125,69 @@ for (const kit of ['html', 'mui']) {
     )
   })
 }
+
+for (const [bidi, code, label] of [
+  ['ltr', 'en', 'Species / ancestry'],
+  ['rtl', 'ar', 'السلالة / أصل الشخصية'],
+] as const) {
+  test(`mui keeps a field's whole label inside the gap in its outline, at every density, ${bidi}`, async ({
+    page,
+  }) => {
+    const document = formOf(
+      ...['inherit', 'comfortable', 'compact'].map((density) => ({
+        key: density,
+        type: 'Stack',
+        props: { density: prop(density) },
+        children: ['TextField', 'TextArea', 'NumberField', 'DatePicker', 'Select'].flatMap((type) =>
+          [true, false].map((required) => ({
+            key: [density, type, required ? 'required' : 'optional'].join('_'),
+            type,
+            props: { label: prop(label), ...(type === 'Select' ? { options: prop(['5']) } : {}) },
+            schema: {
+              type: type === 'NumberField' ? ('number' as const) : ('string' as const),
+              validations: required ? [{ key: 'required' as const }] : [],
+            },
+          })),
+        ),
+      })),
+    )
+    document.languages = [{ code, name: code, bidi }]
+    document.defaultLanguage = code
+    await previewForm(page, 'mui', document)
+    await expect(page.locator('[data-fs-key="root"]')).toHaveAttribute('dir', bidi)
+
+    // Outside compact density an empty field's label rests inside it, where there is no gap.
+    for (const type of ['TextField', 'TextArea', 'NumberField'])
+      for (const box of await page.locator(`[data-fs-key*="_${type}_"]`).all())
+        await box.locator('input, textarea:not([aria-hidden])').fill('5')
+    for (const select of await page
+      .locator('[data-fs-key*="_Select_"]')
+      .getByRole('combobox')
+      .all()) {
+      await select.click()
+      await page.getByRole('option', { name: '5', exact: true }).click()
+    }
+    await transitionsEnd(page)
+
+    const fields = page.locator('.MuiFormControl-root:has(legend)')
+    await expect(fields).toHaveCount(30)
+    const room = await fields.evaluateAll((elements) =>
+      elements.map((element) => {
+        const text = element.ownerDocument.createRange()
+        text.selectNodeContents(element.querySelector('.MuiInputLabel-root')!)
+        const drawn = text.getBoundingClientRect()
+        const gap = element.querySelector('legend')!.getBoundingClientRect()
+        return {
+          field: element.closest('[data-fs-key]')!.getAttribute('data-fs-key')!,
+          left: drawn.left - gap.left,
+          right: gap.right - drawn.right,
+        }
+      }),
+    )
+    // Material UI leaves 5 pixels each side.
+    for (const { field, left, right } of room) {
+      expect.soft(Math.abs(left - 5), `${field} has ${left}px on the left`).toBeLessThan(1.5)
+      expect.soft(Math.abs(right - 5), `${field} has ${right}px on the right`).toBeLessThan(1.5)
+    }
+  })
+}
