@@ -273,7 +273,7 @@ describe('beta authoring regressions', () => {
     ['validate', validate],
     ['submit', submit],
   ])(
-    'PREV-RUN-35: a %s button that finds an error focuses the first question with one',
+    'PREV-RUN-36: a %s button that finds an error focuses the first question with one',
     (_, action) => {
       open([required('Name'), required('City'), act('onClick', action)])
       fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
@@ -295,7 +295,7 @@ describe('beta authoring regressions', () => {
     },
   )
 
-  it('PREV-RUN-35: focuses the question on the step already showing, in a form with steps', () => {
+  it('PREV-RUN-36: focuses the question on the step already showing, in a form with steps', () => {
     open([page(1, [required('Name'), act('onClick', submit)]), page(2, [required('City')])])
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     const canvas = within(screen.getByRole('main'))
@@ -306,7 +306,7 @@ describe('beta authoring regressions', () => {
     expect(document.activeElement).toBe(canvas.getByRole('textbox', { name: 'Name' }))
   })
 
-  it('PREV-RUN-35: leaves focus on the step switcher when the error is on another step', () => {
+  it('PREV-RUN-36: leaves focus on the step switcher when the error is on another step', () => {
     open([page(1, [required('Name')]), page(2, [act('onClick', submit)])])
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     const canvas = within(screen.getByRole('main'))
@@ -319,7 +319,7 @@ describe('beta authoring regressions', () => {
     expect(document.activeElement).toBe(step)
   })
 
-  it('PREV-RUN-35: does not take an author out of a field whose own change checks the form', () => {
+  it('does not take an author out of a field whose own change checks the form', () => {
     open([required('Name'), act('onChange', validate)])
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     const canvas = within(screen.getByRole('main'))

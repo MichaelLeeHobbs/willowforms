@@ -141,7 +141,7 @@ test.describe('on a phone', () => {
     await previewForm(page, 'html', steppedForm())
   })
 
-  test('WORK-NARR-15: the drawer takes focus, keeps it, and gives it back on Escape and on Close', async ({
+  test('WORK-NARR-05, WORK-NARR-06: the drawer takes focus, keeps it, and gives it back on Escape and on Close', async ({
     page,
   }) => {
     const close = drawerOf(page).getByRole('button', { name: 'Close More controls' })
@@ -344,7 +344,7 @@ for (const [what, width, dir, scale] of [
   })
 }
 
-test('WORK-NARR-15: growing past 960 pixels closes the drawer for good and keeps focus in the designer', async ({
+test('growing past 960 pixels closes the drawer for good and keeps focus in the designer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 800, height: 900 })
@@ -386,7 +386,7 @@ test('a width change leaves focus where it is on the host page and on a control 
   await expect(host).toBeFocused()
 })
 
-test('WORK-NARR-14: editing on a phone keeps its toolbar', async ({ page }) => {
+test('editing on a phone keeps its toolbar', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await previewForm(page, 'html', steppedForm())
   // By key: a click gives a button no focus in WebKit.

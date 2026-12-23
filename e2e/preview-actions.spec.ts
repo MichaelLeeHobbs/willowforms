@@ -70,7 +70,7 @@ for (const kit of ['html', 'mui']) {
     await expect(status).toHaveText('Check 1 field before submitting.')
   })
 
-  test(`${kit}: PREV-RUN-35: a refused submit brings the first error into view and focuses it`, async ({
+  test(`${kit}: PREV-RUN-36: a refused submit brings the first error into view and focuses it`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 500 })
