@@ -279,6 +279,18 @@ describe('WORK-SHELL-15: an edit that would nest the form too deep', () => {
     expect(alertIn(shell)).toBeNull()
   })
 
+  it('clears when Preview opens, and does not come back with editing', () => {
+    const { shell } = openWith(atLimit())
+    fireEvent.keyDown(row(shell, 'next'), { key: 'ArrowRight', altKey: true })
+    expect(alertIn(shell)).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(alertIn(shell)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
+    expect(alertIn(shell)).toBeNull()
+  })
+
   it('is not the reason a form whose root holds no components takes none', () => {
     const document = createDocument('Bare', 'bare')
     delete document.root.children

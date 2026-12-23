@@ -457,7 +457,11 @@ function Shell({
             viewport={fixed ? deviceAtWidth(dimensions.width) : viewport}
             fixedSize={fixed ? dimensions : undefined}
             preview={preview}
-            onPreview={setPreview}
+            onPreview={(next) => {
+              setPreview(next)
+              // It is about an edit, and Preview makes none.
+              if (next) setRefusal('')
+            }}
             language={activeLanguage}
             nonce={nonce}
             toolbar={oneRow && toolbar}

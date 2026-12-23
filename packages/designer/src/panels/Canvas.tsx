@@ -56,6 +56,7 @@ import type { Message, Word } from '../words/words.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { Drawer } from '../ResponsivePanel.js'
 import type { DialogRef } from '../ResponsivePanel.js'
+import { keepFocusThroughLink } from '../linkFocus.js'
 import { PreviewData } from './PreviewData.js'
 import { BUILTIN_NAMES } from './names.js'
 import { bundleFor } from './translations.js'
@@ -269,6 +270,7 @@ export function Canvas({
     if (!preview || current === undefined) return
     if (surfaceRef.current) surfaceRef.current.scrollTop = 0
     stepSelectRef.current?.focus({ preventScroll: true })
+    if (stepSelectRef.current) keepFocusThroughLink(stepSelectRef.current)
   }, [current, preview])
   const showFirstError = useRef(false)
 
@@ -301,7 +303,10 @@ export function Canvas({
   useEffect(() => {
     if (!showFirstError.current) return
     showFirstError.current = false
-    if (surfaceRef.current) focusFirstError(surfaceRef.current, errors)
+    const surface = surfaceRef.current
+    if (!surface || !focusFirstError(surface, errors)) return
+    const { activeElement } = surface.getRootNode() as Document | ShadowRoot
+    keepFocusThroughLink(activeElement as HTMLElement)
   })
 
   const onChange = useCallback(
