@@ -54,6 +54,8 @@ import { Say, useWording } from '../words/Say.js'
 import { ENGLISH_WORDING, word } from '../words/words.js'
 import type { Message, Word } from '../words/words.js'
 import { SelectionLayer } from './SelectionLayer.js'
+import { Drawer } from '../ResponsivePanel.js'
+import type { DialogRef } from '../ResponsivePanel.js'
 import { PreviewData } from './PreviewData.js'
 import { BUILTIN_NAMES } from './names.js'
 import { bundleFor } from './translations.js'
@@ -78,6 +80,10 @@ export interface CanvasProps {
   /** Language tag the canvas renders in. Undefined means the document's default. */
   language: string | undefined
   nonce: string | undefined
+  /** The designer's toolbar, when Preview has one row: `more` then holds it and the bar's controls. */
+  toolbar: ReactNode
+  /** The drawer behind the row's More button. Null while there is no such row. */
+  more: DialogRef
 }
 
 /**
@@ -157,6 +163,8 @@ export function Canvas({
   nonce,
   preview,
   onPreview,
+  toolbar,
+  more,
 }: CanvasProps): ReactNode {
   const wording = useWording()
   const { say } = wording
@@ -167,6 +175,7 @@ export function Canvas({
     [ownNotice, rendererKit],
   )
   const diagnosticsId = useId()
+  const moreId = useId()
   const [diagnostics, setDiagnostics] = useState(false)
 
   const steps = useMemo(() => contextValues(api.document.root, 'step'), [api.document.root])
@@ -543,9 +552,54 @@ export function Canvas({
     ],
   )
 
+  /**
+   * For a control whose result is on the form or in the note, which the drawer covers. Before the
+   * result: a live region that changes behind an open modal is not read out.
+   */
+  const closeMore = (): void => more.current?.close()
+
+  const tools = preview && (
+    <>
+      <PreviewData data={data} />
+      <button
+        type="button"
+        onClick={() => {
+          closeMore()
+          onValidate()
+        }}
+      >
+        <Say word={word('canvas.validate')} />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          closeMore()
+          dataRef.current = {}
+          setData(dataRef.current)
+          setTouched(new Set())
+          setValidated(false)
+          setActionNote('')
+        }}
+      >
+        <Say word={word('canvas.clearData')} />
+      </button>
+      <button
+        type="button"
+        aria-expanded={diagnostics}
+        aria-controls={diagnosticsId}
+        onClick={() => {
+          closeMore()
+          setDiagnostics((shown) => !shown)
+        }}
+      >
+        <Say word={word('canvas.diagnostics')} />
+      </button>
+    </>
+  )
+
   return (
     <div className="fs-canvas__inner">
-      <div className="fs-canvas__bar">
+      <div className={'fs-canvas__bar' + (toolbar ? ' fs-canvas__bar--row' : '')}>
         <button
           className={'fs-canvas__preview' + (preview ? '' : ' is-primary')}
           type="button"
@@ -563,9 +617,12 @@ export function Canvas({
 
         {steps.length > 1 && (
           <label className="fs-canvas__step">
-            <Say word={word('canvas.step')} />
+            <span className="fs-canvas__step-name">
+              <Say word={word('canvas.step')} />
+            </span>
             <select
               ref={stepSelectRef}
+              className="fs-canvas__step-choice"
               value={JSON.stringify(current) ?? ''}
               onChange={(e) => setStep(steps[e.target.selectedIndex])}
             >
@@ -578,33 +635,29 @@ export function Canvas({
           </label>
         )}
 
-        {preview && (
+        {toolbar ? (
           <>
-            <PreviewData data={data} />
-            <button type="button" onClick={onValidate}>
-              <Say word={word('canvas.validate')} />
-            </button>
             <button
               type="button"
-              onClick={() => {
-                dataRef.current = {}
-                setData(dataRef.current)
-                setTouched(new Set())
-                setValidated(false)
-                setActionNote('')
-              }}
+              className="fs-more__open"
+              aria-haspopup="dialog"
+              aria-controls={moreId}
+              onClick={() => more.current?.showModal()}
             >
-              <Say word={word('canvas.clearData')} />
+              <Say word={word('canvas.more')} />
             </button>
-            <button
-              type="button"
-              aria-expanded={diagnostics}
-              aria-controls={diagnosticsId}
-              onClick={() => setDiagnostics((shown) => !shown)}
+            <Drawer
+              dialog={more}
+              id={moreId}
+              className="fs-more"
+              name={word('canvas.moreControls')}
             >
-              <Say word={word('canvas.diagnostics')} />
-            </button>
+              <div className="fs-more__tools">{tools}</div>
+              {toolbar}
+            </Drawer>
           </>
+        ) : (
+          tools
         )}
       </div>
 

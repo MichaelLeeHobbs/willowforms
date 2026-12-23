@@ -305,16 +305,26 @@ describe('the designer in a language that does not exist', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor(private readonly report: (entries: { contentRect: DOMRect }[]) => void) {}
+        constructor(
+          private readonly report: (entries: { borderBoxSize: { inlineSize: number }[] }[]) => void,
+        ) {}
         observe(): void {
-          this.report([{ contentRect: new DOMRect(0, 0, 500, 500) }])
+          this.report([{ borderBoxSize: [{ inlineSize: 500 }] }])
         }
         disconnect(): void {}
       },
     )
     const { shell } = open()
     press('pane.structure')
-    expect(button(sentence('pane.close', { pane: sentence('pane.structure') }))).toBeTruthy()
+    const closeStructure = button(sentence('pane.close', { pane: sentence('pane.structure') }))
+    expect(closeStructure).toBeTruthy()
+    expectNoEnglish(shell)
+    fireEvent.click(closeStructure)
+
+    press('canvas.preview')
+    press('canvas.more')
+    expect(button(sentence('pane.close', { pane: sentence('canvas.moreControls') }))).toBeTruthy()
+    expect(button(sentence('canvas.validate'))).toBeTruthy()
     expectNoEnglish(shell)
   })
 

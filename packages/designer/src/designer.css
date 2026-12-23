@@ -295,6 +295,41 @@
   inset: 0 0 0 auto;
 }
 
+/* On the side its button is on. */
+.fs-more {
+  inset: 0;
+  inset-inline-start: auto;
+}
+
+.fs-more .fs-toolbar {
+  padding: 16px 0 0;
+  border-block-start: 1px solid var(--fs-border);
+  border-block-end: none;
+}
+
+.fs-more .fs-toolbar__title {
+  flex-basis: 100%;
+}
+
+.fs-more__tools,
+.fs-more .fs-toolbar__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: 8px;
+}
+
+.fs-more .fs-toolbar__actions {
+  flex: 1;
+}
+
+.fs-more .fs-toolbar__group {
+  grid-column: 1 / -1;
+}
+
+.fs-more :is(button, select, input) {
+  min-block-size: 44px;
+}
+
 .fs-panel--left {
   border-inline-end: 1px solid var(--fs-border);
 }
@@ -328,6 +363,10 @@
 :where(.fs-toolbar__actions) > button {
   border-color: transparent;
   background: transparent;
+}
+
+:where(.fs-more .fs-toolbar__actions) > button {
+  border-color: var(--fs-border);
 }
 
 :where(.fs-toolbar, .fs-panel, .fs-canvas__bar, .fs-mobile-panels, .fs-add-error)
@@ -614,6 +653,59 @@
   gap: 6px;
   font-size: var(--fs-font-size-sm);
   color: var(--fs-text-muted);
+}
+
+/* Preview on a narrow page: one row, so the form gets the height. */
+.fs-canvas__bar--row {
+  padding: 4px 12px;
+  container: fs-canvas-bar / inline-size;
+}
+
+/*
+ * Laid out from its narrowest, so a long name breaks inside its button before the row wraps. It
+ * grows first, back to one line where there is room.
+ */
+.fs-canvas__bar--row > .fs-canvas__preview,
+.fs-canvas__bar--row > .fs-more__open {
+  flex: 100 1 auto;
+  box-sizing: border-box;
+  inline-size: min-content;
+  max-inline-size: max-content;
+  min-block-size: 44px;
+  padding-block: 2px;
+}
+
+.fs-canvas__bar--row > .fs-more__open {
+  margin-inline-start: auto;
+}
+
+.fs-canvas__bar--row > .fs-canvas__step {
+  flex: 1 1 80px;
+  min-inline-size: 0;
+  max-inline-size: 320px;
+}
+
+.fs-canvas__bar--row .fs-canvas__step-choice {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 44px;
+}
+
+@container fs-canvas-bar (width < 340px) {
+  .fs-canvas__bar--row > .fs-canvas__preview,
+  .fs-canvas__bar--row > .fs-more__open {
+    padding-inline: 8px;
+  }
+
+  /* Hidden to the eye only: the choice needs the width more. */
+  .fs-canvas__step-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .fs-canvas__surface {
@@ -1304,8 +1396,7 @@
 
 /*
  * On a phone the viewport switch fills the rest of whichever row it wraps onto, with touch-sized
- * buttons. Forcing it onto a row of its own cost a wide fallback font a whole extra toolbar row of
- * canvas height in Preview (e2e/focused-preview.spec.ts).
+ * buttons. A row of its own would take canvas height while editing where a wide font already wraps.
  */
 @container fs-toolbar (width < 560px) {
   .fs-toolbar__group {

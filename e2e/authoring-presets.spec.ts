@@ -81,6 +81,7 @@ for (const kit of ['html', 'mui']) {
     expect(
       await surface.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBeLessThanOrEqual(1)
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('button', { name: 'Diagnostics', exact: true }).click()
     await expect(page.getByRole('group', { name: 'Data', exact: true })).toContainText('Rope')
     await expect(page.getByRole('group', { name: 'Data', exact: true })).toContainText('Torch')

@@ -233,7 +233,7 @@ In Preview, changing pages through Next, Back, Validate, an action, or the step 
 
 Preview opens on the first step in form order, or on a step picked in the switcher while editing. Leaving Preview forgets the step it was showing.
 
-A click whose action checks the answers and finds errors on the page already showing focuses the first question with one, through the renderer's [`focusFirstError`](12-api.md#moving-to-the-first-error). Validate leaves focus on its own button, and a check raised by a change leaves the author in the field.
+A click whose action checks the answers and finds errors on the page already showing focuses the first question with one, through the renderer's [`focusFirstError`](12-api.md#moving-to-the-first-error). Validate leaves focus on its own button, or on More when [a narrow layout](04-shell.md#narrow-layouts-and-preview) holds the button in the drawer More opens, and a check raised by a change leaves the author in the field.
 
 Only `step`. The rest of a host's context is not knowable here, and inventing values would be worse than
 showing none, so a condition reading `user.role` on the canvas still reads as missing. Editing draws the

@@ -85,6 +85,8 @@ canvas.edit
 canvas.emptyHint
 canvas.emptyTitle
 canvas.errors
+canvas.more
+canvas.moreControls
 canvas.noRenderer {component} {type}
 canvas.preview
 canvas.step

@@ -510,3 +510,10 @@ export async function dragOnto(
 }
 
 export { expect }
+
+/** Gives the designer the whole window, as a host with no header would. */
+export const fillWindow = (page: Page): Promise<unknown> =>
+  page.addStyleTag({
+    content:
+      '.pg-app > :not(:has(.fs-shell)) { display: none !important } .fs-shell { position: fixed !important; inset: 0 }',
+  })

@@ -4,7 +4,7 @@
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { ComponentNode, FormDocument, Kit, Language } from '@willowforms/core'
 import type { NodeRendererProps, RendererKit } from '@willowforms/renderer'
@@ -329,6 +329,10 @@ describe('emitting the document to the host', () => {
 })
 
 describe('the Save button', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('is absent when the host passes no onSave', () => {
     setup()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
@@ -352,6 +356,30 @@ describe('the Save button', () => {
       saved?.root.children?.map((child) => child.key),
       'Save handed over a stale document',
     ).toEqual([])
+  })
+
+  it('WORK-NARR-16: closes the drawer of a narrow Preview before the host hears of the save', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(
+          private readonly report: (entries: { borderBoxSize: { inlineSize: number }[] }[]) => void,
+        ) {}
+        observe(): void {
+          this.report([{ borderBoxSize: [{ inlineSize: 500 }] }])
+        }
+        disconnect(): void {}
+      },
+    )
+    const covered: boolean[] = []
+    const { user, shell } = setup([ENGLISH, FRENCH], () => {
+      covered.push(shell.querySelector('dialog[open]') !== null)
+    })
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    const drawer = screen.getByRole('dialog', { name: 'More controls' })
+    await user.click(within(drawer).getByRole('button', { name: 'Save' }))
+    expect(covered).toEqual([false])
   })
 })
 
