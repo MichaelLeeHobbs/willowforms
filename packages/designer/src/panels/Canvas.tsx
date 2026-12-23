@@ -56,7 +56,7 @@ import type { Message, Word } from '../words/words.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { Drawer } from '../ResponsivePanel.js'
 import type { DialogRef } from '../ResponsivePanel.js'
-import { keepFocusThroughLink } from '../linkFocus.js'
+import { followsLinkWithinPage, keepFocusThroughLink } from '../linkFocus.js'
 import { PreviewData } from './PreviewData.js'
 import { BUILTIN_NAMES } from './names.js'
 import { bundleFor } from './translations.js'
@@ -263,6 +263,10 @@ export function Canvas({
   const surfaceRef = useRef<HTMLDivElement>(null)
   const stepSelectRef = useRef<HTMLSelectElement>(null)
   const shownStep = useRef(current)
+  /** Whether the last click in Preview was on a link within the page. */
+  const onPageLink = useRef(false)
+  /** Whether such a click ran the check whose result is about to be drawn. */
+  const throughLink = useRef(false)
   useEffect(() => {
     // Turning Preview on changes no step, so focus stays on its button.
     if (same(shownStep.current, current)) return
@@ -270,7 +274,7 @@ export function Canvas({
     if (!preview || current === undefined) return
     if (surfaceRef.current) surfaceRef.current.scrollTop = 0
     stepSelectRef.current?.focus({ preventScroll: true })
-    if (stepSelectRef.current) keepFocusThroughLink(stepSelectRef.current)
+    if (throughLink.current && stepSelectRef.current) keepFocusThroughLink(stepSelectRef.current)
   }, [current, preview])
   const showFirstError = useRef(false)
 
@@ -301,10 +305,12 @@ export function Canvas({
 
   // No dependency list: a check that finds what the last one found leaves `errors` as it was.
   useEffect(() => {
+    const followed = throughLink.current
+    throughLink.current = false
     if (!showFirstError.current) return
     showFirstError.current = false
     const surface = surfaceRef.current
-    if (!surface || !focusFirstError(surface, errors)) return
+    if (!surface || !focusFirstError(surface, errors) || !followed) return
     const { activeElement } = surface.getRootNode() as Document | ShadowRoot
     keepFocusThroughLink(activeElement as HTMLElement)
   })
@@ -360,6 +366,7 @@ export function Canvas({
         // step sends focus to the step switcher instead.
         showFirstError.current =
           event === 'onClick' && (invalidSteps.length === 0 || same(invalidSteps[0], current))
+        throughLink.current = event === 'onClick' && onPageLink.current
         notes.push(...(valid && submitting ? [word('preview.submitted')] : found))
       }
       for (const effect of effects) {
@@ -701,7 +708,11 @@ export function Canvas({
                 }),
               onPointerLeave: () => setHover({ key: undefined, row: undefined }),
             }
-          : {})}
+          : {
+              onClickCapture: (event: MouseEvent) => {
+                onPageLink.current = followsLinkWithinPage(event)
+              },
+            })}
       >
         <div
           className="fs-canvas__frame"

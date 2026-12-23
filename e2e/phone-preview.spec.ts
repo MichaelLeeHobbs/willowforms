@@ -127,13 +127,17 @@ test("WORK-NARR-14: a refused edit's message does not take a row above the form"
   await page.getByRole('tab', { name: 'Components' }).click()
   await page.getByRole('button', { name: 'Text field', exact: true }).click()
   await page.setViewportSize({ width: 375, height: 812 })
-  await expect(page.locator('.fs-add-error')).toBeVisible()
+  const refusal = page.locator('.fs-add-error')
+  await expect(refusal).toBeVisible()
 
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
 
   await expectOneRow(page, 2)
   const form = await stableBox(page.locator('.fs-canvas__surface'))
   expect(form.height).toBeGreaterThanOrEqual(812 - 60)
+
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await expect(refusal).toHaveCount(0)
 })
 
 /** Every control of the designer's own that a person can reach, by its role and name. */

@@ -32,23 +32,24 @@ async function addPlaces(page: Page): Promise<void> {
   })
 }
 
-/** Follows a link within the page, and waits until the browser has moved to its place. */
-async function follow(link: Locator, how: 'click' | 'Enter'): Promise<void> {
-  const page = link.page()
+/** Does what makes the browser move within the page, and waits until it has. */
+async function movedBy(page: Page, act: () => Promise<void>): Promise<void> {
   await page.evaluate(() => {
     const followed = new Promise((resolve) => {
       window.addEventListener('popstate', resolve, { once: true })
     })
     Object.assign(window, { followed })
   })
-  if (how === 'click') await link.click()
-  else await link.press('Enter')
+  await act()
   await page.evaluate(async () => {
     await (window as unknown as { followed: Promise<void> }).followed
     for (let frame = 0; frame < 3; frame += 1)
       await new Promise((resolve) => requestAnimationFrame(resolve))
   })
 }
+
+const follow = (link: Locator, how: 'click' | 'Enter'): Promise<void> =>
+  movedBy(link.page(), () => (how === 'click' ? link.click() : link.press('Enter')))
 
 for (const kit of ['html', 'mui']) {
   test(`${kit}: button emphasis survives switching kits`, async ({ page }) => {
@@ -153,7 +154,8 @@ for (const kit of ['html', 'mui']) {
         for (const _press of [1, 2]) {
           await follow(link, how)
           expect(await first.evaluate((input) => input === document.activeElement)).toBe(true)
-          await expect(first).toBeInViewport({ ratio: 1 })
+          // Not all of it: WebKit scrolls to a whole pixel, which can leave a sliver outside.
+          await expect(first).toBeInViewport({ ratio: 0.9 })
           expect(new URL(page.url()).hash).toBe('#' + place)
         }
 
@@ -165,6 +167,37 @@ for (const kit of ['html', 'mui']) {
       }
     })
   }
+
+  test(`${kit}: PREV-RUN-36: Back after a button that found an error leaves focus where the author put it`, async ({
+    page,
+  }) => {
+    const { events } = checkingLink('')
+    await previewForm(
+      page,
+      kit,
+      formOf(question('name'), {
+        key: 'check',
+        type: 'Button',
+        props: { text: prop('Check') },
+        events: events!,
+      }),
+    )
+    await addPlaces(page)
+    await page.evaluate(() => history.pushState(null, '', '#text'))
+    await page.getByRole('button', { name: 'Check', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'name' })).toBeFocused()
+
+    // The browser's own Back button gives the page no key and no press.
+    await movedBy(page, async () => {
+      await page.evaluate(() => {
+        document.getElementById('button')?.focus()
+        history.back()
+      })
+    })
+
+    expect(new URL(page.url()).hash).toBe('')
+    await expect(page.locator('#button')).toBeFocused()
+  })
 
   test(`${kit}: PREV-RUN-14: a link within the page whose check changes the step leaves focus on the step switcher`, async ({
     page,
@@ -196,7 +229,7 @@ for (const kit of ['html', 'mui']) {
 
     await expect(step).toHaveValue('"one"')
     expect(await step.evaluate((select) => select === document.activeElement)).toBe(true)
-    await expect(step).toBeInViewport({ ratio: 1 })
+    await expect(step).toBeInViewport({ ratio: 0.9 })
   })
 
   test(`${kit}: PREV-RUN-36: a link to a new tab opens it and focuses the first error`, async ({
@@ -209,7 +242,7 @@ for (const kit of ['html', 'mui']) {
     )
     const opened = page.waitForEvent('popup')
     await page.getByRole('link', { name: 'Go' }).click()
-    expect(new URL((await opened).url()).hash).toBe('#text')
+    await (await opened).waitForURL(/#text$/)
     await expect(page.getByRole('textbox', { name: 'name' })).toBeFocused()
     expect(new URL(page.url()).hash).toBe('')
   })
