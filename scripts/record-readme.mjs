@@ -5,7 +5,8 @@
  *   node scripts/record-readme.mjs http://127.0.0.1:5306 docs/assets [name ...]
  *
  * It takes one screenshot per frame and plays them at a fixed rate, so a slow machine records the
- * same animation. A person who prefers reduced motion gets each GIF's first frame from GitHub.
+ * same animation. Beside each GIF goes the still that the README shows a person who prefers reduced
+ * motion.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -91,6 +92,8 @@ const drawPointer = (/** @type {Point & { down: boolean, touch: boolean }} */ at
 
 class Take {
   frames = 0
+  /** @type {string[]} */
+  stills = []
   down = false
 
   /**
@@ -110,6 +113,14 @@ class Take {
     await this.page.evaluate(drawPointer, { ...this.at, down: this.down, touch: this.touch })
     const path = join(this.folder, `${String(this.frames++).padStart(4, '0')}.png`)
     await this.page.screenshot({ path, clip: this.clip })
+  }
+
+  /** Keeps the page as it is now for the still, without the pointer. More than one go side by side. */
+  async still(clip = this.clip) {
+    await this.page.evaluate(() => document.getElementById('readme-pointer')?.remove())
+    const path = join(this.folder, `still-${this.stills.length}.png`)
+    await this.page.screenshot({ path, clip })
+    this.stills.push(path)
   }
 
   async hold(/** @type {number} */ seconds) {
@@ -243,6 +254,7 @@ const SCENES = {
       await take.type('25')
       await take.click(button(page, 'Save'))
       await take.hold(1.2)
+      await take.still()
       await take.click(level, { x: 0.6, y: 0.5 })
       await level.selectText()
       await take.type('5')
@@ -267,11 +279,17 @@ const SCENES = {
     },
     play: async (take, page) => {
       const kit = page.getByLabel('Kit', { exact: true })
+      const form = await page.locator('[data-fs-key="root"]').boundingBox()
+      if (!form) throw new Error('The form was never drawn.')
+      // Down to the space under Website, which both kits draw at about the same height.
+      const around = { x: form.x - 12, y: form.y - 12, width: form.width + 24, height: 344 }
       await take.hold(1)
+      await take.still(around)
       await take.choose(kit, 'Plain HTML')
       await take.hold(0.3)
       await take.moveTo({ x: 700, y: 480 })
       await take.hold(1.4)
+      await take.still(around)
       await take.choose(kit, 'Material UI')
       await take.hold(0.3)
       await take.moveTo({ x: 700, y: 560 })
@@ -298,6 +316,7 @@ const SCENES = {
       await take.click(page.getByRole('option', { name: 'In person' }))
       await take.hold(0.5)
       await take.moveTo({ x: 300, y: 660 })
+      await take.still()
       await take.swipe(330)
       await take.hold(0.3)
       await take.click(button(page, 'Add Guest'))
@@ -346,6 +365,12 @@ try {
       execFileSync('ffmpeg', [
         ...['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(folder, '%04d.png')],
         ...['-filter_complex', palette, '-loop', '0', target],
+      ])
+      const { stills } = take
+      execFileSync('ffmpeg', [
+        ...['-v', 'error', '-y', ...stills.flatMap((path) => ['-i', path])],
+        ...(stills.length > 1 ? ['-filter_complex', `hstack=inputs=${stills.length}`] : []),
+        ...['-frames:v', '1', join(outDir, name + '-still.png')],
       ])
       console.log(`${target}: ${(take.frames / FPS).toFixed(1)} s`)
     } finally {

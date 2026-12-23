@@ -9,7 +9,10 @@ I was building something for my son to manage his D&D documents. Every form libr
 
 That's a lot of gold for a drag-and-drop panel. So here is one for free, renderer included, under MIT, because I believe in open source and in giving back.
 
-![The WillowForms designer. A pointer drags Number field from the component list onto a form called New adventurer. Its label is changed to Level, and a Maximum rule is added and set to 20. In Preview, a level of 25 is saved and the field turns red with "Enter 20 or less." Changing it to 5 clears the error, and saving again reports "Form is valid. Submission simulated; no data was sent."](docs/assets/demo-designer.gif)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo-designer-still.png">
+  <img alt="A form called New adventurer in the designer's Preview. A level of 25 is refused: the field is red and says &quot;Enter 20 or less.&quot; The animation begins in the editor, where a pointer drags Number field onto the form, changes its label to Level and gives it a Maximum rule of 20. It ends with a level of 5 accepted: &quot;Form is valid. Submission simulated; no data was sent.&quot;" src="docs/assets/demo-designer.gif">
+</picture>
 
 Put the designer in your React app, and the people who use it can build and change forms without waiting for a deploy. Other people fill those forms in, drawn with your own components. A game master drags in a Level field and sets its maximum to 20; from then on `25` is refused in the browser, and by the same rule on your server.
 
@@ -159,7 +162,10 @@ Start from [SubmissionExample](examples/usage.tsx), which is typechecked. It val
 
 The form is drawn by a **kit**: a set of React components with a description of each for the designer. Two ship, one for Material UI and one in plain HTML with no dependencies. The same form and the same answers work in both:
 
-![The playground's Preview of a contact form, with "Sam" and "Rivera" filled in and an email error showing. Choosing Plain HTML in the Kit menu redraws the form with plain HTML fields; the answers and the errors stay. Choosing Material UI brings the first look back.](docs/assets/demo-kits.gif)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo-kits-still.png">
+  <img alt="One contact form drawn first with Material UI, then with plain HTML. Both show the same answers, &quot;Sam&quot; and &quot;Rivera&quot;, and the same error under the email. In the animation, the playground's Kit menu switches between the two." src="docs/assets/demo-kits.gif">
+</picture>
 
 Copy the HTML kit to draw forms with your own design system, or add single components to a kit you already use. The [kit contract](docs/spec/02-kit-contract.md) explains how. The designer itself uses no component library: it is plain CSS you theme with [documented tokens](docs/spec/11-theming.md).
 
@@ -168,7 +174,10 @@ Copy the HTML kit to draw forms with your own design system, or add single compo
 In a narrow window, Preview folds its controls into one row and gives the rest of the height to the form:
 
 <p align="center">
-<img alt="Preview at phone width, with one row of controls: Back to editing and More. The page scrolls through a conference registration form. Choosing In person for &quot;How will you attend?&quot; adds a section called On the day, and tapping Add guest adds a guest's name and email fields." src="docs/assets/demo-phone.gif" width="300">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo-phone-still.png">
+  <img alt="Preview at phone width, with one row of controls: Back to editing and More. In a conference registration form, &quot;How will you attend?&quot; is answered In person, and a section called On the day follows. The animation scrolls through the form, gives that answer, then taps Add guest, which adds a guest's name and email fields." src="docs/assets/demo-phone.gif" width="300">
+</picture>
 </p>
 
 This was recorded in desktop Chromium at a phone's size; no real phone has been tried. Building a form is still a job for a desktop window.
