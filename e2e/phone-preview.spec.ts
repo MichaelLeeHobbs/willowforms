@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { createDocument, prop } from '../packages/core/src/index.js'
 import type { ComponentNode, FormDocument } from '../packages/core/src/index.js'
-import { audit, expect, previewForm, stableBox, test } from './harness.js'
+import { audit, expect, fillWindow, previewForm, stableBox, test } from './harness.js'
 
 /** Two steps with a required question each, and two languages, so every optional control shows. */
 function steppedForm(): FormDocument {
@@ -37,13 +37,6 @@ function steppedForm(): FormDocument {
   document.root.children = [step('first', 'nickname'), step('second', 'town')]
   return document
 }
-
-/** Gives the designer the whole window, as a host with no header would. */
-const fillWindow = (page: Page): Promise<unknown> =>
-  page.addStyleTag({
-    content:
-      '.pg-app > :not(:has(.fs-shell)) { display: none !important } .fs-shell { position: fixed !important; inset: 0 }',
-  })
 
 const more = (page: Page): Locator => page.getByRole('button', { name: 'More', exact: true })
 const drawerOf = (page: Page): Locator =>
@@ -360,7 +353,10 @@ test('WORK-NARR-15: growing past 960 pixels closes the drawer for good and keeps
   await expect(page.locator('.fs-shell')).toBeFocused()
 
   // Shrinking takes the toolbar, and the button in it that has focus.
-  await page.getByRole('button', { name: 'JSON', exact: true }).focus()
+  const json = page.getByRole('button', { name: 'JSON', exact: true })
+  await json.focus()
+  // As when the window loses focus, which leaves the button active.
+  await json.dispatchEvent('focusout')
   await page.setViewportSize({ width: 800, height: 900 })
   await expect(more(page)).toBeVisible()
   await expect(page.locator('dialog[open]')).toHaveCount(0)

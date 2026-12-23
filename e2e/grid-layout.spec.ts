@@ -67,6 +67,8 @@ for (const kit of ['html', 'mui']) {
     expect(Math.abs(third.x - first.x)).toBeLessThan(1)
     expect((await bounds('legacy'))!.width).toBeCloseTo(432, 0)
     await page.setViewportSize({ width: 390, height: 844 })
+    // The form moves up when Preview's one row replaces the toolbar.
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeVisible()
     const narrowFirst = (await bounds('stretchFirst'))!
     const narrowSecond = (await bounds('stretchSecond'))!
     expect(narrowSecond.y).toBeGreaterThan(narrowFirst.y + narrowFirst.height)

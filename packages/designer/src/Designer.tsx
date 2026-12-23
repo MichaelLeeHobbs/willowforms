@@ -723,8 +723,9 @@ function useFocusKeptIn(
       focused.current = event.target
     },
     // React does not report the blur of an element it removes.
-    onBlur: () => {
-      focused.current = undefined
+    onBlur: ({ target }) => {
+      // A window that loses focus blurs the element it keeps active.
+      if (target.ownerDocument.activeElement !== target) focused.current = undefined
     },
   }
 }

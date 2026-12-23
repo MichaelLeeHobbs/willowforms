@@ -1391,8 +1391,7 @@
 
 /*
  * On a phone the viewport switch fills the rest of whichever row it wraps onto, with touch-sized
- * buttons. Forcing it onto a row of its own cost a wide fallback font a whole extra toolbar row of
- * canvas height in Preview (e2e/focused-preview.spec.ts).
+ * buttons. A row of its own would take canvas height while editing where a wide font already wraps.
  */
 @container fs-toolbar (width < 560px) {
   .fs-toolbar__group {

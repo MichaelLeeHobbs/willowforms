@@ -11,10 +11,13 @@ export function useNarrowShell(ref: RefObject<HTMLElement | null>): boolean {
   useEffect(() => {
     const shell = ref.current
     if (!shell || typeof ResizeObserver === 'undefined') return
+    // The border box, which the shell's own scrollbar does not change: the two layouts differ in
+    // height, so a width that did change could tip them back and forth for ever.
     const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0) setNarrow(entry.contentRect.width < 960)
+      const width = entry?.borderBoxSize[0]?.inlineSize ?? 0
+      if (width > 0) setNarrow(width < 960)
     })
-    observer.observe(shell)
+    observer.observe(shell, { box: 'border-box' })
     return () => observer.disconnect()
   }, [ref])
   return narrow
