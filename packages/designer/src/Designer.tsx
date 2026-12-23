@@ -5,12 +5,12 @@ import type { ComponentDef, Device, FormDocument, IconName, Kit } from '@willowf
 import type { RendererKit } from '@willowforms/renderer'
 
 import { useAnnouncement } from './announce.js'
-import { dragLabel, useDrag } from './drag.js'
+import { dragLabel, dragLanguage, useDrag } from './drag.js'
 import type { DragSource, DropCommit } from './drag.js'
 import { Icon } from './Icon.js'
 import { describeDuplicate, nudge } from './keyboard.js'
 import type { Direction } from './keyboard.js'
-import { spokenNames } from './language.js'
+import { markNames, spokenNames } from './language.js'
 import { movedTooDeep, notAdded, wouldNestTooDeep } from './nesting.js'
 import {
   DEFAULT_FIXED_SIZE,
@@ -511,6 +511,7 @@ function Shell({
       {drag.state && (
         <div
           className="fs-drag-label"
+          lang={dragLanguage(drag.state.source, markNames(kit, wording.language))}
           style={{ top: drag.state.y, left: drag.state.x }}
           aria-hidden="true"
         >

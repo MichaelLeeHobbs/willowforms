@@ -267,7 +267,17 @@ describe('embedded designers', () => {
           ),
         }
         const { shell, pick, inside } = openGerman(kit)
-        expect(languageOf(inside('.fs-panel--left').getByText('Campo')), 'palette').toBe(marked)
+        const offered = inside('.fs-panel--left').getByText('Campo')
+        expect(languageOf(offered), 'palette').toBe(marked)
+        fireEvent.pointerDown(offered, { button: 0, clientX: 10, clientY: 10, pointerId: 1 })
+        fireEvent.pointerMove(window, { clientX: 14, clientY: 60, pointerId: 1 })
+        const dragged = shell.container.querySelector('.fs-drag-label')!
+        expect(dragged.textContent).toBe('Campo')
+        expect(languageOf(dragged), 'following the pointer').toBe(marked)
+        fireEvent.keyDown(window, { key: 'Escape' })
+        fireEvent.pointerUp(window, { pointerId: 1 })
+        // A browser sends this click after the release, and the designer ignores it.
+        fireEvent.click(offered)
 
         pick('plzField')
         expect(languageOf(inside('.fs-selection__label').getByText('Campo')), 'canvas').toBe(marked)

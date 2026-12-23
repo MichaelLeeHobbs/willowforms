@@ -1817,6 +1817,22 @@ it('promises each key and the names in its sentence', () => {
   expect(lines.sort()).toEqual(promised.trim().split(/\r?\n/))
 })
 
+it('A11Y-SR-26: marks a tooltip the host left out as English, and not the name it describes', () => {
+  const languagesOfPalette = (words: DesignerWording['words']): (string | undefined)[][] => {
+    const { shell } = open(undefined, { wording: { language: 'qaa', words } })
+    const items = [...shell.querySelectorAll<HTMLElement>('.fs-palette__item')]
+    return items.map((item) => [
+      item.title.startsWith('Add ') ? 'English' : 'translated',
+      item.closest<HTMLElement>('[lang]')!.lang,
+      within(item).getByText(/^名/).closest<HTMLElement>('[lang]')!.lang,
+    ])
+  }
+  const each = (row: string[]): string[][] =>
+    pretendKit.components.filter(({ root }) => !root).map(() => row)
+  expect(languagesOfPalette({})).toEqual(each(['English', 'en', 'qab']))
+  expect(languagesOfPalette(PRETEND.words)).toEqual(each(['translated', 'qaa', 'qab']))
+})
+
 it('marks a control that holds no text of its own, where the host left its words out', () => {
   const { shell, treeRow } = open(
     formWith([
@@ -1952,6 +1968,33 @@ describe.each([
       })
       expect([...wrong]).toEqual([])
       expect(marked.size).toBeGreaterThan(50)
+    }
+  })
+
+  it('KIT-CUST-18: marks the name that follows the pointer in a drag', () => {
+    const own = kit.components.filter(({ root }) => !root)
+    const left = shipped.components.filter(({ root }) => !root)
+    const labels = new Set(own.map(({ label }) => label))
+    const others = Object.entries(names).filter(([, name]) => !labels.has(name))
+    for (const [shown, language, given] of [
+      [own, 'qab', names],
+      [left, 'en', Object.fromEntries(others)],
+    ] as const) {
+      const { shell } = open(formWith([]), {
+        kit: withKitNames(shipped, { language: 'qab', names: given }),
+        rendererKit,
+      })
+      const dragged = shown.map(({ label }) => {
+        const item = within(shell).getByRole('button', { name: label })
+        fireEvent.pointerDown(item, { button: 0, clientX: 10, clientY: 10, pointerId: 1 })
+        fireEvent.pointerMove(window, { clientX: 14, clientY: 60, pointerId: 1 })
+        const following = shell.querySelector<HTMLElement>('.fs-drag-label')!
+        const drawn = [following.textContent, following.closest<HTMLElement>('[lang]')!.lang]
+        fireEvent.keyDown(window, { key: 'Escape' })
+        fireEvent.pointerUp(window, { pointerId: 1 })
+        return drawn
+      })
+      expect(dragged).toEqual(shown.map(({ label }) => [label, language]))
     }
   })
 })

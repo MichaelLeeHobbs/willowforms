@@ -37,7 +37,7 @@ The designer's interface is in English, or in the language a host's [`wording`](
 const kit: Kit = { id: 'acme', label: 'Acme', language: 'fr', components }
 ```
 
-The palette, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language, or names each kit [from a table](#a-kits-names-from-a-table) first. A name inside one of the designer's own sentences, such as an announcement, is read as part of the sentence, in the interface's language. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
+The palette, the label that follows a drag from it, the structure tree, the Inspector and the canvas's selection label then mark those names with that language, so a screen reader pronounces them correctly. Omit it for a kit in English, as both shipped kits do. It covers the whole kit: one that adds components to another kit writes their names in the same language, or names each kit [from a table](#a-kits-names-from-a-table) first. A name inside one of the designer's own sentences, such as an announcement, is read as part of the sentence, in the interface's language. A component whose type the kit does not declare is shown by that type, which is not a name of the kit and is not marked. `language` has no effect on a form, which declares its own.
 
 ### A kit's names from a table
 

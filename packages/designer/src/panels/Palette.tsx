@@ -167,7 +167,7 @@ export function Palette({
                     if (event.button !== 0) return
                     onDragStart(def, event)
                   }}
-                  title={say(word('palette.add', { component: def.label }))}
+                  {...attrs({ title: word('palette.add', { component: def.label }) })}
                 >
                   {def.icon ? <Icon name={def.icon} /> : null}
                   <span lang={markName(def, def.label)}>{def.label}</span>
