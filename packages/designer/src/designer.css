@@ -314,7 +314,7 @@
 .fs-more__tools,
 .fs-more .fs-toolbar__actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
   gap: 8px;
 }
 
@@ -680,7 +680,7 @@
 }
 
 .fs-canvas__bar--row > .fs-canvas__step {
-  flex: 1 1 96px;
+  flex: 1 1 80px;
   min-inline-size: 0;
   max-inline-size: 320px;
 }
@@ -691,8 +691,13 @@
   min-block-size: 44px;
 }
 
-/* Hidden to the eye only: the choice needs the width more. */
 @container fs-canvas-bar (width < 340px) {
+  .fs-canvas__bar--row > .fs-canvas__preview,
+  .fs-canvas__bar--row > .fs-more__open {
+    padding-inline: 8px;
+  }
+
+  /* Hidden to the eye only: the choice needs the width more. */
   .fs-canvas__step-name {
     position: absolute;
     inline-size: 1px;

@@ -4,7 +4,6 @@ import type {
   MouseEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
-  RefObject,
 } from 'react'
 import type {
   ActionEvaluator,
@@ -56,6 +55,7 @@ import { ENGLISH_WORDING, word } from '../words/words.js'
 import type { Message, Word } from '../words/words.js'
 import { SelectionLayer } from './SelectionLayer.js'
 import { Drawer } from '../ResponsivePanel.js'
+import type { DialogRef } from '../ResponsivePanel.js'
 import { PreviewData } from './PreviewData.js'
 import { BUILTIN_NAMES } from './names.js'
 import { bundleFor } from './translations.js'
@@ -83,7 +83,7 @@ export interface CanvasProps {
   /** The designer's toolbar, when Preview has one row: `more` then holds it and the bar's controls. */
   toolbar: ReactNode
   /** The drawer behind the row's More button. Null while there is no such row. */
-  more: RefObject<HTMLDialogElement | null>
+  more: DialogRef
 }
 
 /**

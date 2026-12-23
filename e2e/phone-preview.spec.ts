@@ -308,6 +308,10 @@ for (const [what, width, dir, scale] of [
       document.documentElement.dir = next
     }, dir)
     await expect(more(page)).toBeVisible()
+    // Wider than most, so that the room does not depend on the machine's own font.
+    await page.addStyleTag({
+      content: ".fs-shell.fs-shell { font-family: Verdana, 'DejaVu Sans' }",
+    })
     if (scale === 1) {
       // The playground takes no wording, so the words are written over.
       await page.locator('.fs-canvas__bar').evaluate((bar, words) => {

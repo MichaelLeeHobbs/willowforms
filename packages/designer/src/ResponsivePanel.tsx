@@ -23,6 +23,11 @@ export function useNarrowShell(ref: RefObject<HTMLElement | null>): boolean {
   return narrow
 }
 
+/** Taken by a dialog's `ref` under React 18's types too, which refuse `RefObject<T | null>`. */
+export interface DialogRef {
+  readonly current: HTMLDialogElement | null
+}
+
 /** A modal pane of a narrow layout. The browser keeps focus in it and gives it back to its opener. */
 export function Drawer({
   dialog,
@@ -32,7 +37,7 @@ export function Drawer({
   onClose,
   children,
 }: {
-  dialog: RefObject<HTMLDialogElement | null>
+  dialog: DialogRef
   id: string
   className: string
   name: Word
