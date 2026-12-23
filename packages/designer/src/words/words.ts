@@ -88,7 +88,7 @@ export interface Wording {
   readonly textForForm: (word: Word) => string
   /**
    * The attributes of one element, all in one language, with its `lang` when that is a fallback. Only
-   * for an element that holds no text of its own, which the `lang` would mark as well.
+   * for an element whose text, if it holds any, states its own `lang`: this one would mark it as well.
    */
   readonly attrs: <Given extends Named>(
     given: Given,

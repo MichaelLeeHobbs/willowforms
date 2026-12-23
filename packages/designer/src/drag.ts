@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { ComponentDef } from '@willowforms/core'
 
+import type { MarkName } from './language.js'
+
 const THRESHOLD = 4
 
 export type DragSource =
@@ -244,3 +246,7 @@ export function useDrag(
 export function dragLabel(source: DragSource): string {
   return source.kind === 'new' ? source.def.label : source.label
 }
+
+/** The `lang` of that label, where it is a name from the kit. A component that moves goes by its key. */
+export const dragLanguage = (source: DragSource, markName: MarkName): string | undefined =>
+  source.kind === 'new' ? markName(source.def, source.def.label) : undefined
