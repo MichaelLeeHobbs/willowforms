@@ -34,34 +34,50 @@ It isn't a hosted form service. There is no endpoint, response store, file stora
 
 ## Install
 
-Until the first beta is published, these commands find no package. This is the designer with the Material UI kit:
+Until the first beta is published, these commands find no package; [run it from this repository](#try-it-without-installing) instead. This is the designer with the Material UI kit:
 
 ```bash
-npm install @willowforms/designer@beta @willowforms/core@beta @willowforms/renderer@beta @willowforms/kit-mui@beta @mui/material@9 @emotion/react @emotion/styled
+npm install @willowforms/designer@beta @willowforms/core@beta
+npm install @willowforms/renderer@beta @willowforms/kit-mui@beta
+npm install @mui/material@9 @emotion/react @emotion/styled
 ```
 
 It needs React 18 or 19, Material UI 7 or 9, and Node 24 or later. Each package's README has its own install line.
 
-**Show the designer.** It fills its parent, so give that a height. This opens an empty form, ready to drag into:
+**Show the designer.** It fills its parent, so give that a height. This opens an empty form the first time, and the saved one after that:
 
 ```tsx
-import { createDocument } from '@willowforms/core'
+import { createDocument, loadDocument } from '@willowforms/core'
 import type { FormDocument } from '@willowforms/core'
 import { Designer } from '@willowforms/designer'
 import '@willowforms/designer/styles.css'
 import { muiKit, muiRendererKit } from '@willowforms/kit-mui'
 
-const newForm = createDocument('Untitled form', crypto.randomUUID())
+const saved = localStorage.getItem('form')
+const opened = loadDocument(
+  saved ? JSON.parse(saved) : createDocument('Untitled form', crypto.randomUUID()),
+)
+if (!opened.ok) throw new Error('The saved form cannot be opened.')
+
 const save = (form: FormDocument): void => localStorage.setItem('form', JSON.stringify(form))
 
 export const App = () => (
   <div style={{ height: '100vh' }}>
-    <Designer initialDocument={newForm} kit={muiKit} rendererKit={muiRendererKit} onChange={save} />
+    <Designer
+      initialDocument={opened.document}
+      kit={muiKit}
+      rendererKit={muiRendererKit}
+      onChange={save}
+    />
   </div>
 )
 ```
 
-`onChange` is called once at mount with the document you passed in, then on every change, so save only when the document differs from the one you last saved. To open a stored form, pass it through `loadDocument(stored)` first: it returns `{ ok: true, document }` at the current version, or `{ ok: false, errors }`.
+With a few components dragged in, it looks like this:
+
+![The designer with a form called New adventurer open. On the left are the components to drag in, in the middle the form, and on the right the Rules tab of the selected Level field, with a Maximum rule set to 20.](docs/assets/designer.png)
+
+`loadDocument` brings a stored form up to the current version, or refuses it with `{ ok: false, errors }`. `onChange` is called once at mount with the document you passed in, then on every change, so when saving costs a request, skip a document that matches the last one you saved.
 
 **Show the form**, without the designer:
 
@@ -127,7 +143,7 @@ pnpm install
 pnpm dev
 ```
 
-The playground opens at `http://localhost:5180`. Its **Examples** gallery has ten forms to pull apart, from customer feedback to a six-page fantasy character sheet. Open one, change it, and press **Preview** to fill it in. The [demo guide](apps/playground/EXAMPLES.md) describes each one. This is the first page of the character sheet, drawn by the HTML kit:
+The playground opens at `http://localhost:5180`. Its **Examples** gallery has ten forms to search and pull apart, from customer feedback to a six-page fantasy character sheet. Open one, change it, and press **Preview** to fill it in with either kit. Your changes to each example are kept in the browser; preview answers are not. The [demo guide](apps/playground/EXAMPLES.md) describes each one. This is the top of the character sheet, drawn by the HTML kit:
 
 ![The Fantasy character sheet example in Preview. Below the character's name, ancestry, background, player and level are three columns: abilities with their scores and saves, a list of skills with a bonus and training for each, and combat with armor class, initiative, speed and hit points. A Step menu shows page 1, Character and combat.](docs/assets/character-sheet.png)
 
@@ -167,7 +183,7 @@ The form is drawn by a **kit**: a set of React components with a description of 
   <img alt="One contact form drawn first with Material UI, then with plain HTML. Both show the same answers, &quot;Sam&quot; and &quot;Rivera&quot;, and the same error under the email. In the animation, the playground's Kit menu switches between the two." src="docs/assets/demo-kits.gif">
 </picture>
 
-Copy the HTML kit to draw forms with your own design system, or add single components to a kit you already use. The [kit contract](docs/spec/02-kit-contract.md) explains how. The designer itself uses no component library: it is plain CSS you theme with [documented tokens](docs/spec/11-theming.md).
+Copy the HTML kit to draw forms with your own design system, or add single components to a kit you already use. The [kit contract](docs/spec/02-kit-contract.md) explains how. The designer itself uses no component library: it is plain CSS. You theme it, and the HTML kit, with [documented tokens](docs/spec/11-theming.md).
 
 ## It fits a phone
 
@@ -283,7 +299,7 @@ The target is WCAG 2.2 AA, and neither the designer nor the kits' forms meet it 
 ### Working on WillowForms
 
 <details>
-<summary>Every command, and the lint rules that enforce more than style</summary>
+<summary>The main commands, and the lint rules that enforce more than style</summary>
 
 The Node and pnpm versions are in the `engines` of [package.json](package.json). The browser tests also need `pnpm exec playwright install chromium` once.
 
@@ -293,8 +309,10 @@ pnpm dev          # playground at http://localhost:5180
 pnpm dev:server   # demo server at http://localhost:5181
 pnpm test         # unit and integration tests
 pnpm build        # tsc --build across all packages
-pnpm e2e          # browser tests
+pnpm e2e          # browser tests, which need the build
 ```
+
+[CONTRIBUTING.md](CONTRIBUTING.md#before-a-pull-request) lists every check to run before a pull request, and [RELEASING.md](docs/RELEASING.md) the steps of a release.
 
 `pnpm lint` enforces the first two [invariants](CONTRIBUTING.md#invariants) as import rules in [eslint.config.js](eslint.config.js), so importing React into core or a component library into the designer fails with a message explaining why. The CSS isolation rule and the contrast thresholds are enforced by tests that parse the stylesheets. If one of those fires, read the message before silencing it: the failure it prevents is invisible to the type checker.
 

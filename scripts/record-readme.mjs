@@ -1,5 +1,5 @@
 /*
- * Records the README's animations from a served playground. Needs `ffmpeg` on the PATH.
+ * Records the README's animations and pictures from a served playground. Needs `ffmpeg` on the PATH.
  *
  *   node scripts/serve-playground.mjs --port 5306 --out-dir node_modules/.e2e/5306
  *   node scripts/record-readme.mjs http://127.0.0.1:5306 docs/assets [name ...]
@@ -92,8 +92,8 @@ const drawPointer = (/** @type {Point & { down: boolean, touch: boolean }} */ at
 
 class Take {
   frames = 0
-  /** @type {string[]} */
-  stills = []
+  /** @type {Map<string, string[]>} */
+  stills = new Map()
   down = false
 
   /**
@@ -115,12 +115,16 @@ class Take {
     await this.page.screenshot({ path, clip: this.clip })
   }
 
-  /** Keeps the page as it is now for the still, without the pointer. More than one go side by side. */
-  async still(clip = this.clip) {
+  /**
+   * Keeps the page as it is now, without the pointer, for the picture of that name. More than one
+   * under a name go side by side.
+   */
+  async still(/** @type {string} */ name, clip = this.clip) {
     await this.page.evaluate(() => document.getElementById('readme-pointer')?.remove())
-    const path = join(this.folder, `still-${this.stills.length}.png`)
+    const kept = this.stills.get(name) ?? []
+    const path = join(this.folder, `${name}-${kept.length}.png`)
     await this.page.screenshot({ path, clip })
-    this.stills.push(path)
+    this.stills.set(name, [...kept, path])
   }
 
   async hold(/** @type {number} */ seconds) {
@@ -244,6 +248,7 @@ const SCENES = {
       await limit.selectText()
       await take.type('20')
       await take.hold(0.5)
+      await take.still('designer')
 
       await take.click(button(page, 'Preview'))
       await take.hold(0.2)
@@ -254,7 +259,7 @@ const SCENES = {
       await take.type('25')
       await take.click(button(page, 'Save'))
       await take.hold(1.2)
-      await take.still()
+      await take.still('demo-designer-still')
       await take.click(level, { x: 0.6, y: 0.5 })
       await level.selectText()
       await take.type('5')
@@ -284,12 +289,12 @@ const SCENES = {
       // Down to the space under Website, which both kits draw at about the same height.
       const around = { x: form.x - 12, y: form.y - 12, width: form.width + 24, height: 344 }
       await take.hold(1)
-      await take.still(around)
+      await take.still('demo-kits-still', around)
       await take.choose(kit, 'Plain HTML')
       await take.hold(0.3)
       await take.moveTo({ x: 700, y: 480 })
       await take.hold(1.4)
-      await take.still(around)
+      await take.still('demo-kits-still', around)
       await take.choose(kit, 'Material UI')
       await take.hold(0.3)
       await take.moveTo({ x: 700, y: 560 })
@@ -316,7 +321,7 @@ const SCENES = {
       await take.click(page.getByRole('option', { name: 'In person' }))
       await take.hold(0.5)
       await take.moveTo({ x: 300, y: 660 })
-      await take.still()
+      await take.still('demo-phone-still')
       await take.swipe(330)
       await take.hold(0.3)
       await take.click(button(page, 'Add Guest'))
@@ -325,6 +330,25 @@ const SCENES = {
       await take.hold(1.6)
     },
   },
+
+  'character-sheet': {
+    viewport: { width: 1280, height: 860 },
+    scale: 1.3,
+    path: '/?example=fantasy-character-sheet',
+    start: { x: 0, y: 0 },
+    prepare: async (page) => {
+      await page.getByLabel('Kit', { exact: true }).selectOption({ label: 'Plain HTML' })
+      await button(page, 'Preview').click()
+    },
+    play: async (take) => {
+      await take.still('character-sheet')
+    },
+  },
+}
+
+const unknown = only.filter((name) => !(name in SCENES))
+if (unknown.length > 0) {
+  throw new Error(`No scene ${unknown.join(', ')}. There are ${Object.keys(SCENES).join(', ')}.`)
 }
 
 const browser = await chromium.launch()
@@ -358,21 +382,26 @@ try {
       const clip = { x: 0, y: top, width, height: height - top }
       const take = new Take(page, folder, { ...scene, clip })
       await scene.play(take, page)
-      const palette =
-        'split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];' +
-        '[b][p]paletteuse=dither=none:diff_mode=rectangle'
-      const target = join(outDir, name + '.gif')
-      execFileSync('ffmpeg', [
-        ...['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(folder, '%04d.png')],
-        ...['-filter_complex', palette, '-loop', '0', target],
-      ])
-      const { stills } = take
-      execFileSync('ffmpeg', [
-        ...['-v', 'error', '-y', ...stills.flatMap((path) => ['-i', path])],
-        ...(stills.length > 1 ? ['-filter_complex', `hstack=inputs=${stills.length}`] : []),
-        ...['-frames:v', '1', join(outDir, name + '-still.png')],
-      ])
-      console.log(`${target}: ${(take.frames / FPS).toFixed(1)} s`)
+      for (const [still, parts] of take.stills) {
+        const target = join(outDir, still + '.png')
+        execFileSync('ffmpeg', [
+          ...['-v', 'error', '-y', ...parts.flatMap((path) => ['-i', path])],
+          ...(parts.length > 1 ? ['-filter_complex', `hstack=inputs=${parts.length}`] : []),
+          ...['-frames:v', '1', target],
+        ])
+        console.log(target)
+      }
+      if (take.frames > 0) {
+        const palette =
+          'split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];' +
+          '[b][p]paletteuse=dither=none:diff_mode=rectangle'
+        const target = join(outDir, name + '.gif')
+        execFileSync('ffmpeg', [
+          ...['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(folder, '%04d.png')],
+          ...['-filter_complex', palette, '-loop', '0', target],
+        ])
+        console.log(`${target}: ${(take.frames / FPS).toFixed(1)} s`)
+      }
     } finally {
       rmSync(folder, { recursive: true, force: true })
     }
