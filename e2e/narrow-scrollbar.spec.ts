@@ -1,5 +1,6 @@
 // Headless Chromium hides scrollbars, and here one has to take width.
 
+import { createDocument } from '../packages/core/src/index.js'
 import { expect, fillWindow, previewForm, test } from './harness.js'
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
@@ -10,12 +11,7 @@ test('WORK-NARR-01: the designer’s own scrollbar does not tip a 960 pixel Prev
 }) => {
   // Short enough that the wide layout scrolls and the narrow one does not.
   await page.setViewportSize({ width: 960, height: 340 })
-  await previewForm(page, 'html', {
-    version: '1',
-    id: 'short',
-    name: 'Short window',
-    root: { key: 'root', type: 'Screen', props: {} },
-  })
+  await previewForm(page, 'html', createDocument('Short window', 'short-window'))
   await fillWindow(page)
 
   const seen = await page.locator('.fs-shell').evaluate(async (shell: HTMLElement) => {
