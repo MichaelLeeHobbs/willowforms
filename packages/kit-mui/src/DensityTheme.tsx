@@ -47,6 +47,14 @@ function bodyText(theme: Theme, scale: number): CSSObject {
   return text
 }
 
+const COMPACT_INPUT = 14 / 16
+
+/**
+ * MUI cuts the gap for a label from the input's text size, and draws the label from its own, which
+ * compact density leaves at the host's.
+ */
+const LABEL_GAP: CSSObject = { '& legend': { fontSize: `${String(0.75 / COMPACT_INPUT)}em` } }
+
 /** Each style comes before the host's own override, which wins. */
 function compactTheme(host: Theme): Theme {
   const theme = sized(host, 'small')
@@ -64,7 +72,7 @@ function compactTheme(host: Theme): Theme {
         ...input,
         styleOverrides: {
           ...input?.styleOverrides,
-          root: [bodyText(host, 14 / 16), input?.styleOverrides?.root],
+          root: [bodyText(host, COMPACT_INPUT), LABEL_GAP, input?.styleOverrides?.root],
         },
       },
       MuiFormControlLabel: {

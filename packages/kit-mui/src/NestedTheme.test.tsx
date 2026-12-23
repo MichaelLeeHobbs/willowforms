@@ -132,6 +132,24 @@ describe('a density over a host with its own typography', () => {
     expect(styleOf(input('Name')).fontSize).toBe('19px')
   })
 
+  it.each(['MuiInputBase', 'MuiOutlinedInput'])(
+    "lets a host's own size for the gap in an outline, set on %s, win over the compact one",
+    (component) => {
+      const theme = createTheme({
+        components: {
+          [component]: { styleOverrides: { root: { '& legend': { fontSize: 21 } } } },
+        },
+      })
+      render(
+        <ThemeProvider theme={theme}>
+          <Form document={form('compact', [field('Name')])} />
+        </ThemeProvider>,
+      )
+
+      expect(styleOf(window.document.querySelector('legend')!).fontSize).toBe('21px')
+    },
+  )
+
   it('scales the size a responsive host sets in a media rule', () => {
     const theme = createTheme({
       typography: {
