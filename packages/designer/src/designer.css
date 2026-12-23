@@ -657,13 +657,17 @@
 
 /* Preview on a narrow page: one row, so the form gets the height. */
 .fs-canvas__bar--row {
+  position: relative;
+  flex-wrap: nowrap;
+  /* Narrower than its controls, it scrolls sideways rather than take a second row. */
+  overflow-x: auto;
   padding: 4px 12px;
   container: fs-canvas-bar / inline-size;
 }
 
 /*
- * Laid out from its narrowest, so a long name breaks inside its button before the row wraps. It
- * grows first, back to one line where there is room.
+ * Laid out from its narrowest, so a long name breaks inside its button before it takes room from the
+ * step switcher. It grows first, back to one line where there is room.
  */
 .fs-canvas__bar--row > .fs-canvas__preview,
 .fs-canvas__bar--row > .fs-more__open {
@@ -681,17 +685,19 @@
 
 .fs-canvas__bar--row > .fs-canvas__step {
   flex: 1 1 80px;
-  min-inline-size: 0;
+  min-inline-size: min-content;
   max-inline-size: 320px;
 }
 
 .fs-canvas__bar--row .fs-canvas__step-choice {
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 1 44px;
+  inline-size: 44px;
+  min-inline-size: 44px;
   min-block-size: 44px;
 }
 
-@container fs-canvas-bar (width < 340px) {
+/* In the bar's own text size, 340px at its default, so that larger text makes room sooner. */
+@container fs-canvas-bar (width < 24.3em) {
   .fs-canvas__bar--row > .fs-canvas__preview,
   .fs-canvas__bar--row > .fs-more__open {
     padding-inline: 8px;
@@ -1420,6 +1426,7 @@
 .fs-panel,
 .fs-tabs__panel,
 .fs-canvas__surface,
+.fs-canvas__bar--row,
 .fs-canvas__data pre {
   scrollbar-width: thin;
   scrollbar-color: var(--fs-scrollbar-thumb) transparent;
@@ -1429,6 +1436,7 @@
 .fs-panel::-webkit-scrollbar,
 .fs-tabs__panel::-webkit-scrollbar,
 .fs-canvas__surface::-webkit-scrollbar,
+.fs-canvas__bar--row::-webkit-scrollbar,
 .fs-canvas__data pre::-webkit-scrollbar {
   width: 10px;
   height: 10px;

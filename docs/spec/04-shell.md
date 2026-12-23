@@ -142,7 +142,7 @@ Preview hides the authoring panels and their openers at every width without chan
 - Undo and Redo are in the drawer because nothing done in Preview can be undone, and because the two words do not fit in 320px beside the way back and More.
 - Validate, Clear data, Diagnostics and Save close the drawer first, because what they do shows on the form, in the note under the row or on the host's page. The note is a live region, and one that changes behind an open modal is not read out. Focus goes back to More, or to the step switcher when Validate changes the step.
 - The other controls leave the drawer open. The JSON and Form data dialogs open over it and close back to it.
-- In a longer language a name breaks inside its button before the row wraps. Under 340px of row the word Step is hidden to the eye only.
+- In a longer language a name breaks inside its button before it takes room from the step switcher, which stays at least 44px wide. Under 340px of row, or more when the text is larger, the word Step is hidden to the eye only. The row never wraps: when it is narrower than its controls, it scrolls sideways.
 - Growing past the breakpoint closes the drawer. When a change of layout takes away the control that has focus, focus moves to the shell.
 - Editing keeps its toolbar at every width.
 
@@ -230,7 +230,7 @@ never read out and a second identical move would otherwise be silent.
 
 ## A component that could not be added
 
-**Status: built.** A kit's `defaultRenderWhen` that throws stops the add ([03-components.md](03-components.md)), wherever it came from: a palette click, a starting layout, a drop, or Add a sibling on the canvas. The shell then shows one strip between the toolbar and the panes, reading "<component> could not be added: <message>", as a `role="alert"` paragraph beside a Dismiss button. It sits above the panes because three of the four ways to add are not beside the palette, and on a narrow layout the drawer closes so the strip is seen. Dismiss, or the next add or move that succeeds, clears it, and Dismiss gives focus back to the shell so its shortcuts keep working. The same failure twice in a row is read out again, as the live region does it. The error is still rethrown on a timer, so the kit's author sees it uncaught.
+**Status: built.** A kit's `defaultRenderWhen` that throws stops the add ([03-components.md](03-components.md)), wherever it came from: a palette click, a starting layout, a drop, or Add a sibling on the canvas. The shell then shows one strip between the toolbar and the panes, reading "<component> could not be added: <message>", as a `role="alert"` paragraph beside a Dismiss button. It sits above the panes because three of the four ways to add are not beside the palette, and on a narrow layout the drawer closes so the strip is seen. Dismiss, opening Preview, or the next add or move that succeeds, clears it, and Dismiss gives focus back to the shell so its shortcuts keep working. The same failure twice in a row is read out again, as the live region does it. The error is still rethrown on a timer, so the kit's author sees it uncaught.
 
 The same strip says when an add or a move would nest the form deeper than its limit: "<component> could not be added: a form can nest at most N components deep." or "<key> could not be moved: ...", with core's `MAX_TREE_DEPTH` as N. An add to a form whose root has no `children` list reads "<component> could not be added: the form itself holds no components." A drop back into the place a component already holds says nothing.
 
