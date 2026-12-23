@@ -1,17 +1,17 @@
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
-  <img alt="WillowForms: a drag-and-drop form designer and renderer for React. Some users build the form, others fill it in, and your app keeps the data and the permissions. The designer is MIT, and so is the renderer. On the right, the form's own rules run on a server: prepareDocument(form) returns a gate, gate.submit with the email 'sam@' returns ok false with the message 'Enter a valid email address.', and gate.submit with 'sam@example.com' returns ok true and the answer." src="docs/assets/banner-light.svg" width="100%">
+  <img alt="WillowForms: a drag-and-drop form designer and renderer for React. Some users build the form, others fill it in, and your app keeps the data and the permissions. The designer is MIT, and so is the renderer. On the right, the form's own rules run on a server: prepareDocument(form) returns a gate, gate.submit with level 25 returns ok false with the message 'Enter 20 or less.', and gate.submit with level 5 returns ok true and the answer." src="docs/assets/banner-light.svg" width="100%">
 </picture>
 </p>
 
-You found a form library. It's MIT and the docs are lovely. Then you clicked **Designer** and met the pricing page.
+I was building something for my son to manage his D&D documents. Every form library I found was online only, charged for its designer, or had a designer that sucked. One of the best wanted $1,395 a year.
 
-WillowForms is the rest of that download. The designer is MIT too.
+That's a lot of gold for a drag-and-drop panel. So here is one for free, renderer included, under MIT, because I believe in open source and in giving back.
 
-![The WillowForms designer. A pointer drags Text field from the component list onto a form called Workshop sign-up, and a line shows where it will land. Its label is changed to Email and an Email rule is added. In Preview, the answer "sam@" is sent and the field turns red with "Enter a valid email address." Finishing the address clears the error, and sending again reports "Form is valid. Submission simulated; no data was sent."](docs/assets/demo-designer.gif)
+![The WillowForms designer. A pointer drags Number field from the component list onto a form called New adventurer. Its label is changed to Level, and a Maximum rule is added and set to 20. In Preview, a level of 25 is saved and the field turns red with "Enter 20 or less." Changing it to 5 clears the error, and saving again reports "Form is valid. Submission simulated; no data was sent."](docs/assets/demo-designer.gif)
 
-Put the designer in your React app, and the people who use it can build and change forms without waiting for a deploy. Other people fill those forms in, drawn with your own components. An events team drags in an Email field and adds the Email rule; from then on `sam@` is refused in the browser, and by the same rule on your server.
+Put the designer in your React app, and the people who use it can build and change forms without waiting for a deploy. Other people fill those forms in, drawn with your own components. A game master drags in a Level field and sets its maximum to 20; from then on `25` is refused in the browser, and by the same rule on your server.
 
 > [!NOTE]
 > **This is a beta.** Until `0.1.0-beta.0` is [on npm](https://www.npmjs.com/package/@willowforms/designer), the install commands below find no package, and you can [run it from this repository](#try-it-without-installing) instead. Public contracts may still change before `1.0.0`. Read the [known limits](CHANGELOG.md#known-limits) before you build on it.
@@ -89,28 +89,28 @@ export function Form({ document }: { document: FormDocument }) {
 ```ts
 import { createDocument, prepareDocument, prop } from '@willowforms/core'
 
-const form = createDocument('Workshop sign-up', 'workshop')
+const form = createDocument('New adventurer', 'new-adventurer')
 form.root.children = [
   {
-    key: 'email',
-    type: 'TextField',
-    props: { label: prop('Email') },
-    schema: { type: 'string', validations: [{ key: 'required' }, { key: 'email' }] },
+    key: 'level',
+    type: 'NumberField',
+    props: { label: prop('Level') },
+    schema: { type: 'number', validations: [{ key: 'required' }, { key: 'max', value: 20 }] },
   },
 ]
 
 const gate = prepareDocument(form)
 if (gate.ok) {
-  console.log(JSON.stringify(gate.submit({ email: 'sam@' })))
-  console.log(JSON.stringify(gate.submit({ email: 'sam@example.com', admin: true })))
+  console.log(JSON.stringify(gate.submit({ level: 25 })))
+  console.log(JSON.stringify(gate.submit({ level: 5, admin: true })))
 }
 ```
 
 It prints the refusal, then the accepted answers without the `admin` nobody asked for:
 
 ```text
-{"ok":false,"errors":{"email":{"code":"email","message":"Enter a valid email address."}}}
-{"ok":true,"data":{"email":"sam@example.com"}}
+{"ok":false,"errors":{"level":{"code":"max","message":"Enter 20 or less.","limit":20}}}
+{"ok":true,"data":{"level":5}}
 ```
 
 ### Try it without installing
@@ -124,7 +124,9 @@ pnpm install
 pnpm dev
 ```
 
-The playground opens at `http://localhost:5180`. Its **Examples** gallery has ten forms to pull apart, from customer feedback to a six-page fantasy character sheet. Open one, change it, and press **Preview** to fill it in. The [demo guide](apps/playground/EXAMPLES.md) describes each one.
+The playground opens at `http://localhost:5180`. Its **Examples** gallery has ten forms to pull apart, from customer feedback to a six-page fantasy character sheet. Open one, change it, and press **Preview** to fill it in. The [demo guide](apps/playground/EXAMPLES.md) describes each one. This is the first page of the character sheet, drawn by the HTML kit:
+
+![The Fantasy character sheet example in Preview. Below the character's name, ancestry, background, player and level are three columns: abilities with their scores and saves, a list of skills with a bonus and training for each, and combat with armor class, initiative, speed and hit points. A Step menu shows page 1, Character and combat.](docs/assets/character-sheet.png)
 
 ## Submitting a form
 

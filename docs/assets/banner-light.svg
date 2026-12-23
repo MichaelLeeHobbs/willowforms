@@ -35,9 +35,9 @@
 <circle class="dot" cx="520" cy="52" r="5"/><circle class="dot" cx="538" cy="52" r="5"/><circle class="dot" cx="556" cy="52" r="5"/>
 <text class="muted" x="730" y="57" text-anchor="middle" font-size="13">The form's own rules, on your server</text>
 <text xml:space="preserve" class="mono ink" x="520" y="102" font-size="13.5" font-weight="600">const gate = prepareDocument(form)</text>
-<text xml:space="preserve" class="mono ink" x="520" y="140" font-size="13.5" font-weight="600">gate.submit({ email: 'sam@' })</text>
-<text xml:space="preserve" class="mono muted" x="520" y="164" font-size="13">{"ok":false,"errors":{"email":{"code":"email",</text>
-<text xml:space="preserve" class="mono muted" x="520" y="184" font-size="13">"message":"Enter a valid email address."}}}</text>
-<text xml:space="preserve" class="mono ink" x="520" y="224" font-size="13.5" font-weight="600">gate.submit({ email: 'sam@example.com' })</text>
-<text xml:space="preserve" class="mono accent" x="520" y="248" font-size="13">{"ok":true,"data":{"email":"sam@example.com"}}</text>
+<text xml:space="preserve" class="mono ink" x="520" y="140" font-size="13.5" font-weight="600">gate.submit({ level: 25 })</text>
+<text xml:space="preserve" class="mono muted" x="520" y="164" font-size="13">{"ok":false,"errors":{"level":{"code":"max",</text>
+<text xml:space="preserve" class="mono muted" x="520" y="184" font-size="13">"message":"Enter 20 or less.","limit":20}}}</text>
+<text xml:space="preserve" class="mono ink" x="520" y="224" font-size="13.5" font-weight="600">gate.submit({ level: 5 })</text>
+<text xml:space="preserve" class="mono accent" x="520" y="248" font-size="13">{"ok":true,"data":{"level":5}}</text>
 </svg>

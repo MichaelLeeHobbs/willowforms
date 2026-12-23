@@ -34,10 +34,10 @@ const field = (/** @type {string} */ key, /** @type {string} */ label) => ({
   schema: { type: 'string', validations: [{ key: 'required' }] },
 })
 
-const SIGN_UP = {
+const CHARACTER = {
   version: '1',
   id: 'sample',
-  name: 'Workshop sign-up',
+  name: 'New adventurer',
   root: {
     key: 'root',
     type: 'Screen',
@@ -47,16 +47,16 @@ const SIGN_UP = {
         key: 'heading',
         type: 'Heading',
         props: {
-          text: { kind: 'static', value: 'Workshop sign-up' },
+          text: { kind: 'static', value: 'New adventurer' },
           level: { kind: 'static', value: 'h1' },
         },
         css: { any: 'font-size: 26px; line-height: 1.3; font-weight: 500;' },
       },
-      field('name', 'Your name'),
+      field('name', 'Character name'),
       {
         key: 'submit',
         type: 'Button',
-        props: { text: { kind: 'static', value: 'Send' } },
+        props: { text: { kind: 'static', value: 'Save' } },
         events: { onClick: [{ type: 'builtin', name: 'emit', params: { event: 'submit' } }] },
       },
     ],
@@ -205,14 +205,14 @@ const SCENES = {
     viewport: { width: 1080, height: 700 },
     scale: 1.55,
     path: '/',
-    saved: SIGN_UP,
+    saved: CHARACTER,
     start: { x: 420, y: 560 },
     prepare: async (page) => {
       await button(page, 'Date picker').scrollIntoViewIfNeeded()
     },
     play: async (take, page) => {
       await take.hold(0.8)
-      await take.moveTo(button(page, 'Text field'), { x: 0.4, y: 0.5 })
+      await take.moveTo(button(page, 'Number field'), { x: 0.4, y: 0.5 })
       await take.press(true)
       await take.moveTo(page.locator('[data-fs-key="name"]'), { x: 0.45, y: 0.92 })
       await take.hold(0.3)
@@ -223,25 +223,31 @@ const SCENES = {
       const label = inspector.getByRole('textbox', { name: /^Label( \(modified\))?$/ })
       await take.click(label)
       await label.selectText()
-      await take.type('Email')
+      await take.type('Level')
       await take.hold(0.3)
 
       await take.click(page.getByRole('tab', { name: 'Rules' }))
-      await take.choose(page.getByLabel('Add a rule'), 'Email')
+      await take.choose(page.getByLabel('Add a rule'), 'Maximum')
+      const limit = page.locator('.fs-rule').getByRole('spinbutton').first()
+      await take.click(limit)
+      await limit.selectText()
+      await take.type('20')
       await take.hold(0.5)
 
       await take.click(button(page, 'Preview'))
       await take.hold(0.2)
-      await take.click(answer(page, 'Your name'))
-      await take.type('Sam')
-      await take.click(answer(page, 'Email'))
-      await take.type('sam@')
-      await take.click(button(page, 'Send'))
+      await take.click(answer(page, 'Character name'))
+      await take.type('Willow')
+      const level = answer(page, 'Level')
+      await take.click(level)
+      await take.type('25')
+      await take.click(button(page, 'Save'))
       await take.hold(1.2)
-      await take.click(answer(page, 'Email'), { x: 0.6, y: 0.5 })
-      await take.type('example.com')
+      await take.click(level, { x: 0.6, y: 0.5 })
+      await level.selectText()
+      await take.type('5')
       await take.hold(0.3)
-      await take.click(button(page, 'Send'))
+      await take.click(button(page, 'Save'))
       await take.hold(2)
     },
   },
