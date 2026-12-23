@@ -657,6 +657,7 @@
 
 /* Preview on a narrow page: one row, so the form gets the height. */
 .fs-canvas__bar--row {
+  position: relative;
   flex-wrap: nowrap;
   /* Narrower than its controls, it scrolls sideways rather than take a second row. */
   overflow-x: auto;
@@ -1425,6 +1426,7 @@
 .fs-panel,
 .fs-tabs__panel,
 .fs-canvas__surface,
+.fs-canvas__bar--row,
 .fs-canvas__data pre {
   scrollbar-width: thin;
   scrollbar-color: var(--fs-scrollbar-thumb) transparent;
@@ -1434,6 +1436,7 @@
 .fs-panel::-webkit-scrollbar,
 .fs-tabs__panel::-webkit-scrollbar,
 .fs-canvas__surface::-webkit-scrollbar,
+.fs-canvas__bar--row::-webkit-scrollbar,
 .fs-canvas__data pre::-webkit-scrollbar {
   width: 10px;
   height: 10px;

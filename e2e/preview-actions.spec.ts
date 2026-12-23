@@ -140,10 +140,10 @@ for (const kit of ['html', 'mui']) {
   })
 
   for (const how of ['click', 'Enter'] as const) {
-    test(`${kit}: PREV-RUN-36: a link within the page, followed by ${how}, leaves focus on the first error`, async ({
-      page,
-    }) => {
-      for (const place of ['text', 'button', 'top']) {
+    for (const place of ['text', 'button', 'top']) {
+      test(`${kit}: PREV-RUN-36: a link to #${place} within the page, followed by ${how}, leaves focus on the first error`, async ({
+        page,
+      }) => {
         await previewForm(page, kit, formOf(question('name'), checkingLink('#' + place)))
         await addPlaces(page)
         const form = page.locator('[data-fs-key="root"]')
@@ -164,8 +164,8 @@ for (const kit of ['html', 'mui']) {
         if (place === 'top') expect(await page.evaluate(() => window.scrollY)).toBe(0)
         else await expect(page.locator('#' + place)).toBeInViewport()
         expect(await first.evaluate((input) => input === document.activeElement)).toBe(false)
-      }
-    })
+      })
+    }
   }
 
   test(`${kit}: PREV-RUN-36: Back after a button that found an error leaves focus where the author put it`, async ({

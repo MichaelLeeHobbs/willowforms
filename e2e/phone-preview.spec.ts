@@ -47,6 +47,9 @@ function steppedForm(): FormDocument {
   return document
 }
 
+const TWICE_THE_TEXT =
+  '.fs-shell.fs-shell { --fs-font-size-xs: 22px; --fs-font-size-sm: 24px; --fs-font-size: 28px; --fs-font-size-lg: 32px }'
+
 const more = (page: Page): Locator => page.getByRole('button', { name: 'More', exact: true })
 const drawerOf = (page: Page): Locator =>
   page.getByRole('dialog', { name: 'More controls', exact: true })
@@ -115,6 +118,13 @@ test('WORK-NARR-14: a designer narrower than a phone keeps the one row, and scro
   await page.locator('.fs-canvas__bar').hover()
   await page.mouse.wheel(100, 0)
   await expect(more(page)).toBeInViewport({ ratio: 0.9 })
+
+  await page.addStyleTag({ content: TWICE_THE_TEXT })
+  await page.setViewportSize({ width: 120, height: 568 })
+  await expect(page.locator('.fs-canvas__bar')).toHaveJSProperty('clientWidth', 120)
+  // Only the row scrolls sideways, not the designer around it.
+  const shell = page.locator('.fs-shell')
+  expect(await shell.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 })
 
 test('WORK-NARR-14: a form that names no steps has Back to editing and More in its one row', async ({
@@ -425,10 +435,7 @@ for (const [what, width, dir, scale] of [
         open!.textContent = words.more
       }, LONGER)
     } else {
-      await page.addStyleTag({
-        content:
-          '.fs-shell.fs-shell { --fs-font-size-xs: 22px; --fs-font-size-sm: 24px; --fs-font-size: 28px; --fs-font-size-lg: 32px }',
-      })
+      await page.addStyleTag({ content: TWICE_THE_TEXT })
       await expect(page.locator('.fs-shell')).toHaveCSS('font-size', '28px')
     }
 
