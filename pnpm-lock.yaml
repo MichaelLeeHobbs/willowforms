@@ -176,8 +176,8 @@ importers:
   packages/core:
     dependencies:
       re2js:
-        specifier: ^2.10.0
-        version: 2.10.0
+        specifier: ^2.12.0
+        version: 2.12.0
 
   packages/designer:
     dependencies:
@@ -2605,8 +2605,8 @@ packages:
     resolution: {integrity: sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw==}
     engines: {node: '>=0.6'}
 
-  re2js@2.10.0:
-    resolution: {integrity: sha512-/P6FNnLbHjXJMRF1dPoZoVTyHvFcuVhbDpzml9DPMlbeErYlZ18GueAaG9GhYhAm/9AN7i7Y6crmDrLX0DeJ4Q==}
+  re2js@2.12.0:
+    resolution: {integrity: sha512-8S7gr9MkhrcdWTW90sQ/Qr9tpe2yljKXRyLznvrTAjxyz1oa3ZJ21el3Sjiyt9noQ7C9AZnvsKsvACW8WOyGEw==}
     engines: {node: '>=20.0.0'}
 
   react-dom@19.3.1:
@@ -5396,7 +5396,7 @@ snapshots:
       es-define-property: 1.0.1
       side-channel: 1.1.1
 
-  re2js@2.10.0: {}
+  re2js@2.12.0: {}
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:
